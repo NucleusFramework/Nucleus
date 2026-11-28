@@ -54,7 +54,7 @@ class TabSatellitesProbe : Probe {
             title = "Tab satellites",
             domain = Domain.Workspace,
             summary = "Can each tab window carry palettes drawing its selected tab, without churning windows?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

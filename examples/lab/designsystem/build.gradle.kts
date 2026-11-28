@@ -15,7 +15,7 @@ dependencies {
     // MaterialSpecimen only: probes declare Material themselves for the specimens they own.
     implementation(libs.compose.material3)
 
-    implementation(project(":decorated-window-jewel"))
+    implementation(project(":window-jewel"))
     val jewelExclusions =
         Action<ExternalModuleDependency> {
             exclude(group = "org.jetbrains.skiko", module = "skiko-awt-runtime-all")

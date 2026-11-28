@@ -52,12 +52,12 @@ val RuntimeModules: List<String> =
         "linux-hidpi",
         "spellcheck",
         "system-color",
-        "decorated-window-core",
-        "decorated-window-tao",
+        "window-core",
+        "window-runtime",
         "nucleus-application",
-        "decorated-window-jewel",
-        "decorated-window-material2",
-        "decorated-window-material3",
+        "window-jewel",
+        "window-material2",
+        "window-material3",
         "graalvm-runtime",
         "energy-manager",
         "taskbar-progress",
@@ -160,7 +160,7 @@ private object EnvironmentProbe : Probe {
             title = "Environment",
             domain = Domain.Lab,
             summary = "Everything a bug report needs about this process, read live.",
-            modules = listOf("core-runtime", "aot-runtime", "decorated-window-tao"),
+            modules = listOf("core-runtime", "aot-runtime", "window-runtime"),
         )
 
     @Composable

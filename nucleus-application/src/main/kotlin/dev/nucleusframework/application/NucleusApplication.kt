@@ -14,7 +14,7 @@ import java.util.Locale
 /**
  * Single entry point for a Nucleus desktop application.
  *
- * Runs the app on the no-AWT Tao backend (`decorated-window-tao`): a single
+ * Runs the app on the no-AWT Tao backend (`window-runtime`): a single
  * native event loop owns the main thread and doubles as `Dispatchers.Main`.
  * Inside [content], use [DecoratedWindow] / [DecoratedDialog], or
  * [HostedWindow] / [HostedDialog] when libraries must not hard-code chrome.

@@ -46,7 +46,7 @@ class WebViewProbe : Probe {
             summary =
                 "Does a native web view (WKWebView / WebView2 / WebKitGTK) embed, take " +
                     "input and sit under Compose?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

@@ -39,7 +39,7 @@ class ConformanceProbe : Probe {
             summary =
                 "Does Compose render on Tao exactly as it should — text, layout, " +
                     "drawing, layers, lists, motion, Material 3?",
-            modules = listOf("decorated-window-tao", "decorated-window-material3"),
+            modules = listOf("window-runtime", "window-material3"),
             checks =
                 listOf(
                     Check("expectations", "Every sample in every category matches its \"correct looks like\" note"),

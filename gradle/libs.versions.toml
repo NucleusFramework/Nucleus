@@ -30,7 +30,7 @@ kover = "0.9.11"
 ktlintGradle = "14.2.0"
 ktor = "3.6.2"
 # The lifecycle, saved-state and navigation-event versions Compose Multiplatform's ui already
-# brings at run time; decorated-window-tao compiles against them for its per-window
+# brings at run time; window-runtime compiles against them for its per-window
 # architecture-components owner (keep in step with the Compose version).
 lifecycle = "2.11.0"
 lifecycleViewmodelNavigation3 = "2.11.0"

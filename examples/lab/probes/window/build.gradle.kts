@@ -20,9 +20,9 @@ kotlin {
 
 dependencies {
     implementation(project(":examples:lab:designsystem"))
-    implementation(project(":decorated-window-material2"))
-    implementation(project(":decorated-window-material3"))
-    implementation(project(":decorated-window-jewel"))
+    implementation(project(":window-material2"))
+    implementation(project(":window-material3"))
+    implementation(project(":window-jewel"))
     implementation(project(":sf-symbols"))
     implementation(project(":darkmode-detector"))
     // Design-system galleries (theming probe specimens): Material 2, Material 3 + Expressive

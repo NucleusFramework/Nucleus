@@ -38,7 +38,7 @@ class SatellitesProbe : Probe {
             title = "Satellites & docking",
             domain = Domain.Workspace,
             summary = "Do palettes follow their owner document, dock into its DockLayout and float out again intact?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

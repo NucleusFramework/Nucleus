@@ -37,7 +37,7 @@ class ShowcaseProbe : Probe {
             summary =
                 "Does a heavy blurred, animated scene hold the display's refresh rate, " +
                     "and go idle when it stops?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check("smooth", "The mesh drifts with no stutter; fps sits at the display's refresh rate (60/120)"),

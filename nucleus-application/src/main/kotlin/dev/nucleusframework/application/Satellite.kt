@@ -48,7 +48,7 @@ import dev.nucleusframework.window.tao.SatelliteWorkspace
  * `rememberSaveable` state survives dock / undock, the workspace remembers a
  * satellite after it leaves composition, and the owner follows focus between
  * the windows that joined. `rememberSatelliteWorkspace`, `JoinSatelliteWorkspace`
- * and `DockLayout` are used as-is from `decorated-window-tao`.
+ * and `DockLayout` are used as-is from `window-runtime`.
  *
  * @param dockSides the sides the satellite may be docked on; the others are
  *   never offered nor accepted. Empty: a floating-only palette.

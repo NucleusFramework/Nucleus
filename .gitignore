@@ -29,12 +29,12 @@ site
 *.lib
 *.pdb
 
-# Cargo / Rust build outputs (decorated-window-tao native crate)
+# Cargo / Rust build outputs (window-runtime native crate)
 **/native/target/
 
 # Cargo registry metadata (vendored crates)
-decorated-window-tao/src/main/native/vendor/**/.cargo_vcs_info.json
-decorated-window-tao/src/main/native/vendor/**/.cargo-ok
+window-runtime/src/main/native/vendor/**/.cargo_vcs_info.json
+window-runtime/src/main/native/vendor/**/.cargo-ok
 
 # .NET build outputs (scripts/uia-listener)
 **/bin/

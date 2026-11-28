@@ -28,7 +28,7 @@ class FixturesProbe : Probe {
             title = "Fixtures",
             domain = Domain.Fixtures,
             summary = "Do the programs that must own their process run clean in a child JVM of their own?",
-            modules = listOf("nucleus-application", "decorated-window-tao"),
+            modules = listOf("nucleus-application", "window-runtime"),
             checks =
                 listOf(
                     Check(

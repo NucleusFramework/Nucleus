@@ -7,9 +7,9 @@ enum class DesignSystem(
     val label: String,
     val module: String,
 ) {
-    Material2("Material 2", "decorated-window-material2"),
-    Material3("Material 3", "decorated-window-material3"),
-    Jewel("Jewel (IntelliJ)", "decorated-window-jewel"),
+    Material2("Material 2", "window-material2"),
+    Material3("Material 3", "window-material3"),
+    Jewel("Jewel (IntelliJ)", "window-jewel"),
 }
 
 enum class ThemeChoice { System, Light, Dark }

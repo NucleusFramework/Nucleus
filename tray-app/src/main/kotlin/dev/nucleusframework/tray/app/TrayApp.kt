@@ -466,7 +466,7 @@ private fun anchorKey(
 /**
  * Tray icon + anchored popup. Runs exclusively on the Nucleus Tao backend,
  * which the `Auto` backend selects automatically once the
- * `decorated-window-tao` module is on the classpath.
+ * `window-runtime` module is on the classpath.
  *
  * On Windows + macOS the popup body is hosted in a standalone per-pixel
  * transparent, non-activating native panel — no backing window exists anywhere

@@ -37,7 +37,7 @@ class DialogsProbe : Probe {
             summary =
                 "Do dialogs block and centre on their owner, do hosted windows go through the installed host, and " +
                     "do native file dialogs attach to the right window?",
-            modules = listOf("nucleus-application", "decorated-window-material3", "decorated-window-tao"),
+            modules = listOf("nucleus-application", "window-material3", "window-runtime"),
             checks =
                 listOf(
                     Check(

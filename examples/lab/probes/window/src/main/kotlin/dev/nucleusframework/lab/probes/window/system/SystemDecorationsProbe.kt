@@ -34,7 +34,7 @@ class SystemDecorationsProbe : Probe {
             summary =
                 "Do Window and DialogWindow get the platform's own title bar and frame (#841), with " +
                     "no Nucleus chrome left over?",
-            modules = listOf("nucleus-application", "decorated-window-tao"),
+            modules = listOf("nucleus-application", "window-runtime"),
             checks =
                 listOf(
                     Check(

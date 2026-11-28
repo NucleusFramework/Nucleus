@@ -23,7 +23,7 @@ public enum class WindowBackend {
     /** AWT-bound windowing — a plain Compose Desktop / Swing app that does not use `nucleusApplication`. */
     Awt,
 
-    /** No-AWT backend (`decorated-window-tao`), driven by a native event loop. */
+    /** No-AWT backend (`window-runtime`), driven by a native event loop. */
     Tao,
     ;
 

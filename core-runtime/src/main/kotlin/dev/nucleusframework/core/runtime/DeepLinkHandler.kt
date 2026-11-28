@@ -42,7 +42,7 @@ public object DeepLinkHandler {
      *
      * **AWT-bound.** This call touches `java.awt.Desktop` to install the macOS
      * Apple Events handler, which forces AWT initialisation. On the Tao backend
-     * (`decorated-window-tao`) AWT and Tao both create their own `NSApp`,
+     * (`window-runtime`) AWT and Tao both create their own `NSApp`,
      * deadlocking the event loop. Apps using `nucleusApplication { … }` should
      * call its `onDeepLink { … }` API instead — it picks the right path for
      * the active backend.

@@ -14,7 +14,7 @@ enum class TabStripChrome(
     /** IntelliJ's own `TabStrip` / `TabData.Editor` through Jewel, the Lab's design system. */
     Jewel("Jewel"),
 
-    /** Nucleus' stock `TabStrip` from decorated-window-tao, coloured by the Lab's title bar style. */
+    /** Nucleus' stock `TabStrip` from window-runtime, coloured by the Lab's title bar style. */
     Stock("Nucleus stock TabStrip"),
 }
 

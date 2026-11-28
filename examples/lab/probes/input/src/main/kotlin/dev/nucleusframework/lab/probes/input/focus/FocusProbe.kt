@@ -34,7 +34,7 @@ class FocusProbe : Probe {
             title = "Focus & windows",
             domain = Domain.Input,
             summary = "Does keyboard focus move, survive window switches and respect disabled / non-focusable windows?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

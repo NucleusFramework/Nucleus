@@ -49,7 +49,7 @@ public sealed class ContextMenuEntry {
  * The default understands [NucleusContextMenuItem], [NucleusContextMenuDivider],
  * and [NucleusContextMenuSubmenu]. Jewel installs a richer interpreter (action
  * types → stock icons, `ContextMenuDivider`, submenus) from
- * `decorated-window-jewel`.
+ * `window-jewel`.
  */
 public fun interface ContextMenuItemInterpreter {
     /** Interprets [item]. [separator] is the ambient [LocalContextMenuDivider]. */

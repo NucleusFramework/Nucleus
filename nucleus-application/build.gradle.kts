@@ -15,7 +15,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
-    api(project(":decorated-window-core"))
+    api(project(":window-core"))
     api(project(":aot-runtime"))
     // api: nucleusApplication bridges Compose's isSystemInDarkTheme() to the
     // reactive OS detector, so consumers always get darkmode-detector on the
@@ -39,7 +39,7 @@ dependencies {
     // Tao is the only window backend: `nucleusApplication` always drives its
     // native event loop, and the public window/dialog scopes expose Tao types.
     // `api` so consumers get it without declaring it themselves.
-    api(project(":decorated-window-tao"))
+    api(project(":window-runtime"))
 
     // compileOnly: nucleusApplication initializes FileKit only when the app
     // ships it (see FileKitIntegration.kt), and withFileKitDialogSettings is

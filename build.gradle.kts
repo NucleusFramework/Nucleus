@@ -17,7 +17,7 @@ plugins {
     alias(libs.plugins.metro) apply false
     // Freezes public ABI for every published library module: `apiCheck` fails on
     // any change to public FQNs/signatures vs the checked-in `api/*.api` dumps
-    // (same harness as decorated-window-tao — see README project status).
+    // (same harness as window-runtime — see README project status).
     alias(libs.plugins.binaryCompatibilityValidator)
     alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
@@ -39,12 +39,12 @@ apiValidation {
         listOf(
             // BCV 0.18.1's bundled ASM cannot read JVM 25 class files (major 69).
             // Module still uses explicitApi(); re-enable once BCV/KGP ABI supports it.
-            "decorated-window-jewel",
+            "window-jewel",
         ),
     )
     // TaoTransferableAccess lives in androidx.compose.ui.draganddrop purely to
     // reach Compose's internal AwtDragAndDropTransferable (Java friend-package
-    // access). Implementation detail of decorated-window-tao, not public ABI.
+    // access). Implementation detail of window-runtime, not public ABI.
     ignoredPackages.add("androidx.compose.ui.draganddrop")
     // ComposeWindowV2Access lives in androidx.compose.ui.window.v2 to reach
     // Compose 1.12's internal WindowState/DialogState request channels. Nothing
@@ -334,10 +334,10 @@ kover {
             binary {
                 file.set(layout.buildDirectory.file("reports/kover/report.bin"))
             }
-            // Merged when :decorated-window-tao:taoHeadfulTest has been run
+            // Merged when :window-runtime:taoHeadfulTest has been run
             // (Kover agent on the JavaExec). A missing/empty file is skipped
             // so a clean checkout can still produce a unit-test-only report.
-            val headfulIc = file("decorated-window-tao/build/kover/bin-reports/taoHeadful.ic")
+            val headfulIc = file("window-runtime/build/kover/bin-reports/taoHeadful.ic")
             if (headfulIc.isFile && headfulIc.length() > 0L) {
                 additionalBinaryReports.add(headfulIc)
             }

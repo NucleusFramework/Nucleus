@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Verifies the FQN-coupling invariants of decorated-window-tao (see
-# decorated-window-tao/REFACTOR_VERIFICATION.md, invariants I2/I3).
+# Verifies the FQN-coupling invariants of window-runtime (see
+# window-runtime/REFACTOR_VERIFICATION.md, invariants I2/I3).
 #
 # Cross-checks the *compiled* Kotlin classes against every place that refers
 # to them by hard-coded name:
@@ -13,7 +13,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MODULE="$ROOT/decorated-window-tao"
+MODULE="$ROOT/window-runtime"
 NATIVE="$MODULE/src/main/native"
 CLASSES="$MODULE/build/classes/kotlin/main"
 JAVAP="${JAVA_HOME:-}/bin/javap"; [[ -x "$JAVAP" ]] || JAVAP="javap"
@@ -33,7 +33,7 @@ class_exists() { # arg: JVM binary name with dots, e.g. a.b.C$Inner
 }
 
 if [[ ! -d "$CLASSES" ]]; then
-  echo "Compiled classes not found — run: ./gradlew :decorated-window-tao:classes" >&2
+  echo "Compiled classes not found — run: ./gradlew :window-runtime:classes" >&2
   exit 1
 fi
 
@@ -105,7 +105,7 @@ done
 # ── 6. GraalVM reachability metadata ────────────────────────────────────────
 echo "[6/6] GraalVM reachability metadata (module + plugin platform metadata)"
 for json in \
-    "$MODULE/src/main/resources/META-INF/native-image/dev.nucleusframework/nucleus.decorated-window-tao/reachability-metadata.json" \
+    "$MODULE/src/main/resources/META-INF/native-image/dev.nucleusframework/nucleus.window-runtime/reachability-metadata.json" \
     "$ROOT"/plugin-build/plugin/src/main/resources/nucleus/graalvm/platform-metadata/*.json; do
   [[ -f "$json" ]] || continue
   while read -r fqn; do

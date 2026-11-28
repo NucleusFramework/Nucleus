@@ -9,7 +9,7 @@
  *
  * All GLib/GIO symbols are resolved with dlopen so the .so has no hard
  * link-time dependency on libgio — same pattern as linux-hidpi and
- * decorated-window-core.
+ * window-core.
  *
  * The 4-string config array reuses the Windows layout so the Kotlin side
  * can feed the same ProxyRules / ProxyBypassRules parsers:
