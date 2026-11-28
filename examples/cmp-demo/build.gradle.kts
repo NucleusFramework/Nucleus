@@ -34,7 +34,7 @@ kotlin {
             implementation(libs.compose.ui)
         }
         androidMain.dependencies {
-            implementation("androidx.activity:activity-compose:1.10.1")
+            implementation("androidx.activity:activity-compose:1.13.0")
         }
         getByName("desktopMain") {
             dependencies {
