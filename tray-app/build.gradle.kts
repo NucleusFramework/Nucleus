@@ -19,7 +19,7 @@ dependencies {
     // api: NucleusApplicationScope is the receiver of the public TrayApp API.
     api(project(":nucleus-application"))
     implementation(project(":core-runtime"))
-    implementation(project(":decorated-window-tao"))
+    implementation(project(":window-runtime"))
     implementation(libs.compose.desktop.common)
     implementation(libs.compose.components.resources)
     implementation(libs.coroutines.core)

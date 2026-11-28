@@ -39,7 +39,7 @@ class PopupsProbe : Probe {
             summary =
                 "Do menus, popups and dialogs land on screen next to their anchor — clamped to the display, not to " +
                     "the window — with native layers and native menus on or off?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

@@ -50,7 +50,7 @@ class TexturesProbe : Probe {
             summary =
                 "Do external GPU buffers (D3D11 / IOSurface / DMA-BUF) and the scene's " +
                     "own GPU context composite with no copy and no recomposition?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

@@ -45,7 +45,7 @@ class A11yProbe : Probe {
             title = "Accessibility",
             domain = Domain.Input,
             summary = "Is the Compose semantics tree what VoiceOver, Narrator and Orca actually see and drive?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

@@ -47,7 +47,7 @@ class SwiftUiProbe : Probe {
             summary =
                 "Does an AppKit-hosted SwiftUI view embed in the scene, follow Compose " +
                     "state and blend under Compose?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             platforms = setOf(Platform.MacOS),
             checks =
                 listOf(

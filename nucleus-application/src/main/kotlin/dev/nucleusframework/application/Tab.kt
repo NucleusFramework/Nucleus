@@ -40,7 +40,7 @@ import dev.nucleusframework.window.tao.TabWorkspace
  * onto another window's strip is inserted where it is dropped, and
  * `rememberSaveable` state inside a tab survives every move.
  * `rememberTabWorkspace`, `TabStrip` and `Modifier.tabDragHandle` are used
- * as-is from `decorated-window-tao`.
+ * as-is from `window-runtime`.
  *
  * @param strip the chrome of one window's tab strip; [TabStrip] by default.
  *   Composed inside that window's title bar.

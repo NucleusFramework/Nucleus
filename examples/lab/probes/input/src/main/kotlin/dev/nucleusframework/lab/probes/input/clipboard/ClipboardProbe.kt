@@ -39,7 +39,7 @@ class ClipboardProbe : Probe {
             title = "Clipboard",
             domain = Domain.Input,
             summary = "Do text, rich text, images and files round-trip through the system clipboard, both ways?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check("text-out", "'Copy text' then paste in another app gives exactly the draft"),

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComposeVersionCheckTest {
-    private val tao = ResolvedModule("dev.nucleusframework", "nucleus.decorated-window-tao", "3.0.0")
+    private val tao = ResolvedModule("dev.nucleusframework", "nucleus.window-runtime", "3.0.0")
 
     private fun composeUi(version: String) = ResolvedModule("org.jetbrains.compose.ui", "ui-desktop", version)
 

@@ -48,7 +48,7 @@ compatibility to keep.
 | C5 | Compose `Paint` defaults match Skia (round joins now render) | KDE title-bar icons, `SpellcheckUnderline` | Visual change only, expected |
 | C6 | New `Modifier.border` implementation | Jewel, M3 outlined components | Border artifacts, damage tracking misses |
 | C7 | Text layout leak fixed in beta02 (was a beta01 regression) | text-heavy scenes | Stutter growing over time |
-| J1 | Jewel 0.41 → 0.42.0-263.7307.200 (built on Compose 1.12.1), IntelliJ icons 263.7307.200. `copyWithSize` removed (Lab now has a local `withSize`) | `decorated-window-jewel`, `jewel-demo`, Lab design system | Binary mismatch at runtime (`NoSuchMethodError`, `AbstractMethodError`); Lab type scale off |
+| J1 | Jewel 0.41 → 0.42.0-263.7307.200 (built on Compose 1.12.1), IntelliJ icons 263.7307.200. `copyWithSize` removed (Lab now has a local `withSize`) | `window-jewel`, `jewel-demo`, Lab design system | Binary mismatch at runtime (`NoSuchMethodError`, `AbstractMethodError`); Lab type scale off |
 | N1 | Navigation3 1.1.1 → 1.2.0, hot reload 1.2.0 → 1.3.0-rc01 | `compose-demo`, `TaoHotReloadBridgeImpl` | Demo navigation crash; hot reload bridge mismatch |
 | G1 | Skiko 0.156.1, dead GraalVM metadata removed | plugin `nucleus/graalvm/**` | Native image missing a Skia class |
 
@@ -98,10 +98,10 @@ Ids are `<area>-<nn>`. "All OS" means L-X11, L-WL, W-REAL.
 
 | Id | Do | Pass when |
 |---|---|---|
-| S-01 | `./gradlew :decorated-window-tao:test :nucleus-application:test :decorated-window-jewel:test` | Exit 0; record test counts (Linux baseline: 642 / 87 / 4) |
+| S-01 | `./gradlew :window-runtime:test :nucleus-application:test :window-jewel:test` | Exit 0; record test counts (Linux baseline: 642 / 87 / 4) |
 | S-02 | `./gradlew -p plugin-build :plugin:test` | Exit 0; `LayerDamageTransformTest` 4/4 (it patches the real 1.13 `ui-desktop` jar) |
-| S-03 | `./gradlew :decorated-window-tao:apiCheck` and `detekt` | Exit 0 |
-| S-04 | `./gradlew :decorated-window-tao:taoHeadfulTest` (full suite) | Exit code 0 (= zero failed cases). Compare the failing set against the same run on `nucleus-3.0` (1.12) when non-zero; only new failures count |
+| S-03 | `./gradlew :window-runtime:apiCheck` and `detekt` | Exit 0 |
+| S-04 | `./gradlew :window-runtime:taoHeadfulTest` (full suite) | Exit code 0 (= zero failed cases). Compare the failing set against the same run on `nucleus-3.0` (1.12) when non-zero; only new failures count |
 | S-05 | `./gradlew preMerge` (Linux only, long) | Exit 0 |
 | S-06 | In a sample app, pin `org.jetbrains.compose.ui:ui-desktop` with `strictly("1.12.1")` and run `createDistributable` | Build fails with `Nucleus requires Compose Multiplatform 1.13 or newer…`. Apply `org.jetbrains.compose` 1.12.x instead: the build only warns about the Hot Reload agent. When a 1.14 prerelease exists, resolve it: the build passes with one "has not been tested" warning per runtime classpath. Revert afterwards |
 
@@ -208,8 +208,8 @@ the headful run under Xvfb + openbox like CI). Do not redo these unless a later
 check points at them.
 
 - Every module, example and the Lab compile on 1.13.0-rc01 (`compileKotlin compileTestKotlin`).
-- `:decorated-window-tao:test` 642 tests, `:nucleus-application:test` 87,
-  `:decorated-window-jewel:test` 4: all green.
+- `:window-runtime:test` 642 tests, `:nucleus-application:test` 87,
+  `:window-jewel:test` 4: all green.
 - `ApplicationScopeVectorPainterTest` (B1) fails with `CompositionLocal LocalOwner not present`
   when the `providesDefault null` line is removed, passes with it. Without
   `ensureSkikoComposeBackend()` it fails with `No Compose UI graphics implementation is registered`

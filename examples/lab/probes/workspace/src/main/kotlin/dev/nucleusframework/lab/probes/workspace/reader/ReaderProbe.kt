@@ -52,7 +52,7 @@ class ReaderProbe : Probe {
             summary =
                 "Does a library reader composing tabs and a layered, furnished dock behave like a split-pane app, " +
                     "left to right and right to left?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

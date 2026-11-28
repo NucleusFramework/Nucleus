@@ -5,7 +5,7 @@ import org.gradle.api.logging.Logger
 /** `-Pnucleus.debug=tint,stats,verify,recomposition`: debug switches for one run, on top of `debug { }`. */
 internal const val NUCLEUS_DEBUG_GRADLE_PROPERTY = "nucleus.debug"
 
-/** Runtime switches the `debug { }` DSL maps to; keep in sync with decorated-window-tao. */
+/** Runtime switches the `debug { }` DSL maps to; keep in sync with window-runtime. */
 internal const val PARTIAL_REDRAW_TINT_PROPERTY = "nucleus.tao.partialRedraw.tint"
 internal const val PARTIAL_REDRAW_STATS_PROPERTY = "nucleus.tao.partialRedraw.debug"
 internal const val PARTIAL_REDRAW_VERIFY_PROPERTY = "nucleus.tao.partialRedraw.verify"

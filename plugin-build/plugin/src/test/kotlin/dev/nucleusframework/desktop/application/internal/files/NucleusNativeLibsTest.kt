@@ -135,7 +135,7 @@ class NucleusNativeLibsTest {
 
     @Test
     fun `moves the libraries another module lists out of a jar without a manifest`() {
-        // decorated-window-tao lists ANGLE, which ships in its own artifact
+        // window-runtime lists ANGLE, which ships in its own artifact
         val nucleusEntries =
             jarWithManifest(listOf("nucleus/native/win32-x64/libGLESv2.dll")).nucleusNativeEntries()
         val angle = namedJar("angle.jar", "nucleus/native/win32-x64/libGLESv2.dll", "nucleus/native/win32-x64/NOTICE")

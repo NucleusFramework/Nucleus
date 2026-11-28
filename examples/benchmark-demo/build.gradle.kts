@@ -17,7 +17,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(project(":core-runtime"))
-    implementation(project(":decorated-window-tao"))
+    implementation(project(":window-runtime"))
     implementation(project(":nucleus-application"))
     implementation(libs.coroutines.core)
 }

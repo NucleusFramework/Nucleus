@@ -22,7 +22,7 @@ dependencies {
     api(project(":core-runtime"))
     api(project(":aot-runtime"))
     api(project(":nucleus-application"))
-    api(project(":decorated-window-tao"))
+    api(project(":window-runtime"))
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(kotlin("test"))

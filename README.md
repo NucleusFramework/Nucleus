@@ -30,13 +30,13 @@ Published releases are `2.5.x` (latest tag `v2.5.0`). Nucleus is under active de
 and moves fast. All published runtime modules run in Kotlin `explicitApi()` mode with
 their public surface locked by a binary-compatibility dump (`api/*.api`, checked by
 `apiCheck` via kotlinx binary-compatibility-validator). Breaking changes to a public FQN
-or signature fail CI. The one exception is `decorated-window-jewel` (JVM 25 bytecode),
+or signature fail CI. The one exception is `window-jewel` (JVM 25 bytecode),
 which still uses `explicitApi()` but is not dumped until BCV can read class-file major
 version 69.
 
 Windowing runs on a single backend: the no-AWT Tao one. The legacy AWT-based backends
 (`decorated-window-jni`, `decorated-window-jbr`, and the shared `decorated-window-awt`
-chrome) are removed in 2.6. To migrate: depend on `nucleus.decorated-window-tao`, drop the
+chrome) are removed in 2.6. To migrate: depend on `nucleus.window-runtime` (named `nucleus.decorated-window-tao` up to 2.5), drop the
 `backend = NucleusBackend.…` argument (`NucleusBackend` and `LocalNucleusBackend` are gone),
 and replace AWT-typed window access (`window.unsafe.awtWindow`, Compose Desktop's `Window` /
 `Dialog` / `Tray`) with `nucleusWindow`, `HostedWindow` / `HostedDialog`, and an AWT-free
@@ -53,14 +53,14 @@ Each line is the Nucleus surface that project actually depends on:
 - [Husi](https://github.com/xchacha20-poly1305/husi) ![stars](https://img.shields.io/github/stars/xchacha20-poly1305/husi?style=social) — notifications, autolaunch, darkmode-detector, scheduler, core-runtime, tray
 - [Flare](https://github.com/DimensionDev/Flare) ![stars](https://img.shields.io/github/stars/DimensionDev/Flare?style=social) — packaging plugin, JNI window backend, darkmode-detector, aot-runtime
 - [Rush](https://github.com/shub39/Rush) ![stars](https://img.shields.io/github/stars/shub39/Rush?style=social) — packaging plugin
-- [Hammer](https://github.com/Darkrock-Studios/hammer-editor) ![stars](https://img.shields.io/github/stars/Darkrock-Studios/hammer-editor?style=social) — Tao backend, nucleus-application, decorated-window-material3, darkmode-detector, launcher
+- [Hammer](https://github.com/Darkrock-Studios/hammer-editor) ![stars](https://img.shields.io/github/stars/Darkrock-Studios/hammer-editor?style=social) — Tao backend, nucleus-application, window-material3, darkmode-detector, launcher
 - [OtakuWorld](https://github.com/jakepurple13/OtakuWorld) ![stars](https://img.shields.io/github/stars/jakepurple13/OtakuWorld?style=social) — nucleus-application, notifications, scheduler, taskbar-progress, system-color, system-info, core-runtime, aot-runtime, updater
 - [ZonePane](https://zonepane.com/) — packaging plugin, Tao backend
-- [WG Tunnel](https://github.com/wgtunnel/desktop) — packaging plugin, Tao backend, nucleus-application, decorated-window-material3, core-runtime, darkmode-detector, system-color, energy-manager, system-info, updater, graalvm-runtime, tray
-- [Zayit](https://github.com/kdroidFilter/Zayit) — packaging plugin, Tao backend, nucleus-application, decorated-window-core, decorated-window-jewel, core-runtime, darkmode-detector, system-color, system-info, energy-manager, notifications, updater, aot-runtime, graalvm-runtime, native-http, launcher, menu-macos, taskbar-progress-tao, sf-symbols
-- [NOMM](https://github.com/Combat787/NOMM) — packaging plugin, Tao backend, nucleus-application, decorated-window-material3, core-runtime, darkmode-detector, notifications, taskbar-progress, updater, aot-runtime, native-http, fs-watcher
+- [WG Tunnel](https://github.com/wgtunnel/desktop) — packaging plugin, Tao backend, nucleus-application, window-material3, core-runtime, darkmode-detector, system-color, energy-manager, system-info, updater, graalvm-runtime, tray
+- [Zayit](https://github.com/kdroidFilter/Zayit) — packaging plugin, Tao backend, nucleus-application, window-core, window-jewel, core-runtime, darkmode-detector, system-color, system-info, energy-manager, notifications, updater, aot-runtime, graalvm-runtime, native-http, launcher, menu-macos, taskbar-progress-tao, sf-symbols
+- [NOMM](https://github.com/Combat787/NOMM) — packaging plugin, Tao backend, nucleus-application, window-material3, core-runtime, darkmode-detector, notifications, taskbar-progress, updater, aot-runtime, native-http, fs-watcher
 - [FuoEvolve](https://github.com/feeluown/FuoEvolve) — packaging plugin, Tao backend, nucleus-application, graalvm-runtime, media-control, notifications, launcher, tray
-- [CozySpace](https://github.com/terrakok/CozySpace) — packaging plugin, Tao backend, nucleus-application, decorated-window-core, darkmode-detector, tray
+- [CozySpace](https://github.com/terrakok/CozySpace) — packaging plugin, Tao backend, nucleus-application, window-core, darkmode-detector, tray
 - [Amethyst](https://github.com/anthonyhfm/Amethyst) — packaging plugin, Tao backend, nucleus-application, updater, menu-macos, global-hotkey, system-info
 - [GitVantage](https://github.com/rocketraman/gitvantage) — packaging plugin, Tao backend, nucleus-application, darkmode-detector, notifications, fs-watcher
 
@@ -221,11 +221,11 @@ Each module is published independently to Maven Central — use them together or
 | `nucleus.system-color` | Reactive accent color & high contrast detection |
 | `nucleus.system-info` | CPU, memory, GPU (NVIDIA/AMD/Intel), temperature, network, processes |
 | `nucleus.screen-capture` | Native screen & window capture in physical pixels, window listing, no AWT (GDI / ScreenCaptureKit / X11 / xdg-desktop-portal) |
-| `nucleus.decorated-window-tao` | Windowing backend (Rust `tao`, no AWT) |
-| `nucleus.decorated-window-core` | Shared window types, layout, chrome (design-system agnostic) |
-| `nucleus.decorated-window-jewel` | Jewel (IntelliJ theme) integration |
-| `nucleus.decorated-window-material2` | Material 2 integration |
-| `nucleus.decorated-window-material3` | Material 3 integration |
+| `nucleus.window-runtime` | Windowing runtime (Rust `tao`, no AWT) |
+| `nucleus.window-core` | Shared window types, layout, chrome (design-system agnostic) |
+| `nucleus.window-jewel` | Jewel (IntelliJ theme) integration |
+| `nucleus.window-material2` | Material 2 integration |
+| `nucleus.window-material3` | Material 3 integration |
 | `nucleus.notification-common` | Cross-platform notification DSL with per-platform option blocks |
 | `nucleus.notification-macos` | macOS User Notifications |
 | `nucleus.notification-windows` | Windows Toast Notifications |

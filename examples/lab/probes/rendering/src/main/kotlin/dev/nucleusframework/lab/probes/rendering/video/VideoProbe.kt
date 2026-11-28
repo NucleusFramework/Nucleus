@@ -38,7 +38,7 @@ class VideoProbe : Probe {
             summary =
                 "Does hardware-decoded video reach a TextureView with no CPU copy and " +
                     "behave like any composable?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

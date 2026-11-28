@@ -169,7 +169,7 @@
 -dontwarn dev.nucleusframework.**
 -dontnote dev.nucleusframework.**
 
-# Partial redraw (#755): `decorated-window-tao` reads layer versions through
+# Partial redraw (#755): `window-runtime` reads layer versions through
 # `NucleusLayerDamage` and installs `NucleusGraphicsLayerHooks`, classes the
 # Nucleus plugin generates into Compose's ui / ui-graphics jars only with
 # `nucleusOptimization { partialRedraw }`. Without it they are absent and the

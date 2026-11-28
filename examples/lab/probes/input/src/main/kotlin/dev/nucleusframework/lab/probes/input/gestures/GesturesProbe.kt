@@ -56,7 +56,7 @@ class GesturesProbe : Probe {
             title = "Pinch, rotate & magnify",
             domain = Domain.Input,
             summary = "Do trackpad pinch and rotation reach Compose as the right events, through every consuming API?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

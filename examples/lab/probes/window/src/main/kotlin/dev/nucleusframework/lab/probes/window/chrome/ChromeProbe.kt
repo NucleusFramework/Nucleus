@@ -40,7 +40,7 @@ class ChromeProbe : Probe {
             summary =
                 "Does every chrome primitive — scaffold placement, title bars, controls, backdrops, glass, drag " +
                     "areas — apply live to a real window?",
-            modules = listOf("decorated-window-tao", "decorated-window-core", "decorated-window-jewel"),
+            modules = listOf("window-runtime", "window-core", "window-jewel"),
             checks =
                 listOf(
                     Check(

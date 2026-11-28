@@ -43,7 +43,7 @@ orders below `3.0.0` for Gradle and Maven, so a dev build can never shadow the r
 8. **Report** the tag name, the commit SHA, the resulting Maven version, and the coordinates a
    consumer needs, e.g.:
    ```kotlin
-   implementation("dev.nucleusframework:nucleus.decorated-window-tao:3.0.0-dev-<ts>")
+   implementation("dev.nucleusframework:nucleus.window-runtime:3.0.0-dev-<ts>")
    ```
    Mention that Central takes ~15 minutes to expose the version after the workflow goes green.
 

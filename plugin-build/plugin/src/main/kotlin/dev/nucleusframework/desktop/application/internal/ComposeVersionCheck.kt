@@ -5,7 +5,7 @@ import org.gradle.api.Project
 import org.gradle.api.logging.Logging
 
 /**
- * The Nucleus runtime (`decorated-window-tao` and everything above it) is
+ * The Nucleus runtime (`window-runtime` and everything above it) is
  * compiled against Compose 1.13 internals: Skiko backend registration, the
  * group-qualified mangled names, `PlatformContext` members. On an older
  * Compose it fails at run time only (`NoClassDefFoundError`,

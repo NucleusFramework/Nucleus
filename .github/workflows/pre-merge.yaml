@@ -158,7 +158,7 @@ jobs:
           key: gradle-build-cache-v1-${{ runner.os }}-${{ github.sha }}
 
   # No separate tao-tests job: preMerge (the gradle job) already runs the
-  # offscreen :decorated-window-tao:test suite on Linux. Its macOS / Windows
+  # offscreen :window-runtime:test suite on Linux. Its macOS / Windows
   # legs booked a Mac and a Windows runner on every Tao PR; on those OSes the
   # headful suite below covers Tao with real windows instead, after merge.
 
@@ -227,7 +227,7 @@ jobs:
           for i in $(seq 1 50); do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 0.2; done
           openbox &
           sleep 1
-          ./gradlew :decorated-window-tao:taoHeadfulTest
+          ./gradlew :window-runtime:taoHeadfulTest
 
       - name: Tray TrayApp E2E (Linux, under Xvfb + openbox)
         if: runner.os == 'Linux' && !cancelled()
@@ -244,13 +244,13 @@ jobs:
 
       - name: Run headful suite
         if: runner.os != 'Linux'
-        run: ./gradlew :decorated-window-tao:taoHeadfulTest
+        run: ./gradlew :window-runtime:taoHeadfulTest
 
       - name: Smoke standalone NSPanel chain (macOS)
         if: runner.os == 'macOS'
         # Ownerless NSPanel + Metal pipeline + reposition/orderFront/orderOut
         # cycle — the standalone-popup native chain has no other CI coverage.
-        run: ./gradlew :decorated-window-tao:smokeStandalonePanelMac
+        run: ./gradlew :window-runtime:smokeStandalonePanelMac
 
   # Native accessibility protocol: launches the Lab's `a11y-surface` fixture
   # (examples/lab/probes/input — the A11y / Complex

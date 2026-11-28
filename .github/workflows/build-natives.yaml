@@ -157,10 +157,10 @@ jobs:
         shell: cmd
         run: call global-hotkey\src\main\native\windows\build.bat
 
-      - name: Build decorated-window-core Windows DLLs
+      - name: Build window-core Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
-        run: call decorated-window-core\src\main\native\windows\build.bat
+        run: call window-core\src\main\native\windows\build.bat
 
       - name: Build system-info Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -219,10 +219,10 @@ jobs:
         shell: cmd
         run: call microsoft-store\src\main\native\windows\build.bat
 
-      - name: Build decorated-window-tao Windows DLLs
+      - name: Build window-runtime Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
-        run: call decorated-window-tao\src\main\native\windows\build.bat
+        run: call window-runtime\src\main\native\windows\build.bat
 
       - name: Verify Windows natives
         shell: bash
@@ -241,7 +241,7 @@ jobs:
             "autolaunch/nucleus_autolaunch.dll"
             "launcher-windows/nucleus_launcher_windows.dll"
             "global-hotkey/nucleus_global_hotkey.dll"
-            "decorated-window-core/nucleus_layout_direction.dll"
+            "window-core/nucleus_layout_direction.dll"
             "system-info/nucleus_system_info.dll"
             "scheduler/nucleus_scheduler.dll"
             "media-control/nucleus_media_control_windows.dll"
@@ -252,11 +252,11 @@ jobs:
             "speech-recognition/nucleus_speech.dll"
             "location/nucleus_location.dll"
             "microsoft-store/nucleus_msstore.dll"
-            "decorated-window-tao/nucleus_tao.dll"
-            "decorated-window-tao/nucleus_tao_windows_deco.dll"
-            "decorated-window-tao/nucleus_tao_gl.dll"
-            "decorated-window-tao/nucleus_tao_dnd.dll"
-            "decorated-window-tao/nucleus_tao_windows_native_view.dll"
+            "window-runtime/nucleus_tao.dll"
+            "window-runtime/nucleus_tao_windows_deco.dll"
+            "window-runtime/nucleus_tao_gl.dll"
+            "window-runtime/nucleus_tao_dnd.dll"
+            "window-runtime/nucleus_tao_windows_native_view.dll"
           )
           MISSING=0
           for arch in win32-x64 win32-aarch64; do
@@ -400,9 +400,9 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash menu-macos/src/main/native/macos/build.sh
 
-      - name: Build decorated-window-core macOS dylibs
+      - name: Build window-core macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
-        run: bash decorated-window-core/src/main/native/macos/build.sh
+        run: bash window-core/src/main/native/macos/build.sh
 
       - name: Build system-info macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -443,9 +443,9 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash location/src/main/native/macos/build.sh
 
-      - name: Build decorated-window-tao macOS dylibs
+      - name: Build window-runtime macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
-        run: bash decorated-window-tao/src/main/native/macos/build.sh
+        run: bash window-runtime/src/main/native/macos/build.sh
 
       - name: Build graalvm-runtime macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -472,7 +472,7 @@ jobs:
             "widget-macos/nucleus-widget-extension/Metadata.appintents/extract.actionsdata"
             "global-hotkey/libnucleus_global_hotkey.dylib"
             "menu-macos/libnucleus_menu_macos.dylib"
-            "decorated-window-core/libnucleus_layout_direction.dylib"
+            "window-core/libnucleus_layout_direction.dylib"
             "system-info/libnucleus_system_info.dylib"
             "media-control/libnucleus_media_control_macos.dylib"
             "spellcheck/libnucleus_spellcheck.dylib"
@@ -481,12 +481,12 @@ jobs:
             "authentication/libnucleus_authentication.dylib"
             "speech-recognition/libnucleus_speech.dylib"
             "location/libnucleus_location.dylib"
-            "decorated-window-tao/libnucleus_tao.dylib"
-            "decorated-window-tao/libnucleus_tao_metal.dylib"
-            "decorated-window-tao/libnucleus_tao_dnd.dylib"
-            "decorated-window-tao/libnucleus_tao_macos_deco.dylib"
-            "decorated-window-tao/libnucleus_tao_macos_popup.dylib"
-            "decorated-window-tao/libnucleus_tao_macos_native_view.dylib"
+            "window-runtime/libnucleus_tao.dylib"
+            "window-runtime/libnucleus_tao_metal.dylib"
+            "window-runtime/libnucleus_tao_dnd.dylib"
+            "window-runtime/libnucleus_tao_macos_deco.dylib"
+            "window-runtime/libnucleus_tao_macos_popup.dylib"
+            "window-runtime/libnucleus_tao_macos_native_view.dylib"
             "graalvm-runtime/libnucleus_locale.dylib"
           )
           MISSING=0
@@ -597,9 +597,9 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash autolaunch/src/main/native/linux/build.sh
 
-      - name: Build decorated-window-core Linux native shared library
+      - name: Build window-core Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
-        run: bash decorated-window-core/src/main/native/linux/build.sh
+        run: bash window-core/src/main/native/linux/build.sh
 
       - name: Build system-info Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -644,9 +644,9 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash flatpak/src/main/native/linux/build.sh
 
-      - name: Build decorated-window-tao Linux native libraries
+      - name: Build window-runtime Linux native libraries
         if: steps.natives-cache.outputs.cache-hit != 'true'
-        run: bash decorated-window-tao/src/main/native/linux/build.sh
+        run: bash window-runtime/src/main/native/linux/build.sh
 
       - name: Verify Linux natives
         run: |
@@ -662,7 +662,7 @@ jobs:
             "notification-linux/libnucleus_notification_linux.so"
             "launcher-linux/libnucleus_launcher_linux.so"
             "autolaunch/libnucleus_autolaunch_linux.so"
-            "decorated-window-core/libnucleus_layout_direction.so"
+            "window-core/libnucleus_layout_direction.so"
             "system-info/libnucleus_system_info.so"
             "global-hotkey/libnucleus_global_hotkey.so"
             "scheduler/libnucleus_scheduler_linux.so"
@@ -672,11 +672,11 @@ jobs:
             "authentication/libnucleus_authentication.so"
             "location/libnucleus_location.so"
             "flatpak/libnucleus_flatpak.so"
-            "decorated-window-tao/libnucleus_tao.so"
-            "decorated-window-tao/libnucleus_tao_egl.so"
-            "decorated-window-tao/libnucleus_tao_linux_widget.so"
-            "decorated-window-tao/libnucleus_tao_linux_popup.so"
-            "decorated-window-tao/libnucleus_tao_linux_clipboard.so"
+            "window-runtime/libnucleus_tao.so"
+            "window-runtime/libnucleus_tao_egl.so"
+            "window-runtime/libnucleus_tao_linux_widget.so"
+            "window-runtime/libnucleus_tao_linux_popup.so"
+            "window-runtime/libnucleus_tao_linux_clipboard.so"
           )
           MISSING=0
           for e in "${FILES[@]}"; do

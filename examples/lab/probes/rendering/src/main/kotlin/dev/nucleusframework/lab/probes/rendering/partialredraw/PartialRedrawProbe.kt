@@ -36,7 +36,7 @@ class PartialRedrawProbe : Probe {
             title = "Partial redraw",
             domain = Domain.Rendering,
             summary = "Is only what changed repainted and presented, and is an idle window left alone?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check("flags", "The readouts match how the Lab was launched (-D flags, app properties, patch)"),

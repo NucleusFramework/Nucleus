@@ -38,7 +38,7 @@ class WatchdogProbe : Probe {
             summary =
                 "When the UI thread stalls, does the watchdog report it — and stay quiet when the stall was " +
                     "declared?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

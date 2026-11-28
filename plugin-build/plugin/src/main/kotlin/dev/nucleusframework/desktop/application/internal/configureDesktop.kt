@@ -14,14 +14,14 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.tasks.JavaExec
 
-// Published Maven artifact id (`dev.nucleusframework:nucleus.decorated-window-tao`)
-// and monorepo project name (`:decorated-window-tao`). Dependency.getName() returns
+// Published Maven artifact id (`dev.nucleusframework:nucleus.window-runtime`)
+// and monorepo project name (`:window-runtime`). Dependency.getName() returns
 // the module/project name only — never the group id.
 // The published artifact, and the project module inside the Nucleus build.
 internal val DECORATED_WINDOW_TAO_DEPENDENCY_NAMES =
     setOf(
-        "nucleus.decorated-window-tao",
-        "decorated-window-tao",
+        "nucleus.window-runtime",
+        "window-runtime",
     )
 
 internal fun configureDesktop(
@@ -179,8 +179,8 @@ private fun isComposeJvmApplicationInitialized(desktop: ExtensionAware): Boolean
 
 /**
  * Adds `-XstartOnFirstThread` to Compose Hot Reload's `JavaExec` tasks on macOS when the
- * project depends on `nucleus.decorated-window-tao` (or the monorepo project
- * `:decorated-window-tao`). The TAO backend drives a winit/Tao native event loop that
+ * project depends on `nucleus.window-runtime` (or the monorepo project
+ * `:window-runtime`). The TAO backend drives a winit/Tao native event loop that
  * must run on macOS thread 0; the standard `compose.desktop.application.run` relies on
  * AWT seizing the main thread to provide a reachable run loop, but Hot Reload's JavaExec
  * doesn't add the flag and the agent classloader can change AWT init ordering enough to
