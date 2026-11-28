@@ -12,8 +12,10 @@ import java.util.logging.Logger
 /**
  * Schedules background tasks with the OS so they run even when the app is closed.
  *
- * On Linux, this uses systemd user timers. On other platforms, all operations
- * are no-ops that return `false` / empty results.
+ * Backends: systemd user timers on Linux, Task Scheduler on Windows, launchd on macOS.
+ * Where no backend applies, all operations are no-ops that return `false` / empty
+ * results and [isAvailable] returns `false` — notably inside a Flatpak, whose sandbox
+ * cannot reach the host's systemd.
  *
  * ```kotlin
  * val scheduler = DesktopTaskScheduler.getInstance()
@@ -29,7 +31,7 @@ public object DesktopTaskScheduler {
 
     private val platformDelegate: PlatformScheduler =
         when (Platform.Current) {
-            Platform.Linux -> LinuxSystemdScheduler
+            Platform.Linux -> if (LinuxSystemdScheduler.isAvailable) LinuxSystemdScheduler else NoopScheduler
             Platform.Windows -> if (WindowsTaskScheduler.isAvailable) WindowsTaskScheduler else NoopScheduler
             Platform.MacOS -> MacOSLaunchdScheduler
             else -> NoopScheduler
@@ -86,6 +88,13 @@ public object DesktopTaskScheduler {
             logger.severe(
                 "DesktopTaskScheduler is not supported in sandboxed Mac App Store builds. " +
                     "Use the service-management-macos module with SMAppService instead.",
+            )
+            return false
+        }
+        if (delegate === NoopScheduler && Platform.Current == Platform.Linux && ExecutableRuntime.isFlatpak()) {
+            logger.warning(
+                "DesktopTaskScheduler is not supported inside a Flatpak: the sandbox cannot reach " +
+                    "the host's systemd. Task '${request.taskId}' not scheduled.",
             )
             return false
         }
