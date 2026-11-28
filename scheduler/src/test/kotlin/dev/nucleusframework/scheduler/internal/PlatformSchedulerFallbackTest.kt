@@ -4,6 +4,7 @@ import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.scheduler.InternalSchedulerApi
 import dev.nucleusframework.scheduler.TaskId
 import dev.nucleusframework.scheduler.TaskRequest
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -66,6 +67,26 @@ class PlatformSchedulerFallbackTest {
         if (!LinuxSystemdScheduler.isAvailable) {
             assertFalse(LinuxSystemdScheduler.scheduleRetry(TaskId("linux-retry"), 30))
             assertNull(LinuxSystemdScheduler.getTaskInfo(TaskId("linux-retry")))
+        }
+    }
+
+    @Test
+    fun `linux scheduler is unavailable inside a Flatpak and writes no unit file`() {
+        // Inside a Flatpak, XDG_CONFIG_HOME is ~/.var/app/<id>/config: units written there
+        // are never seen by systemd, and the D-Bus proxy refuses org.freedesktop.systemd1.
+        val previous = LinuxSystemdScheduler.insideFlatpak
+        LinuxSystemdScheduler.insideFlatpak = { true }
+        try {
+            val id = TaskId("flatpak-orphan")
+            assertFalse(LinuxSystemdScheduler.isAvailable)
+            assertFalse(LinuxSystemdScheduler.enqueue(TaskRequest.periodic(id, 1.hours)))
+            val base = LinuxSystemdScheduler.unitBaseName(id)
+            assertFalse(File(LinuxSystemdScheduler.systemdUserDir, "$base.service").exists())
+            assertFalse(File(LinuxSystemdScheduler.systemdUserDir, "$base.timer").exists())
+            assertFalse(LinuxSystemdScheduler.scheduleRetry(id, 30))
+            assertTrue(LinuxSystemdScheduler.getAllTasks().isEmpty())
+        } finally {
+            LinuxSystemdScheduler.insideFlatpak = previous
         }
     }
 

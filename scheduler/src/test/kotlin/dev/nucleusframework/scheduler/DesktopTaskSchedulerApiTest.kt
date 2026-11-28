@@ -57,7 +57,8 @@ class DesktopTaskSchedulerApiTest {
         DesktopTaskScheduler.setTestDelegate(NoopScheduler)
         assertFalse(DesktopTaskScheduler.isAvailable())
         DesktopTaskScheduler.resetDelegate()
-        // macOS/Linux backends are not NoopScheduler; Windows without the native lib is.
+        // macOS is never NoopScheduler; Windows and Linux are when the native lib is missing
+        // (and Linux inside a Flatpak).
         val afterReset = DesktopTaskScheduler.isAvailable()
         DesktopTaskScheduler.setTestDelegate(RecordingScheduler())
         assertTrue(DesktopTaskScheduler.isAvailable())
