@@ -180,6 +180,8 @@ class TaoSceneTestBatteryDriftTest {
                 "pure-function hang state machine (#643); no ComposeScene",
             TaoEventLoopWatchdogMonkeyTest::class.java to
                 "threads a real watchdog against a fake probe (#643); no ComposeScene",
+            TaoEventLoopWatchdogExpectedStallTest::class.java to
+                "times a real watchdog against a fake probe (#643); no ComposeScene",
             TaoEventLoopWatchdogSmokeTest::class.java to
                 "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); freezes the real event loop",
             TaoMainThreadBindingSmokeTest::class.java to
