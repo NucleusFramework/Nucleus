@@ -67,6 +67,16 @@ internal class WindowsNativeViewBlendingOverlay(
     }
 
     private var overlay: Long = 0
+
+    /**
+     * The overlay whose frame [Host.renderBlendingFrame] is drawing, 0 between
+     * frames. That pass renders the host scene, so it recomposes it too: a
+     * NativeView leaving composition there releases the overlay with its frame
+     * still on the stack (#901). Its native release waits for the frame, which
+     * still flushes into the overlay's surface and presents it.
+     */
+    private var renderingOverlay: Long = 0
+    private var releaseAfterFrame: Boolean = false
     private val rendererToken: Any = Any()
     private val moveListenerToken: Any = Any()
     private var attachCount: Int = 0
@@ -122,7 +132,11 @@ internal class WindowsNativeViewBlendingOverlay(
         host.unregisterOwnerMoveListener(moveListenerToken)
         host.popupRenderers.remove(rendererToken)
         NativeTaoWindowsOverlayBridge.nativeSetOverlayCallback(handle, null)
-        NativeTaoWindowsOverlayBridge.nativeReleaseOverlay(handle)
+        if (handle == renderingOverlay) {
+            releaseAfterFrame = true
+        } else {
+            NativeTaoWindowsOverlayBridge.nativeReleaseOverlay(handle)
+        }
         overlay = 0
         rects.clear()
         clipRectsFlat = FloatArray(0)
@@ -143,17 +157,29 @@ internal class WindowsNativeViewBlendingOverlay(
             host.widthPx.coerceAtLeast(1),
             host.heightPx.coerceAtLeast(1),
         )
-        host.popupRenderers[rendererToken] = {
-            val handle = overlay
-            val clip = clipRectsFlat
-            // No live NativeView rects → the window region is empty and
-            // nothing the overlay could draw is visible; skip the frame.
-            if (handle != 0L && clip.isNotEmpty()) host.renderBlendingFrame(handle, clip)
-        }
+        host.popupRenderers[rendererToken] = ::renderFrame
         host.registerOwnerMoveListener(moveListenerToken) { syncFrame() }
         host.hostContextDirtied = true
         flushRegions()
         host.requestRedraw()
+    }
+
+    private fun renderFrame() {
+        val handle = overlay
+        val clip = clipRectsFlat
+        // No live NativeView rects → the window region is empty and
+        // nothing the overlay could draw is visible; skip the frame.
+        if (handle == 0L || clip.isEmpty()) return
+        renderingOverlay = handle
+        try {
+            host.renderBlendingFrame(handle, clip)
+        } finally {
+            renderingOverlay = 0
+            if (releaseAfterFrame) {
+                releaseAfterFrame = false
+                NativeTaoWindowsOverlayBridge.nativeReleaseOverlay(handle)
+            }
+        }
     }
 
     private fun flushRegions() {

@@ -449,6 +449,7 @@ public object TaoHeadfulTestSuiteMain {
             NativeViewFrameSyncHeadfulCases.all() +
             NativeViewOverlayHeadfulCases.all() +
             NativeViewOverlayInputHeadfulCases.all() +
+            NativeViewBlendingReleaseHeadfulCases.all() +
             TextureViewMonkeyHeadfulCases.all() +
             GpuCacheReclaimHeadfulCases.all() +
             ModalDialogHeadfulCases.all() +
