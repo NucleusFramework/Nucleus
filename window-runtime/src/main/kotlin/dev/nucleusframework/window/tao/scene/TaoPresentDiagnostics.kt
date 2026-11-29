@@ -18,13 +18,18 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal object TaoPresentDiagnostics {
     private val last = ConcurrentHashMap<Long, IntSize>()
+    private val counts = ConcurrentHashMap<Long, Int>()
 
     fun record(
         windowHandle: Long,
         sizePx: IntSize,
     ) {
         last[windowHandle] = sizePx
+        counts.merge(windowHandle, 1, Int::plus)
     }
+
+    /** Frames presented for [windowHandle] so far (Windows and macOS hosts). */
+    fun presentCount(windowHandle: Long): Int = counts[windowHandle] ?: 0
 
     /** Physical size of the last frame presented for [windowHandle], `null` before the first. */
     fun lastPresentedPx(windowHandle: Long): IntSize? = last[windowHandle]

@@ -12,9 +12,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.window.TitleBar
 import dev.nucleusframework.window.tao.TaoMonitors
+import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsNativeViewBridge
 import dev.nucleusframework.window.tao.scene.TaoPresentDiagnostics
+import kotlinx.coroutines.delay
+import java.awt.event.InputEvent
 import java.awt.image.BufferedImage
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
@@ -42,6 +46,9 @@ internal object OffScreenPresentHeadfulCases {
     fun all(): List<TaoWindowTestCase> =
         listOf(
             aFramePresentedOffScreenIsWholeOnceInView(),
+            movingAWindowThatOverhangsTheDesktopPresentsNoFrame(),
+            draggingTheTitleBarOfAWindowThatOverhangsIsAsSmoothAsOnScreen(),
+            aTransparentWindowStillRepaintsOnMove(),
             aTransparentWindowStillShowsWhatIsBehindIt(),
         )
 
@@ -186,6 +193,314 @@ internal object OffScreenPresentHeadfulCases {
     }
 
     /**
+     * A window dragged while part of it lies outside every display must move
+     * as freely as one fully on-screen. The frame mirror already holds the
+     * whole frame, off-screen part included, so a move needs no new frame;
+     * answering each one with a present blocks the event loop on the vsync
+     * swap between two `SetWindowPos`, and the drag drops to the refresh rate
+     * and stutters.
+     *
+     * The case moves the window the same way twice, fully on-screen then
+     * overhanging the right edge of the desktop, counting the frames presented
+     * during each run and timing it; then reads the screen to check that the
+     * part the moves brought into view still shows the frame presented while
+     * it was off-screen. Back fully on-screen, the mirror must still go.
+     */
+    @Suppress("LongMethod") // one real-window scenario, read top to bottom
+    private fun movingAWindowThatOverhangsTheDesktopPresentsNoFrame(): TaoWindowTestCase {
+        val fill = mutableStateOf(BEFORE)
+        return TaoWindowTestCase(
+            name = "windows moving a window that overhangs the desktop presents no frame",
+            skip = ::skipReason,
+            size = DpSize(WINDOW_W_DP.dp, WINDOW_H_DP.dp),
+            paintDefaultBackground = false,
+            content = {
+                Box(
+                    Modifier.fillMaxSize().drawBehind {
+                        drawRect(fill.value)
+                        drawRect(TOP_BAND, size = Size(size.width, TOP_BAND_DP.dp.toPx()))
+                    },
+                )
+            },
+        ) {
+            awaitUntil("window mapped") { window.hasRealFramePx() }
+            settle()
+            check(window.nativeHandle != 0L) { "no HWND" }
+            window.setAlwaysOnTop(true)
+            window.focus()
+            settle()
+
+            val edge = TaoMonitors.all(window).maxBy { it.boundsPx.right }
+            val desktopRight = edge.boundsPx.right
+            val y = edge.workAreaPx.top + PARK_MARGIN_PX
+
+            val (onScreenFrames, onScreenMillis) = moveRun(edge.workAreaPx.left + PARK_MARGIN_PX + MOVE_SPAN_PX, y)
+
+            // Park mostly off-screen and present one frame there: the mirror is
+            // allocated, and shown once its settle timer fires.
+            val parkedX = desktopRight - VISIBLE_WHEN_PARKED_PX
+            window.setOuterPositionPx(parkedX, y)
+            awaitUntil("window parked past the desktop edge") { bounds()?.get(0)?.toInt() == parkedX }
+            settle()
+            fill.value = AFTER
+            awaitUntil("a frame mirror while parked") { TaoPresentDiagnostics.hasMirror(window.handle) }
+            settle(MIRROR_RETURN_MILLIS)
+
+            val (overhangFrames, overhangMillis) = moveRun(parkedX, y)
+            val movedX = parkedX - MOVE_SPAN_PX
+            val rect = requireNotNull(bounds())
+            check(rect[0].toInt() == movedX) { "the window did not end the run at $movedX: x=${rect[0]}" }
+            check(rect[0] + rect[2] > desktopRight) { "the run must end with the window still overhanging" }
+            val stillMirrored = TaoPresentDiagnostics.hasMirror(window.handle)
+            // The columns the moves brought into view: presented off-screen,
+            // never redrawn since. Only the part now on-screen can be read.
+            val screen = captureScreen(rect)
+            dumpIfRequested("moved", screen)
+            val revealed =
+                screen?.coverageBetween(
+                    fromX = desktopRight - parkedX + EDGE_INSET_PX,
+                    toX = desktopRight - movedX - EDGE_INSET_PX,
+                )
+
+            // Fully back on-screen: the mirror goes with the frame that move brings.
+            window.setOuterPositionPx(edge.workAreaPx.left + PARK_MARGIN_PX, y)
+            val released =
+                awaitUntilOrTimeout(MIRROR_RELEASE_MILLIS) { !TaoPresentDiagnostics.hasMirror(window.handle) }
+
+            println(
+                "[offscreen-move] onScreen: $onScreenFrames frames in ${onScreenMillis}ms; " +
+                    "overhanging: $overhangFrames frames in ${overhangMillis}ms; " +
+                    "stillMirrored=$stillMirrored revealed=${revealed?.describe()} releasedInView=$released",
+            )
+            val failures =
+                listOfNotNull(
+                    "moving the overhanging window presented $overhangFrames frames over $MOVE_STEPS moves"
+                        .takeIf { overhangFrames > MAX_FRAMES_PER_RUN },
+                    "moving the window on-screen presented $onScreenFrames frames over $MOVE_STEPS moves"
+                        .takeIf { onScreenFrames > MAX_FRAMES_PER_RUN },
+                    "the frame mirror went away while the window still overhangs".takeUnless { stillMirrored },
+                    revealed.failure("the screen after moving the overhanging window further into view"),
+                    "the frame mirror outlived the window's return on-screen".takeUnless { released },
+                )
+            check(failures.isEmpty()) { failures.joinToString("; ") }
+        }
+    }
+
+    /**
+     * Moves the window left [MOVE_STEPS] steps from [fromX], letting the loop
+     * run between two the way a drag's modal loop does, and returns the frames
+     * presented meanwhile and how long the moves took.
+     */
+    private suspend fun TaoWindowTestScope.moveRun(
+        fromX: Int,
+        y: Int,
+    ): Pair<Int, Long> {
+        window.setOuterPositionPx(fromX, y)
+        awaitUntil("window at the run's start") { bounds()?.get(0)?.toInt() == fromX }
+        settle(PRESENT_SETTLE_MILLIS)
+        val before = TaoPresentDiagnostics.presentCount(window.handle)
+        val start = System.nanoTime()
+        for (step in 1..MOVE_STEPS) {
+            window.setOuterPositionPx(fromX - step * MOVE_STEP_PX, y)
+            delay(1)
+        }
+        val millis = (System.nanoTime() - start) / 1_000_000
+        settle(PRESENT_SETTLE_MILLIS)
+        return (TaoPresentDiagnostics.presentCount(window.handle) - before) to millis
+    }
+
+    /**
+     * The same as [movingAWindowThatOverhangsTheDesktopPresentsNoFrame] under
+     * real input: the title bar pressed and dragged by the AWT Robot
+     * (`SendInput`), so DefWindowProc runs its own modal move loop, as under
+     * the user's mouse. The pointer moves every couple of milliseconds, faster
+     * than the display refreshes. The same drag runs fully on-screen first:
+     * overhanging, the window must follow the pointer through as many
+     * positions and present no more frames. A frame per move blocks the loop
+     * on the vsync swap, the moves pile up, and the window jumps after the
+     * pointer (measured before the fix: 7 positions for 60 pointer moves,
+     * against 30).
+     */
+    @Suppress("LongMethod") // one real-window scenario, read top to bottom
+    private fun draggingTheTitleBarOfAWindowThatOverhangsIsAsSmoothAsOnScreen(): TaoWindowTestCase {
+        val fill = mutableStateOf(BEFORE)
+        return TaoWindowTestCase(
+            name = "windows dragging the title bar of a window that overhangs the desktop is as smooth as on-screen",
+            skip = ::skipReason,
+            size = DpSize(DRAG_WINDOW_W_DP.dp, WINDOW_H_DP.dp),
+            paintDefaultBackground = false,
+            content = {
+                TitleBar()
+                Box(Modifier.fillMaxSize().drawBehind { drawRect(fill.value) })
+            },
+        ) {
+            awaitUntil("window mapped") { window.hasRealFramePx() }
+            window.setAlwaysOnTop(true)
+            window.focus()
+            settle()
+            val edge = TaoMonitors.all(window).maxBy { it.boundsPx.right }
+            val desktopRight = edge.boundsPx.right
+            val y = edge.workAreaPx.top + PARK_MARGIN_PX
+            val awtScale =
+                java.awt.GraphicsEnvironment
+                    .getLocalGraphicsEnvironment()
+                    .defaultScreenDevice.defaultConfiguration.defaultTransform.scaleX
+
+            fun awt(px: Int) = (px / awtScale).roundToInt()
+
+            val hwnd = window.nativeHandle
+            val grabY = y + (TITLE_GRAB_DP * window.scaleFactor).roundToInt()
+
+            // Drags the caption left from the window at [fromX]: (frames presented, positions seen).
+            suspend fun drag(fromX: Int): Pair<Int, Int> {
+                val grabX = fromX + VISIBLE_WHEN_DRAGGED_PX / 3
+                val before = TaoPresentDiagnostics.presentCount(window.handle)
+                val positions =
+                    HeadfulRobot.inject(timeoutMillis = DRAG_TIMEOUT_MILLIS) { robot ->
+                        robot.mouseMove(awt(grabX), awt(grabY))
+                        Thread.sleep(DRAG_PAUSE_MILLIS)
+                        HeadfulRobot.notePress()
+                        robot.mousePress(InputEvent.BUTTON1_DOWN_MASK)
+                        Thread.sleep(DRAG_PAUSE_MILLIS)
+                        val seen = HashSet<Long>()
+                        val autoDelay = robot.autoDelay
+                        robot.autoDelay = 0
+                        try {
+                            for (step in 1..DRAG_STEPS) {
+                                robot.mouseMove(awt(grabX - step * DRAG_STEP_PX), awt(grabY))
+                                NativeTaoWindowsDecoBridge.nativeGetWindowRect(hwnd)?.let { seen += it[0] }
+                                Thread.sleep(DRAG_STEP_MILLIS)
+                            }
+                        } finally {
+                            robot.autoDelay = autoDelay
+                        }
+                        // The loop catches up with the pointer before the release.
+                        Thread.sleep(DRAG_PAUSE_MILLIS)
+                        robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK)
+                        HeadfulRobot.noteRelease()
+                        seen.size
+                    }
+                checkNotNull(positions) { HeadfulRobot.unavailableReason ?: "the drag could not be injected" }
+                settle(PRESENT_SETTLE_MILLIS)
+                val moved = requireNotNull(bounds())[0].toInt()
+                check(
+                    moved < fromX,
+                ) { "the drag did not move the window: x=$fromX -> $moved (${HeadfulRobot.lastAimReport})" }
+                return (TaoPresentDiagnostics.presentCount(window.handle) - before) to positions
+            }
+
+            val onScreenX = edge.workAreaPx.left + PARK_MARGIN_PX + DRAG_STEPS * DRAG_STEP_PX
+            window.setOuterPositionPx(onScreenX, y)
+            awaitUntil("window on-screen") { bounds()?.get(0)?.toInt() == onScreenX }
+            settle(PRESENT_SETTLE_MILLIS)
+            val (onScreenFrames, onScreenPositions) = drag(onScreenX)
+
+            val parkedX = desktopRight - VISIBLE_WHEN_DRAGGED_PX
+            window.setOuterPositionPx(parkedX, y)
+            awaitUntil("window parked past the desktop edge") { bounds()?.get(0)?.toInt() == parkedX }
+            settle()
+            fill.value = AFTER
+            awaitUntil("a frame mirror while parked") { TaoPresentDiagnostics.hasMirror(window.handle) }
+            settle(MIRROR_RETURN_MILLIS)
+            val (overhangFrames, overhangPositions) = drag(parkedX)
+
+            val rect = requireNotNull(bounds())
+            val movedX = rect[0].toInt()
+            val screen = captureScreen(rect)
+            dumpIfRequested("dragged", screen)
+            val revealed =
+                screen?.coverageBetween(
+                    fromX = desktopRight - parkedX + EDGE_INSET_PX,
+                    toX = desktopRight - movedX - EDGE_INSET_PX,
+                    fromY = ((TITLE_BAR_DP + TITLE_GRAB_DP) * window.scaleFactor).roundToInt(),
+                )
+            println(
+                "[offscreen-drag] $DRAG_STEPS pointer moves; onScreen: $onScreenFrames frames, " +
+                    "$onScreenPositions positions; overhanging: $overhangFrames frames, $overhangPositions positions " +
+                    "(x $parkedX -> $movedX); revealed=${revealed?.describe()}",
+            )
+            val failures =
+                listOfNotNull(
+                    "the window went fully on-screen: the drag must end overhanging"
+                        .takeIf { rect[0] + rect[2] <= desktopRight },
+                    (
+                        "overhanging, the window followed the pointer through $overhangPositions positions " +
+                            "against $onScreenPositions on-screen"
+                    ).takeIf { overhangPositions < onScreenPositions * MIN_POSITION_RATIO },
+                    "overhanging, the drag presented $overhangFrames frames against $onScreenFrames on-screen"
+                        .takeIf { overhangFrames > onScreenFrames + MAX_FRAMES_PER_RUN },
+                    revealed.failure("the screen after dragging the overhanging window further into view"),
+                )
+            check(failures.isEmpty()) { failures.joinToString("; ") }
+        }
+    }
+
+    /**
+     * A window that cannot have a frame mirror (per-pixel alpha) keeps
+     * answering every move with a frame, as before the mirror change: what DWM
+     * holds of it was clipped at the desktop's edge, and the part a move
+     * brings into view would otherwise stay unpainted.
+     */
+    @Suppress("LongMethod") // one real-window scenario, read top to bottom
+    private fun aTransparentWindowStillRepaintsOnMove(): TaoWindowTestCase {
+        val fill = mutableStateOf(BEFORE)
+        return TaoWindowTestCase(
+            name = "windows a transparent window still repaints on move",
+            skip = ::skipReason,
+            transparent = true,
+            paintDefaultBackground = false,
+            size = DpSize(WINDOW_W_DP.dp, WINDOW_H_DP.dp),
+            content = {
+                Box(
+                    Modifier.fillMaxSize().drawBehind {
+                        drawRect(fill.value)
+                        drawRect(TOP_BAND, size = Size(size.width, TOP_BAND_DP.dp.toPx()))
+                    },
+                )
+            },
+        ) {
+            awaitUntil("window mapped") { window.hasRealFramePx() }
+            window.setAlwaysOnTop(true)
+            window.focus()
+            settle(TRANSPARENT_SETTLE_MILLIS)
+            val edge = TaoMonitors.all(window).maxBy { it.boundsPx.right }
+            val desktopRight = edge.boundsPx.right
+            val y = edge.workAreaPx.top + PARK_MARGIN_PX
+            val parkedX = desktopRight - VISIBLE_WHEN_PARKED_PX
+            window.setOuterPositionPx(parkedX, y)
+            awaitUntil("window parked past the desktop edge") { bounds()?.get(0)?.toInt() == parkedX }
+            settle()
+            // Presented clipped: no mirror can cover it.
+            fill.value = AFTER
+            settle(PRESENT_SETTLE_MILLIS)
+            val mirrored = TaoPresentDiagnostics.hasMirror(window.handle)
+
+            val (clippedFrames, clippedMillis) = moveRun(parkedX, y)
+            val movedX = parkedX - MOVE_SPAN_PX
+            val clippedRect = requireNotNull(bounds())
+            val clippedScreen = captureScreen(clippedRect)
+            dumpIfRequested("transparent-moved", clippedScreen)
+            val revealed =
+                clippedScreen?.coverageBetween(
+                    fromX = desktopRight - parkedX + EDGE_INSET_PX,
+                    toX = desktopRight - movedX - EDGE_INSET_PX,
+                )
+
+            println(
+                "[offscreen-transparent] mirrored=$mirrored clipped: $clippedFrames frames in ${clippedMillis}ms " +
+                    "revealed=${revealed?.describe()}",
+            )
+            val failures =
+                listOfNotNull(
+                    "a transparent window got a frame mirror".takeIf { mirrored },
+                    "moving the clipped transparent window presented no frame".takeIf { clippedFrames == 0 },
+                    revealed.failure("the screen after moving the clipped transparent window into view"),
+                )
+            check(failures.isEmpty()) { failures.joinToString("; ") }
+        }
+    }
+
+    /**
      * The present path has to keep per-pixel alpha: a transparent window's
      * clear pixels show whatever is behind it, not black and not a fill. The
      * case grabs the same screen region with the window over it and with the
@@ -293,13 +608,21 @@ internal object OffScreenPresentHeadfulCases {
         fun coverage(
             fromX: Int,
             color: Color = AFTER,
+        ): Coverage = coverageBetween(fromX, width - EDGE_INSET_PX, color = color)
+
+        /** How much of the client in columns [fromX, toX) (rows inset from the edges) shows [color]. */
+        fun coverageBetween(
+            fromX: Int,
+            toX: Int,
+            fromY: Int = BELOW_TOP_BAND_PX,
+            color: Color = AFTER,
         ): Coverage {
             var matching = 0
             var total = 0
             var firstMiss: Int? = null
             // Below the top band (up to 2x scale).
-            for (y in BELOW_TOP_BAND_PX until height - EDGE_INSET_PX step SAMPLE_STEP_PX) {
-                for (x in fromX until width - EDGE_INSET_PX step SAMPLE_STEP_PX) {
+            for (y in fromY until height - EDGE_INSET_PX step SAMPLE_STEP_PX) {
+                for (x in fromX until toX step SAMPLE_STEP_PX) {
                     val pixel = argb[offset + y * width + x]
                     total++
                     if (pixel.matches(color.toArgb())) {
@@ -366,4 +689,20 @@ internal object OffScreenPresentHeadfulCases {
     private const val TRANSPARENT_SETTLE_MILLIS = 1_000L
     private const val CHANNEL_TOLERANCE = 6
     private const val MIN_COVERAGE = 0.98
+    private const val MOVE_STEPS = 40
+    private const val MOVE_STEP_PX = 3
+    private const val MOVE_SPAN_PX = MOVE_STEPS * MOVE_STEP_PX
+
+    /** Slack for an unrelated frame (focus, caret) landing during a run. */
+    private const val MAX_FRAMES_PER_RUN = 3
+    private const val DRAG_WINDOW_W_DP = 800
+    private const val VISIBLE_WHEN_DRAGGED_PX = 300
+    private const val TITLE_BAR_DP = 40
+    private const val TITLE_GRAB_DP = 12
+    private const val DRAG_STEPS = 60
+    private const val DRAG_STEP_PX = 4
+    private const val DRAG_STEP_MILLIS = 2L
+    private const val DRAG_PAUSE_MILLIS = 150L
+    private const val DRAG_TIMEOUT_MILLIS = 15_000L
+    private const val MIN_POSITION_RATIO = 0.6
 }

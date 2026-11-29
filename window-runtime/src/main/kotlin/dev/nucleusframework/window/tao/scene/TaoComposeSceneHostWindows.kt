@@ -57,10 +57,12 @@ import dev.nucleusframework.window.tao.popup.TaoPopupHostWindows
 import dev.nucleusframework.window.tao.popup.TaoPopupSceneLayerWindows
 import dev.nucleusframework.window.tao.releaseWindowsTextureImports
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.BackendRenderTarget
 import org.jetbrains.skia.Canvas
@@ -208,7 +210,8 @@ internal class TaoComposeSceneHostWindows(
     private val flushingDispatcher = SceneMainDispatcher()
 
     /**
-     * Scope for host-owned gesture work (trackpad-pinch idle-end debounce).
+     * Scope for host-owned gesture work (trackpad-pinch idle-end debounce)
+     * and the confirmation present after a show (see [attach]).
      * Runs on [flushingDispatcher] so resumed continuations land on the
      * event-loop thread; `delay` itself ticks on the shared coroutines
      * scheduler. Cancelled in [detach]. Deliberately NOT on the #622 fatal
@@ -228,6 +231,12 @@ internal class TaoComposeSceneHostWindows(
 
     /** True while the OS modal resize/move loop is active. */
     private var resizeLoopActive: Boolean = false
+
+    /**
+     * The active modal loop has changed the window's size: it is a resize, not
+     * a pure move, and every frame of it presents (see [mustPresent]).
+     */
+    private var resizeLoopResized: Boolean = false
 
     /** Monotonic ns of the last in-drag GPU cache purge (see [onResized]). */
     private var lastResizePurgeNs: Long = 0L
@@ -457,8 +466,11 @@ internal class TaoComposeSceneHostWindows(
         require(hwnd != 0L) { "HWND unavailable; window not yet realised" }
 
         // The swap after a show() must always happen, clean scene or not —
-        // see [forcePresentOnce].
-        window.showHook = { forcePresentOnce = true }
+        // see [forcePresentOnce] and [armShowPresents]. A window shown before
+        // this attach gets the same through the initial forcePresentOnce and
+        // the confirmation armed here.
+        window.showHook = ::armShowPresents
+        armShowPresents()
         // Same for the show Win32 does on its own when this window's owner is
         // restored (a satellite or dialog of a minimized window): DWM dropped
         // the frame, and the clean scene would otherwise present nothing.
@@ -597,7 +609,9 @@ internal class TaoComposeSceneHostWindows(
         // surface clipped to the visible region, leaving a window presented
         // partly off-screen with unpainted (white) pixels there until the next
         // frame; and a mirror allocated while the window overhung the desktop
-        // is released by the first frame swapped fully on-screen.
+        // is released by the first frame swapped fully on-screen. Only then:
+        // a frame per move blocks the loop on the vsync swap between two steps
+        // of the drag, which stutters at the refresh rate.
         window.onMoved { _, _ ->
             onOwnerMoved()
             if (NativeTaoGlBridge.nativeNeedsRepaintOnMove(attachmentHandle)) {
@@ -1119,6 +1133,7 @@ internal class TaoComposeSceneHostWindows(
         if (widthPxNew == widthPx && heightPxNew == heightPx) return
         widthPx = widthPxNew
         heightPx = heightPxNew
+        if (resizeLoopActive) resizeLoopResized = true
         nativeViewBlending.syncFrame()
         // The GL surface child + ComposeScene size are pushed in
         // onRedrawRequested (see the pendingResizeApply block there), so a
@@ -1207,6 +1222,7 @@ internal class TaoComposeSceneHostWindows(
     fun onResizeLoopChanged(active: Boolean) {
         if (attachmentHandle == 0L) return
         resizeLoopActive = active
+        resizeLoopResized = false
         if (active) {
             // Keep VSync when the scene composites a TextureView or holds a
             // TaoGpuRenderContext consumer (#484). With interval 0 and no
@@ -1333,6 +1349,29 @@ internal class TaoComposeSceneHostWindows(
     private var forcePresentOnce = true
 
     /**
+     * Forces the next present, and one more [SHOW_CONFIRM_PRESENT_MILLIS]
+     * later. A window shown while another one is being destroyed can have both
+     * its pre-show and its post-show presents dropped by DWM, and with a clean
+     * scene nothing else ever comes: a transparent window stayed blank (the
+     * `transparent window still shows what is behind it` headful case, run
+     * after another case). At most one extra frame per show: a re-arm (the
+     * attach, then the show) replaces the pending confirmation.
+     */
+    private fun armShowPresents() {
+        forcePresentOnce = true
+        showConfirmJob?.cancel()
+        showConfirmJob =
+            gestureScope.launch {
+                delay(SHOW_CONFIRM_PRESENT_MILLIS)
+                forcePresentOnce = true
+                window.requestRedraw()
+            }
+    }
+
+    /** The pending confirmation present of [armShowPresents]. */
+    private var showConfirmJob: Job? = null
+
+    /**
      * The clear colour of the last presented frame. The resolved clear
      * (backdrop tint / transparency / themed background) is read outside the
      * composition, so a change never raises a scene invalidation — compare it
@@ -1405,7 +1444,13 @@ internal class TaoComposeSceneHostWindows(
     ): Boolean =
         visualFrame ||
             resizeApplied ||
-            resizeLoopActive ||
+            // A pure move loop presents clean frames no more than outside it:
+            // dragging a window whose edge was clipped by the desktop makes
+            // Windows send WM_PAINT for every strip it brings into view, and
+            // presenting each of those clean frames held the drag to the swap
+            // and the mirror copy (OffScreenPresentHeadfulCases).
+            resizeLoopActive &&
+            resizeLoopResized ||
             forcePresentOnce ||
             lastPresentedClearArgb != clearArgb
 
@@ -2003,7 +2048,8 @@ internal class TaoComposeSceneHostWindows(
         // VBlank each — the whole app then crawled (multi-window lag).
         // Presents that must happen regardless of scene dirtiness:
         //  - a size/scale apply (the parent HWND already changed geometry);
-        //  - the OS modal resize/move loop (every WM_SIZE must swap, #476);
+        //  - the OS modal resize loop (every WM_SIZE must swap, #476) — not a
+        //    pure move loop, see [mustPresent];
         //  - the first swap after show() (DWM drops pre-show presents);
         //  - a resolved clear-colour change (read outside the composition,
         //    so it never raises a scene invalidation).
@@ -2986,6 +3032,9 @@ internal class TaoComposeSceneHostWindows(
     }
 
     internal companion object {
+        /** Delay of the confirmation present after a show — see [attach]. */
+        private const val SHOW_CONFIRM_PRESENT_MILLIS = 100L
+
         /**
          * `-Dnucleus.tao.windowsFrameMirror=false` never mirrors frames into
          * DirectComposition, for a driver that shows the mirror black over a

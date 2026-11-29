@@ -39,6 +39,9 @@ void nucleus_tao_mirror_suspend(NucleusTaoMirror *mirror);
  * will; the caller drops it rather than copying frames into it. */
 BOOL nucleus_tao_mirror_failed(NucleusTaoMirror *mirror);
 
+/* Whether the visual is up, covering the window's blt content with the latest frame. */
+BOOL nucleus_tao_mirror_shown(NucleusTaoMirror *mirror);
+
 /* NUCLEUS_TAO_MIRROR_TIMER_ID fired on the render child. */
 void nucleus_tao_mirror_timer(NucleusTaoMirror *mirror);
 
