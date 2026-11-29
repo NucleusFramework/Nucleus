@@ -266,6 +266,10 @@ extern "C" void nucleus_tao_mirror_frame(NucleusTaoMirror *m) {
     }
 }
 
+extern "C" BOOL nucleus_tao_mirror_shown(NucleusTaoMirror *m) {
+    return m && m->shown;
+}
+
 extern "C" BOOL nucleus_tao_mirror_failed(NucleusTaoMirror *m) {
     return m && m->failed;
 }

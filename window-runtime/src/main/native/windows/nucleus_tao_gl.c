@@ -288,6 +288,7 @@ typedef struct {
     BOOL              mirrorBroken;    /* a mirror step failed on this window: never retried */
     RECT              overhangRect;    /* window rect overhangCached was computed for */
     BOOL              overhangCached;
+    BOOL              presentedClipped; /* the last swap's blt present lost its off-screen part */
     /* Partial redraw (#755). ANGLE's D3D11 window surface renders into an
      * offscreen texture that it copies into the swap chain at present, so
      * with EGL_BUFFER_PRESERVED the default framebuffer always holds the
@@ -797,7 +798,9 @@ static BOOL windowOverhangs(GlAttachment *att) {
  * the whole buffer either way: a partial frame's surface is preserved, so it
  * holds the complete frame. */
 static void swapWithMirror(GlAttachment *att, const EGLint *damage) {
-    BOOL wanted = att->mirrorAllowed && !att->mirrorBroken && windowOverhangs(att);
+    BOOL overhangs = windowOverhangs(att);
+    att->presentedClipped = overhangs;
+    BOOL wanted = att->mirrorAllowed && !att->mirrorBroken && overhangs;
     if (wanted && !att->mirror) enableMirror(att);
     BOOL mirrored = wanted && copyToMirror(att);
     if (!damage || !att->postSubBuffer ||
@@ -1113,10 +1116,14 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeSetMirrorEnable
     return (enabled && !att->mirrorBroken) ? JNI_TRUE : JNI_FALSE;
 }
 
-/* Whether a move must be answered with a frame: without a working mirror the
- * blt present is all DWM has, and it lost whatever was off-screen; with one
- * allocated, the next frame of a window back on-screen releases it. A window
- * fully on-screen with a working (idle) mirror needs nothing. */
+/* Whether a move must be answered with a frame. Without a working mirror,
+ * always: the blt present is all DWM has, and it lost whatever was off-screen.
+ * With one allocated, only when the window is fully on-screen again (its next
+ * frame releases the mirror) or while the mirror is not shown yet over a
+ * clipped present. A shown mirror moves with the window and already holds the
+ * whole frame: a frame per move would block the event loop on the vsync swap
+ * between two steps of the drag, which then falls to the refresh rate and
+ * stutters (OffScreenPresentHeadfulCases). */
 JNIEXPORT jboolean JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeNeedsRepaintOnMove(
     JNIEnv *env, jclass clazz, jlong handle)
@@ -1124,7 +1131,15 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeNeedsRepaintOnM
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
     if (!att) return JNI_FALSE;
-    return (!att->mirrorAllowed || att->mirrorBroken || att->mirror) ? JNI_TRUE : JNI_FALSE;
+    if (att->mirror) {
+        if (!windowOverhangs(att)) return JNI_TRUE;
+        /* Born suspended, or down for a size change: until its settle timer
+         * shows it, the blt content is all DWM has. */
+        return (att->presentedClipped && !nucleus_tao_mirror_shown(att->mirror)) ? JNI_TRUE : JNI_FALSE;
+    }
+    /* No working mirror (per-pixel alpha, a driver without DirectComposition):
+     * every move repaints, as it always has. */
+    return (!att->mirrorAllowed || att->mirrorBroken) ? JNI_TRUE : JNI_FALSE;
 }
 
 /* Whether a frame mirror is currently allocated (the window overhangs the

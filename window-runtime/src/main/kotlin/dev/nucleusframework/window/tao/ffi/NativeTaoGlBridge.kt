@@ -183,8 +183,11 @@ internal object NativeTaoGlBridge {
 
     /**
      * Whether a window move must be answered with a frame: true without a
-     * working mirror (the blt present lost what was off-screen), and while one
-     * is allocated (a frame swapped fully on-screen releases it).
+     * working mirror (the blt present lost what was off-screen), when a window
+     * with a mirror is fully on-screen again (its next frame releases it), and
+     * while that mirror is not shown yet over a clipped present. False while a
+     * shown mirror moves with the window, where a frame per move would hold
+     * the drag to the vsync swap.
      */
     @JvmStatic
     external fun nativeNeedsRepaintOnMove(handle: Long): Boolean
