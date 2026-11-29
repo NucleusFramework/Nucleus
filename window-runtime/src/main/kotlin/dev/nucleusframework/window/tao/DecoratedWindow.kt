@@ -392,11 +392,12 @@ internal fun ApplicationScope.openDecoratedWindow(
         )
 
     // Compose Hot Reload: the agent only auto-wraps AWT `ComposeWindow`/
-    // `ComposeDialog` `setContent` — Tao owns its own windows, so we wrap the
-    // scene content in `DevelopmentEntryPoint` ourselves, and publish this
-    // window's geometry into the orchestration `WindowsState` so the dev-tools
-    // sidecar can follow it. Both no-op when not running under the hot-reload
-    // agent. See [TaoHotReloadIntegration].
+    // `ComposeDialog` `setContent` — Tao owns its own windows, so we publish
+    // this window's geometry into the orchestration `WindowsState` so the
+    // dev-tools sidecar can follow it, and answer the agent's window requests
+    // (screenshot, semantic tree, UI actions, resize — #972) from the content
+    // each platform path registers below. All no-op when not running under the
+    // hot-reload agent. See [TaoHotReloadIntegration].
     val hotReloadContent: @Composable TaoDecoratedWindowScope.() -> Unit = {
         TaoHotReloadIntegration.wrapContent { content() }
     }
@@ -494,6 +495,7 @@ internal fun ApplicationScope.openDecoratedWindow(
             },
         )
     host.semanticsOwnerListener = a11yObserver
+    TaoHotReloadIntegration.attachContent(window, host, a11yObserver)
 
     val stateHolder = mutableStateOf(DecoratedWindowState.of(active = true, maximized = maximized))
     // Single source of truth shared with the host (which feeds it as a top
@@ -759,6 +761,7 @@ private fun ApplicationScope.openDecoratedWindowLinux(
             },
         )
     host.semanticsOwnerListener = a11yObserver
+    TaoHotReloadIntegration.attachContent(window, host, a11yObserver)
 
     val stateHolder = mutableStateOf(DecoratedWindowState.of(active = true, maximized = maximized))
     val titleBarHeightState =
@@ -1199,6 +1202,7 @@ private fun ApplicationScope.openDecoratedWindowWindows(
             },
         )
     host.semanticsOwnerListener = a11yObserver
+    TaoHotReloadIntegration.attachContent(window, host, a11yObserver)
 
     val stateHolder = mutableStateOf(DecoratedWindowState.of(active = true, maximized = maximized))
     // Borderless overlays have no TitleBar chrome — keep the caption zone at 0.

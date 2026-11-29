@@ -40,6 +40,12 @@ internal abstract class AbstractTaoComposeSceneHost {
     @Volatile
     var exceptionHandler: WindowExceptionHandler? = null
 
+    /**
+     * The window's content as it stands, for dev tooling (Compose Hot Reload's screenshots, #972): see
+     * [TaoSceneBundle.captureContent]. `null` before the scene exists or after dispose. Main thread only.
+     */
+    abstract fun captureContent(): org.jetbrains.skia.Image?
+
     // The SemanticsOwner walk in TaoSemanticsObserver is O(N); during a scroll
     // `onLayoutChange`/`onSemanticsChange` fire every frame, so a per-frame walk
     // stutters scrolling — most visibly once an AX client (PopClip, VoiceOver,
