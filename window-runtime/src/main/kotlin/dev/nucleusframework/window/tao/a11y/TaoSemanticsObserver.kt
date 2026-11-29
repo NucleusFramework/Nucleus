@@ -44,6 +44,9 @@ internal class TaoSemanticsObserver(
     private val owners = mutableListOf<SemanticsOwner>()
     private var dirty = false
 
+    /** The window's semantics owners — its content, then its open dialogs and popups. Main thread only. */
+    val semanticsOwners: List<SemanticsOwner> get() = owners.toList()
+
     override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) {
         if (!owners.contains(semanticsOwner)) {
             owners.add(semanticsOwner)

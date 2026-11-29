@@ -24,6 +24,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.Surface
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -199,6 +201,29 @@ internal class TaoSceneBundle(
             // Whatever the failed pass recorded is not what the tracker saw.
             damageTracker.invalidate()
             if (isRecomposerAlive) requestFrame()
+        }
+    }
+
+    /**
+     * Draws the scene as it stands into a new raster image of the scene's size, cleared with [clearArgb] first —
+     * what Compose Desktop's `ComposeDesktopEntryPoint.captureContentToImage` does, for dev tooling (Compose Hot
+     * Reload's screenshots, #972). Not a frame: nothing recomposes and the frame clock does not move. The damage
+     * tracker did not see this draw, so the next frame repaints in full. `null` before the scene has a size or once
+     * it is closed. Main thread only.
+     */
+    fun captureContent(clearArgb: Int): Image? {
+        if (closed.get()) return null
+        val size = scene.size?.takeIf { it.width > 0 && it.height > 0 } ?: return null
+        val surface = Surface.makeRasterN32Premul(size.width, size.height)
+        try {
+            val canvas = surface.canvas
+            canvas.clear(clearArgb)
+            scene.draw(canvas.asComposeCanvas())
+            renderOverlay?.invoke(canvas)
+            return surface.makeImageSnapshot()
+        } finally {
+            damageTracker.invalidate()
+            surface.close()
         }
     }
 

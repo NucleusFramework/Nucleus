@@ -1,6 +1,11 @@
 package dev.nucleusframework.window.tao
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsOwner
+import dev.nucleusframework.window.tao.a11y.TaoSemanticsObserver
+import dev.nucleusframework.window.tao.scene.AbstractTaoComposeSceneHost
+import org.jetbrains.skia.Image
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Bridges the Tao windowing backend to JetBrains Compose Hot Reload.
@@ -16,6 +21,13 @@ import androidx.compose.runtime.Composable
  * [trackWindow] fixes that by feeding Tao window callbacks into the same
  * `WindowsState` orchestration state, so the dev-tools sidecar follows the Tao
  * window exactly like it follows an AWT `ComposeWindow`.
+ *
+ * The same AWT assumption leaves the agent's window requests unanswered
+ * (#972): screenshots, the semantic tree, UI actions and resizes are handled by
+ * `DevelopmentEntryPoint(window: java.awt.Window)` only, so the MCP's
+ * `take_screenshot` / `get_semantic_tree` / `click` / `resize_window` timed out
+ * on a Tao window. The bridge answers them for every tracked window, from the
+ * [TaoWindowContent] its platform path registers with [attachContent].
  *
  * This object stays on the hot path (called from [openDecoratedWindow]) so it
  * must never reference any hot-reload class directly: those live in artifacts
@@ -70,8 +82,38 @@ internal object TaoHotReloadIntegration {
         title: String?,
         alwaysOnTop: Boolean,
     ) {
-        runCatching { bridge?.trackWindow(window, title, alwaysOnTop) }
+        val bridge = bridge ?: return
+        runCatching { bridge.trackWindow(window, title, alwaysOnTop) { contents[window] } }
+        window.onDestroyed { contents.remove(window) }
     }
+
+    /** Each tracked window's content, registered by its platform path once its host exists. Empty when inactive. */
+    private val contents = ConcurrentHashMap<TaoWindow, TaoWindowContent>()
+
+    /**
+     * Registers what the agent's window requests read from [window]: its [host]'s scene and the semantics roots
+     * [semantics] follows. No-op when hot reload is inactive.
+     */
+    fun attachContent(
+        window: TaoWindow,
+        host: AbstractTaoComposeSceneHost,
+        semantics: TaoSemanticsObserver,
+    ) {
+        if (bridge == null) return
+        contents[window] = TaoWindowContent(host, semantics)
+    }
+}
+
+/** What the hot-reload bridge reads from one Tao window. Main thread only. */
+internal class TaoWindowContent(
+    private val host: AbstractTaoComposeSceneHost,
+    private val semantics: TaoSemanticsObserver,
+) {
+    /** The window's semantics roots: its content, then its open dialogs and popups. */
+    val semanticsOwners: List<SemanticsOwner> get() = semantics.semanticsOwners
+
+    /** The window's content in window pixels, `null` while it has none. */
+    fun capture(): Image? = host.captureContent()
 }
 
 /**
@@ -81,9 +123,11 @@ internal object TaoHotReloadIntegration {
  * it can be loaded unconditionally.
  */
 internal interface TaoHotReloadBridge {
+    /** [content] is read on each request: `null` until the window's platform path registers it. */
     fun trackWindow(
         window: TaoWindow,
         title: String?,
         alwaysOnTop: Boolean,
+        content: () -> TaoWindowContent?,
     )
 }

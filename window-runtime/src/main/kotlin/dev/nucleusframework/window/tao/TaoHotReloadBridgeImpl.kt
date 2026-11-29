@@ -1,14 +1,33 @@
 package dev.nucleusframework.window.tao
 
+import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.devtools.api.WindowsState
+import org.jetbrains.compose.reload.ExperimentalHotReloadApi
 import org.jetbrains.compose.reload.agent.orchestration
 import org.jetbrains.compose.reload.agent.sendAsync
 import org.jetbrains.compose.reload.core.WindowId
 import org.jetbrains.compose.reload.orchestration.OrchestrationMessage
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.ScreenshotRequest
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.ScreenshotResult
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.SemanticTreeRequest
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.SemanticTreeResult
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.UIAction
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.UIActionRequest
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.UIActionResult
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.WindowResizeRequest
+import org.jetbrains.compose.reload.orchestration.OrchestrationMessage.WindowResizeResult
+import org.jetbrains.compose.reload.orchestration.asFlow
+import org.jetbrains.skia.EncodedImageFormat
+import java.util.logging.Level
 import kotlin.math.roundToInt
 
 /**
@@ -40,10 +59,10 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
         window: TaoWindow,
         title: String?,
         alwaysOnTop: Boolean,
+        content: () -> TaoWindowContent?,
     ) {
-        // [title] is unused: WindowsState.WindowState has no title field in the
-        // hot-reload version bundled by Compose 1.11.x. Kept in the bridge
-        // surface so the call sites don't change when a newer API gains one.
+        // [title] is the one the window opened with (TaoWindow has no getter):
+        // the MCP's `list_windows` shows it, so an agent can tell windows apart.
         val windowId = WindowId.create()
         // Conflated channel: coalesce bursts of move/resize events (GTK fires
         // one per pixel of a drag) into a single WindowsState update, exactly
@@ -102,6 +121,7 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
                     width = w,
                     height = h,
                     isAlwaysOnTop = alwaysOnTop,
+                    title = title,
                 ),
             )
             OrchestrationMessage
@@ -141,7 +161,135 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
             guarded { if (minimized) broadcastGone() else broadcastActiveState() }
         }
         window.onDestroyed { guarded { broadcastGone() } }
+
+        answerWindowRequests(window, windowId, content)
     }
+
+    /**
+     * Answers the agent's requests aimed at [windowId] (or at every window) — what
+     * `DevelopmentEntryPoint` does for an AWT window, which a Tao window never goes
+     * through (#972). Collected on the Tao main thread, where the scene and its
+     * semantics live; stopped when the window is destroyed. Each request kind is
+     * collected on its own, so one the running agent does not know (an older
+     * hot-reload version) disables only that kind.
+     */
+    @OptIn(ExperimentalHotReloadApi::class)
+    private fun answerWindowRequests(
+        window: TaoWindow,
+        windowId: WindowId,
+        content: () -> TaoWindowContent?,
+    ) {
+        val scope = CoroutineScope(SupervisorJob() + TaoMainDispatcher)
+        window.onDestroyed { scope.cancel() }
+
+        fun ours(target: WindowId?) = target == null || target == windowId
+
+        fun answer(
+            kind: String,
+            respond: suspend () -> Unit,
+        ) {
+            scope.launch {
+                try {
+                    respond()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") t: Throwable, // dev tooling must never take the app down
+                ) {
+                    hotReloadLogger.log(Level.FINE, "Tao hot-reload $kind requests disabled after failure", t)
+                }
+            }
+        }
+
+        answer("screenshot") {
+            orchestration.asFlow().collect { request ->
+                if (request is ScreenshotRequest && ours(request.windowId)) {
+                    screenshot(request, windowId, content()).sendAsync()
+                }
+            }
+        }
+        answer("semantic tree") {
+            orchestration.asFlow().collect { request ->
+                if (request is SemanticTreeRequest && ours(request.windowId)) {
+                    val roots = semanticsRoots(content()?.semanticsOwners.orEmpty())
+                    SemanticTreeResult(request.messageId, semanticForestJson(roots), windowId).sendAsync()
+                }
+            }
+        }
+        answer("UI action") {
+            orchestration.asFlow().collect { request ->
+                if (request is UIActionRequest && ours(request.windowId)) {
+                    uiAction(request, windowId, content()).sendAsync()
+                }
+            }
+        }
+        answer("resize") {
+            orchestration.asFlow().collect { request ->
+                if (request is WindowResizeRequest && request.windowId == windowId) {
+                    resize(request, window).sendAsync()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalHotReloadApi::class)
+private fun screenshot(
+    request: ScreenshotRequest,
+    windowId: WindowId,
+    content: TaoWindowContent?,
+): ScreenshotResult {
+    fun failure(message: String) =
+        ScreenshotResult(request.messageId, isSuccess = false, errorMessage = message, windowId = windowId)
+
+    val image = content?.capture() ?: return failure("Window content not available yet")
+    val png =
+        image.use { it.encodeToData(EncodedImageFormat.PNG)?.use { data -> data.bytes } }
+            ?: return failure("PNG encoding failed")
+    return ScreenshotResult(request.messageId, format = "png", data = png, windowId = windowId)
+}
+
+@OptIn(ExperimentalHotReloadApi::class)
+private fun uiAction(
+    request: UIActionRequest,
+    windowId: WindowId,
+    content: TaoWindowContent?,
+): UIActionResult {
+    val action =
+        when (val action = request.action) {
+            UIAction.Click -> TaoUiAction.Click
+            UIAction.LongClick -> TaoUiAction.LongClick
+            is UIAction.SetText -> TaoUiAction.SetText(action.text)
+            is UIAction.ScrollBy -> TaoUiAction.ScrollBy(action.deltaX, action.deltaY)
+            is UIAction.ScrollToIndex -> TaoUiAction.ScrollToIndex(action.index)
+        }
+    val error =
+        try {
+            performUiAction(semanticsRoots(content?.semanticsOwners.orEmpty()), request.nodeId, action)
+        } catch (
+            // The app's own handler threw: reported to the caller, as Hot Reload does.
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            "UI action failed: ${e.message}"
+        }
+    return UIActionResult(request.messageId, isSuccess = error == null, errorMessage = error, windowId = windowId)
+}
+
+/** Sets the content size in logical pixels: what AWT's `Window.setSize` amounts to for a Nucleus-drawn frame. */
+@OptIn(ExperimentalHotReloadApi::class)
+private fun resize(
+    request: WindowResizeRequest,
+    window: TaoWindow,
+): WindowResizeResult {
+    if (request.width <= 0 || request.height <= 0) {
+        return WindowResizeResult(
+            request.messageId,
+            isSuccess = false,
+            errorMessage = "Invalid window size ${request.width}x${request.height}: width and height must be positive",
+        )
+    }
+    window.setInnerSize(request.width.toDouble(), request.height.toDouble())
+    return WindowResizeResult(request.messageId)
 }
 
 private val hotReloadLogger: java.util.logging.Logger =

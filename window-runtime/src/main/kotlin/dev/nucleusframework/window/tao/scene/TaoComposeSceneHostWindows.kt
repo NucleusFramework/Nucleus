@@ -199,6 +199,8 @@ internal class TaoComposeSceneHostWindows(
     private var sceneBundle: TaoSceneBundle? = null
     private val scene: ComposeScene? get() = sceneBundle?.scene
 
+    override fun captureContent(): org.jetbrains.skia.Image? = sceneBundle?.captureContent(resolveClientClearArgb())
+
     init {
         // Reads `scene` lazily, so it is valid before the bundle exists (null)
         // and across bundle swaps; cleared in dispose().
