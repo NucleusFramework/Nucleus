@@ -41,7 +41,7 @@ class OverlaysProbe : Probe {
             summary =
                 "Do transparent, click-through, top- and bottom-stacked overlay windows behave like overlays — on " +
                     "every desktop, out of the dock, never in the way?",
-            modules = listOf("decorated-window-tao", "nucleus-application", "sf-symbols"),
+            modules = listOf("window-runtime", "nucleus-application", "sf-symbols"),
             checks =
                 listOf(
                     Check("transparent", "Only the pill / the card are visible; the desktop shows everywhere else"),

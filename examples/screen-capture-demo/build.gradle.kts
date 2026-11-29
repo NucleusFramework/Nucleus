@@ -16,7 +16,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(project(":core-runtime"))
     implementation(project(":screen-capture"))
-    implementation(project(":decorated-window-tao"))
+    implementation(project(":window-runtime"))
     implementation(project(":nucleus-application"))
     implementation(libs.coroutines.core)
 }

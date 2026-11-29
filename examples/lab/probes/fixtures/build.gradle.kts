@@ -1,6 +1,6 @@
 // Fixtures: programs that must own their process (exit on failure, Swing on the raw Tao loop,
 // JVM flags the Lab must not run with), plus the runner probe that relaunches the Lab as one.
-// Nucleus itself (nucleus-application, decorated-window-tao, core-runtime) comes through core.
+// Nucleus itself (nucleus-application, window-runtime, core-runtime) comes through core.
 plugins {
     alias(libs.plugins.kotlin)
     alias(libs.plugins.kotlinComposePlugin)

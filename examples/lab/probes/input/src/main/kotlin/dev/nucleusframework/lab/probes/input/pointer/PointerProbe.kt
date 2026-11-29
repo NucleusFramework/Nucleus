@@ -45,7 +45,7 @@ class PointerProbe : Probe {
             title = "Pointer & hover",
             domain = Domain.Input,
             summary = "Do enter/exit, buttons, multi-clicks and cursor shapes behave like a native app?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

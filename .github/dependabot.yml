@@ -77,7 +77,7 @@ updates:
 
 # Deliberately not covered:
 #
-#  - cargo (decorated-window-tao/src/main/native): the crate graph is pinned
+#  - cargo (window-runtime/src/main/native): the crate graph is pinned
 #    through [patch.crates-io] onto vendored, patched forks of tao and the
 #    accesskit crates. Dependabot would propose upgrades that silently drop
 #    those patches.

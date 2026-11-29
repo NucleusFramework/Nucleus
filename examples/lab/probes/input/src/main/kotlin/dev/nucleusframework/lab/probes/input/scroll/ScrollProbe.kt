@@ -43,7 +43,7 @@ class ScrollProbe : Probe {
             title = "Scroll & wheel",
             domain = Domain.Input,
             summary = "Do wheel notches and trackpad swipes scroll with the right sign, magnitude, event type and fps?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

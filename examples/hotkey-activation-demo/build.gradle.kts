@@ -14,7 +14,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(project(":core-runtime"))
     implementation(project(":global-hotkey"))
-    implementation(project(":decorated-window-tao"))
+    implementation(project(":window-runtime"))
     implementation(project(":nucleus-application"))
 }
 

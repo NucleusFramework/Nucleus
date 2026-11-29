@@ -17,7 +17,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
-    compileOnly("org.graalvm.nativeimage:svm:25.0.0")
+    compileOnly("org.graalvm.nativeimage:svm:25.0.5.1")
     implementation(project(":core-runtime"))
     implementation(project(":linux-hidpi"))
     testImplementation(kotlin("test"))

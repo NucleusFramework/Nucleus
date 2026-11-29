@@ -39,7 +39,7 @@ import java.util.zip.ZipEntry
  * The subpixel request alone never causes fringes: Skia only rasterizes LCD
  * glyphs on surfaces whose `SurfaceProps` carry a known pixel geometry, and
  * the Tao backend attaches geometry only to opaque Windows window surfaces
- * (queried from the OS ClearType settings — see `decorated-window-tao`
+ * (queried from the OS ClearType settings — see `window-runtime`
  * `LcdText.kt`). Transparent windows, popups, and offscreen surfaces keep an
  * unknown geometry and Skia falls back to grayscale there.
  *

@@ -34,7 +34,7 @@ class ThemingProbe : Probe {
             summary =
                 "Does a whole app's worth of components look native to Material 2, Material 3 and Jewel, " +
                     "under their own title bar and border, in light and dark, side by side?",
-            modules = DesignSystem.entries.map { it.module } + "decorated-window-core",
+            modules = DesignSystem.entries.map { it.module } + "window-core",
             checks =
                 listOf(
                     Check(

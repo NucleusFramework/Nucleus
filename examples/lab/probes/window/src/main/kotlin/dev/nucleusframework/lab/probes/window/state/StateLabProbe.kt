@@ -48,7 +48,7 @@ class StateLabProbe : Probe {
             summary =
                 "Do placement, position, size, screen and window flags requested through the v2 state land, and " +
                     "does the OS report them back?",
-            modules = listOf("decorated-window-tao", "nucleus-application"),
+            modules = listOf("window-runtime", "nucleus-application"),
             checks =
                 listOf(
                     Check(

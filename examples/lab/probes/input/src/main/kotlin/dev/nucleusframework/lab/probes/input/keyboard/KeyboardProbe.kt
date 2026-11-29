@@ -59,7 +59,7 @@ class KeyboardProbe : Probe {
             title = "Keyboard & IME",
             domain = Domain.Input,
             summary = "Do key events, modifiers, dead keys, press-and-hold and IME composition reach Compose intact?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check(

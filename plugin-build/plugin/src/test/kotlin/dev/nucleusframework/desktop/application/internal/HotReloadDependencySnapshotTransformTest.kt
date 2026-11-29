@@ -23,7 +23,7 @@ class HotReloadDependencySnapshotTransformTest {
     @Test
     fun `a lazy class can still load after an included build jar is replaced`() {
         val includedBuild = temporaryFolder.newFolder("Nucleus")
-        val input = File(includedBuild, "decorated-window-tao.jar")
+        val input = File(includedBuild, "window-runtime.jar")
         val owner = "dev/nucleusframework/window/tao/TaoApplication"
         val helper = "$owner\$requestQuit\$\$inlined\$sortedByDescending\$1"
         writeJar(file = input, classes = listOf(owner, helper))

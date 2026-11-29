@@ -1,5 +1,6 @@
 package dev.nucleusframework.scheduler.internal
 
+import dev.nucleusframework.core.runtime.ExecutableRuntime
 import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.scheduler.ExistingTaskPolicy
 import dev.nucleusframework.scheduler.InternalSchedulerApi
@@ -18,6 +19,11 @@ import java.util.logging.Logger
  *
  * Requires `libnucleus_scheduler_linux.so` — if the native library is not loaded,
  * all operations return failure (the scheduler is effectively unavailable).
+ *
+ * Unavailable inside a Flatpak: `XDG_CONFIG_HOME` points into `~/.var/app/<id>/config`,
+ * which systemd never reads, the D-Bus proxy filters `org.freedesktop.systemd1`, and an
+ * `ExecStart` under `/app` does not exist on the host. Writing the units there would
+ * only leave orphan files behind.
  */
 @OptIn(InternalSchedulerApi::class)
 @Suppress("TooManyFunctions")
@@ -27,9 +33,13 @@ internal object LinuxSystemdScheduler : PlatformScheduler {
     internal const val UNIT_PREFIX = "nucleus"
     private const val USEC_PER_MS = 1000L
 
-    val isAvailable: Boolean get() = LinuxSystemdSchedulerJni.isLoaded
+    /** Overridable by tests; production reads `/.flatpak-info` through [ExecutableRuntime]. */
+    @Volatile
+    internal var insideFlatpak: () -> Boolean = { ExecutableRuntime.isFlatpak() }
 
-    private val systemdUserDir: File
+    val isAvailable: Boolean get() = LinuxSystemdSchedulerJni.isLoaded && !insideFlatpak()
+
+    internal val systemdUserDir: File
         get() {
             val configHome =
                 System.getenv("XDG_CONFIG_HOME")
@@ -62,7 +72,13 @@ internal object LinuxSystemdScheduler : PlatformScheduler {
 
     override fun enqueue(request: TaskRequest): Boolean {
         if (!isAvailable) {
-            logger.warning("Native library not loaded — task '${request.taskId}' not scheduled")
+            val reason =
+                if (insideFlatpak()) {
+                    "systemd user timers are unreachable inside a Flatpak"
+                } else {
+                    "Native library not loaded"
+                }
+            logger.warning("$reason — task '${request.taskId}' not scheduled")
             return false
         }
 

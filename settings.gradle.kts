@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 }
 
 plugins {
-    id("com.gradle.develocity") version "4.4.1"
+    id("com.gradle.develocity") version "4.6.1"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
@@ -50,12 +50,14 @@ include(":linux-hidpi")
 include(":spellcheck")
 include(":system-color")
 include(":screen-capture")
-include(":decorated-window-core")
-include(":decorated-window-tao")
+include(":tray")
+include(":tray-app")
+include(":window-core")
+include(":window-runtime")
 include(":nucleus-application")
-include(":decorated-window-jewel")
-include(":decorated-window-material2")
-include(":decorated-window-material3")
+include(":window-jewel")
+include(":window-material2")
+include(":window-material3")
 include(":graalvm-runtime")
 include(":energy-manager")
 include(":taskbar-progress")
@@ -126,5 +128,8 @@ include(":examples:authentication-ios-demo")
 include(":examples:hotkey-activation-demo")
 include(":examples:app-links-demo")
 include(":examples:dialog-owner-demo")
+include(":examples:resize-lag-demo")
+include(":examples:wayland-swap-stall-demo")
 include(":examples:screen-capture-demo")
+include(":examples:tray-demo")
 includeBuild("plugin-build")

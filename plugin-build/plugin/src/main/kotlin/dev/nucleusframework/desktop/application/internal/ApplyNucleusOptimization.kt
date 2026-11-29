@@ -16,7 +16,7 @@ internal const val OPTIMIZED_IDLE_GC_FLAG = "-D$NUCLEUS_IDLE_GC_PROPERTY=true"
 internal const val NUCLEUS_IDLE_GC_RESOURCE_KEY = "optimization.idleGc"
 
 /**
- * Runtime flag read by `decorated-window-tao` (`PartialRedraw`) to turn partial redraw on.
+ * Runtime flag read by `window-runtime` (`PartialRedraw`) to turn partial redraw on.
  * Also baked into `nucleus-app.properties` as [NUCLEUS_PARTIAL_REDRAW_RESOURCE_KEY], for
  * native images.
  */

@@ -10,15 +10,15 @@
 #   scripts/a11y-linux-iter.sh orca      # start Orca, then run the a11y-surface fixture
 #
 # Logs are filtered with NUCLEUS_A11Y=trace so AccessKit + bridge messages
-# surface to the console. The build path mirrors decorated-window-tao/src/main/
+# surface to the console. The build path mirrors window-runtime/src/main/
 # native/linux/build.sh but skips the GLX helper since we're only iterating on
 # a11y.
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-NATIVE_DIR="$ROOT_DIR/decorated-window-tao/src/main/native"
-RES_DIR="$ROOT_DIR/decorated-window-tao/src/main/resources/nucleus/native"
+NATIVE_DIR="$ROOT_DIR/window-runtime/src/main/native"
+RES_DIR="$ROOT_DIR/window-runtime/src/main/resources/nucleus/native"
 HOST_ARCH="$(uname -m)"
 
 case "$HOST_ARCH" in
@@ -48,7 +48,7 @@ build_rust() {
     # from the JAR (loaded via classpath), so the running JVM sees the old
     # binary — we lose every iteration of debug logging until processResources
     # is forced to rerun. Just copy directly to bypass the cache.
-    BUILD_RES="$ROOT_DIR/decorated-window-tao/build/resources/main/nucleus/native/${ARCH_DIR##*/}"
+    BUILD_RES="$ROOT_DIR/window-runtime/build/resources/main/nucleus/native/${ARCH_DIR##*/}"
     if [ -d "$BUILD_RES" ]; then
         cp "$ARCH_DIR/libnucleus_tao.so" "$BUILD_RES/libnucleus_tao.so"
     fi

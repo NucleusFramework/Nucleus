@@ -10,7 +10,7 @@ import java.util.Properties
 enum class SwitchSource { SystemProperty, AppProperties, Default }
 
 /**
- * What the Tao host decided at startup. `PartialRedraw` is internal to decorated-window-tao,
+ * What the Tao host decided at startup. `PartialRedraw` is internal to window-runtime,
  * so this re-reads the same inputs with the same precedence.
  */
 @Immutable

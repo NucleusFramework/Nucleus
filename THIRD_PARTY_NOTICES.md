@@ -17,7 +17,7 @@ Full license texts are in [`licenses/`](licenses/):
 | [`licenses/LICENSE-MIT-tauri-plugin-iap.txt`](licenses/LICENSE-MIT-tauri-plugin-iap.txt) | `tauri-plugin-iap` (derived source in `microsoft-store`) |
 
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
-under `META-INF/` (`nucleus.decorated-window-tao`, the desktop JARs of `nucleus.share` and
+under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
 `nucleus.microsoft-store` and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
@@ -46,16 +46,16 @@ separable; the Apache-2.0 terms continue to apply to the derived files themselve
 
 ## 2. tao — vendored source, compiled into a shipped binary (Apache-2.0)
 
-`decorated-window-tao` vendors a patched fork of the Rust `tao` crate at
-`decorated-window-tao/src/main/native/vendor/tao/`, redirected via `[patch.crates-io]`. It is
+`window-runtime` vendors a patched fork of the Rust `tao` crate at
+`window-runtime/src/main/native/vendor/tao/`, redirected via `[patch.crates-io]`. It is
 compiled into `libnucleus_tao.{dylib,so,dll}`, which ships inside the
-`nucleus.decorated-window-tao` JAR.
+`nucleus.window-runtime` JAR.
 
 - Project: tao — https://github.com/tauri-apps/tao
 - Version: 0.35.0 (crates.io), plus the six local patches listed in
-  `decorated-window-tao/src/main/native/vendor/tao-patches/README.md`
+  `window-runtime/src/main/native/vendor/tao-patches/README.md`
 - License: Apache License, Version 2.0 — upstream text kept at
-  `decorated-window-tao/src/main/native/vendor/tao/LICENSE`
+  `window-runtime/src/main/native/vendor/tao/LICENSE`
 - Copyright: Tauri Programme within The Commons Conservancy; The winit contributors
 
 ## 3. AccessKit — vendored source, compiled into a shipped binary (MIT OR Apache-2.0)
@@ -66,9 +66,9 @@ Three AccessKit crates are vendored and patched to project the accessibility tre
 
 | Crate | Version | Path |
 |-------|---------|------|
-| `accesskit_windows` | 0.34.0 | `decorated-window-tao/src/main/native/vendor/accesskit_windows/` |
-| `accesskit_unix` | 0.22.1 | `decorated-window-tao/src/main/native/vendor/accesskit_unix/` |
-| `accesskit_atspi_common` | 0.19.1 | `decorated-window-tao/src/main/native/vendor/accesskit_atspi_common/` |
+| `accesskit_windows` | 0.34.0 | `window-runtime/src/main/native/vendor/accesskit_windows/` |
+| `accesskit_unix` | 0.22.1 | `window-runtime/src/main/native/vendor/accesskit_unix/` |
+| `accesskit_atspi_common` | 0.19.1 | `window-runtime/src/main/native/vendor/accesskit_atspi_common/` |
 
 - Project: AccessKit — https://github.com/AccessKit/accesskit
 - License: MIT OR Apache-2.0 (dual). Upstream texts are kept next to each vendored crate as
@@ -77,7 +77,7 @@ Three AccessKit crates are vendored and patched to project the accessibility tre
 
 ## 4. ANGLE (libEGL.dll, libGLESv2.dll) — shipped binary (BSD 3-Clause)
 
-The Tao Windows backend (`decorated-window-tao`) depends on the ANGLE runtime libraries `libEGL.dll`
+The Tao Windows backend (`window-runtime`) depends on the ANGLE runtime libraries `libEGL.dll`
 and `libGLESv2.dll` to provide a Direct3D 11 render path (OpenGL ES translated to D3D11, with a WARP
 software fallback for RDP / VM / driverless environments), so they reach every application built on
 it.
@@ -86,7 +86,7 @@ it.
 - License: BSD 3-Clause — [`licenses/LICENSE-BSD-3-Clause-angle.txt`](licenses/LICENSE-BSD-3-Clause-angle.txt)
 - Copyright 2018 The ANGLE Project Authors. All rights reserved.
 
-The binaries are not committed to this repository, nor built by it. `decorated-window-tao` declares
+The binaries are not committed to this repository, nor built by it. `window-runtime` declares
 a dependency on `dev.nucleusframework:nucleus.angle-natives`, published from
 [NucleusFramework/angle](https://github.com/NucleusFramework/angle) — a fork of
 [google/angle](https://github.com/google/angle) that builds the unmodified upstream sources of the
@@ -98,7 +98,7 @@ That artifact redistributes the upstream BSD 3-Clause `LICENSE` as `META-INF/LIC
 alongside a per-architecture `META-INF/nucleus/angle-build-win32-*.json` recording the exact ANGLE
 commit and the full build configuration. The same BSD 3-Clause text also covers the vendored
 Khronos/ANGLE EGL headers used at build time
-(`decorated-window-tao/src/main/native/vendor/angle-headers/LICENSE.angle`).
+(`window-runtime/src/main/native/vendor/angle-headers/LICENSE.angle`).
 
 ---
 
@@ -178,6 +178,32 @@ and FFI with a JSON protocol of its own, and reworked the parts listed in the fi
 
 ---
 
+## 9. stb_image / stb_image_resize2 — vendored source, compiled into a shipped binary (MIT OR public domain)
+
+`tray/src/main/native/linux/stb_image.h` and `stb_image_resize2.h` (Sean Barrett and contributors,
+https://github.com/nothings/stb) are compiled into `libnucleus_tray.so` to decode and scale tray
+icons. They are dual-licensed; Nucleus uses them under the MIT License (Alternative A at the end of
+each header):
+
+```
+Copyright (c) 2017 Sean Barrett
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Build-time tools (not redistributed)
 
 These are resolved on the build machine and are **not** shipped inside any Nucleus artifact. They
@@ -198,8 +224,8 @@ are listed for transparency, not as a redistribution notice.
 `libnucleus_tao` statically links the full Rust dependency tree of the `nucleus_tao` crate (`jni`,
 `once_cell`, the `gtk-rs` stack, `zbus`, `windows`, `x11-dl`, …), which is permissively licensed
 (predominantly MIT and Apache-2.0). The authoritative, version-exact list is
-`decorated-window-tao/src/main/native/Cargo.lock`; regenerate a per-crate license inventory with
-`cargo license` or `cargo about` from `decorated-window-tao/src/main/native/`. Sections 2 and 3
+`window-runtime/src/main/native/Cargo.lock`; regenerate a per-crate license inventory with
+`cargo license` or `cargo about` from `window-runtime/src/main/native/`. Sections 2 and 3
 above cover the crates Nucleus has forked and therefore redistributes as source.
 
 `libnucleus_location` (`nucleus.location`) likewise statically links its crate tree (`jni`,

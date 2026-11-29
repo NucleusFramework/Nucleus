@@ -16,7 +16,7 @@ val publishVersion =
 
 dependencies {
     api(project(":taskbar-progress"))
-    api(project(":decorated-window-tao"))
+    api(project(":window-runtime"))
     implementation(project(":core-runtime"))
     implementation(libs.compose.desktop.common)
 

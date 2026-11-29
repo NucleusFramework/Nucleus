@@ -41,7 +41,7 @@ class TabsProbe : Probe {
             summary =
                 "Do Chrome-like tabs tear off, merge, reorder and carry their state between windows, " +
                     "under Jewel's TabStrip or Nucleus' stock one?",
-            modules = listOf("decorated-window-tao", "nucleus-application", "decorated-window-jewel"),
+            modules = listOf("window-runtime", "nucleus-application", "window-jewel"),
             checks = TabsChecks,
             keywords =
                 listOf(

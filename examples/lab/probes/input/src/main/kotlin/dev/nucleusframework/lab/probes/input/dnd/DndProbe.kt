@@ -34,7 +34,7 @@ class DndProbe : Probe {
             title = "Drag & drop",
             domain = Domain.Input,
             summary = "Do drags go in and out of the app with every payload type, through the native drag session?",
-            modules = listOf("decorated-window-tao"),
+            modules = listOf("window-runtime"),
             checks =
                 listOf(
                     Check("in-files", "Dropping files from Finder / Explorer / Files lists their absolute paths"),
