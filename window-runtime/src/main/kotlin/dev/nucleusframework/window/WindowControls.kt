@@ -1,5 +1,6 @@
 package dev.nucleusframework.window
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +19,7 @@ import dev.nucleusframework.window.tao.TaoDecoratedWindowScope
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.deco.LinuxWindowControl
 import dev.nucleusframework.window.tao.deco.WindowsWindowControl
+import dev.nucleusframework.window.tao.deco.captionButtonHitZone
 import dev.nucleusframework.window.utils.linux.LinuxTitleBarButton
 import dev.nucleusframework.window.utils.linux.rememberLinuxButtonLayout
 
@@ -53,6 +55,10 @@ public enum class WindowControlType {
  * should render a button of their own choosing and invoke [onClick] when it is
  * activated; [state] is provided so the artwork can follow the active /
  * inactive / maximized window state.
+ *
+ * On Windows, the bounds of each drawn button are reported to the system as
+ * its caption button, so hovering the maximize button of a custom renderer
+ * still opens the Windows 11 Snap Layouts flyout.
  */
 public fun interface WindowControlsRenderer {
     @Composable
@@ -165,7 +171,11 @@ public fun DecoratedWindowScope.WindowControls(
         // the top of a bar taller than the button.
         Row(modifier = modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             for (action in actions) {
-                renderer.Control(action.type, state, action.onClick)
+                // Nucleus publishes the hit zone, not the renderer, so a custom
+                // look keeps the Windows 11 Snap Layouts flyout on maximize.
+                Box(Modifier.captionButtonHitZone(action.type)) {
+                    renderer.Control(action.type, state, action.onClick)
+                }
             }
         }
     }

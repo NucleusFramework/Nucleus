@@ -1,11 +1,35 @@
 package dev.nucleusframework.window.tao.deco
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.window.WindowControlType
+import dev.nucleusframework.window.tao.LocalTaoWindow
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge
+import dev.nucleusframework.window.tao.onPositionChanged
+
+/**
+ * Feeds the bounds of the element it modifies to the native hit-test as the
+ * caption button of [type], so hovering maximize shows the Windows 11 Snap
+ * Layouts flyout; cleared when the element leaves the composition. Applied by
+ * Nucleus around every control button, stock or drawn by a custom
+ * `WindowControlsRenderer` (#973). A no-op off Windows.
+ */
+@Composable
+internal fun Modifier.captionButtonHitZone(type: WindowControlType): Modifier {
+    val window = LocalTaoWindow.current ?: return this
+    DisposableEffect(window, type) {
+        onDispose { CaptionButtonHitZones.publish(window, type, null) }
+    }
+    return onPositionChanged { coordinates ->
+        CaptionButtonHitZones.publish(window, type, coordinates.boundsInWindow())
+    }
+}
 
 /**
  * Collects the window-space rects of the Compose-drawn caption buttons and
