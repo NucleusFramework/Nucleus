@@ -24,6 +24,12 @@ private const val DEFAULT_GRACE_MS = 5_000L
 
 private const val NANOS_PER_MILLI = 1_000_000L
 
+/**
+ * Windows' own hung threshold: `IsHungAppWindow` turns true only once a thread
+ * has not retrieved a message for this long (`HungAppTimeout`, 5 s by default).
+ */
+private const val OS_HUNG_THRESHOLD_MS = 5_000L
+
 /** A poll that overshot by this much means the machine was suspended, not slow. */
 private const val SUSPEND_OVERSHOOT_MS = 10_000L
 
@@ -54,6 +60,10 @@ internal object WatchdogTestHooks {
     @Volatile
     var pollIntervalMs: Long? = null
 
+    /** Replaces the OS's hung threshold; the real one is [OS_HUNG_THRESHOLD_MS]. */
+    @Volatile
+    var osHungThresholdMs: Long? = null
+
     /**
      * Transitions the watchdog *produced*, as opposed to callbacks the app
      * *received*. A monkey that only counts callbacks cannot say whether a
@@ -83,6 +93,7 @@ internal object WatchdogTestHooks {
     fun reset() {
         probe = null
         pollIntervalMs = null
+        osHungThresholdMs = null
         stallsProduced.set(0)
         recoveriesProduced.set(0)
     }
@@ -197,6 +208,9 @@ internal object TaoEventLoopWatchdog {
     private val pollIntervalMs: Long
         get() = WatchdogTestHooks.pollIntervalMs ?: POLL_INTERVAL_MS
 
+    private val osHungThresholdMs: Long
+        get() = WatchdogTestHooks.osHungThresholdMs ?: OS_HUNG_THRESHOLD_MS
+
     private val graceMs: Long
         get() = System.getProperty("nucleus.tao.watchdogGraceMs")?.toLongOrNull() ?: DEFAULT_GRACE_MS
 
@@ -245,9 +259,36 @@ internal object TaoEventLoopWatchdog {
      */
     private val expectedStalls = AtomicInteger()
 
-    /** `true` while an [TaoApplication.expectUnresponsive] block is in flight. */
-    private val isStallExpected: Boolean
-        get() = expectedStalls.get() > 0
+    /**
+     * When the last [TaoApplication.expectUnresponsive] scope closed (a
+     * [System.nanoTime] reading), or `null` before the first one. Nullable
+     * rather than a sentinel: `nanoTime`'s origin is arbitrary.
+     */
+    @Volatile
+    private var expectedStallEndNanos: Long? = null
+
+    /**
+     * `true` while an [TaoApplication.expectUnresponsive] block is in flight —
+     * and for [OS_HUNG_THRESHOLD_MS] after the last one closed.
+     *
+     * The tail is the hung flag the scope leaves behind: `IsHungAppWindow`
+     * stays true until the thread next retrieves a message, and a loop leaving
+     * a long block first drains its dispatcher (layout, semantics) before it
+     * gets back to the pump. A sample landing in that gap read a stall the app
+     * had declared, with no measured duration — with a short grace it was
+     * reported as "not pumped for at least 0 ms" (headful monkey, #643).
+     *
+     * The tail cannot hide a real freeze: one that starts once the scope has
+     * closed needs the OS's own threshold to raise the flag, which is exactly
+     * as long as the tail lasts. A block whose caller keeps the loop busy after
+     * it is still reported, timed as if the freeze began when the scope closed.
+     */
+    private fun isStallExpected(nowNanos: Long): Boolean {
+        if (expectedStalls.get() > 0) return true
+        val end = expectedStallEndNanos ?: return false
+        // Signed difference, not a comparison of readings: `nanoTime` may wrap.
+        return nowNanos - end < osHungThresholdMs * NANOS_PER_MILLI
+    }
 
     /** Opens an expected-stall scope. */
     fun beginExpectedStall() {
@@ -256,6 +297,10 @@ internal object TaoEventLoopWatchdog {
 
     /** Closes an expected-stall scope; never goes below zero. */
     fun endExpectedStall() {
+        // Stamped before the depth drops: a sampler that sees depth 0 must also
+        // see the end it falls back on, or it reads the scope's leftover hung
+        // flag in the gap between the two writes.
+        expectedStallEndNanos = System.nanoTime()
         expectedStalls.updateAndGet { depth -> if (depth > 0) depth - 1 else 0 }
     }
 
@@ -428,7 +473,7 @@ internal object TaoEventLoopWatchdog {
                 // An expected stall counts as healthy rather than skipping the
                 // sample: a stall reported before the scope opened still gets
                 // its recovery, so every `unresponsive` keeps its `responsive`.
-                handle(detector.sample(!isStallExpected && isAnyWindowHung(), now))
+                handle(detector.sample(!isStallExpected(now) && isAnyWindowHung(), now))
             }
         } catch (t: Throwable) {
             logSafely(t)

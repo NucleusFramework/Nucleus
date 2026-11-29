@@ -129,6 +129,9 @@ class TaoEventLoopWatchdogMonkeyTest {
 
         WatchdogTestHooks.probe = { ctx.hung.get() }
         WatchdogTestHooks.pollIntervalMs = profile.pollMs
+        // Scaled with the poll: at the real 5 s, every `expectUnresponsive` in
+        // the storm would mute the fake probe for longer than a storm lasts.
+        WatchdogTestHooks.osHungThresholdMs = profile.pollMs
         System.setProperty("nucleus.tao.watchdogGraceMs", profile.graceMs.toString())
         // Forced: a test JVM may itself run under a debug agent, which the
         // watchdog otherwise (correctly) stays out of.
