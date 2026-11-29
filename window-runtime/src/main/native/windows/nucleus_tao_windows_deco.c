@@ -121,6 +121,8 @@ typedef struct {
      * the JVM is told only once the window is visible, since DWM drops a
      * present made while it is still hidden. */
     BOOL    ownerShowPending;
+    /* GUID_CONSOLE_DISPLAY_STATE registration (#962), see WM_POWERBROADCAST. */
+    HPOWERNOTIFY displayStateNotify;
     /* Set when the active backdrop is the Windows 10 accent-policy acrylic
      * rather than a DWM one. DWM tints its own materials from the OS theme,
      * but the accent policy takes an explicit tint colour that has to be
@@ -565,6 +567,7 @@ static JavaVM   *sDecoJVM = NULL;
 static jclass    sDecoBridgeClass = NULL;   /* global ref */
 static jmethodID sDecoOnFullscreenSize = NULL;
 static jmethodID sDecoOnShownWithOwner = NULL;
+static jmethodID sDecoOnDisplayOn = NULL;
 
 static void ensureDecoJVMCached(JNIEnv *env) {
     if (sDecoJVM) return;
@@ -578,6 +581,8 @@ static void ensureDecoJVMCached(JNIEnv *env) {
             env, sDecoBridgeClass, "onFullscreenSizeChanged", "(JII)V");
         sDecoOnShownWithOwner = (*env)->GetStaticMethodID(
             env, sDecoBridgeClass, "onShownWithOwner", "(J)V");
+        sDecoOnDisplayOn = (*env)->GetStaticMethodID(
+            env, sDecoBridgeClass, "onDisplayOn", "(J)V");
     }
     nucleus_jni_clear_exception(env);
 }
@@ -622,6 +627,45 @@ static void notifyShownWithOwner(HWND hwnd) {
     if (!env) return;
     (*env)->CallStaticVoidMethod(env, sDecoBridgeClass, sDecoOnShownWithOwner, (jlong)(uintptr_t)hwnd);
     nucleus_jni_clear_exception(env);
+}
+
+/* Calls NativeTaoWindowsDecoBridge.onDisplayOn(hwnd) (#962). */
+static void notifyDisplayOn(HWND hwnd) {
+    if (!sDecoJVM || !sDecoBridgeClass || !sDecoOnDisplayOn) return;
+    JNIEnv *env = NULL;
+    jint status = (*sDecoJVM)->GetEnv(sDecoJVM, (void **)&env, JNI_VERSION_1_8);
+    if (status == JNI_EDETACHED) {
+        if ((*sDecoJVM)->AttachCurrentThreadAsDaemon(sDecoJVM, (void **)&env, NULL) != JNI_OK) {
+            return;
+        }
+    } else if (status != JNI_OK) {
+        return;
+    }
+    if (!env) return;
+    (*env)->CallStaticVoidMethod(env, sDecoBridgeClass, sDecoOnDisplayOn, (jlong)(uintptr_t)hwnd);
+    nucleus_jni_clear_exception(env);
+}
+
+/* GUID_CONSOLE_DISPLAY_STATE, {6FE69556-704A-47A0-8F24-C28D936FDA47}. Spelled
+ * out: winnt.h only declares it (no INITGUID here, and uuid.lib lacks the
+ * power GUIDs), and IsEqualGUID needs the CRT's memcmp under /NODEFAULTLIB. */
+static const GUID kConsoleDisplayState =
+    { 0x6fe69556, 0x704a, 0x47a0, { 0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47 } };
+
+static BOOL isConsoleDisplayState(const GUID *guid) {
+    const unsigned char *a = (const unsigned char *)guid;
+    const unsigned char *b = (const unsigned char *)&kConsoleDisplayState;
+    for (int i = 0; i < (int)sizeof(GUID); ++i) {
+        if (a[i] != b[i]) return FALSE;
+    }
+    return TRUE;
+}
+
+static void unregisterDisplayState(DecoState *state) {
+    if (state->displayStateNotify) {
+        UnregisterPowerSettingNotification(state->displayStateNotify);
+        state->displayStateNotify = NULL;
+    }
 }
 
 /* WndProc subclass */
@@ -752,6 +796,25 @@ static LRESULT CALLBACK decoWndProc(
      * armed here: the window is still hidden, see ownerShowPending. */
     case WM_SHOWWINDOW:
         if (wParam && lParam == SW_PARENTOPENING) state->ownerShowPending = TRUE;
+        break;
+
+    /* The console display is on again (#962). While Windows has it off (idle
+     * timeout, SC_MONITORPOWER, sleep) DWM composes nothing and every present
+     * is dropped, yet the swap reports success (DXGI_STATUS_OCCLUDED, which
+     * ANGLE ignores). A scene with nothing new to draw then never presents
+     * again: a window opened in the dark stayed on its erase colour, and one
+     * already open kept the frame from before. Every "on" is forwarded — the
+     * registration's initial notification and dimmed → on included: a forced
+     * present costs one frame, a missed one leaves the window blank. */
+    case WM_POWERBROADCAST:
+        if (wParam == PBT_POWERSETTINGCHANGE && lParam) {
+            const POWERBROADCAST_SETTING *setting = (const POWERBROADCAST_SETTING *)lParam;
+            if (isConsoleDisplayState(&setting->PowerSetting) &&
+                setting->DataLength >= sizeof(DWORD) &&
+                *(const DWORD *)setting->Data != 0 /* off */) {
+                notifyDisplayOn(hwnd);
+            }
+        }
         break;
 
     case WM_STYLECHANGING:
@@ -1062,6 +1125,7 @@ static LRESULT CALLBACK decoWndProc(
             SetWindowLongW(hwnd, GWL_EXSTYLE, state->savedExStyle);
         }
         WNDPROC origProc = state->originalWndProc;
+        unregisterDisplayState(state);
         RemovePropW(hwnd, PROP_NAME);
         HeapFree(GetProcessHeap(), 0, state);
         SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)origProc);
@@ -1115,6 +1179,11 @@ static void installDecoration(JNIEnv *env, HWND hwnd, int titleBarHeightPx, BOOL
     LONG_PTR prevWndProc = SetWindowLongPtrW(
         hwnd, GWLP_WNDPROC, (LONG_PTR)decoWndProc);
     state->originalWndProc = (WNDPROC)prevWndProc;
+
+    /* After the subclass: the registration's initial notification (the
+     * current state) must reach WM_POWERBROADCAST above. */
+    state->displayStateNotify = RegisterPowerSettingNotification(
+        hwnd, &kConsoleDisplayState, DEVICE_NOTIFY_WINDOW_HANDLE);
 
     /* Custom frame: extend bottom by 1px to keep DWM shadow without enabling
      * glass over the client area. With {0,0,0,1} DWM treats the client area as
@@ -1186,6 +1255,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeUninst
     if (!state) return;
 
     SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)state->originalWndProc);
+    unregisterDisplayState(state);
     RemovePropW(hwnd, PROP_NAME);
     HeapFree(GetProcessHeap(), 0, state);
 

@@ -442,6 +442,7 @@ public object TaoHeadfulTestSuiteMain {
             // real pointer wherever their last gesture ended.
             OffScreenPresentHeadfulCases.all() +
             UnpaintedFlashHeadfulCases.all() +
+            DisplayOffPresentHeadfulCases.all() +
             ResizeSyncHeadfulCases.all() +
             MacOsGpuCacheReclaimHeadfulCases.all() +
             TearOffFlashHeadfulCases.all() +
