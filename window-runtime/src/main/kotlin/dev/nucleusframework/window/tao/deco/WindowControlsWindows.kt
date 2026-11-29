@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,12 +20,12 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.nucleusframework.window.DecoratedWindowState
@@ -61,12 +60,7 @@ import dev.nucleusframework.window.internal.animateWindowsCaptionColor
 import dev.nucleusframework.window.internal.windowsCaptionButtonBackground
 import dev.nucleusframework.window.resolveWindowControl
 import dev.nucleusframework.window.styling.TitleBarStyle
-import dev.nucleusframework.window.tao.LocalTaoWindow
 import dev.nucleusframework.window.tao.TaoWindow
-import dev.nucleusframework.window.tao.onPositionChanged
-
-// Mirrors the legacy AWT backend's `WindowsWindowControlArea` so the visual
-// output is identical between the AWT-based backend and the Tao backend.
 
 private val WINDOWS_BUTTON_WIDTH = 46.dp
 
@@ -76,13 +70,12 @@ private const val CLOSE_HOVER_ALPHA_EPSILON = 0.02f
  * Windows-style window controls (minimize / maximize-restore / close).
  *
  * Auto-injected by [TitleBar] when running on Windows; library users do not
- * need to call it directly. The visual output mirrors
- * `window-core`'s `WindowsWindowControlArea` (same icon set, same
- * hover/pressed colors, same active/inactive variants) so the two backends
- * stay visually consistent.
+ * need to call it directly. The glyphs come from Windows' own Segoe icon
+ * font ([WindowsCaptionGlyphs]), like every native caption, with the vector
+ * set as a fallback; hover/pressed fills follow WinUI.
  *
  * Drawn and handled entirely in Compose, but each button publishes its rect
- * to the native hit-test ([CaptionButtonHitZones]) so `WM_NCHITTEST` can
+ * to the native hit-test ([captionButtonHitZone]) so `WM_NCHITTEST` can
  * answer `HTMINBUTTON`/`HTMAXBUTTON`/`HTCLOSE` over it — which is what makes
  * Windows 11 show the Snap Layouts flyout on maximize hover. The native side
  * forwards the resulting NC clicks back as client messages, so hover, press
@@ -104,7 +97,11 @@ internal fun WindowControlsWindows(
         Row(modifier = modifier.fillMaxHeight()) {
             for (slot in WindowControlSlot.entries) {
                 val action = resolveWindowControl(slot, win, state, isFullscreen, onExitFullscreen)
-                if (action != null) WindowsWindowControl(action.type, state, style, action.onClick)
+                if (action != null) {
+                    Box(Modifier.captionButtonHitZone(action.type)) {
+                        WindowsWindowControl(action.type, state, style, action.onClick)
+                    }
+                }
             }
         }
     }
@@ -125,45 +122,25 @@ internal fun WindowsWindowControl(
 ) {
     val isDark = LocalIsDarkTheme.current
     val isCloseButton = type == WindowControlType.Close
-    val window = LocalTaoWindow.current
 
     // Deliberately no background of their own: under a backdrop the buttons
     // sit directly on the material, exactly like Windows 11's native caption
     // buttons on Mica — glyph and hover overlay only.
 
-    // Feed the button's window-space rect to the native hit-test so hovering
-    // maximize shows the Windows 11 Snap Layouts flyout; clear it when the
-    // button leaves the composition.
-    val positionModifier =
-        if (window != null) {
-            Modifier.onPositionChanged { coordinates ->
-                CaptionButtonHitZones.publish(window, type, coordinates.boundsInWindow())
-            }
-        } else {
-            Modifier
-        }
-    if (window != null) {
-        DisposableEffect(window, type) {
-            onDispose { CaptionButtonHitZones.publish(window, type, null) }
-        }
-    }
-
     WindowsCaptionButton(
         onClick = onClick,
         isDark = isDark,
         style = style,
-        icon = windowsControlIcon(type, active = state.isActive, isDark = isDark),
-        contentDescription = windowsControlDescription(type),
-        iconHover = if (isCloseButton) WindowsControlButtonIcons.CloseHover else null,
+        type = type,
+        active = state.isActive,
         isCloseButton = isCloseButton,
-        modifier = positionModifier,
     )
 }
 
 /**
- * Icon artwork per control, in the four active/inactive x light/dark variants
- * `window-core`'s `WindowsWindowControlArea` uses. Exit-fullscreen
- * has its own set (the "collapse" glyph), matching the legacy AWT backend.
+ * Vector fallback per control, used when no Segoe icon font is installed, in
+ * active/inactive x light/dark variants. Exit-fullscreen has its own set (the
+ * "collapse" glyph).
  */
 private fun windowsControlIcon(
     type: WindowControlType,
@@ -253,9 +230,8 @@ private fun WindowsCaptionButton(
     onClick: () -> Unit,
     isDark: Boolean,
     style: TitleBarStyle,
-    icon: ImageVector,
-    contentDescription: String,
-    iconHover: ImageVector? = null,
+    type: WindowControlType,
+    active: Boolean,
     isCloseButton: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -284,19 +260,6 @@ private fun WindowsCaptionButton(
     val isCloseHovered =
         isCloseButton &&
             (appearing || backgroundColor.alpha > CLOSE_HOVER_ALPHA_EPSILON)
-    val currentIcon: Painter =
-        rememberVectorPainter(
-            if (isCloseHovered && iconHover != null) iconHover else icon,
-        )
-
-    val colorFilter =
-        captionButtonColorFilter(
-            hovered = hovered,
-            pressed = pressed,
-            isCloseHovered = isCloseHovered,
-            style = style,
-        )
-
     Box(
         modifier =
             modifier
@@ -317,24 +280,58 @@ private fun WindowsCaptionButton(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        Image(painter = currentIcon, contentDescription = contentDescription, colorFilter = colorFilter)
+        CaptionButtonArtwork(type, active, isDark, hovered || pressed, isCloseHovered, style)
     }
 }
 
-private fun captionButtonColorFilter(
-    hovered: Boolean,
-    pressed: Boolean,
+/**
+ * The button's glyph: Windows' own Segoe icon font when installed (#973),
+ * otherwise the vector artwork. Tints from [TitleBarStyle] apply to both;
+ * close hover is always white on the system red.
+ */
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+private fun CaptionButtonArtwork(
+    type: WindowControlType,
+    active: Boolean,
+    isDark: Boolean,
+    hoveredOrPressed: Boolean,
     isCloseHovered: Boolean,
     style: TitleBarStyle,
-): ColorFilter? {
+) {
+    val description = windowsControlDescription(type)
+    val tint = captionButtonTint(hoveredOrPressed, isCloseHovered, style)
+    val typeface = WindowsCaptionGlyphs.typeface
+    if (typeface != null) {
+        WindowsCaptionGlyph(
+            typeface = typeface,
+            type = type,
+            color = tint.takeOrElse { WindowsCaptionGlyphs.color(active, isDark) },
+            contentDescription = description,
+        )
+    } else {
+        val icon =
+            if (isCloseHovered) {
+                WindowsControlButtonIcons.CloseHover
+            } else {
+                windowsControlIcon(type, active = active, isDark = isDark)
+            }
+        // The close hover artwork is already white; tint everything else.
+        val colorFilter = if (isCloseHovered) null else tint.takeIf { it.isSpecified }?.let(ColorFilter::tint)
+        Image(painter = rememberVectorPainter(icon), contentDescription = description, colorFilter = colorFilter)
+    }
+}
+
+private fun captionButtonTint(
+    hoveredOrPressed: Boolean,
+    isCloseHovered: Boolean,
+    style: TitleBarStyle,
+): Color {
     val iconTint = style.colors.controlButtonIconColor
     val iconHoverTint = style.colors.controlButtonIconHoverColor
     return when {
-        // Close hover swaps to the baked-red close artwork; don't tint it.
-        isCloseHovered -> null
-        (hovered || pressed) && iconHoverTint != Color.Unspecified ->
-            ColorFilter.tint(iconHoverTint)
-        iconTint != Color.Unspecified -> ColorFilter.tint(iconTint)
-        else -> null
+        isCloseHovered -> Color.White
+        hoveredOrPressed && iconHoverTint.isSpecified -> iconHoverTint
+        else -> iconTint
     }
 }
