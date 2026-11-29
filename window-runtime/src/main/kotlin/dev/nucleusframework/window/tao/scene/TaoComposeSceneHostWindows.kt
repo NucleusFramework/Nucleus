@@ -478,6 +478,11 @@ internal class TaoComposeSceneHostWindows(
             forcePresentOnce = true
             window.requestRedraw()
         }
+        // And when the console display comes back on (#962): DWM dropped
+        // every present made while it was off — a window opened in the dark
+        // has never shown a frame, one already open shows the frame from
+        // before — and a clean scene would present nothing more.
+        NativeTaoWindowsDecoBridge.setDisplayOnHook(hwnd, ::armShowPresents)
 
         installChrome()
 
@@ -2979,6 +2984,7 @@ internal class TaoComposeSceneHostWindows(
         liveNativePopupLayers.clear()
         window.showHook = null
         NativeTaoWindowsDecoBridge.setOwnerShowHook(hwnd, null)
+        NativeTaoWindowsDecoBridge.setDisplayOnHook(hwnd, null)
         window.inboundDragAndDropNode = null
         window.imePreedit = null
         window.imeCommit = null

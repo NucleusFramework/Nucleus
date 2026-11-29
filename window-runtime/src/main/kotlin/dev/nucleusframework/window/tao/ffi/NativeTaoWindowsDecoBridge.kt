@@ -272,6 +272,29 @@ internal object NativeTaoWindowsDecoBridge {
         ownerShowHooks[hwnd]?.invoke()
     }
 
+    // ── Console display back on (Windows, #962) ──────────────────────────
+    //
+    // While Windows has the display powered off, DWM drops every present and
+    // the swap still reports success. The deco WndProc forwards each
+    // GUID_CONSOLE_DISPLAY_STATE "on" to [onDisplayOn] so the scene host can
+    // present again what it drew in the dark.
+
+    private val displayOnHooks = java.util.concurrent.ConcurrentHashMap<Long, () -> Unit>()
+
+    fun setDisplayOnHook(
+        hwnd: Long,
+        block: (() -> Unit)?,
+    ) {
+        if (hwnd == 0L) return
+        if (block == null) displayOnHooks.remove(hwnd) else displayOnHooks[hwnd] = block
+    }
+
+    /** Called from native on the Tao main thread, from `WM_POWERBROADCAST`. */
+    @JvmStatic
+    fun onDisplayOn(hwnd: Long) {
+        displayOnHooks[hwnd]?.invoke()
+    }
+
     @JvmStatic
     external fun nativeIsFullscreen(hwnd: Long): Boolean
 

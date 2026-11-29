@@ -344,6 +344,12 @@
                     ]
                 },
                 {
+                    "name": "onDisplayOn",
+                    "parameterTypes": [
+                        "long"
+                    ]
+                },
+                {
                     "name": "nativeFontSmoothingPixelGeometry",
                     "parameterTypes": []
                 }

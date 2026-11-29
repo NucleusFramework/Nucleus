@@ -263,6 +263,9 @@ val taoHeadfulTest =
         System.getProperty("nucleus.tao.headful.tearOffFlash")?.let {
             systemProperty("nucleus.tao.headful.tearOffFlash", it)
         }
+        System.getProperty("nucleus.tao.headful.displayOff")?.let {
+            systemProperty("nucleus.tao.headful.displayOff", it)
+        }
         // Opts into the known-gap programmatic resize film (ResizeSyncHeadfulCases).
         System.getProperty("nucleus.tao.headful.programmaticResizeSync")?.let {
             systemProperty("nucleus.tao.headful.programmaticResizeSync", it)
