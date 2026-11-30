@@ -69,6 +69,7 @@ The scenarios below are shared unless marked; strings come back exactly as sent 
 | `page-background` (macOS, Linux) | the page's own background shows in a capture |
 | `data-dir` (macOS, Linux) | two WebViews on one `dataDirectory` share cookies; another directory and incognito do not |
 | `lossy-html` (macOS, Linux) | HTML holding a lone surrogate loads |
+| `context-menu` (Linux) | three right clicks reach the page and open WebKit's menu (closed with Escape) without taking the app down (ComposeNativeWebview#45); the page and Compose still take clicks |
 
 Windows only: `subclass`, `data-dir`, `create-failure`, `click-pending` (WebView2 profiles and the asynchronous creation have no macOS counterpart: a WKWebView exists once `nativeCreate` returns).
 

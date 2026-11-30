@@ -70,6 +70,8 @@ class LinuxWebViewTortureTest :
 
     @Test fun `the JS bridge survives location hash changes`() = scenario("hash-bridge")
 
+    @Test fun `a right click opens the context menu without crashing`() = scenario("context-menu")
+
     @Test fun `the JVM exits with live WebViews`() =
         scenario("exit-live", timeoutS = 60) { exitCode, _ ->
             assertTrue(exitCode == 0, "the JVM exited with $exitCode")

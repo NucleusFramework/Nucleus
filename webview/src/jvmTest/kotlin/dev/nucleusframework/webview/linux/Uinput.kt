@@ -53,8 +53,11 @@ internal class Uinput private constructor(
         sync()
     }
 
-    fun button(down: Boolean) {
-        emit(EV_KEY, BTN_LEFT, if (down) 1 else 0)
+    fun button(
+        down: Boolean,
+        right: Boolean = false,
+    ) {
+        emit(EV_KEY, if (right) BTN_RIGHT else BTN_LEFT, if (down) 1 else 0)
         sync()
     }
 
@@ -100,6 +103,9 @@ internal class Uinput private constructor(
         private const val ABS_X = 0
         private const val ABS_Y = 1
         private const val BTN_LEFT = 0x110
+        private const val BTN_RIGHT = 0x111
+
+        const val KEY_ESC = 1
 
         const val KEY_LEFTCTRL = 29
         const val KEY_LEFTSHIFT = 42
@@ -172,7 +178,9 @@ internal class Uinput private constructor(
             ) = check(libc.ioctl(fd, NativeLong(request), arg) >= 0) { "uinput ioctl $request failed" }
             ioctl(UI_SET_EVBIT, EV_KEY.toLong())
             ioctl(UI_SET_KEYBIT, BTN_LEFT.toLong())
-            (listOf(KEY_LEFTCTRL, KEY_LEFTSHIFT) + LETTERS.values).forEach { ioctl(UI_SET_KEYBIT, it.toLong()) }
+            ioctl(UI_SET_KEYBIT, BTN_RIGHT.toLong())
+            val keys = listOf(KEY_LEFTCTRL, KEY_LEFTSHIFT, KEY_ESC) + LETTERS.values
+            keys.forEach { ioctl(UI_SET_KEYBIT, it.toLong()) }
             ioctl(UI_SET_EVBIT, EV_ABS.toLong())
             for (axis in listOf(ABS_X, ABS_Y)) {
                 ioctl(UI_SET_ABSBIT, axis.toLong())

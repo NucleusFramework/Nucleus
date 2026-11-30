@@ -120,6 +120,18 @@ internal object LinuxTortureOs : TortureOs {
         window: Long,
         x: Int,
         y: Int,
+    ) = press(x, y, right = false)
+
+    /** A right click at [x], [y] in window pixels. */
+    fun rightClick(
+        x: Int,
+        y: Int,
+    ) = press(x, y, right = true)
+
+    private fun press(
+        x: Int,
+        y: Int,
+        right: Boolean,
     ) {
         val dev = device ?: return
         // Two moves: the compositor sends no motion for a position the pointer already has.
@@ -127,9 +139,9 @@ internal object LinuxTortureOs : TortureOs {
         Thread.sleep(30)
         moveTo(x, y)
         Thread.sleep(60)
-        dev.button(true)
+        dev.button(true, right)
         Thread.sleep(40)
-        dev.button(false)
+        dev.button(false, right)
     }
 
     /** Ctrl (+ Shift) + [key], or typing [text] when it is lowercase letters. */

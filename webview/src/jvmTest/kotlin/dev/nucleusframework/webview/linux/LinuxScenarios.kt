@@ -20,7 +20,42 @@ internal val linuxScenarios: Map<String, (Harness, Random, Int) -> Unit> =
         "data-dir" to { h, _, _ -> dataDirectories(h) },
         "lossy-html" to { h, _, _ -> lossyHtml(h) },
         "load-error" to { h, _, _ -> loadError(h) },
+        "context-menu" to { h, _, _ -> contextMenu(h) },
     )
+
+/**
+ * A right click opens WebKit's context menu without taking the app down (ComposeNativeWebview#45:
+ * a crash on Ubuntu 22.04); Escape closes it and the page and Compose still take clicks.
+ */
+private fun contextMenu(h: Harness) {
+    val slot = h.add(Slot(1, page(1, "#fafafa", "<p>select me</p>"), 10, 10, 400, 300))
+    check(h.ready(slot), "WebView finished loading")
+    Thread.sleep(300)
+    h.js(slot, "window.__menus=0;document.addEventListener('contextmenu',function(){window.__menus++})")
+    repeat(3) { round ->
+        val d = h.density
+        LinuxTortureOs.rightClick(slot.windowX + (slot.w * d / 2).toInt(), slot.windowY + (slot.h * d / 2).toInt())
+        check(
+            waitFor(3000) { h.js(slot, "window.__menus") == "${round + 1}" },
+            "round $round: the right click reaches the page (${h.js(slot, "window.__menus")})",
+        )
+        Thread.sleep(700) // the menu is up
+        LinuxTortureOs.chord(Uinput.KEY_ESC)
+        Thread.sleep(400)
+    }
+    check(h.jsString(slot, "document.title") == "T1", "the page still answers after the menus")
+    // Right clicks count as mousedown too: compare with the count before the left click.
+    val downs = h.js(slot, "window.__clicks||0")?.toIntOrNull() ?: 0
+    clickSlot(h, slot)
+    check(
+        waitFor(3000) { (h.js(slot, "window.__clicks||0")?.toIntOrNull() ?: 0) == downs + 1 },
+        "and takes a left click",
+    )
+    val (cx, cy) = composeTargetCenter(h)
+    val before = h.composeClicks.get()
+    h.os.click(h.window.get(), cx, cy)
+    check(waitFor(3000) { h.composeClicks.get() > before }, "Compose still takes clicks")
+}
 
 /**
  * A click gives the page the keyboard: typed keys and the edit shortcuts reach its input; once
