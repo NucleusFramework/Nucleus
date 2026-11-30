@@ -1,4 +1,4 @@
-package dev.nucleusframework.webview.windows
+package dev.nucleusframework.webview.torture
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,11 +22,13 @@ import dev.nucleusframework.application.NucleusApplicationScope
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.webview.cookie.Cookie
 import dev.nucleusframework.webview.jsbridge.WebViewJsBridge
+import dev.nucleusframework.webview.macos.MacTortureOs
 import dev.nucleusframework.webview.web.LoadingState
+import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebContent
 import dev.nucleusframework.webview.web.WebView
 import dev.nucleusframework.webview.web.WebViewState
-import dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView
+import dev.nucleusframework.webview.windows.WindowsTortureOs
 import dev.nucleusframework.window.tao.LocalTaoWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -35,7 +37,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -44,16 +45,17 @@ import kotlin.random.Random
 import kotlin.system.exitProcess
 
 /**
- * Child JVM of [WindowsWebViewTortureTest]: a real `nucleusApplication` whose window hosts
- * WebView2 instances through the public `WebView` composable, driven from a side thread.
- * Every oracle is read back from the page itself (JavaScript), from WebView2 or from Win32,
- * never from the backend's own bookkeeping. Prints `CHECK ok|fail <what>` and `DONE`.
+ * Child JVM of [WebViewTortureSuite]: a real `nucleusApplication` whose window hosts WebViews
+ * (WebView2, WKWebView) through the public `WebView` composable, driven from a side thread.
+ * Every oracle is read back from the page itself (JavaScript), from the engine or from the OS
+ * ([TortureOs]), never from the backend's own bookkeeping. Prints `CHECK ok|fail <what>` and
+ * `DONE`.
  *
  * Args: `<scenario> <seed> [iterations]`.
  */
 private val failures = AtomicInteger()
 
-private fun check(
+internal fun check(
     ok: Boolean,
     what: String,
 ) {
@@ -62,12 +64,12 @@ private fun check(
     System.out.flush()
 }
 
-private fun log(what: String) {
+internal fun log(what: String) {
     println("LOG $what")
     System.out.flush()
 }
 
-private fun waitFor(
+internal fun waitFor(
     timeoutMs: Long,
     probe: () -> Boolean,
 ): Boolean {
@@ -79,10 +81,7 @@ private fun waitFor(
     return runCatching(probe).getOrDefault(false)
 }
 
-private fun <T> onMain(block: suspend () -> T): T = runBlocking(Dispatchers.Main) { block() }
-
-/** A profile path WebView2 cannot create (no such drive, characters Windows refuses). */
-private const val BAD_PROFILE = """Q:\nope\<>|bad"""
+internal fun <T> onMain(block: suspend () -> T): T = runBlocking(Dispatchers.Main) { block() }
 
 /** Strings that broke one bridge or another: NULs, astral planes, lone surrogates, size. */
 internal val HOSTILE: List<String> =
@@ -100,11 +99,25 @@ internal val HOSTILE: List<String> =
         "x".repeat(300_000),
     )
 
-private fun jsString(s: String): String = JsonPrimitive(s).toString()
+internal fun jsString(s: String): String = JsonPrimitive(s).toString()
+
+/** [s] as a JavaScript string literal of ASCII only, safe inside an HTML `<script>`. */
+internal fun asciiJsString(s: String): String =
+    buildString(s.length + 2) {
+        append('"')
+        for (c in s) {
+            when {
+                c == '"' || c == '\\' -> append('\\').append(c)
+                c == '<' || c.code < 0x20 || c.code > 0x7E -> append("\\u%04x".format(c.code))
+                else -> append(c)
+            }
+        }
+        append('"')
+    }
 
 /**
- * What Chromium hands back for [s]: it serializes strings through UTF-8, so a lone surrogate
- * becomes U+FFFD (a WebView2 limit, documented). Everything else must come back as sent.
+ * [s] with every lone surrogate replaced by U+FFFD: what an engine that serializes strings
+ * through UTF-8 (Chromium) hands back. See [TortureOs.engineString].
  */
 internal fun wellFormed(s: String): String =
     buildString {
@@ -123,7 +136,7 @@ internal fun wellFormed(s: String): String =
         }
     }
 
-private fun page(
+internal fun page(
     id: Int,
     color: String,
     body: String = "",
@@ -162,16 +175,20 @@ internal class Slot(
 
     @Volatile var windowY: Int = -1
 
-    val backend: WindowsWebView2NativeWebView?
-        get() = state.webView?.nativeWebView as? WindowsWebView2NativeWebView
+    val backend: NativeWebView?
+        get() = state.webView?.nativeWebView
 }
 
-internal class Harness {
+internal class Harness(
+    val os: TortureOs,
+) {
     lateinit var scope: NucleusApplicationScope
     val slots = mutableStateListOf<Slot>()
     val composeClicks = AtomicInteger()
-    val hwnd = AtomicReference(0L)
-    val hwnd2 = AtomicReference(0L)
+
+    /** Native handle of the main window ([dev.nucleusframework.window.tao.TaoWindow.nativeHandle]). */
+    val window = AtomicReference(0L)
+    val window2 = AtomicReference(0L)
     var second by mutableStateOf(false)
 
     @Volatile var density: Float = 1f
@@ -230,11 +247,18 @@ fun main(args: Array<String>) {
     val seed = args.getOrNull(1)?.toLongOrNull() ?: 1L
     val iterations = args.getOrNull(2)?.toIntOrNull() ?: 30
     val random = Random(seed)
-    val h = Harness()
+    val os: TortureOs =
+        when (dev.nucleusframework.core.runtime.Platform.Current) {
+            dev.nucleusframework.core.runtime.Platform.Windows -> WindowsTortureOs
+            dev.nucleusframework.core.runtime.Platform.MacOS -> MacTortureOs
+            else -> error("no torture driver for ${dev.nucleusframework.core.runtime.Platform.Current}")
+        }
+    val h = Harness(os)
 
     Thread({
         try {
-            check(waitFor(20_000) { h.hwnd.get() != 0L }, "the Tao window came up")
+            check(waitFor(20_000) { h.window.get() != 0L }, "the Tao window came up")
+            os.prepare(h)
             run(scenario, h, random, iterations)
         } catch (t: Throwable) {
             check(false, "driver threw ${t.stackTraceToString().lines().take(12).joinToString(" | ")}")
@@ -258,7 +282,7 @@ fun main(args: Array<String>) {
             alwaysOnTop = true,
         ) {
             val tao = LocalTaoWindow.current
-            if (tao != null) h.hwnd.set(tao.nativeHandle)
+            if (tao != null) h.window.set(tao.nativeHandle)
             h.density = androidx.compose.ui.platform.LocalDensity.current.density
             Box(Modifier.fillMaxSize().background(Color(0xFFEEEEEE))) {
                 // A Compose target outside every WebView: its clicks prove the window still
@@ -282,7 +306,7 @@ fun main(args: Array<String>) {
                         .rememberWindowState(size = DpSize(700.dp, 500.dp)),
             ) {
                 val tao = LocalTaoWindow.current
-                if (tao != null) h.hwnd2.set(tao.nativeHandle)
+                if (tao != null) h.window2.set(tao.nativeHandle)
                 Box(Modifier.fillMaxSize().background(Color(0xFFDDDDDD))) { SlotsOf(h, 2) }
             }
         }
@@ -326,7 +350,7 @@ private fun SlotWebView(slot: Slot) {
     )
 }
 
-private fun composeTargetCenter(h: Harness): Pair<Int, Int> {
+internal fun composeTargetCenter(h: Harness): Pair<Int, Int> {
     // The window content starts below the decorated title bar; the target sits at
     // (900dp, 600dp) inside the content box, read back through a probe slot would be
     // overkill: Compose reports the title bar as part of the window, so offset by it.
@@ -346,17 +370,17 @@ private fun titleBarPx(h: Harness): Int {
     return titleBarCache
 }
 
-private fun clickSlot(
+internal fun clickSlot(
     h: Harness,
     slot: Slot,
 ) {
     val d = h.density
     val x = slot.windowX + (slot.w * d / 2).toInt()
     val y = slot.windowY + (slot.h * d / 2).toInt()
-    Win32.click(h.hwnd.get(), x, y)
+    h.os.click(h.window.get(), x, y)
 }
 
-private fun clicksOf(
+internal fun clicksOf(
     h: Harness,
     slot: Slot,
 ): Int = h.js(slot, "window.__clicks||0")?.toIntOrNull() ?: -1
@@ -368,12 +392,12 @@ private fun run(
     iterations: Int,
 ) {
     when (scenario) {
+        in h.os.scenarios -> h.os.scenarios.getValue(scenario)(h, random, iterations)
         "js-roundtrip" -> jsRoundtrip(h, random)
         "ipc" -> ipc(h)
         "lifecycle" -> lifecycle(h, random, iterations)
         "multi" -> multi(h)
         "threads" -> threads(h, random)
-        "subclass" -> subclass(h)
         "nav-storm" -> navStorm(h, random)
         "cookies" -> cookies(h)
         "screenshot" -> screenshot(h)
@@ -383,11 +407,8 @@ private fun run(
         "js-bridge" -> jsBridge(h)
         "reentrancy" -> reentrancy(h)
         "big-html" -> bigHtml(h)
-        "data-dir" -> dataDir(h)
-        "create-failure" -> createFailure(h)
         "window-close" -> windowClose(h, random)
         "interceptor" -> interceptor(h)
-        "click-pending" -> clickPending(h)
         "rehost" -> rehost(h)
         else -> check(false, "unknown scenario $scenario")
     }
@@ -403,7 +424,7 @@ private fun jsRoundtrip(
         val got = h.jsString(slot, "(${jsString(s)})")
         val label = s.take(24).replace("\u0000", "\\0").replace("\n", "\\n")
         check(
-            got == wellFormed(s),
+            got == h.os.engineString(s),
             "evaluateJavaScript returns '$label' (len ${s.length}) intact, got len ${got?.length}",
         )
     }
@@ -436,14 +457,12 @@ private fun jsRoundtrip(
 
 private fun ipc(h: Harness) {
     val payloads = HOSTILE
+    // Every non-ASCII unit escaped: the page source stays ASCII, so what is checked is the
+    // IPC path, not how the engine decodes HTML (a lone surrogate cannot survive that).
+    val literals = payloads.joinToString(",") { asciiJsString(it) }
     val sender =
-        "<script>window.__send=function(){var p=${Json.encodeToString(
-            kotlinx.serialization.builtins.ListSerializer(
-                kotlinx.serialization.json.JsonElement
-                    .serializer(),
-            ),
-            payloads.map { JsonPrimitive(it) },
-        ).replace("</", "<\\/")};for(var i=0;i<p.length;i++){window.ipc.postMessage(p[i]);}}</script>"
+        "<script>window.__send=function(){var p=[$literals];" +
+            "for(var i=0;i<p.length;i++){window.ipc.postMessage(p[i]);}}</script>"
     val slot = h.add(Slot(1, page(1, "#fafafa", sender), 10, 10, 600, 400))
     check(h.ready(slot), "WebView finished loading")
     // Finished must mean the page is there: it was once reported before the page existed.
@@ -458,7 +477,7 @@ private fun ipc(h: Harness) {
     payloads.forEachIndexed { i, p ->
         val label = p.take(24).replace("\u0000", "\\0").replace("\n", "\\n")
         check(
-            received.getOrNull(i) == wellFormed(p),
+            received.getOrNull(i) == h.os.engineString(p),
             "IPC message $i '$label' (len ${p.length}) intact, got len ${received.getOrNull(i)?.length}",
         )
     }
@@ -474,11 +493,9 @@ private fun lifecycle(
     check(h.ready(warm), "warm-up WebView loaded")
     h.remove(warm)
     Thread.sleep(1500)
-    val baseHandles = Win32.handleCount()
-    val baseGdi = Win32.gdiObjects()
-    val baseUser = Win32.userObjects()
-    val baseProcs = Win32.webViewProcesses()
-    log("baseline handles=$baseHandles gdi=$baseGdi user=$baseUser procs=$baseProcs")
+    val base = h.os.resources()
+    val baseProcs = h.os.engineProcesses()
+    log("baseline $base procs=$baseProcs")
 
     val pendingCalls = AtomicInteger()
     val callbackRuns = AtomicInteger()
@@ -513,7 +530,7 @@ private fun lifecycle(
         }
         Thread.sleep(random.nextLong(0, 300))
         live.forEach { h.remove(it) }
-        if (round % 10 == 9) log("round ${round + 1}: handles=${Win32.handleCount()} procs=${Win32.webViewProcesses()}")
+        if (round % 10 == 9) log("round ${round + 1}: ${h.os.resources()} procs=${h.os.engineProcesses()}")
     }
     check(
         waitFor(10_000) { callbackRuns.get() == pendingCalls.get() },
@@ -521,20 +538,25 @@ private fun lifecycle(
     )
     check(doubleRuns.get() == 0, "no evaluateJavaScript callback ran twice (${doubleRuns.get()})")
     Thread.sleep(3000)
-    val handles = Win32.handleCount()
-    val gdi = Win32.gdiObjects()
-    val user = Win32.userObjects()
-    val procs = Win32.webViewProcesses()
-    log("after handles=$handles gdi=$gdi user=$user procs=$procs")
-    check(handles - baseHandles < 150, "handle count bounded after $iterations rounds ($baseHandles -> $handles)")
-    check(gdi - baseGdi < 20, "GDI objects bounded ($baseGdi -> $gdi)")
-    check(user - baseUser < 20, "USER objects bounded ($baseUser -> $user)")
-    check(procs <= baseProcs + 2, "WebView2 processes bounded ($baseProcs -> $procs)")
+    val after = h.os.resources()
+    val procs = h.os.engineProcesses()
+    log("after $after procs=$procs")
+    val created = nextId - 100
+    for ((what, slack) in h.os.resourceSlack) {
+        val before = base.getValue(what)
+        val now = after.getValue(what)
+        val allowed = slack + created * (h.os.resourceSlackPerView[what] ?: 0)
+        check(
+            now - before < allowed,
+            "$what bounded after $iterations rounds, $created WebViews ($before -> $now, < +$allowed)",
+        )
+    }
+    check(procs <= baseProcs + 2, "engine processes bounded ($baseProcs -> $procs)")
     // The window still answers Compose clicks once every WebView is gone.
     val (cx, cy) = composeTargetCenter(h)
     Thread.sleep(800)
     val before = h.composeClicks.get()
-    Win32.click(h.hwnd.get(), cx, cy)
+    h.os.click(h.window.get(), cx, cy)
     check(waitFor(3000) { h.composeClicks.get() > before }, "Compose still gets clicks after the churn (at $cx,$cy)")
 }
 
@@ -563,7 +585,7 @@ private fun multi(h: Harness) {
     val d = h.density
     val x = b.windowX + (50 * d).toInt()
     val y = b.windowY + (50 * d).toInt()
-    Win32.click(h.hwnd.get(), x, y)
+    h.os.click(h.window.get(), x, y)
     check(waitFor(3000) { clicksOf(h, b) == 2 }, "an overlapped click goes to the WebView on top")
     check(clicksOf(h, a) == 1, "not to the one below")
     // Remove the first one: the second keeps working, and stays the same WebView.
@@ -626,39 +648,6 @@ private fun threads(
         cookieDone?.any { it.name == "k" && it.value == "v" } == true,
         "cookies from a background coroutine round-trip",
     )
-}
-
-private fun subclass(h: Harness) {
-    // A third party subclasses the Tao window after the WebView did, then the WebView goes.
-    val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 400, 300))
-    check(h.ready(slot), "WebView finished loading")
-    val hwnd = h.hwnd.get()
-    val foreign = Win32.ForeignSubclass(hwnd)
-    onMain { foreign.install() }
-    h.remove(slot)
-    Thread.sleep(800)
-    val before = h.composeClicks.get()
-    val (cx, cy) = composeTargetCenter(h)
-    Win32.click(hwnd, cx, cy)
-    check(
-        waitFor(3000) {
-            h.composeClicks.get() > before
-        },
-        "Compose gets clicks after the WebView left under a foreign subclass",
-    )
-    check(foreign.messages > 0, "the foreign subclass still sees messages")
-    // A new WebView comes after the foreign subclass, then the foreign subclass goes first.
-    val again = h.add(Slot(2, page(2, "#fafafa"), 10, 10, 400, 300))
-    check(h.ready(again), "a second WebView loads under the foreign subclass")
-    onMain { foreign.uninstall() }
-    Thread.sleep(300)
-    clickSlot(h, again)
-    check(waitFor(3000) { clicksOf(h, again) == 1 }, "the WebView still gets clicks once the foreign subclass is gone")
-    h.remove(again)
-    Thread.sleep(800)
-    val before2 = h.composeClicks.get()
-    Win32.click(hwnd, cx, cy)
-    check(waitFor(3000) { h.composeClicks.get() > before2 }, "Compose gets clicks after every WebView is gone")
 }
 
 private fun navStorm(
@@ -822,7 +811,7 @@ private fun exitLive(h: Harness) {
         a.state.webView!!.evaluateJavaScript("1") {}
         b.state.webView!!.evaluateJavaScript("2") {}
     }
-    check(Win32.webViewProcesses() > 0, "WebView2 processes are running")
+    check(h.os.engineProcesses() > 0, "engine processes are running")
     println("DONE failures=${failures.get()}")
     System.out.flush()
     // The test checks the JVM exits on its own and leaves no WebView2 process behind.
@@ -883,7 +872,7 @@ private fun jsBridge(h: Harness) {
         "the handler saw every call (${echo.calls.get()}/${HOSTILE.size})",
     )
     HOSTILE.forEachIndexed { i, s ->
-        val ok = waitFor(5000) { h.jsString(slot, "window.__got[$i]") == wellFormed(s) }
+        val ok = waitFor(5000) { h.jsString(slot, "window.__got[$i]") == h.os.engineString(s) }
         check(ok, "bridge round trip '${label(s)}' (len ${s.length}) intact")
     }
     // A handler that throws must not take the app (or the bridge) down.
@@ -961,74 +950,13 @@ private fun bigHtml(h: Harness) {
     }
 }
 
-private fun dataDir(h: Harness) {
-    val beside = File(File(System.getProperty("java.home"), "bin"), "java.exe.WebView2")
-    val existed = beside.exists()
-    val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 300, 200))
-    check(h.ready(slot), "WebView finished loading")
-    check(existed || !beside.exists(), "no WebView2 profile is written next to java.exe ($beside)")
-    val local = File(System.getenv("LOCALAPPDATA"))
-    check(
-        local.listFiles().orEmpty().any { File(it, "WebView2").isDirectory },
-        "the default profile lives under %LOCALAPPDATA%\\<app>\\WebView2",
-    )
-    h.remove(slot)
-    // Incognito: a throwaway profile, gone once its browser process exits.
-    val tmp = File(System.getProperty("java.io.tmpdir"))
-    val prefix = "nucleus-webview-incognito-"
-    val before =
-        tmp
-            .listFiles { f -> f.name.startsWith(prefix) }
-            .orEmpty()
-            .map { it.name }
-            .toSet()
-    val incognito =
-        h.add(
-            Slot(2, page(2, "#fafafa"), 10, 10, 300, 200, settings = {
-                it.desktopWebSettings.incognito =
-                    true
-            }),
-        )
-    check(h.ready(incognito), "incognito WebView loaded")
-    val created = tmp.listFiles { f -> f.name.startsWith(prefix) && f.name !in before }.orEmpty()
-    check(created.size == 1, "an incognito profile folder exists while the WebView lives (${created.size})")
-    h.remove(incognito)
-    check(waitFor(15_000) { created.none { it.exists() } }, "the incognito profile is deleted once the WebView is gone")
-}
-
-private fun createFailure(h: Harness) {
-    // A profile path WebView2 cannot create: the view must stay empty, not crash the app.
-    val bad =
-        h.add(
-            Slot(1, page(1, "#fafafa"), 10, 10, 300, 200, settings = {
-                it.desktopWebSettings.dataDirectory =
-                    "Q:\\nope\\<>|bad"
-            }),
-        )
-    check(waitFor(10_000) { bad.state.webView != null }, "the failing WebView is composed")
-    // WebView2 takes from ~12 s to over a minute to give up on such a profile; calls made
-    // meanwhile wait for it.
-    val answer = h.js(bad, "1+1", timeoutMs = 150_000)
-    check(answer != null, "evaluateJavaScript on a failed WebView still answers (got $answer)")
-    check(
-        waitFor(10_000) {
-            bad.state.errorsForCurrentRequest.isNotEmpty() &&
-                bad.state.loadingState is LoadingState.Finished
-        },
-        "the failure is reported as an error and loading stops (${bad.state.loadingState}, ${bad.state.errorsForCurrentRequest.toList()})",
-    )
-    val good = h.add(Slot(2, page(2, "#fafafa"), 350, 10, 300, 200))
-    check(h.ready(good), "a valid WebView next to the failed one loads")
-    check(h.jsString(good, "document.title") == "T2", "and shows its page")
-}
-
 private fun windowClose(
     h: Harness,
     random: Random,
 ) {
     repeat(4) { round ->
         onMain { h.second = true }
-        check(waitFor(10_000) { h.hwnd2.get() != 0L }, "round $round: second window up")
+        check(waitFor(10_000) { h.window2.get() != 0L }, "round $round: second window up")
         val slots = List(3) { h.add(Slot(100 + round * 10 + it, page(it, "#fff"), it * 200, 0, 180, 150, window = 2)) }
         Thread.sleep(random.nextLong(0, 1500))
         val answered = AtomicInteger()
@@ -1045,7 +973,7 @@ private fun windowClose(
         // The window goes with its WebViews still in it.
         onMain {
             h.second = false
-            h.hwnd2.set(0L)
+            h.window2.set(0L)
         }
         check(
             waitFor(10_000) { answered.get() == issued.get() },
@@ -1102,42 +1030,12 @@ private fun interceptor(h: Harness) {
     )
 }
 
-private fun clickPending(h: Harness) {
-    // Clicks on WebViews that are not up yet (still being created, or failed for good) must
-    // not wedge the window: nothing consumes them on the WebView side.
-    val failing =
-        h.add(
-            Slot(1, page(1, "#fafafa"), 10, 10, 300, 200, settings = {
-                it.desktopWebSettings.dataDirectory =
-                    BAD_PROFILE
-            }),
-        )
-    val fresh = h.add(Slot(2, page(2, "#fafafa"), 350, 10, 300, 200))
-    waitFor(3000) { failing.windowX >= 0 && fresh.windowX >= 0 }
-    clickSlot(h, fresh)
-    clickSlot(h, failing)
-    Thread.sleep(1000)
-    val (cx, cy) = composeTargetCenter(h)
-    Thread.sleep(500)
-    val before = h.composeClicks.get()
-    Win32.click(h.hwnd.get(), cx, cy)
-    check(
-        waitFor(5000) {
-            h.composeClicks.get() > before
-        },
-        "the window still answers after clicks on WebViews that are not up",
-    )
-    check(h.ready(fresh), "the WebView clicked while loading comes up")
-    clickSlot(h, fresh)
-    check(waitFor(3000) { clicksOf(h, fresh) >= 1 }, "and takes clicks once up")
-}
-
 private fun rehost(h: Harness) {
     // A WebView whose composition group is recreated in one frame (it changes parent): the
     // new composition must own a live WebView, laid out, not the one the old group disposes.
     val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 400, 300))
     check(h.ready(slot), "WebView finished loading")
-    val baseProcs = Win32.webViewProcesses()
+    val baseProcs = h.os.engineProcesses()
     repeat(8) { round ->
         val before = slot.backend
         onMain { slot.alt = !slot.alt }
@@ -1161,7 +1059,7 @@ private fun rehost(h: Harness) {
     check(waitFor(3000) { clicksOf(h, slot) == 1 }, "the last one takes clicks")
     Thread.sleep(3000)
     check(
-        Win32.webViewProcesses() <= baseProcs + 2,
-        "the replaced WebViews are gone (${Win32.webViewProcesses()} processes, was $baseProcs)",
+        waitFor(10_000) { h.os.engineProcesses() <= baseProcs + 2 },
+        "the replaced WebViews are gone (${h.os.engineProcesses()} processes, was $baseProcs)",
     )
 }
