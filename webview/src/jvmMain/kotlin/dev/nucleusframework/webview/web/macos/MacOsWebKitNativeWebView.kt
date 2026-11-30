@@ -2,16 +2,21 @@ package dev.nucleusframework.webview.web.macos
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.window.tao.NucleusPlatformView
 import kotlinx.coroutines.CompletableDeferred
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * macOS [NativeWebView] backed by a real WKWebView, embeddable via
- * [NucleusPlatformView.NsView] / Nucleus [dev.nucleusframework.window.tao.NativeView].
+ * macOS [NativeWebView] backed by a WKWebView, embedded through Nucleus `NativeView`.
  *
- * Requires the Tao window backend.
+ * Must be created on the main thread (composition is); every other call may come from any
+ * thread. Without the native library, or off the main thread, no view is made and the
+ * WebView stays empty ([isCreated] is false).
  */
+@Suppress("TooManyFunctions") // One override per NativeWebView member, plus the macOS-only calls.
 internal class MacOsWebKitNativeWebView(
     customUserAgent: String? = null,
     dataDirectory: String? = null,
@@ -25,31 +30,13 @@ internal class MacOsWebKitNativeWebView(
     transparent: Boolean = false,
     backgroundColor: Color = Color.White,
 ) : NativeWebView() {
-    private val handle: Long
-    private val nsViewHandle: Long
-    private var released = false
-
-    init {
-        require(WebKitMacOsBridge.isLoaded) {
-            "nucleus_webview native library is not available"
-        }
-        val effective =
-            if (transparent) {
-                backgroundColor
-            } else if (backgroundColor.alpha < 1f) {
-                Color.White
-            } else {
-                backgroundColor.copy(alpha = 1f)
-            }
-        val argb = effective.toArgb()
-        val a = ((argb ushr 24) and 0xFF) / 255f
-        val r = ((argb ushr 16) and 0xFF) / 255f
-        val g = ((argb ushr 8) and 0xFF) / 255f
-        val b = (argb and 0xFF) / 255f
-        handle =
+    private val handle: Long =
+        if (!WebKitMacOsBridge.isLoaded) {
+            0L
+        } else {
             WebKitMacOsBridge.nativeCreate(
                 userAgent = customUserAgent?.trim()?.takeIf { it.isNotEmpty() },
-                dataDirectory = dataDirectory?.trim()?.takeIf { it.isNotEmpty() },
+                dataStoreId = dataStoreId(dataDirectory?.trim()?.takeIf { it.isNotEmpty() }),
                 initScript = initScript?.trim()?.takeIf { it.isNotEmpty() },
                 jsBridgeScript = jsBridgeScript?.trim()?.takeIf { it.isNotEmpty() },
                 incognito = incognito,
@@ -57,131 +44,117 @@ internal class MacOsWebKitNativeWebView(
                 javascriptEnabled = javascriptEnabled,
                 zoomLevel = zoomLevel,
                 transparent = transparent,
-                bgR = r,
-                bgG = g,
-                bgB = b,
-                bgA = a,
+                backgroundArgb = backgroundColor.toArgb(),
             )
-        require(handle != 0L) { "Failed to create WKWebView" }
-        nsViewHandle = WebKitMacOsBridge.nativeGetNsView(handle)
-        require(nsViewHandle != 0L) { "Failed to get NSView handle" }
-    }
-
-    /** Creates the [NucleusPlatformView] used by NativeView embedding. */
-    fun asPlatformView(): NucleusPlatformView.NsView =
-        object : NucleusPlatformView.NsView {
-            override val nsViewHandle: Long
-                get() = this@MacOsWebKitNativeWebView.nsViewHandle
-
-            override fun dispose() {
-                // Lifecycle owned by NativeWebView.destroy(); NativeView
-                // also calls dispose — keep it idempotent.
-            }
         }
 
-    override fun isReady(): Boolean = !released && handle != 0L
+    @Volatile private var released = false
 
-    override fun isLoading(): Boolean = if (!isReady()) false else WebKitMacOsBridge.nativeIsLoading(handle)
+    /** False when no WKWebView could be made: the view stays empty. */
+    val isCreated: Boolean get() = handle != 0L
 
-    override fun getCurrentUrl(): String? = if (!isReady()) null else WebKitMacOsBridge.nativeCurrentUrl(handle)
+    /**
+     * The view for `NativeView`. It holds the `NSView` until `NativeView` disposes it, which
+     * comes after `NativeView` removed it from its window: [destroy] runs first when the
+     * WebView leaves the composition, and releasing the view there freed it under the host.
+     */
+    fun asPlatformView(): NucleusPlatformView.NsView {
+        val nsView = if (live()) WebKitMacOsBridge.nativeRetainNsView(handle) else 0L
+        val disposed = AtomicBoolean(false)
+        return object : NucleusPlatformView.NsView {
+            override val nsViewHandle: Long = nsView
 
-    override fun getTitle(): String? = if (!isReady()) null else WebKitMacOsBridge.nativeGetTitle(handle)
+            override fun dispose() {
+                if (nsView != 0L && disposed.compareAndSet(false, true)) WebKitMacOsBridge.nativeReleaseNsView(nsView)
+            }
+        }
+    }
 
-    override fun canGoBack(): Boolean = if (!isReady()) false else WebKitMacOsBridge.nativeCanGoBack(handle)
+    private fun live(): Boolean = handle != 0L && !released
 
-    override fun canGoForward(): Boolean = if (!isReady()) false else WebKitMacOsBridge.nativeCanGoForward(handle)
+    override fun isReady(): Boolean = live()
+
+    override fun isLoading(): Boolean = live() && WebKitMacOsBridge.nativeIsLoading(handle)
+
+    override fun completedNavigations(): Long = if (live()) WebKitMacOsBridge.nativeCompletedNavigations(handle) else -1
+
+    override fun getCurrentUrl(): String? = if (live()) WebKitMacOsBridge.nativeCurrentUrl(handle) else null
+
+    override fun getTitle(): String? = if (live()) WebKitMacOsBridge.nativeGetTitle(handle) else null
+
+    override fun canGoBack(): Boolean = live() && WebKitMacOsBridge.nativeCanGoBack(handle)
+
+    override fun canGoForward(): Boolean = live() && WebKitMacOsBridge.nativeCanGoForward(handle)
 
     override fun loadUrl(
         url: String,
         additionalHttpHeaders: Map<String, String>,
     ) {
-        if (!isReady()) return
-        if (additionalHttpHeaders.isEmpty()) {
-            WebKitMacOsBridge.nativeLoadUrl(handle, url)
-        } else {
-            val names = additionalHttpHeaders.keys.toTypedArray()
-            val values = additionalHttpHeaders.values.toTypedArray()
-            WebKitMacOsBridge.nativeLoadUrlWithHeaders(handle, url, names, values)
-        }
+        if (!live()) return
+        val names = additionalHttpHeaders.keys.toTypedArray().takeIf { it.isNotEmpty() }
+        val values = additionalHttpHeaders.values.toTypedArray().takeIf { it.isNotEmpty() }
+        WebKitMacOsBridge.nativeLoadUrl(handle, url, names, values)
     }
 
-    override fun loadHtml(html: String) {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeLoadHtml(handle, html, null)
-    }
+    override fun loadHtml(html: String) = loadHtml(html, null)
 
+    /** Loads [html] with [baseUrl] as its URL (relative links, origin), `about:blank` when null. */
     fun loadHtml(
         html: String,
-        baseUri: String?,
+        baseUrl: String?,
     ) {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeLoadHtml(handle, html, baseUri)
+        if (live()) WebKitMacOsBridge.nativeLoadHtml(handle, html, baseUrl)
     }
 
     override fun goBack() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeGoBack(handle)
+        if (live()) WebKitMacOsBridge.nativeGoBack(handle)
     }
 
     override fun goForward() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeGoForward(handle)
+        if (live()) WebKitMacOsBridge.nativeGoForward(handle)
     }
 
     override fun reload() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeReload(handle)
+        if (live()) WebKitMacOsBridge.nativeReload(handle)
     }
 
     override fun stopLoading() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeStopLoading(handle)
+        if (live()) WebKitMacOsBridge.nativeStopLoading(handle)
     }
 
     override fun evaluateJavaScript(
         script: String,
         callback: (String) -> Unit,
     ) {
-        if (!isReady()) {
-            callback("")
-            return
-        }
-        WebKitMacOsBridge.registerJsCallback(handle, callback)
-        WebKitMacOsBridge.nativeEvaluateJavaScript(handle, script)
+        if (!live()) return callback("")
+        val id = WebKitMacOsBridge.request<String>(handle) { callback(it ?: "") }
+        WebKitMacOsBridge.nativeEvaluateJavaScript(handle, id, script)
+        // A release racing the call above answered every waiter of the view; this one too.
+        if (released) WebKitMacOsBridge.clearHandle(handle)
     }
 
     override fun drainIpcMessages(): List<String> =
-        if (!isReady()) emptyList() else WebKitMacOsBridge.drainIpcMessages(handle)
+        if (live()) WebKitMacOsBridge.drainIpcMessages(handle) else emptyList()
 
     override fun addNavigateListener(listener: (String) -> Boolean) {
-        if (!isReady()) return
-        WebKitMacOsBridge.addNavigateListener(handle, listener)
+        if (live()) WebKitMacOsBridge.addNavigateListener(handle, listener)
     }
 
     override fun removeNavigateListener(listener: (String) -> Boolean) {
-        if (!isReady()) return
-        WebKitMacOsBridge.removeNavigateListener(handle, listener)
+        if (handle != 0L) WebKitMacOsBridge.removeNavigateListener(handle, listener)
     }
 
     override fun captureScreenshotNative(): ByteArray? = null
 
-    suspend fun captureScreenshotAsync(): ByteArray? {
-        if (!isReady()) return null
-        val deferred = CompletableDeferred<ByteArray?>()
-        WebKitMacOsBridge.registerScreenshotDeferred(handle, deferred)
-        WebKitMacOsBridge.nativeCaptureScreenshot(handle)
-        return deferred.await()
-    }
+    suspend fun captureScreenshotAsync(): ByteArray? =
+        await { id -> WebKitMacOsBridge.nativeCaptureScreenshot(handle, id) }
 
-    suspend fun getCookiesJson(url: String): String {
-        if (!isReady()) return "[]"
-        val deferred = CompletableDeferred<String>()
-        WebKitMacOsBridge.registerCookieDeferred(handle, deferred)
-        WebKitMacOsBridge.nativeGetCookies(handle, url)
-        return deferred.await()
-    }
+    /** The cookies a request to [url] would carry, as JSON, or null when the request failed. */
+    suspend fun getCookiesJson(url: String): String? =
+        await { id -> WebKitMacOsBridge.nativeGetCookies(handle, id, url) }
 
-    fun setCookieNative(
+    /** Returns once WebKit stored the cookie (false when it refused it). */
+    suspend fun setCookie(
         name: String,
         value: String,
         domain: String?,
@@ -190,55 +163,80 @@ internal class MacOsWebKitNativeWebView(
         httpOnly: Boolean,
         expiresMs: Long,
         sameSite: String?,
-    ) {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeSetCookie(
-            handle,
-            name,
-            value,
-            domain,
-            path,
-            secure,
-            httpOnly,
-            expiresMs,
-            sameSite,
-        )
-    }
+    ): Boolean =
+        await<String> { id ->
+            WebKitMacOsBridge.nativeSetCookie(
+                handle,
+                id,
+                name,
+                value,
+                domain,
+                path,
+                secure,
+                httpOnly,
+                expiresMs,
+                sameSite,
+            )
+        } != null
 
-    fun removeAllCookiesNative() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeRemoveAllCookies(handle)
-    }
+    /** Removes the cookies of [url], or all of them when [url] is null; returns once done. */
+    suspend fun removeCookies(url: String?): Boolean =
+        await<String> { id -> WebKitMacOsBridge.nativeRemoveCookies(handle, id, url) } != null
 
-    fun removeCookiesForUrlNative(url: String) {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeRemoveCookiesForUrl(handle, url)
+    private suspend fun <T> await(send: (Long) -> Unit): T? {
+        if (!live()) return null
+        val deferred = CompletableDeferred<T?>()
+        val id = WebKitMacOsBridge.request<T>(handle) { deferred.complete(it) }
+        send(id)
+        if (released) WebKitMacOsBridge.clearHandle(handle)
+        return deferred.await()
     }
 
     fun setZoomLevel(zoom: Double) {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeSetZoomLevel(handle, zoom)
+        if (live()) WebKitMacOsBridge.nativeSetZoomLevel(handle, zoom)
     }
 
+    /** WebKit cannot open the Web Inspector itself: this makes the page inspectable (Safari's Develop menu). */
     override fun openDevTools() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeOpenDevTools(handle)
+        if (live()) WebKitMacOsBridge.nativeSetInspectable(handle, true)
     }
 
-    override fun closeDevTools() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeCloseDevTools(handle)
-    }
+    // WebKit has no API to close the Web Inspector.
+    override fun closeDevTools() = Unit
 
     override fun focus() {
-        if (!isReady()) return
-        WebKitMacOsBridge.nativeFocus(handle)
+        if (live()) WebKitMacOsBridge.nativeFocus(handle)
     }
 
     override fun destroy() {
-        if (released) return
+        if (handle == 0L || released) return
         released = true
-        WebKitMacOsBridge.clearHandle(handle)
         WebKitMacOsBridge.nativeRelease(handle)
+        WebKitMacOsBridge.clearHandle(handle)
+    }
+
+    private companion object {
+        /** First macOS with `WKWebsiteDataStore.dataStoreForIdentifier`. */
+        private const val DATA_STORE_BY_ID_MACOS = 14
+
+        private val warnedDataDirectory = AtomicBoolean(false)
+
+        /**
+         * WebKit keeps its stores where it decides; an app only picks one by UUID (macOS 14+).
+         * A data directory therefore names a store of its own, derived from the path, not a folder.
+         */
+        fun dataStoreId(dataDirectory: String?): String? {
+            dataDirectory ?: return null
+            val osMajor =
+                System
+                    .getProperty("os.version")
+                    .orEmpty()
+                    .substringBefore('.')
+                    .toIntOrNull() ?: 0
+            if (osMajor < DATA_STORE_BY_ID_MACOS && warnedDataDirectory.compareAndSet(false, true)) {
+                KLogger.w(tag = "WKWebView") { "dataDirectory needs macOS 14; the default website data store is used" }
+            }
+            return UUID.nameUUIDFromBytes("nucleus.webview:$dataDirectory".toByteArray()).toString()
+        }
     }
 }

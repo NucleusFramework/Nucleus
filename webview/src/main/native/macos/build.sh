@@ -1,8 +1,8 @@
 #!/bin/bash
-# Compiles the compose WKWebView JNI backend into per-architecture dylibs.
+# Compiles the WKWebView JNI backend into per-architecture dylibs.
 #
 # Outputs:
-#   webview-compose/src/jvmMain/resources/nucleus/native/darwin-{x64,aarch64}/
+#   webview/src/main/resources/nucleus/native/darwin-{x64,aarch64}/
 #     libnucleus_webview.dylib
 #
 # Prerequisites: Xcode command-line tools (clang) + JDK (jni.h).
@@ -16,13 +16,9 @@ OUT_DIR_ARM64="$RESOURCE_DIR/darwin-aarch64"
 OUT_DIR_X64="$RESOURCE_DIR/darwin-x64"
 LIB_NAME="libnucleus_webview.dylib"
 SOURCES=(
-    "$SCRIPT_DIR/jni_bridge.m"
-    "$SCRIPT_DIR/view_lifecycle.m"
-    "$SCRIPT_DIR/view_signals.m"
-    "$SCRIPT_DIR/navigation.m"
-    "$SCRIPT_DIR/javascript.m"
-    "$SCRIPT_DIR/cookies.m"
-    "$SCRIPT_DIR/screenshot.m"
+    "$SCRIPT_DIR/webview_jni.m"
+    "$SCRIPT_DIR/webview_view.m"
+    "$SCRIPT_DIR/webview_ops.m"
 )
 
 mkdir -p "$OUT_DIR_ARM64" "$OUT_DIR_X64"
@@ -46,6 +42,7 @@ FLAGS=(
     -mmacosx-version-min=11.0
     -fobjc-arc
     -O2
+    -Wall
     -fvisibility=hidden
     -Wl,-dead_strip
     -Wl,-x
@@ -66,5 +63,5 @@ for CACHE_DIR in "$HOME/Library/Caches/nucleus/native" "$HOME/.cache/nucleus/nat
     fi
 done
 
-echo "Built compose WebView macOS native library:"
+echo "Built WebView macOS native library:"
 ls -lh "$OUT_DIR_ARM64/$LIB_NAME" "$OUT_DIR_X64/$LIB_NAME"

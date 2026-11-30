@@ -98,18 +98,21 @@ public actual fun defaultWebViewFactory(param: WebViewFactoryParam): NativeWebVi
     }
 
     if (Platform.Current == Platform.MacOS && WebKitMacOsBridge.isLoaded) {
-        return MacOsWebKitNativeWebView(
-            customUserAgent = settings.customUserAgentString,
-            dataDirectory = desktop.dataDirectory,
-            initScript = desktop.initScript,
-            jsBridgeScript = bridgeScript,
-            incognito = desktop.incognito,
-            enableDevtools = desktop.enableDevtools,
-            javascriptEnabled = settings.isJavaScriptEnabled,
-            zoomLevel = settings.zoomLevel,
-            transparent = desktop.transparent,
-            backgroundColor = background,
-        )
+        val view =
+            MacOsWebKitNativeWebView(
+                customUserAgent = settings.customUserAgentString,
+                dataDirectory = desktop.dataDirectory,
+                initScript = desktop.initScript,
+                jsBridgeScript = bridgeScript,
+                incognito = desktop.incognito,
+                enableDevtools = desktop.enableDevtools,
+                javascriptEnabled = settings.isJavaScriptEnabled,
+                zoomLevel = settings.zoomLevel,
+                transparent = desktop.transparent,
+                backgroundColor = background,
+            )
+        if (view.isCreated) return view
+        KLogger.e(tag = "WebView") { "WKWebView could not be created; the WebView stays empty" }
     }
 
     if (
@@ -260,9 +263,12 @@ public actual fun ActualWebView(
                         is LoadingState.Loading -> LoadingState.Finished
                         is LoadingState.Finished -> LoadingState.Finished
                         is LoadingState.Initializing -> {
+                            // A page loaded between two polls (loadHtml of a small page: no
+                            // title, still about:blank) never showed as loading.
                             val hasDocument =
                                 (!url.isNullOrBlank() && url != "about:blank") ||
-                                    !title.isNullOrBlank()
+                                    !title.isNullOrBlank() ||
+                                    nativeWebView.completedNavigations() > 0
                             if (hasDocument) LoadingState.Finished else LoadingState.Initializing
                         }
                     }

@@ -18,6 +18,12 @@ public actual open class NativeWebView {
     /** Why the engine could not be created, or null while it is fine or still coming up. */
     internal open fun creationFailure(): WebViewError? = null
 
+    /**
+     * How many navigations the engine finished (loaded or failed), or -1 when the backend does
+     * not count them. A load can start and end between two polls of the loading state.
+     */
+    internal open fun completedNavigations(): Long = -1
+
     /** Whether a page is loading. */
     public open fun isLoading(): Boolean = false
 
@@ -68,8 +74,8 @@ public actual open class NativeWebView {
     public open fun drainIpcMessages(): List<String> = emptyList()
 
     /**
-     * Adds [listener], asked with the target URL before each navigation; the navigation proceeds when any listener
-     * returns true, or when there is none.
+     * Adds [listener], asked with the target URL before each main-frame navigation; the navigation proceeds when
+     * every listener returns true (a listener that throws allows it), or when there is none.
      */
     public open fun addNavigateListener(listener: (String) -> Boolean): Unit = Unit
 
