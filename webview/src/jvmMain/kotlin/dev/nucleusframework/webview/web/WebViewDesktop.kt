@@ -208,7 +208,12 @@ public actual fun ActualWebView(
         state.webView = desktopWebView
         webViewJsBridge?.webView = desktopWebView
         (state.cookieManager as? DesktopCookieManager)?.attach(nativeWebView)
-        if (!nativeWebView.isLiveBackend()) {
+        if (nativeWebView.isLiveBackend()) {
+            // The state outlives its backend: a new one (the WebView moved or was recreated)
+            // starts from nothing, not from the Finished the previous one left, which reported
+            // a page that did not exist yet.
+            state.loadingState = LoadingState.Initializing
+        } else {
             // No-op backend: mark finished so demos don't spin forever.
             state.loadingState = LoadingState.Finished
             navigator.canGoBack = false
