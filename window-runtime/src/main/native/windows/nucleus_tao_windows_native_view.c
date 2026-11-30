@@ -49,6 +49,27 @@ static HWND hwnd_from_jlong(jlong v) {
     return (HWND)(uintptr_t)v;
 }
 
+/* Window property marking the Tao HWND while a pointer message is replayed
+ * onto it. An embedder's subclass of the window still sees the message; the
+ * vendored Tao window procedure drops every mouse message that arrives while
+ * it is set (PATCH(nucleus) in tao's `public_window_callback`). Without it, a
+ * replay nobody consumes reaches Tao from inside the very event handler that
+ * replayed it: Tao buffers it, dispatches it right after as a fresh press over
+ * the same NativeView, which replays it again — and the event loop never gets
+ * back to its message pump. */
+static const WCHAR kPointerReplayProp[] = L"NucleusTaoPointerReplay";
+
+/* Marks [parent] for a replay onto it; returns whether this call set the mark
+ * (and must clear it with end_parent_replay). */
+static BOOL begin_parent_replay(HWND parent) {
+    if (GetPropW(parent, kPointerReplayProp) != NULL) return FALSE;
+    return SetPropW(parent, kPointerReplayProp, (HANDLE)(uintptr_t)1);
+}
+
+static void end_parent_replay(HWND parent, BOOL marked) {
+    if (marked) RemovePropW(parent, kPointerReplayProp);
+}
+
 JNIEXPORT void JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeAttach(
     JNIEnv *env, jclass clazz, jlong parentHwnd, jlong childHwnd) {
@@ -177,8 +198,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_native
  * the Compose pointer dispatch this call is made from. Posted messages
  * keep their order and run before the next input message, so a forwarded
  * press still reaches the child before the release Win32 delivers to it
- * directly once it has captured the mouse. The parent keeps SendMessage:
- * the host guards the synchronous echo through Tao's WndProc. */
+ * directly once it has captured the mouse. The parent keeps SendMessage,
+ * marked with kPointerReplayProp so Tao's own WndProc drops the echo. */
 JNIEXPORT void JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDispatchPointer(
     JNIEnv *env, jclass clazz,
@@ -196,7 +217,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_native
      * child's handler may run a modal loop — an EDIT opens its context menu
      * from WM_RBUTTONUP and does not return until it is dismissed — which
      * must not nest inside the Compose pointer dispatch we are called from.
-     * The parent is always sent to: the host guards that synchronous echo. */
+     * The parent is always sent to, marked so Tao drops it (kPointerReplayProp). */
     BOOL post = (target != parent) && (type != 1);
     UINT msg;
     if (type == 1) {
@@ -208,23 +229,28 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_native
     } else {
         msg = WM_MOUSEMOVE;
     }
-    if (nucleus_tao_replay_last_native_input(target, msg, post)) return;
-    POINT pt = { (LONG)xPx, (LONG)yPx };
-    if (target != parent) {
-        MapWindowPoints(parent, target, &pt, 1);
+    BOOL marked = (target == parent) && begin_parent_replay(parent);
+    BOOL replayed = nucleus_tao_replay_last_native_input(target, msg, post);
+    if (!replayed) {
+        POINT pt = { (LONG)xPx, (LONG)yPx };
+        if (target != parent) {
+            MapWindowPoints(parent, target, &pt, 1);
+        }
+        WPARAM mk = 0;
+        if (button == 2 || (pressed == JNI_TRUE && button == 2)) mk |= MK_RBUTTON;
+        else if (button == 3 || (pressed == JNI_TRUE && button == 3)) mk |= MK_MBUTTON;
+        else if (button == 1 || pressed == JNI_TRUE) mk |= MK_LBUTTON;
+        if (GetKeyState(VK_SHIFT) & 0x8000) mk |= MK_SHIFT;
+        if (GetKeyState(VK_CONTROL) & 0x8000) mk |= MK_CONTROL;
+        LPARAM lp = MAKELPARAM((short)pt.x, (short)pt.y);
+        if (post) {
+            PostMessageW(target, msg, mk, lp);
+        } else {
+            SendMessageW(target, msg, mk, lp);
+        }
     }
-    WPARAM mk = 0;
-    if (button == 2 || (pressed == JNI_TRUE && button == 2)) mk |= MK_RBUTTON;
-    else if (button == 3 || (pressed == JNI_TRUE && button == 3)) mk |= MK_MBUTTON;
-    else if (button == 1 || pressed == JNI_TRUE) mk |= MK_LBUTTON;
-    if (GetKeyState(VK_SHIFT) & 0x8000) mk |= MK_SHIFT;
-    if (GetKeyState(VK_CONTROL) & 0x8000) mk |= MK_CONTROL;
-    LPARAM lp = MAKELPARAM((short)pt.x, (short)pt.y);
-    if (post) {
-        PostMessageW(target, msg, mk, lp);
-    } else {
-        SendMessageW(target, msg, mk, lp);
-    }
+    end_parent_replay(parent, marked);
+    if (replayed) return;
     /* Compose routes this pointer, not the embed: a child that captured the
      * mouse on the press would take every later message off the window —
      * neither the Compose scene nor its blending overlay would see the
@@ -249,16 +275,19 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_native
     BOOL post = (target != parent);
     UINT msg = (dx != 0.0f && (dy == 0.0f || (dx > dy || dx < -dy)))
         ? WM_MOUSEHWHEEL : WM_MOUSEWHEEL;
-    if (nucleus_tao_replay_last_native_input(target, msg, post)) return;
-    POINT pt = { (LONG)xPx, (LONG)yPx };
-    ClientToScreen(parent, &pt);
-    /* Compose/AWT deltas are already negated vs Win32. */
-    short delta = (short)(msg == WM_MOUSEHWHEEL ? (-dx * 120.0f) : (-dy * 120.0f));
-    if (post) {
-        PostMessageW(target, msg, MAKEWPARAM(0, delta), MAKELPARAM((short)pt.x, (short)pt.y));
-    } else {
-        SendMessageW(target, msg, MAKEWPARAM(0, delta), MAKELPARAM((short)pt.x, (short)pt.y));
+    BOOL marked = (target == parent) && begin_parent_replay(parent);
+    if (!nucleus_tao_replay_last_native_input(target, msg, post)) {
+        POINT pt = { (LONG)xPx, (LONG)yPx };
+        ClientToScreen(parent, &pt);
+        /* Compose/AWT deltas are already negated vs Win32. */
+        short delta = (short)(msg == WM_MOUSEHWHEEL ? (-dx * 120.0f) : (-dy * 120.0f));
+        if (post) {
+            PostMessageW(target, msg, MAKEWPARAM(0, delta), MAKELPARAM((short)pt.x, (short)pt.y));
+        } else {
+            SendMessageW(target, msg, MAKEWPARAM(0, delta), MAKELPARAM((short)pt.x, (short)pt.y));
+        }
     }
+    end_parent_replay(parent, marked);
 }
 
 /* Compose kept a press, so the keyboard is Compose's: hands Win32 focus
@@ -361,6 +390,22 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_native
     (void)env; (void)clazz;
     HWND h = hwnd_from_jlong(hwnd);
     if (IsWindow(h)) DestroyWindow(h);
+}
+
+/* PostMessageW of a mouse message to [hwnd]: the window gets it from its
+ * queue, through its whole subclass chain and Tao's procedure, the way real
+ * input arrives — without the shared cursor the Robot needs. The point is in
+ * client px; a wheel message carries it in screen px, as Win32 does. */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagPostMouse(
+    JNIEnv *env, jclass clazz, jlong hwnd, jint msg, jint wParam, jint clientX, jint clientY) {
+    (void)env; (void)clazz;
+    HWND h = hwnd_from_jlong(hwnd);
+    if (!IsWindow(h)) return JNI_FALSE;
+    POINT pt = { clientX, clientY };
+    if ((msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL) && !ClientToScreen(h, &pt)) return JNI_FALSE;
+    return PostMessageW(h, (UINT)msg, (WPARAM)(DWORD)wParam, MAKELPARAM((short)pt.x, (short)pt.y))
+        ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jlong JNICALL

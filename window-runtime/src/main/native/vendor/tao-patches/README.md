@@ -161,6 +161,7 @@ Taken: #1173 (`RwLock` fields), #1351 (null display checks), #1228 (JIS keys),
 | A mouse drag ends at the OS release point (#837) | ffbb628db, b69e1307c | kept | split | `WM_LBUTTONUP` posted with lparam 0 on `WM_EXITSIZEMOVE`: send (`GetCursorPos`). The release slot: no. |
 | `drag_window` / `drag_resize_window` always post, without #1400's early return while `dragging` is set | this PR | new on 0.37.3 | send | #1400 relies on `WM_EXITSIZEMOVE` to clear the flag; a drag whose move loop never starts (button already up, `SC_MOVE` refused) leaves it set and every later drag does nothing. |
 | Pen device ids and `WM_POINTERLEAVE` (old `0013`) | 8a41e4cf3 | kept | maybe | |
+| Mouse messages dropped while the window carries the `NucleusTaoPointerReplay` property: a `NativeView` without an HWND replays unconsumed pointer events onto the Tao window, and the runner buffered that echo into an endless replay loop | this PR | new | no | Embedder contract only; see `docs/internals/tao-windows-native-view-input.md`. |
 
 Upstream Windows changes not taken: #1157's `process::exit` on
 `WM_ENDSESSION` when Nucleus's session-end hooks are installed. Taken: the
