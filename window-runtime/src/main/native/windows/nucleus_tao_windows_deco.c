@@ -1151,6 +1151,25 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
 /*  Class:   NativeTaoWindowsDecoBridge                                */
 /* ================================================================== */
 
+/* Resizes the window so its client area is back to oldW x oldH after a frame
+ * change. Tao sizes an undecorated-with-shadows window for its own
+ * WM_NCCALCSIZE, which keeps a 1px top inset on Windows 11, while the custom
+ * frame above keeps the full top: without this the client comes out 1px
+ * taller than the size the app asked for (#976). A maximized or minimized
+ * window takes its size from the platform and is left alone. */
+static void restoreClientSize(HWND hwnd, int oldW, int oldH)
+{
+    if (oldW <= 0 || oldH <= 0 || IsZoomed(hwnd) || IsIconic(hwnd)) return;
+    RECT client, window;
+    if (!GetClientRect(hwnd, &client) || !GetWindowRect(hwnd, &window)) return;
+    int dw = oldW - (client.right - client.left);
+    int dh = oldH - (client.bottom - client.top);
+    if (dw == 0 && dh == 0) return;
+    SetWindowPos(hwnd, NULL, 0, 0,
+        (window.right - window.left) + dw, (window.bottom - window.top) + dh,
+        SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 static void installDecoration(JNIEnv *env, HWND hwnd, int titleBarHeightPx, BOOL nativeFrame)
 {
     if (!hwnd || !IsWindow(hwnd)) return;
@@ -1174,6 +1193,9 @@ static void installDecoration(JNIEnv *env, HWND hwnd, int titleBarHeightPx, BOOL
     state->bgColor = RGB(255, 255, 255);
     state->startupBackgroundErase = TRUE;
 
+    RECT clientBefore = {0, 0, 0, 0};
+    GetClientRect(hwnd, &clientBefore);
+
     SetPropW(hwnd, PROP_NAME, (HANDLE)state);
 
     LONG_PTR prevWndProc = SetWindowLongPtrW(
@@ -1195,6 +1217,9 @@ static void installDecoration(JNIEnv *env, HWND hwnd, int titleBarHeightPx, BOOL
     SetWindowPos(hwnd, NULL, 0, 0, 0, 0,
         SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE |
         SWP_NOZORDER | SWP_NOACTIVATE);
+    restoreClientSize(hwnd,
+        clientBefore.right - clientBefore.left,
+        clientBefore.bottom - clientBefore.top);
 }
 
 JNIEXPORT void JNICALL

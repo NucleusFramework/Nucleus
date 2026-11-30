@@ -73,40 +73,58 @@ private val initialWindowGeometry: MutableMap<NucleusWindowState, InitialGeometr
 private val initialDialogGeometry: MutableMap<NucleusDialogState, InitialGeometry> =
     Collections.synchronizedMap(WeakHashMap())
 
+/**
+ * The outer (v2) size each converted v1 state was seeded with as its inner
+ * size, keyed by that v1 state. [correctInitialOuterSize] turns it into the
+ * real inner size once the window can be measured. Covers an initialized v2
+ * state too: its `bounds` (a `WindowState.Saver` restore, or a window that
+ * re-enters composition) is just as much an outer rectangle (#976).
+ */
+private val seededOuterSize: MutableMap<Any, DpSize> =
+    Collections.synchronizedMap(WeakHashMap())
+
 /** Snapshots the pending requests of [state] into a v1 [WindowStateV1]. */
 internal fun nucleusWindowStateToV1(state: NucleusWindowState): WindowStateV1 {
-    if (state.isInitialized) {
-        val bounds = state.bounds
-        return WindowStateV1(
-            placement = state.placement,
-            isMinimized = state.isMinimized,
-            position = WindowPosition(bounds.left, bounds.top),
-            size = bounds.size,
-        )
-    }
-    val initial = initialWindowGeometry.getOrPut(state) { drainInitialWindowGeometry(state) }
-    return WindowStateV1(
-        placement = initial.placement,
-        isMinimized = initial.isMinimized,
-        position = initial.bounds.position,
-        size = initial.bounds.size,
-    )
+    val v1 =
+        if (state.isInitialized) {
+            val bounds = state.bounds
+            WindowStateV1(
+                placement = state.placement,
+                isMinimized = state.isMinimized,
+                position = WindowPosition(bounds.left, bounds.top),
+                size = bounds.size,
+            )
+        } else {
+            val initial = initialWindowGeometry.getOrPut(state) { drainInitialWindowGeometry(state) }
+            WindowStateV1(
+                placement = initial.placement,
+                isMinimized = initial.isMinimized,
+                position = initial.bounds.position,
+                size = initial.bounds.size,
+            )
+        }
+    seededOuterSize[v1] = v1.size
+    return v1
 }
 
 /** Snapshots the pending requests of [state] into a v1 [DialogStateV1]. */
 internal fun nucleusDialogStateToV1(state: NucleusDialogState): DialogStateV1 {
-    if (state.isInitialized) {
-        val bounds = state.bounds
-        return DialogStateV1(
-            position = WindowPosition(bounds.left, bounds.top),
-            size = bounds.size,
-        )
-    }
-    val initial = initialDialogGeometry.getOrPut(state) { drainInitialDialogGeometry(state) }
-    return DialogStateV1(
-        position = initial.bounds.position,
-        size = initial.bounds.size,
-    )
+    val v1 =
+        if (state.isInitialized) {
+            val bounds = state.bounds
+            DialogStateV1(
+                position = WindowPosition(bounds.left, bounds.top),
+                size = bounds.size,
+            )
+        } else {
+            val initial = initialDialogGeometry.getOrPut(state) { drainInitialDialogGeometry(state) }
+            DialogStateV1(
+                position = initial.bounds.position,
+                size = initial.bounds.size,
+            )
+        }
+    seededOuterSize[v1] = v1.size
+    return v1
 }
 
 private fun drainInitialWindowGeometry(state: NucleusWindowState): InitialGeometry {
@@ -227,10 +245,12 @@ internal fun BindNucleusWindowState(
         val window = nativeWindow ?: return@LaunchedEffect
         correctInitialOuterSize(
             window = window,
-            initialOuterSize = initialWindowGeometry[latestV2]?.bounds?.size,
+            initialOuterSize = seededOuterSize[latestV1],
             currentSize = { latestV1.size },
             applySize = { latestV1.size = it },
         )
+        // Once: a later window for the same v1 state was not seeded with it.
+        seededOuterSize.remove(latestV1)
     }
     val geometrySignal = rememberNativeGeometrySignal(nativeWindow)
     LaunchedEffect(v1.size, v1.position, v1.placement, v1.isMinimized, visible, nativeWindow) {
@@ -293,10 +313,11 @@ internal fun BindNucleusDialogState(
         val window = nativeWindow ?: return@LaunchedEffect
         correctInitialOuterSize(
             window = window,
-            initialOuterSize = initialDialogGeometry[latestV2]?.bounds?.size,
+            initialOuterSize = seededOuterSize[latestV1],
             currentSize = { latestV1.size },
             applySize = { latestV1.size = clampSize(it, minSize, maxSize) },
         )
+        seededOuterSize.remove(latestV1)
     }
     val geometrySignal = rememberNativeGeometrySignal(nativeWindow)
     LaunchedEffect(v1.size, v1.position, visible, nativeWindow) {
@@ -637,7 +658,13 @@ private fun <T> drainLast(channel: Channel<T>): T? {
  * by its chrome. Once the window is mapped the insets are measurable: if the
  * inner size is still the initial request, shrink it by them so the outer
  * rectangle matches what was asked. A window the user has already resized
- * (v1 size no longer the initial one) is left alone.
+ * (v1 size no longer the initial one) is left alone, and so is a maximized or
+ * fullscreen one, whose outer rectangle says nothing about its decorations.
+ *
+ * "Still the initial request" allows for the native echo: the first resize
+ * event writes the client size back into v1, which differs from the request by
+ * a dp↔px rounding at fractional scales. The insets are measured against that
+ * echoed size, not the request, since it is what the outer rectangle wraps.
  */
 private suspend fun correctInitialOuterSize(
     window: TaoWindow,
@@ -650,8 +677,10 @@ private suspend fun correctInitialOuterSize(
     repeat(OBSERVED_BOUNDS_RETRIES) { attempt ->
         val outer = window.outerBoundsDpOrNull()
         if (outer != null && outer.size.width.value > 1f && outer.size.height.value > 1f) {
-            if (currentSize() != requested) return
-            val insets = window.decorationInsets(requested)
+            if (window.isMaximized || window.isFullscreen) return
+            val current = currentSize()
+            if (!current.isCloseTo(requested)) return
+            val insets = window.decorationInsets(current)
             if (insets.width.value > 0f || insets.height.value > 0f) {
                 applySize(requested.minusInsets(insets))
             }
@@ -660,6 +689,12 @@ private suspend fun correctInitialOuterSize(
         if (attempt < OBSERVED_BOUNDS_RETRIES - 1) delay(OBSERVED_BOUNDS_RETRY_MS)
     }
 }
+
+private fun DpSize.isCloseTo(other: DpSize): Boolean =
+    width.isSpecified &&
+        height.isSpecified &&
+        kotlin.math.abs((width - other.width).value) <= SEED_ECHO_TOLERANCE_DP &&
+        kotlin.math.abs((height - other.height).value) <= SEED_ECHO_TOLERANCE_DP
 
 /**
  * Suspends until [window] has actually left its maximized / fullscreen
@@ -800,6 +835,9 @@ private const val PLACEMENT_RESTORE_RETRY_MS = 50L
 private const val PLACEMENT_SETTLED_POLLS = 3
 private const val CONFIRM_ATTEMPTS = 3
 private const val CONFIRM_TOLERANCE_DP = 2f
+
+/** A native echo of the seeded size is off by under a pixel; a user resize is not. */
+private const val SEED_ECHO_TOLERANCE_DP = 1f
 
 // ── Fallback for hosts that only wrap the v1 surface ────────────────────────
 
