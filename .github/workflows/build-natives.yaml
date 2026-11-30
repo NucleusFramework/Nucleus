@@ -122,6 +122,11 @@ jobs:
         shell: cmd
         run: call tray\src\main\native\windows\build.bat
 
+      - name: Build webview Windows DLLs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: call webview\src\main\native\windows\build.bat
+
       - name: Build energy-manager Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
@@ -234,6 +239,8 @@ jobs:
             "system-color/nucleus_systemcolor.dll"
             "screen-capture/nucleus_screencapture.dll"
             "tray/nucleus_tray.dll"
+            "webview/nucleus_webview.dll"
+            "webview/WebView2Loader.dll"
             "energy-manager/nucleus_energy_manager.dll"
             "taskbar-progress/nucleus_taskbar_progress.dll"
             "notification-windows/nucleus_notification_windows.dll"
@@ -360,6 +367,10 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash tray/src/main/native/macos/build.sh
 
+      - name: Build webview macOS dylibs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash webview/src/main/native/macos/build.sh
+
       - name: Build energy-manager macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash energy-manager/src/main/native/macos/build.sh
@@ -460,6 +471,7 @@ jobs:
             "system-color/libnucleus_systemcolor.dylib"
             "screen-capture/libnucleus_screencapture.dylib"
             "tray/libnucleus_tray.dylib"
+            "webview/libnucleus_webview.dylib"
             "energy-manager/libnucleus_energy_manager.dylib"
             "taskbar-progress/libnucleus_taskbar_progress.dylib"
             "notification-macos/libnucleus_notification.dylib"
@@ -551,7 +563,7 @@ jobs:
       - name: Install build dependencies
         if: steps.natives-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libsystemd-dev
+        run: .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libsystemd-dev libwebkit2gtk-4.1-dev
 
       - name: Build darkmode-detector Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -580,6 +592,10 @@ jobs:
       - name: Build tray Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash tray/src/main/native/linux/build.sh
+
+      - name: Build webview Linux native shared library
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash webview/src/main/native/linux/build.sh
 
       - name: Build energy-manager Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -658,6 +674,7 @@ jobs:
             "system-color/libnucleus_systemcolor.so"
             "screen-capture/libnucleus_screencapture.so"
             "tray/libnucleus_tray.so"
+            "webview/libnucleus_webview.so"
             "energy-manager/libnucleus_energy_manager.so"
             "notification-linux/libnucleus_notification_linux.so"
             "launcher-linux/libnucleus_launcher_linux.so"

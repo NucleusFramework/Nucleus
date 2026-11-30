@@ -1,0 +1,71 @@
+# webview internals
+
+Imported from NucleusFramework/ComposeNativeWebview as one **Kotlin Multiplatform** module, `webview` (`nucleus.webview`, package `dev.nucleusframework.webview`, Apache-2.0: the API and the Android / iOS implementations derive from KevinnZou/compose-webview-multiplatform, THIRD_PARTY_NOTICES §10).
+
+- `commonMain`: `WebView(state, navigator, webViewJsBridge, …)`, `WebViewState`, `WebViewNavigator`, settings, cookies, the JS bridge (`WebViewJsBridge`, `IJsMessageHandler`), request interception.
+- `jvmMain` (desktop): a `NativeView` from `window-runtime` around the platform engine: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux (natives `nucleus_webview`, plus `WebView2Loader.dll` as a sidecar on Windows). Outside a Tao window there is no `NativeView` host and the WebView stays an empty box.
+- `androidMain` (`android.webkit.WebView`), `iosMain` (`WKWebView`, KVO observer through the `observer` cinterop), `wasmJsMain` (an IFrame).
+
+Logging goes through `KLogger`, which reaches `java.util.logging` (`dev.nucleusframework.webview`) on the JVM.
+
+## Shared desktop rules (`WebViewDesktop.kt`)
+
+- Each composition owns the backend it creates. It used to reuse the live one found in `state.webView`: a recreated composition (the WebView moved under another parent, a keyed list reordered) took the backend the old composition's `onDispose` destroyed right after, leaving a dead, blank WebView. The `NativeView` is keyed on the backend for the same reason (it keeps the platform view its factory made first, so a new backend never got its bounds). `onDispose` only clears `state.webView` / the bridge / the cookie manager if they still point at its own backend.
+- A backend that cannot be made degrades to an empty WebView (logged): the factory used to throw inside composition and take the application down. A creation that fails later (WebView2 gives up after 12 s to over a minute) lands in `state.errorsForCurrentRequest`, and the loading state goes to `Finished` instead of `Initializing` forever.
+- `LoadingState` comes from a 120 ms poll of the backend. There is no "document ready" shortcut any more: the URL is known as soon as a navigation starts, and treating "loading with a URL" as `Finished` reported pages that did not exist yet (page scripts and the bridge called too early). A backend whose `isLoading` can stick must be fixed in the backend.
+- `WebViewJsBridge.dispatch` catches and logs a handler that throws (all platforms): the exception escaped into the composition that drains the IPC queue and closed the application.
+
+## Windows (WebView2)
+
+`webview/src/main/native/windows/`: `webview_host.cpp` (one host per window), `webview_view.cpp` (lifecycle, marshalling), `webview_ops.cpp` (navigation, scripts, cookies, capture), `webview_jni.cpp`. Rewritten after the torture suite; each rule below fixes something it caught.
+
+- **One host per HWND.** A window accepts one DirectComposition target, so the views of a window share one device + target + container visual; each view adds its own visual on top (z-order and hit-testing follow creation order). A target per view made every WebView after the first fail and the app abort.
+- **`SetWindowSubclass`**, not `SetWindowLongPtr`: the old chain could not be unwound out of order, so a foreign subclass installed after it left a dangling procedure that sent every message to `DefWindowProc` (Compose went deaf).
+- **Input.** `NativeView` replays unconsumed Compose pointer events on the window (`hwnd == 0`); the subclass feeds them to the view's `SendMouseInput`. A click on a view that is not up yet (still being created, or failed) is swallowed: nobody consumed it, it re-entered Tao's own WndProc from inside its pointer dispatch, and the window froze for good. Placement is recorded at once for that reason, ready or not, and applied when WebView2 is there.
+- **Thread affinity.** Everything WebView2 / DComp touches runs on the window's thread. JNI entry points called from another thread post their work there (a registered message handled by the subclass); creation must run there (composition does). Off-thread calls used to fail silently (`RPC_E_WRONG_THREAD`): scripts never answered, navigations were dropped.
+- **Asynchronous creation.** Creation used to pump a nested `GetMessage` loop until WebView2 answered: every Tao event ran inside the composition that created the view, and a `WM_QUIT` taken there was lost. It is now asynchronous on the window's own loop; work requested meanwhile is queued in order and run once the controller exists. One environment per user data folder, shared by its views (one browser process), released with its last view.
+- **Requests carry an id** (scripts, cookies, captures) both ways. Answers used to be matched to callers by arrival order per view. Every waiter is answered exactly once: by WebView2, or empty when the view is released, its window is destroyed (`WM_NCDESTROY` closes its views) or its creation fails. `setCookie` / `removeCookies` answer once WebView2 stored the change, so a `getCookies` issued after them sees it.
+- **Strings stay UTF-16** across JNI (`NewString` / `GetStringRegion`). `NewStringUTF` takes modified UTF-8, so astral characters arrived as garbage; U+0000 cut a message short. IPC messages are read as WebView2's JSON form and decoded in Kotlin, since `TryGetWebMessageAsString` returns a NUL-terminated string. Lone surrogates come back as U+FFFD: Chromium serializes through UTF-8 (a WebView2 limit, not ours).
+- **Loading state.** `isLoading` is set before the new URL is published: a poll in between saw "not loading, has a URL" and declared a page that did not exist yet `Finished`.
+- **Large HTML.** `loadHtml` navigates to a `data:` URL (keeps back/forward history). Past Chromium's 2 MiB URL limit (where `NavigateToString` also stops) the page is served from memory through `WebResourceRequested` under `https://nucleus-webview.invalid/page/<n>` (the last four stay, for history). Such a page has that origin, not an opaque one. `baseUrl` is not honoured (a `data:` URL has none).
+- **Profiles.** WebView2's default profile is `<exe>.WebView2` next to the executable: next to `java.exe` in development, and inside Program Files, where the app cannot write, once installed per machine. The default is now `%LOCALAPPDATA%\<NucleusApp.appId>\WebView2`. Incognito views get a temporary folder that is deleted when its browser process exits (the environment is kept alive until `BrowserProcessExited`; the event is never raised for an environment already released).
+- Navigation listeners must all allow a navigation; one that throws allows it (logged). `about:`, `data:`, `blob:` and the served-page origin are never offered to listeners or the request interceptor.
+- `WebView2Loader.dll` is loaded from next to `nucleus_webview.dll` with `LOAD_WITH_ALTERED_SEARCH_PATH`; the old code changed the process-wide `SetDllDirectory`.
+- `NUCLEUS_WEBVIEW_TRACE=1`: one stderr line per input dispatch and release step, to locate a hang or a lost event.
+
+## Torture (Windows)
+
+`./gradlew :webview:jvmTest --tests '*WindowsWebViewTortureTest*'` (headful: real WebView2, a real Tao window, ~2 min). Each scenario runs `WebViewTortureMain` in its own JVM (a real `nucleusApplication` hosting WebViews through the public `WebView` composable, driven from a side thread) and reports `CHECK ok|fail` lines; the child's whole output goes to `webview/build/torture/<scenario>.log`. Oracles come from the page itself (JavaScript), WebView2 or Win32, never from the backend's own bookkeeping. Clicks are posted to the window like real input (a cross-thread `SendMessage` runs the handler inside an input-synchronous call, which real input never does).
+
+| Scenario | Checks |
+|---|---|
+| `js-roundtrip` | hostile strings (NUL, astral, lone surrogate, 300 k chars, separators) come back intact; 300 scripts in flight each answer their own caller, once; a throwing script answers |
+| `ipc` | the same strings through `window.ipc.postMessage`, in order; `Finished` means the page's own scripts ran |
+| `lifecycle` | seeded create / dispose churn at every stage (before creation, mid-load, scripts in flight): every callback answered once, handles / GDI / USER / `msedgewebview2` processes bounded, Compose still gets clicks |
+| `multi` | two WebViews in one window load their own pages and get their own clicks (overlap: the one on top); removing one leaves the other alive |
+| `threads` | scripts, navigation and cookies from plain threads and background coroutines |
+| `subclass` | a foreign `SetWindowLongPtr` subclass installed after the WebView, removed before it: the window keeps working |
+| `nav-storm` | 120 rapid navigations end on the last one, `Finished`, title published; a throwing listener does not wedge loading |
+| `cookies` | 40 cookies set in parallel, 8 parallel reads each see all of them; `removeAllCookies` empties the jar |
+| `screenshot` | 12 concurrent captures each decode at the WebView's size |
+| `recreate` / `rehost` | a new state, or a move under another parent, gives a new live WebView laid out in its slot; the old processes go |
+| `resize` | 40 random resizes converge (`innerWidth` / `innerHeight`), clicks land |
+| `js-bridge` | hostile strings round-trip through `kmpJsBridge.callNative`; a throwing handler is contained; the bridge exists before a new document's first script |
+| `reentrancy` | a script callback and a navigation listener that remove their own WebView |
+| `big-html` | 0.5, 1.5 and 3 MB pages load |
+| `data-dir` | no profile next to `java.exe`; the default lives under `%LOCALAPPDATA%`; the incognito folder is deleted |
+| `create-failure` | an impossible profile: calls are answered, the error is reported, a sibling WebView works |
+| `window-close` | a second window closed with live WebViews and calls in flight, 4 times |
+| `interceptor` | `Reject` leaves the page and the loading state alone; `Modify` redirects |
+| `click-pending` | clicks on WebViews not up yet do not freeze the window |
+| `exit-live` | the JVM exits with live WebViews and calls in flight, and leaves no `msedgewebview2` behind |
+
+Seeds are printed (`[torture] WebView <scenario> seed=`); rerun with `-PwebviewSeed=<seed>`, scale the churn with `-PwebviewIterations=<n>`, run one scenario with `-PwebviewScenario=<name> --tests '*WindowsWebViewTortureTest*named*'`.
+
+Not covered: keyboard and IME (Win32 sends keys to the focused HWND, which only a real keyboard reaches), HiDPI other than the machine's (the dev machine is 100 %), and Compose content drawn over a WebView (the tests post input straight to the window, below the blending overlay that real input reaches first).
+
+Compose note for test authors: a `continue` inside a composable `for` loop makes Compose recreate the keyed groups after a removed item instead of moving them; filter the list instead.
+
+## macOS and Linux
+
+Not tortured yet: the backends are the imported ones (`webview/src/main/native/{macos,linux}`), renamed to `nucleus_webview` and otherwise unchanged. They still pair answers with callers in arrival order and convert strings with `NewStringUTF`, and their `isLoading` must now never stick (the desktop poller lost its shortcut). Their torture follows the Windows one: same scenarios, platform oracles (`MallocScribble=1` for AppKit, the GTK main loop and Wayland / X11 on Linux).
