@@ -15,10 +15,19 @@ import kotlin.random.Random
  *
  * The pointer is absolute over the whole desktop, so [prepare] calibrates it against the
  * window: it sweeps a grid, records where Compose sees the pointer, and fits one line per axis.
+ *
+ * On X11 (`NUCLEUS_TAO_LINUX_RENDERER=x11`, XWayland here) input takes the same path (XTest
+ * events do not reach XWayland clients under GNOME), and [pixel] reads the window's own pixels
+ * back (`import`).
  */
 internal object LinuxTortureOs : TortureOs {
     private var device: Uinput? = null
     private var harness: Harness? = null
+
+    /** Whether the child runs on GDK's X11 backend. */
+    val x11: Boolean =
+        System.getenv("NUCLEUS_TAO_LINUX_RENDERER").equals("x11", ignoreCase = true) ||
+            System.getenv("GDK_BACKEND").equals("x11", ignoreCase = true)
 
     // window px = a * abs + b, per axis.
     private var ax = 0.0
@@ -144,16 +153,49 @@ internal object LinuxTortureOs : TortureOs {
         dev.button(false, right)
     }
 
-    /** Ctrl (+ Shift) + [key], or typing [text] when it is lowercase letters. */
+    /** [keys] held together (a chord), as [Uinput] key codes. */
     fun chord(vararg keys: Int) {
         device?.chord(*keys)
     }
 
+    /** Types [text], lowercase letters only. */
     fun type(text: String) {
         for (c in text) {
             Uinput.LETTERS[c]?.let { device?.chord(it) }
             Thread.sleep(20)
         }
+    }
+
+    /** Moves the pointer to [x], [y] in window pixels, without a click. */
+    fun hover(
+        x: Int,
+        y: Int,
+    ) {
+        moveTo(x + 2, y + 2)
+        Thread.sleep(30)
+        moveTo(x, y)
+    }
+
+    private fun run(vararg command: String): String {
+        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+        val out = process.inputStream.bufferedReader().readText()
+        process.waitFor()
+        return out
+    }
+
+    /**
+     * X11 only: the ARGB of the window's pixel at [x], [y] as shown (the window with its children,
+     * the EGL surface and any embedded native window), or null when it cannot be read.
+     */
+    fun pixel(
+        x: Int,
+        y: Int,
+    ): Int? {
+        if (!x11) return null
+        val window = harness?.window?.get() ?: return null
+        val out = run("import", "-window", window.toString(), "-crop", "1x1+$x+$y", "-depth", "8", "txt:-")
+        val hex = Regex("#([0-9A-Fa-f]{6})").find(out)?.groupValues?.get(1) ?: return null
+        return (0xFF shl 24) or hex.toInt(16)
     }
 
     /** WebKit's network and web processes working for this JVM (its descendants). */

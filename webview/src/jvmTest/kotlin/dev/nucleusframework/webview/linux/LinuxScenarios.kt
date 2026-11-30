@@ -21,7 +21,86 @@ internal val linuxScenarios: Map<String, (Harness, Random, Int) -> Unit> =
         "lossy-html" to { h, _, _ -> lossyHtml(h) },
         "load-error" to { h, _, _ -> loadError(h) },
         "context-menu" to { h, _, _ -> contextMenu(h) },
+        "visible" to { h, _, _ -> visible(h) },
     )
+
+private fun near(
+    argb: Int?,
+    rgb: Int,
+    tolerance: Int = 40,
+): Boolean {
+    argb ?: return false
+    return listOf(16, 8, 0).all { shift ->
+        kotlin.math.abs(((argb shr shift) and 0xFF) - ((rgb shr shift) and 0xFF)) <=
+            tolerance
+    }
+}
+
+private fun hex(argb: Int?): String = argb?.let { "#%06x".format(it and 0xFFFFFF) } ?: "null"
+
+/**
+ * X11: the page shows where the WebView is laid out, follows it, stacks like the composition
+ * and leaves nothing behind (ComposeNativeWebview#72: the WebView rendered black, under the
+ * Compose surface). Read back from the window's pixels.
+ */
+private fun visible(h: Harness) {
+    if (!LinuxTortureOs.x11) {
+        check(true, "X11 only (Wayland gives a client no way to read its pixels back)")
+        return
+    }
+    val d = h.density
+
+    fun center(slot: Slot) = (slot.windowX + (slot.w * d / 2).toInt()) to (slot.windowY + (slot.h * d / 2).toInt())
+
+    fun pixelAt(p: Pair<Int, Int>) = LinuxTortureOs.pixel(p.first, p.second)
+    val compose = composeTargetCenter(h)
+    check(near(pixelAt(compose), 0x1565C0), "the oracle reads Compose's own pixels (${hex(pixelAt(compose))})")
+
+    val red = h.add(Slot(1, page(1, "#c62828"), 10, 10, 300, 200))
+    check(h.ready(red), "WebView finished loading")
+    val first = center(red)
+    check(waitFor(5000) { near(pixelAt(first), 0xC62828) }, "the page shows in its slot (${hex(pixelAt(first))})")
+
+    // Hover over the page, then back over Compose: Compose follows the pointer again without a
+    // click (GDK dropped the host's motion after the pointer had been over the embed's window).
+    LinuxTortureOs.hover(first.first, first.second)
+    Thread.sleep(300)
+    h.pointer = null
+    LinuxTortureOs.hover(compose.first, compose.second)
+    check(
+        waitFor(3000) { h.pointer == compose },
+        "Compose follows the pointer back from the page without a click (${h.pointer}, want $compose)",
+    )
+
+    dev.nucleusframework.webview.torture.onMain {
+        red.x = 450
+        red.y = 250
+    }
+    check(
+        waitFor(5000) {
+            center(red) != first && near(pixelAt(center(red)), 0xC62828)
+        },
+        "and follows its slot when it moves",
+    )
+    check(waitFor(3000) { near(pixelAt(first), 0xEEEEEE) }, "leaving Compose where it was (${hex(pixelAt(first))})")
+
+    // A later WebView over it is on top where they overlap.
+    val green = h.add(Slot(2, page(2, "#2e7d32"), 500, 300, 300, 200))
+    check(h.ready(green), "a second WebView finished loading")
+    val overlap = (green.windowX + (20 * d).toInt()) to (green.windowY + (20 * d).toInt())
+    check(waitFor(5000) { near(pixelAt(overlap), 0x2E7D32) }, "the later WebView is on top (${hex(pixelAt(overlap))})")
+
+    val last = center(red)
+    h.remove(green)
+    h.remove(red)
+    check(
+        waitFor(5000) { near(pixelAt(last), 0xEEEEEE) },
+        "removed WebViews leave nothing behind (${hex(pixelAt(last))})",
+    )
+    val before = h.composeClicks.get()
+    h.os.click(h.window.get(), compose.first, compose.second)
+    check(waitFor(3000) { h.composeClicks.get() > before }, "Compose still takes clicks")
+}
 
 /**
  * A right click opens WebKit's context menu without taking the app down (ComposeNativeWebview#45:

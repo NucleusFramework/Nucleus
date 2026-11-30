@@ -69,6 +69,7 @@ The scenarios below are shared unless marked; strings come back exactly as sent 
 | `page-background` (macOS, Linux) | the page's own background shows in a capture |
 | `data-dir` (macOS, Linux) | two WebViews on one `dataDirectory` share cookies; another directory and incognito do not |
 | `lossy-html` (macOS, Linux) | HTML holding a lone surrogate loads |
+| `visible` (Linux X11) | the page shows in its slot (window pixels), follows it, stacks like the composition, leaves nothing behind; Compose follows the pointer back from a page without a click (ComposeNativeWebview#72) |
 | `context-menu` (Linux) | three right clicks reach the page and open WebKit's menu (closed with Escape) without taking the app down (ComposeNativeWebview#45); the page and Compose still take clicks |
 
 Windows only: `subclass`, `data-dir`, `create-failure`, `click-pending` (WebView2 profiles and the asynchronous creation have no macOS counterpart: a WKWebView exists once `nativeCreate` returns).
@@ -114,8 +115,10 @@ Compose note for test authors: a `continue` inside a composable `for` loop makes
 - **No forced background.** The imported backend injected `html, body { background-color: #ffffff !important }` into every opaque page; the view's background colour now shows under a page that has none.
 - `openDevTools` turns developer extras on and shows the inspector.
 
-Wayland only: on X11 the Compose surface is a separate window above the GTK tree and the embedded widget does not show (a `window-runtime` limit, `NucleusPlatformView.GtkWidget`).
+On X11 the WebView lives in an X window of its own above the Compose surface (ComposeNativeWebview#72, it rendered black): `window-runtime` does it for every GtkWidget embed, [tao-linux-native-view-x11.md](tao-linux-native-view-x11.md). Compose content drawn over a WebView is covered there.
 
 **Torture on Linux.** Wayland gives no client a way to inject input or to know where its window is, and synthetic `TaoWindow.dispatch` input never reaches an embedded widget (the replay forwards the real GDK event). `LinuxTortureOs` creates a uinput device (an absolute pointer and a keyboard; the QEMU tablet kind libinput treats as a mouse) and calibrates it once per run: it sweeps the desktop, records where Compose sees the pointer, and fits one line per axis, then checks a target lands within 3 px. It needs a Wayland session and a writable `/dev/uinput` (the `uinput` group); without them the suite is skipped (no Wayland) or fails (no uinput). The test moves the real pointer, clicks inside its own window and takes the clipboard: leave the machine alone while it runs. The `lifecycle` leak check counts threads and descriptors of the process and the WebKit processes it spawned (`/proc`). GLib criticals in the child's output fail the scenario.
 
-Not covered on Linux: X11, IME, HiDPI other than the machine's.
+`--tests '*LinuxX11WebViewTortureTest*'` runs the scenarios X11 changes (`visible`, `multi`, `resize`, `keyboard`, `context-menu`, `lifecycle`, `rehost`, `window-close`, `screenshot`) with `NUCLEUS_TAO_LINUX_RENDERER=x11`, on XWayland here; `visible` reads the window's pixels back (ImageMagick's `import`, required).
+
+Not covered on Linux: a native X session (only XWayland), IME, HiDPI other than the machine's.
