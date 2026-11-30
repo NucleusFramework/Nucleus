@@ -356,6 +356,12 @@ internal class TaoComposeSceneHostWindows(
      * message and would hand it to the ComposeScene a second time
      * (double text-field context menus, doubled moves). The guard drops
      * that synchronous echo; the native side still sees the message.
+     *
+     * It cannot see the echo Tao itself makes: a replay dispatched from
+     * inside Tao's event handler is buffered and handed out after this
+     * flag is cleared — a fresh press over the view, replayed again,
+     * forever. The bridge marks the window for the replay so the vendored
+     * Tao procedure drops it (docs/internals/tao-windows-native-view-input.md).
      */
     private var nativePointerRedispatchInFlight: Boolean = false
 
