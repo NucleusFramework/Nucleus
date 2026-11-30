@@ -4,3 +4,22 @@ public final class dev/nucleusframework/systemcolor/SystemColorKt {
 	public static final fun systemAccentColor (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/Color;
 }
 
+public final class dev/nucleusframework/systemcolor/windows/WindowsAccentPalette {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccent-0d7_KjU ()J
+	public final fun getDark1-0d7_KjU ()J
+	public final fun getDark2-0d7_KjU ()J
+	public final fun getDark3-0d7_KjU ()J
+	public final fun getLight1-0d7_KjU ()J
+	public final fun getLight2-0d7_KjU ()J
+	public final fun getLight3-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/systemcolor/windows/WindowsAccentPaletteKt {
+	public static final fun windowsAccentPalette (Landroidx/compose/runtime/Composer;I)Ldev/nucleusframework/systemcolor/windows/WindowsAccentPalette;
+}
+

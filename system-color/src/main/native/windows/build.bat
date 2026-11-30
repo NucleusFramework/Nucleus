@@ -78,7 +78,7 @@ cl /LD /O1 /GS- /nologo ^
     /I"%JNI_INCLUDE%" /I"%JNI_INCLUDE_WIN32%" ^
     "%SRC%" ^
     /Fe:"%OUT_DIR_X64%\nucleus_systemcolor.dll" ^
-    /link /NODEFAULTLIB /ENTRY:DllMain kernel32.lib user32.lib advapi32.lib
+    /link /NODEFAULTLIB /ENTRY:DllMain kernel32.lib user32.lib advapi32.lib runtimeobject.lib
 if errorlevel 1 (
     echo ERROR: x64 compilation failed >&2
     exit /b 1
@@ -103,7 +103,7 @@ cl /LD /O1 /GS- /nologo ^
     /I"%JNI_INCLUDE%" /I"%JNI_INCLUDE_WIN32%" ^
     "%SRC%" ^
     /Fe:"%OUT_DIR_ARM64%\nucleus_systemcolor.dll" ^
-    /link /NODEFAULTLIB /ENTRY:DllMain kernel32.lib user32.lib advapi32.lib
+    /link /NODEFAULTLIB /ENTRY:DllMain kernel32.lib user32.lib advapi32.lib runtimeobject.lib
 if errorlevel 1 (
     echo WARNING: ARM64 compilation failed. >&2
     endlocal
