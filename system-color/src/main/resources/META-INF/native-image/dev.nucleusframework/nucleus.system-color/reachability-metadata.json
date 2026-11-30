@@ -13,6 +13,12 @@
                     ]
                 },
                 {
+                    "name": "onAccentPaletteChanged",
+                    "parameterTypes": [
+                        "int[]"
+                    ]
+                },
+                {
                     "name": "onHighContrastChanged",
                     "parameterTypes": [
                         "boolean"

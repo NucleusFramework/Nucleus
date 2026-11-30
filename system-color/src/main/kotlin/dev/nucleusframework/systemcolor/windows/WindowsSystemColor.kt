@@ -22,6 +22,16 @@ internal object WindowsSystemColorDetector {
 
     fun isHighContrast(): Boolean = NativeWindowsSystemColorBridge.nativeIsHighContrast()
 
+    fun getAccentPalette(): WindowsAccentPalette? = NativeWindowsSystemColorBridge.getAccentPalette()
+
+    fun registerPaletteListener(listener: Consumer<WindowsAccentPalette>) {
+        NativeWindowsSystemColorBridge.registerPaletteListener(listener)
+    }
+
+    fun removePaletteListener(listener: Consumer<WindowsAccentPalette>) {
+        NativeWindowsSystemColorBridge.removePaletteListener(listener)
+    }
+
     fun registerAccentListener(listener: Consumer<Color>) {
         NativeWindowsSystemColorBridge.registerAccentListener(listener)
     }
