@@ -138,6 +138,22 @@ internal object NativeTaoWindowsNativeViewBridge {
     @JvmStatic
     external fun nativeDiagDestroyWindow(hwnd: Long)
 
+    /**
+     * Posts the mouse message [msg] (`WM_LBUTTONDOWN`, `WM_MOUSEWHEEL`, …)
+     * with [wParam] at [clientX], [clientY] (client px of [hwnd]; converted to
+     * screen px for a wheel message, as Win32 sends it): it then arrives from
+     * the queue like real input, through every subclass and Tao's own
+     * procedure. False when [hwnd] is not a window.
+     */
+    @JvmStatic
+    external fun nativeDiagPostMouse(
+        hwnd: Long,
+        msg: Int,
+        wParam: Int,
+        clientX: Int,
+        clientY: Int,
+    ): Boolean
+
     /** The HWND holding Win32 keyboard focus on this thread's queue (`GetFocus`), or 0. */
     @JvmStatic
     external fun nativeDiagFocusedHwnd(): Long

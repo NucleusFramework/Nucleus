@@ -873,6 +873,21 @@ pub(super) unsafe extern "system" fn public_window_callback<T: 'static>(
   wparam: WPARAM,
   lparam: LPARAM,
 ) -> LRESULT {
+  // PATCH(nucleus): drop a mouse message the embedder replays onto this very
+  // window. A `NativeView` with no HWND of its own (WebView2 composition
+  // hosting) gets the pointer events Compose left unconsumed sent back to the
+  // Tao window, for an embedder's subclass of it to pick up. When no subclass
+  // takes the message it lands here, from inside the event handler that
+  // replayed it: the runner buffers it and dispatches it right after, as a
+  // fresh press over the same view, which is replayed again — the loop never
+  // gets back to its message pump. The replay marks the window for the
+  // duration of its `SendMessageW` (`nucleus_tao_windows_native_view.c`).
+  if (WM_MOUSEFIRST..=WM_MOUSELAST).contains(&msg)
+    && !GetPropW(window, w!("NucleusTaoPointerReplay")).0.is_null()
+  {
+    return LRESULT(0);
+  }
+
   let userdata = util::GetWindowLongPtrW(window, GWL_USERDATA);
   let userdata_ptr = match (userdata, msg) {
     (0, WM_NCCREATE) => {
