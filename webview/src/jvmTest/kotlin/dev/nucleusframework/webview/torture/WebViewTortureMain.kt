@@ -163,7 +163,11 @@ internal class Slot(
     val window: Int = 1,
     val interceptor: dev.nucleusframework.webview.request.RequestInterceptor? = null,
     settings: (dev.nucleusframework.webview.setting.WebSettings) -> Unit = {},
+    /** A 60 dp Compose button drawn over the WebView's top-left corner (its `content`). */
+    val overlay: Boolean = false,
 ) {
+    val overlayClicks = AtomicInteger()
+
     var state by mutableStateOf(WebViewState(WebContent.Data(html)).also { settings(it.webSettings) })
     var x by mutableStateOf(x)
     var y by mutableStateOf(y)
@@ -276,7 +280,8 @@ fun main(args: Array<String>) {
         }
         println("DONE failures=${failures.get()}")
         System.out.flush()
-        if (scenario != "exit-live") Runtime.getRuntime().halt(failures.get())
+        // These end with the application exiting on its own; the test checks it does.
+        if (scenario !in setOf("exit-live", "exit-focused")) Runtime.getRuntime().halt(failures.get())
     }, "webview-torture").apply {
         isDaemon = true
         start()
@@ -380,7 +385,16 @@ private fun SlotWebView(slot: Slot) {
                     slot.windowX = p.x.toInt()
                     slot.windowY = p.y.toInt()
                 },
-    )
+    ) {
+        if (slot.overlay) {
+            Box(
+                Modifier
+                    .size(60.dp)
+                    .background(Color(0xFFFF6F00))
+                    .clickable { slot.overlayClicks.incrementAndGet() },
+            )
+        }
+    }
 }
 
 internal fun composeTargetCenter(h: Harness): Pair<Int, Int> {

@@ -4,6 +4,7 @@ import dev.nucleusframework.webview.torture.Harness
 import dev.nucleusframework.webview.torture.Slot
 import dev.nucleusframework.webview.torture.check
 import dev.nucleusframework.webview.torture.clickSlot
+import dev.nucleusframework.webview.torture.clicksOf
 import dev.nucleusframework.webview.torture.composeTargetCenter
 import dev.nucleusframework.webview.torture.dataDirectories
 import dev.nucleusframework.webview.torture.loadError
@@ -22,7 +23,26 @@ internal val linuxScenarios: Map<String, (Harness, Random, Int) -> Unit> =
         "load-error" to { h, _, _ -> loadError(h) },
         "context-menu" to { h, _, _ -> contextMenu(h) },
         "visible" to { h, _, _ -> visible(h) },
+        "exit-focused" to { h, _, _ -> exitFocused(h) },
     )
+
+/**
+ * The app exits while Compose holds the keyboard over a WebView: a click Compose kept on content
+ * drawn over the WebView focuses the input box there. Closing the window removed that box, GTK
+ * answered with a focus-out, and the host sent it to the scene it was closing (a Kotlin
+ * exception the JNI callback swallowed: the suite fails on it).
+ */
+private fun exitFocused(h: Harness) {
+    val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 400, 300, overlay = true))
+    check(h.ready(slot), "WebView finished loading")
+    Thread.sleep(500)
+    val d = h.density
+    h.os.click(h.window.get(), slot.windowX + (30 * d).toInt(), slot.windowY + (30 * d).toInt())
+    check(waitFor(3000) { slot.overlayClicks.get() == 1 }, "Compose takes the click on its content over the WebView")
+    check(clicksOf(h, slot) == 0, "and the page does not (${clicksOf(h, slot)})")
+    dev.nucleusframework.webview.torture
+        .onMain { h.scope.exitApplication() }
+}
 
 private fun near(
     argb: Int?,
@@ -55,6 +75,27 @@ private fun visible(h: Harness) {
     fun pixelAt(p: Pair<Int, Int>) = LinuxTortureOs.pixel(p.first, p.second)
     val compose = composeTargetCenter(h)
     check(near(pixelAt(compose), 0x1565C0), "the oracle reads Compose's own pixels (${hex(pixelAt(compose))})")
+
+    // Before WebKit's first frame the view shows its own background (white), not what lies
+    // behind it: a page whose head blocks for 3 s has no frame for that long.
+    val slow =
+        h.add(
+            Slot(
+                3,
+                "<html><head><script>var t=Date.now();while(Date.now()-t<3000){}</script></head>" +
+                    "<body style='background:#c62828'></body></html>",
+                10,
+                10,
+                300,
+                200,
+            ),
+        )
+    check(waitFor(5000) { slow.windowX >= 0 && slow.backend != null }, "a slow page's WebView is laid out")
+    Thread.sleep(800)
+    val blocked = pixelAt(center(slow))
+    check(near(blocked, 0xFFFFFF), "before its first frame the WebView shows its background (${hex(blocked)})")
+    h.remove(slow)
+    check(waitFor(5000) { near(pixelAt(center(slow)), 0xEEEEEE) }, "and leaves nothing behind")
 
     val red = h.add(Slot(1, page(1, "#c62828"), 10, 10, 300, 200))
     check(h.ready(red), "WebView finished loading")

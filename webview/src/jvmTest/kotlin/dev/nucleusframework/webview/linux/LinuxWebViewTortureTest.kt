@@ -20,7 +20,10 @@ class LinuxWebViewTortureTest :
     ) {
     // GLib criticals of the WebView code are bugs, whatever the checks said.
     override fun isFailureLine(line: String): Boolean =
-        ("CRITICAL" in line && ("WebKit" in line || "Gtk" in line || "GLib-GObject" in line)) || "SIGSEGV" in line
+        ("CRITICAL" in line && ("WebKit" in line || "Gtk" in line || "GLib-GObject" in line)) ||
+            "SIGSEGV" in line ||
+            // A Kotlin exception a JNI callback swallowed (one reached a closed ComposeScene on window close).
+            "cleared a pending Kotlin exception" in line
 
     /** The scenario named by `-PwebviewScenario`, for reruns and debugging. */
     @Test fun `named scenario`() = namedScenario()
@@ -71,6 +74,11 @@ class LinuxWebViewTortureTest :
     @Test fun `the JS bridge survives location hash changes`() = scenario("hash-bridge")
 
     @Test fun `a right click opens the context menu without crashing`() = scenario("context-menu")
+
+    @Test fun `the app exits cleanly while Compose holds the keyboard over a WebView`() =
+        scenario("exit-focused", timeoutS = 60) { exitCode, _ ->
+            assertTrue(exitCode == 0, "the JVM exited with $exitCode")
+        }
 
     @Test fun `the JVM exits with live WebViews`() =
         scenario("exit-live", timeoutS = 60) { exitCode, _ ->

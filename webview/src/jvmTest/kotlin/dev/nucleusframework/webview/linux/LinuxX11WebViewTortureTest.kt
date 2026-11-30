@@ -22,7 +22,9 @@ class LinuxX11WebViewTortureTest :
     override val childEnvironment: Map<String, String> = mapOf("NUCLEUS_TAO_LINUX_RENDERER" to "x11")
 
     override fun isFailureLine(line: String): Boolean =
-        ("CRITICAL" in line && ("WebKit" in line || "Gtk" in line || "GLib-GObject" in line)) || "SIGSEGV" in line
+        ("CRITICAL" in line && ("WebKit" in line || "Gtk" in line || "GLib-GObject" in line)) ||
+            "SIGSEGV" in line ||
+            "cleared a pending Kotlin exception" in line
 
     /** The scenario named by `-PwebviewScenario`, for reruns and debugging. */
     @Test fun `named scenario`() = namedScenario()
