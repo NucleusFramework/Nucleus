@@ -403,6 +403,30 @@ static gboolean on_key_unhandled(GtkWidget *widget, GdkEventKey *event, NucleusW
     return TRUE;
 }
 
+/*
+ * The view's background under WebKit. WebKit paints nothing until its first frame, nor in the
+ * strip a resize uncovers before the web process re-renders at the new size, and the Compose
+ * surface leaves a transparent hole over the view: the desktop showed through the window there
+ * (and the popup's theme background on X11). Runs before WebKit's own draw, which covers it.
+ * Its colour is its own copy, freed with the widget: the widget is still drawn after teardown,
+ * until NativeView removes it.
+ */
+static gboolean on_draw_background(GtkWidget *widget, cairo_t *cr, GdkRGBA *background) {
+    (void)widget;
+    if (background->alpha <= 0.0) return FALSE;
+    cairo_save(cr);
+    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+    gdk_cairo_set_source_rgba(cr, background);
+    cairo_paint(cr);
+    cairo_restore(cr);
+    return FALSE;
+}
+
+static void free_background(gpointer data, GClosure *closure) {
+    (void)closure;
+    gdk_rgba_free(data);
+}
+
 static void teardown(NucleusWebView *view);
 
 /* The toplevel went first (window closed): GTK destroys its children, WebKit included. */
@@ -515,6 +539,7 @@ JNIEXPORT jlong JNICALL BRIDGE(nativeCreate)(JNIEnv *env, jclass clazz, jstring 
     g_signal_connect(wv, "notify::is-loading", G_CALLBACK(on_notify), view);
     g_signal_connect(wv, "web-process-terminated", G_CALLBACK(on_process_terminated), view);
     g_signal_connect(wv, "destroy", G_CALLBACK(on_destroy), view);
+    g_signal_connect_data(wv, "draw", G_CALLBACK(on_draw_background), gdk_rgba_copy(&background), free_background, 0);
     g_signal_connect_after(wv, "key-press-event", G_CALLBACK(on_key_unhandled), view);
     g_signal_connect(webkit_web_view_get_back_forward_list(wv), "changed", G_CALLBACK(on_history_changed), view);
     webview_refresh_cache(view);
