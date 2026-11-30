@@ -34,9 +34,11 @@ Logging goes through `KLogger`, which reaches `java.util.logging` (`dev.nucleusf
 - `WebView2Loader.dll` is loaded from next to `nucleus_webview.dll` with `LOAD_WITH_ALTERED_SEARCH_PATH`; the old code changed the process-wide `SetDllDirectory`.
 - `NUCLEUS_WEBVIEW_TRACE=1`: one stderr line per input dispatch and release step, to locate a hang or a lost event.
 
-## Torture (Windows)
+## Torture
 
-`./gradlew :webview:jvmTest --tests '*WindowsWebViewTortureTest*'` (headful: real WebView2, a real Tao window, ~2 min). Each scenario runs `WebViewTortureMain` in its own JVM (a real `nucleusApplication` hosting WebViews through the public `WebView` composable, driven from a side thread) and reports `CHECK ok|fail` lines; the child's whole output goes to `webview/build/torture/<scenario>.log`. Oracles come from the page itself (JavaScript), WebView2 or Win32, never from the backend's own bookkeeping. Clicks are posted to the window like real input (a cross-thread `SendMessage` runs the handler inside an input-synchronous call, which real input never does).
+`./gradlew :webview:jvmTest --tests '*WindowsWebViewTortureTest*'` on Windows, `--tests '*MacWebViewTortureTest*'` on macOS (headful: a real engine in a real Tao window, ~2 min). Each scenario runs `torture/WebViewTortureMain` in its own JVM (a real `nucleusApplication` hosting WebViews through the public `WebView` composable, driven from a side thread) and reports `CHECK ok|fail` lines; the child's whole output goes to `webview/build/torture/<scenario>.log`. Oracles come from the page itself (JavaScript), the engine or the OS (`TortureOs`: `WindowsTortureOs`, `MacTortureOs`), never from the backend's own bookkeeping. Windows posts clicks to the window like real input (a cross-thread `SendMessage` runs the handler inside an input-synchronous call, which real input never does); macOS posts `NSEvent`s to `NSApp` from the main thread, so they go through AppKit, Tao, Compose and the NativeView replay like a real mouse.
+
+The scenarios below are shared unless marked; strings come back exactly as sent on macOS (JavaScriptCore stays UTF-16), with lone surrogates as U+FFFD on Windows.
 
 | Scenario | Checks |
 |---|---|
@@ -60,13 +62,35 @@ Logging goes through `KLogger`, which reaches `java.util.logging` (`dev.nucleusf
 | `interceptor` | `Reject` leaves the page and the loading state alone; `Modify` redirects |
 | `click-pending` | clicks on WebViews not up yet do not freeze the window |
 | `exit-live` | the JVM exits with live WebViews and calls in flight, and leaves no `msedgewebview2` behind |
+| `keyboard` (macOS) | a click gives the page the keyboard; posted key events reach its input |
+| `page-background` (macOS) | the page's own background shows in a capture |
+| `data-dir` (macOS) | two WebViews on one `dataDirectory` share cookies; another directory and incognito do not |
+| `lossy-html` (macOS) | HTML holding a lone surrogate loads |
 
-Seeds are printed (`[torture] WebView <scenario> seed=`); rerun with `-PwebviewSeed=<seed>`, scale the churn with `-PwebviewIterations=<n>`, run one scenario with `-PwebviewScenario=<name> --tests '*WindowsWebViewTortureTest*named*'`.
+Windows only: `subclass`, `data-dir`, `create-failure`, `click-pending` (WebView2 profiles and the asynchronous creation have no macOS counterpart: a WKWebView exists once `nativeCreate` returns).
 
-Not covered: keyboard and IME (Win32 sends keys to the focused HWND, which only a real keyboard reaches), HiDPI other than the machine's (the dev machine is 100 %), and Compose content drawn over a WebView (the tests post input straight to the window, below the blending overlay that real input reaches first).
+The macOS child runs with `NSZombieEnabled=YES` and `MallocScribble=1` (a message to a released view or a read of freed memory crashes it) and `OBJC_DEBUG_MISSING_POOLS=YES`: a scenario fails on an object of the WebView code autoreleased without a pool. AppKit and WebKit leave their own on their threads (`_LSDatabase`, `CUI*`, `NSURL`, `WKRBSAssertionDelegate`, one `NSHTTPCookie` per store on its first `setCookie`), so the check matches our classes only. Mach ports are allowed 6 per WebView in `lifecycle`: WebKit keeps 3 of every WKWebView it made (a bare Objective-C loop creating, loading and releasing WKWebViews shows it); the JVM shows about 5, the rest not attributed yet. WebKit content processes are counted by responsible process (they are launchd's children, charged to the app that launched the JVM) and start time.
+
+Seeds are printed (`[torture] WebView <scenario> seed=`); rerun with `-PwebviewSeed=<seed>`, scale the churn with `-PwebviewIterations=<n>`, run one scenario with `-PwebviewScenario=<name> --tests '*WindowsWebViewTortureTest*named*'` (or `*MacWebViewTortureTest*named*`).
+
+Not covered: keyboard and IME on Windows (Win32 sends keys to the focused HWND, which only a real keyboard reaches), IME on macOS, HiDPI other than the machine's (the dev machine is 100 %), and Compose content drawn over a WebView (the tests post input straight to the window, below the blending overlay that real input reaches first).
 
 Compose note for test authors: a `continue` inside a composable `for` loop makes Compose recreate the keyed groups after a removed item instead of moving them; filter the list instead.
 
-## macOS and Linux
+## macOS (WKWebView)
 
-Not tortured yet: the backends are the imported ones (`webview/src/main/native/{macos,linux}`), renamed to `nucleus_webview` and otherwise unchanged. They still pair answers with callers in arrival order and convert strings with `NewStringUTF`, and their `isLoading` must now never stick (the desktop poller lost its shortcut). Their torture follows the Windows one: same scenarios, platform oracles (`MallocScribble=1` for AppKit, the GTK main loop and Wayland / X11 on Linux).
+`webview/src/main/native/macos/`: `webview_view.m` (one `NucleusWebView` per handle: creation, delegates, KVO, release), `webview_ops.m` (navigation, scripts, cookies, capture), `webview_jni.m`. Rewritten on the Windows rules; each line below is a bug of the imported backend.
+
+- **Handles are registry ids**, not pointers: a call on a released view finds nothing. The imported handle was the object's address, freed on release.
+- **Thread affinity.** WebKit is only touched on the main thread; JNI entry points called from another thread queue their work there in order. Getters (`isLoading`, URL, title, history) read state the main thread caches from KVO, so they never touch WebKit off it. Every entry point, dispatched block and completion handler has its own autorelease pool: Tao's loop does not drain one around main-queue blocks, and a JNI call from a plain thread has none.
+- **Requests carry an id** (scripts, cookies, captures) and every waiter is answered once, empty when the view is released. `setCookie` / `removeCookies` answer once WebKit stored the change. Script results are JSON like WebView2's (`null` for `undefined` and for a script that throws).
+- **Strings stay UTF-16** across JNI. `loadHtml` turns unpaired surrogates into U+FFFD before loading: `loadHTMLString` loads nothing at all for such a page.
+- **Loading state.** `WKWebView.loading` only turns on when the web process starts the provisional load: between `loadRequest` and that, a poll saw "not loading, has a URL" and declared the page finished. A navigation started here is loading from the call on, until WebKit reports it (started, finished, failed, refused by a listener; a 10 s watchdog for one it never reports, a same-document one). The view also counts finished navigations (`completedNavigations`): a small `loadHtml` page with no title starts and ends between two polls and still has `about:blank` as its URL, and stayed `Initializing` for good.
+- **Release order.** `NativeView` removes the view from its window *after* the composition destroyed the backend; the backend used to remove and free it first, under the host. The `NSView` NativeView gets carries a reference of its own, dropped by the platform view's `dispose()`.
+- The script message handler holds the view weakly (WKUserContentController retains its handlers: the view kept itself alive). Navigation listeners must all allow a navigation, main frame only, a throwing one allows it. `about:`, `data:`, `blob:` are never offered.
+- **No forced background.** The imported backend injected `html, body { background-color: #fff !important }` into every page. A non-white or transparent background now turns off `drawsBackground` and colours the layer.
+- `dataDirectory` names a website data store of its own (`dataStoreForIdentifier`, a UUID derived from the path, macOS 14+; older systems use the default store and log it): WebKit decides where stores live. Incognito is the non-persistent store. `openDevTools` makes the page inspectable (Safari's Develop menu): WebKit has no public call that opens the inspector.
+
+## Linux
+
+Not tortured yet: the backend is the imported one (`webview/src/main/native/linux`), renamed to `nucleus_webview` and otherwise unchanged. It still pairs answers with callers in arrival order and converts strings with `NewStringUTF`, and its `isLoading` must now never stick (the desktop poller lost its shortcut). Its torture adds a `TortureOs` (the GTK main loop, Wayland / X11 input).
