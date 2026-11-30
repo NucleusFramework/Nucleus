@@ -248,6 +248,14 @@ internal class TaoComposeSceneHostLinux(
     private var sceneBundle: TaoSceneBundle? = null
     private val scene: ComposeScene? get() = sceneBundle?.scene
 
+    /**
+     * Set while [detach] closes the scene. Closing disposes the composition, whose NativeViews
+     * remove their input boxes; GTK answers with a focus-out (and crossing events) that the
+     * overlay controller used to forward to the scene being closed: "postponeInvalidation called
+     * after ComposeScene is closed", cleared by the JNI callback.
+     */
+    private var sceneClosing = false
+
     override fun captureContent(): org.jetbrains.skia.Image? = sceneBundle?.captureContent(clearColorArgbState.value)
 
     init {
@@ -3684,12 +3692,13 @@ internal class TaoComposeSceneHostLinux(
                 // native CursorMoved dispatcher (×1024). `onPointerMove`
                 // divides back by 1024 to recover the physical-px
                 // float position.
-                onPointerMove(xPx * 1024, yPx * 1024)
+                if (!sceneClosing) onPointerMove(xPx * 1024, yPx * 1024)
             },
             buttonDispatcher = { button, pressed ->
-                onPointerButton(button, pressed)
+                if (!sceneClosing) onPointerButton(button, pressed)
             },
-            scrollDispatcher = { xPx, yPx, dx, dy ->
+            scrollDispatcher = scroll@{ xPx, yPx, dx, dy ->
+                if (sceneClosing) return@scroll
                 // Route the position through the regular move dispatch so the
                 // sub-pixel deadband tracks it — the scroll then lands at the
                 // deadband position like every other scene event (#615).
@@ -3698,7 +3707,8 @@ internal class TaoComposeSceneHostLinux(
                     TaoPointerScrollEvent(dxAwt = dx, dyAwt = dy, scrollAmount = 1),
                 )
             },
-            focusReleaseDispatcher = {
+            focusReleaseDispatcher = release@{
+                if (sceneClosing) return@release
                 // 1) Deselect the currently-focused widget (e.g. the
                 //    URL field's BasicTextField) — mirrors macOS's
                 //    `resignFirstResponder` callback. Without this,
@@ -3722,7 +3732,7 @@ internal class TaoComposeSceneHostLinux(
                 //    bounds (so Compose accepts the event) but
                 //    outside any Compose interactive widget in the
                 //    sample, so no other onClick fires.
-                val sc = scene ?: return@TaoLinuxOverlayControllerImpl
+                val sc = scene ?: return@release
                 val dismissPos =
                     androidx.compose.ui.geometry
                         .Offset(1f, 1f)
@@ -3794,7 +3804,12 @@ internal class TaoComposeSceneHostLinux(
         // to free its Skia resources — leaving that context current. The
         // host re-bind below must come after so the host's GPU releases land
         // on the right context.
-        sceneBundle?.close()
+        sceneClosing = true
+        try {
+            sceneBundle?.close()
+        } finally {
+            sceneClosing = false
+        }
         window.clearContentMeasurer()
         sceneBundle = null
         // After the composition is gone, so no onDispose meets a cleared view model.
