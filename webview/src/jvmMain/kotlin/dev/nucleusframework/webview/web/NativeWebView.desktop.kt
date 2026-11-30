@@ -24,6 +24,12 @@ public actual open class NativeWebView {
      */
     internal open fun completedNavigations(): Long = -1
 
+    /**
+     * Removes and returns the main-frame load failures reported since the last call, each with
+     * the [completedNavigations] count it ended (it belongs to the request that count closed).
+     */
+    internal open fun drainLoadErrors(): List<Pair<Long, WebViewError>> = emptyList()
+
     /** Whether a page is loading. */
     public open fun isLoading(): Boolean = false
 

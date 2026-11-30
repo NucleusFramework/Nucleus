@@ -227,6 +227,7 @@ public actual fun ActualWebView(
     // Poll native state (URL / loading / title / nav) and drain IPC.
     LaunchedEffect(nativeWebView, state, navigator) {
         if (!nativeWebView.isLiveBackend()) return@LaunchedEffect
+        var lastCompleted = nativeWebView.completedNavigations()
         while (true) {
             if (!nativeWebView.isReady()) {
                 val failure = nativeWebView.creationFailure()
@@ -247,6 +248,19 @@ public actual fun ActualWebView(
             val isLoading = nativeWebView.isLoading()
             val url = nativeWebView.getCurrentUrl()
             val title = nativeWebView.getTitle()
+            val completed = nativeWebView.completedNavigations()
+
+            // errorsForCurrentRequest holds the failures of the latest request only: cleared when
+            // one starts, or when one ended unseen between two polls; then the failures of the
+            // last navigation that ended are added (ComposeNativeWebview#69).
+            if ((isLoading && state.loadingState !is LoadingState.Loading) || completed > lastCompleted) {
+                state.errorsForCurrentRequest.clear()
+            }
+            nativeWebView
+                .drainLoadErrors()
+                .filter { (navigation, _) -> navigation == completed }
+                .forEach { (_, error) -> state.errorsForCurrentRequest.add(error) }
+            lastCompleted = completed
 
             // Do NOT treat a freshly created idle WebView as Finished — isLoading
             // is false before any navigation, which would race loadHtml drivers.

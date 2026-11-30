@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.NativeWebView
+import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.window.tao.NucleusPlatformView
 import kotlinx.coroutines.CompletableDeferred
 import java.util.UUID
@@ -77,6 +78,9 @@ internal class MacOsWebKitNativeWebView(
     override fun isLoading(): Boolean = live() && WebKitMacOsBridge.nativeIsLoading(handle)
 
     override fun completedNavigations(): Long = if (live()) WebKitMacOsBridge.nativeCompletedNavigations(handle) else -1
+
+    override fun drainLoadErrors(): List<Pair<Long, WebViewError>> =
+        if (live()) WebKitMacOsBridge.drainLoadErrors(handle) else emptyList()
 
     override fun getCurrentUrl(): String? = if (live()) WebKitMacOsBridge.nativeCurrentUrl(handle) else null
 

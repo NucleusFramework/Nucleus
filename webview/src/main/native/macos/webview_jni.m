@@ -8,6 +8,7 @@ static jmethodID g_on_ipc = NULL;
 static jmethodID g_on_js_result = NULL;
 static jmethodID g_on_cookies = NULL;
 static jmethodID g_on_screenshot = NULL;
+static jmethodID g_on_load_error = NULL;
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
@@ -23,7 +24,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     g_on_js_result = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnJsResult", "(JJLjava/lang/String;)V");
     g_on_cookies = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnCookiesResult", "(JJLjava/lang/String;)V");
     g_on_screenshot = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnScreenshotResult", "(JJ[B)V");
-    if (!g_on_navigate || !g_on_ipc || !g_on_js_result || !g_on_cookies || !g_on_screenshot) {
+    g_on_load_error = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnLoadError", "(JJILjava/lang/String;)V");
+    if (!g_on_navigate || !g_on_ipc || !g_on_js_result || !g_on_cookies || !g_on_screenshot || !g_on_load_error) {
         nucleus_jni_clear_exception(env);
         return JNI_ERR;
     }
@@ -165,5 +167,14 @@ void webview_call_screenshot(jlong handle, jlong requestId, NSData *png) {
     }
     (*env)->CallStaticVoidMethod(env, g_bridge, g_on_screenshot, handle, requestId, bytes);
     if (bytes != NULL) (*env)->DeleteLocalRef(env, bytes);
+    nucleus_jni_clear_exception(env);
+}
+
+void webview_call_load_error(jlong handle, int64_t navigation, NSInteger code, NSString *description) {
+    JNIEnv *env = webview_env();
+    if (env == NULL) return;
+    jstring jdescription = webview_j_string(env, description ?: @"");
+    (*env)->CallStaticVoidMethod(env, g_bridge, g_on_load_error, handle, (jlong)navigation, (jint)code, jdescription);
+    if (jdescription != NULL) (*env)->DeleteLocalRef(env, jdescription);
     nucleus_jni_clear_exception(env);
 }

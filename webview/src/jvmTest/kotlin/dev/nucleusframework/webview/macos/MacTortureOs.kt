@@ -53,6 +53,7 @@ internal object MacTortureOs : TortureOs {
             "page-background" to { h, _, _ -> pageBackground(h) },
             "data-dir" to { h, _, _ -> dataDir(h) },
             "lossy-html" to { h, _, _ -> lossyHtml(h) },
+            "load-error" to { h, _, _ -> loadError(h) },
         )
 }
 
@@ -77,9 +78,53 @@ private fun keyboard(h: Harness) {
         "a click puts the caret in the page's input",
     )
     onMain { AppKit.type(h.window.get(), "nucleus") }
+
+    fun value() = h.jsString(slot, "document.getElementById('f').value")
+    check(waitFor(3000) { value() == "nucleus" }, "typed keys reach the input (${value()})")
+
+    // Edit shortcuts (ComposeNativeWebview#68): they went unhandled and beeped. The user's
+    // pasteboard is put back afterwards.
+    val window = h.window.get()
+    val saved = onMain { AppKit.savePasteboard() }
+    try {
+        fun shortcut(
+            c: Char,
+            shift: Boolean = false,
+        ) = onMain { AppKit.key(window, c, command = true, shift = shift) }
+        shortcut('a')
+        check(
+            waitFor(3000) {
+                h.js(slot, "(function(f){return f.selectionStart+'-'+f.selectionEnd})(document.getElementById('f'))") ==
+                    "\"0-7\""
+            },
+            "⌘A selects the whole input",
+        )
+        shortcut('c')
+        check(waitFor(3000) { onMain { AppKit.pasteboardString() } == "nucleus" }, "⌘C copies the selection")
+        shortcut('x')
+        check(waitFor(3000) { value() == "" }, "⌘X cuts it (${value()})")
+        onMain { AppKit.setPasteboardString("pasted") }
+        shortcut('v')
+        check(waitFor(3000) { value() == "pasted" }, "⌘V pastes (${value()})")
+        shortcut('z')
+        check(waitFor(3000) { value() == "" }, "⌘Z undoes the paste (${value()})")
+        shortcut('z', shift = true)
+        check(waitFor(3000) { value() == "pasted" }, "⇧⌘Z redoes it (${value()})")
+    } finally {
+        onMain { AppKit.restorePasteboard(saved) }
+    }
+
+    // Compose keeps its own shortcuts: once its view has the keyboard, ⌘A does not reach the page.
+    val selection = "(function(f){return f.selectionStart+'-'+f.selectionEnd})(document.getElementById('f'))"
+    onMain { AppKit.focusHost(window) }
+    Thread.sleep(300)
+    val before = h.js(slot, selection)
+    onMain { AppKit.key(window, 'a', command = true) }
+    Thread.sleep(500)
+    val after = h.js(slot, selection)
     check(
-        waitFor(3000) { h.jsString(slot, "document.getElementById('f').value") == "nucleus" },
-        "typed keys reach the input (${h.jsString(slot, "document.getElementById('f').value")})",
+        after == before && after != "\"0-6\"",
+        "⌘A leaves the page alone once Compose has the keyboard ($before -> $after)",
     )
 }
 
@@ -172,4 +217,56 @@ private fun lossyHtml(h: Harness) {
     check(h.ready(slot), "WebView finished loading")
     val title = h.jsString(slot, "document.title")
     check(title == "lone \uFFFD ok", "the page loads with U+FFFD in place of the surrogate ($title)")
+}
+
+/**
+ * A failed load lands in errorsForCurrentRequest (ComposeNativeWebview#69); the next request
+ * starts clean, and a navigation refused by the interceptor is no error.
+ */
+private fun loadError(h: Harness) {
+    val refuse =
+        object : dev.nucleusframework.webview.request.RequestInterceptor {
+            override fun onInterceptUrlRequest(
+                request: dev.nucleusframework.webview.request.WebRequest,
+                navigator: dev.nucleusframework.webview.web.WebViewNavigator,
+            ): dev.nucleusframework.webview.request.WebRequestInterceptResult =
+                if ("blocked" in request.url) {
+                    dev.nucleusframework.webview.request.WebRequestInterceptResult.Reject
+                } else {
+                    dev.nucleusframework.webview.request.WebRequestInterceptResult.Allow
+                }
+        }
+    val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 300, 200, interceptor = refuse))
+    check(h.ready(slot), "WebView finished loading")
+    check(slot.state.errorsForCurrentRequest.isEmpty(), "a page that loads reports no error")
+    // A port nothing listens on: the connection is refused at once, without any network.
+    val port = java.net.ServerSocket(0).use { it.localPort }
+    onMain { slot.state.webView!!.loadUrl("http://127.0.0.1:$port/") }
+    check(
+        waitFor(10_000) {
+            slot.state.errorsForCurrentRequest.isNotEmpty() &&
+                slot.state.loadingState is dev.nucleusframework.webview.web.LoadingState.Finished
+        },
+        "a refused connection is reported (${slot.state.errorsForCurrentRequest.toList()}, ${slot.state.loadingState})",
+    )
+    check(
+        slot.state.errorsForCurrentRequest.all { it.isFromMainFrame && it.description.isNotBlank() },
+        "the error says what failed (${slot.state.errorsForCurrentRequest.toList()})",
+    )
+    onMain {
+        slot.state.content =
+            dev.nucleusframework.webview.web.WebContent
+                .Data(page(2, "#fafafa"))
+    }
+    check(waitFor(10_000) { h.jsString(slot, "document.title") == "T2" }, "the next page loads")
+    check(
+        waitFor(3000) { slot.state.errorsForCurrentRequest.isEmpty() },
+        "and the error of the previous request is gone (${slot.state.errorsForCurrentRequest.toList()})",
+    )
+    onMain { slot.state.webView!!.loadUrl("https://blocked.example.invalid/") }
+    Thread.sleep(1500)
+    check(
+        slot.state.errorsForCurrentRequest.isEmpty(),
+        "a navigation the interceptor refused is no error (${slot.state.errorsForCurrentRequest.toList()})",
+    )
 }

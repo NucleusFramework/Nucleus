@@ -14,6 +14,7 @@ Logging goes through `KLogger`, which reaches `java.util.logging` (`dev.nucleusf
 - A backend that cannot be made degrades to an empty WebView (logged): the factory used to throw inside composition and take the application down. A creation that fails later (WebView2 gives up after 12 s to over a minute) lands in `state.errorsForCurrentRequest`, and the loading state goes to `Finished` instead of `Initializing` forever.
 - `WebViewState` outlives its backend: attaching a new live one resets `loadingState` to `Initializing`. It kept the `Finished` the previous backend left, so a moved or recreated WebView read as loaded before its page existed.
 - `LoadingState` comes from a 120 ms poll of the backend. There is no "document ready" shortcut any more: the URL is known as soon as a navigation starts, and treating "loading with a URL" as `Finished` reported pages that did not exist yet (page scripts and the bridge called too early). A backend whose `isLoading` can stick must be fixed in the backend.
+- `errorsForCurrentRequest` holds the main-frame failures of the latest request (ComposeNativeWebview#69): the poller clears it when a request starts or one ended unseen between two polls (`completedNavigations` moved), then adds the failures `drainLoadErrors` tagged with the latest finished navigation. macOS reports them; WebView2 and WebKitGTK do not yet (`NavigationCompleted.IsSuccess`, `load-failed`).
 - `WebViewJsBridge.dispatch` catches and logs a handler that throws (all platforms): the exception escaped into the composition that drains the IPC queue and closed the application.
 
 ## Windows (WebView2)
@@ -62,7 +63,9 @@ The scenarios below are shared unless marked; strings come back exactly as sent 
 | `interceptor` | `Reject` leaves the page and the loading state alone; `Modify` redirects |
 | `click-pending` | clicks on WebViews not up yet do not freeze the window |
 | `exit-live` | the JVM exits with live WebViews and calls in flight, and leaves no `msedgewebview2` behind |
-| `keyboard` (macOS) | a click gives the page the keyboard; posted key events reach its input |
+| `keyboard` (macOS) | a click gives the page the keyboard; posted key events reach its input; ⌘A / ⌘C / ⌘X / ⌘V / ⌘Z / ⇧⌘Z edit it (the user's pasteboard is restored), and ⌘A leaves it alone once Compose has the keyboard |
+| `load-error` (macOS) | a refused connection lands in `errorsForCurrentRequest`, the next page clears it, an interceptor refusal is no error |
+| `hash-bridge` (shared, run on macOS) | the JS bridge keeps answering across `location.hash` changes (ComposeNativeWebview#42) |
 | `page-background` (macOS) | the page's own background shows in a capture |
 | `data-dir` (macOS) | two WebViews on one `dataDirectory` share cookies; another directory and incognito do not |
 | `lossy-html` (macOS) | HTML holding a lone surrogate loads |
@@ -89,6 +92,8 @@ Compose note for test authors: a `continue` inside a composable `for` loop makes
 - **Release order.** `NativeView` removes the view from its window *after* the composition destroyed the backend; the backend used to remove and free it first, under the host. The `NSView` NativeView gets carries a reference of its own, dropped by the platform view's `dispose()`.
 - The script message handler holds the view weakly (WKUserContentController retains its handlers: the view kept itself alive). Navigation listeners must all allow a navigation, main frame only, a throwing one allows it. `about:`, `data:`, `blob:` are never offered.
 - **No forced background.** The imported backend injected `html, body { background-color: #fff !important }` into every page. A non-white or transparent background now turns off `drawsBackground` and colours the layer.
+- **Edit shortcuts** (ComposeNativeWebview#68). The view is a `WKWebView` subclass whose `performKeyEquivalent:` sends ⌘X / ⌘C / ⌘V / ⌘A / ⌘Z / ⇧⌘Z to the responder chain while the page has the keyboard: a Mac app's Edit menu owns them, and Nucleus's has no key equivalents (Compose handles those keys itself), so they beeped. Once Compose has the keyboard they go to Compose as before.
+- **Load errors** (ComposeNativeWebview#69): `didFailProvisionalNavigation` / `didFailNavigation` reach `errorsForCurrentRequest`, except a load cancelled by the one replacing it (`NSURLErrorCancelled`) and one a listener refused (WebKit 102).
 - `dataDirectory` names a website data store of its own (`dataStoreForIdentifier`, a UUID derived from the path, macOS 14+; older systems use the default store and log it): WebKit decides where stores live. Incognito is the non-persistent store. `openDevTools` makes the page inspectable (Safari's Develop menu): WebKit has no public call that opens the inspector.
 
 ## Linux

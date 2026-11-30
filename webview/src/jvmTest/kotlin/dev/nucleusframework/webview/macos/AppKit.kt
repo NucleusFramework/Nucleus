@@ -129,6 +129,11 @@ internal object AppKit {
     private const val KEY_DOWN = 10L
     private const val KEY_UP = 11L
 
+    /** Main thread: gives the keyboard to the Compose view [hostView] (its window's first responder). */
+    fun focusHost(hostView: Long) {
+        send(send(Pointer(hostView), "window"), "makeFirstResponder:", Pointer(hostView))
+    }
+
     /** Main thread: a left click at [xPx], [yPx] of [hostView] (window pixels), posted to the app like real input. */
     fun click(
         hostView: Long,
@@ -148,34 +153,101 @@ internal object AppKit {
         hostView: Long,
         text: String,
     ) {
+        for (c in text) key(hostView, c)
+    }
+
+    /** Main thread: presses and releases [c] with ⌘ (and ⇧) held when asked, like a real keyboard shortcut. */
+    fun key(
+        hostView: Long,
+        c: Char,
+        command: Boolean = false,
+        shift: Boolean = false,
+    ) {
         val window = send(Pointer(hostView), "window")
-        for (c in text) {
-            for (type in listOf(KEY_DOWN, KEY_UP)) {
-                val chars = nsString(c.toString())
-                val event =
-                    msgSend.invokePointer(
-                        arrayOf(
-                            cls("NSEvent"),
-                            sel(
-                                "keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:" +
-                                    "characters:charactersIgnoringModifiers:isARepeat:keyCode:",
-                            ),
-                            type,
-                            NSPoint.ByValue(0.0, 0.0),
-                            0L,
-                            uptime(),
-                            sendLong(window, "windowNumber"),
-                            null,
-                            chars,
-                            chars,
-                            false,
-                            KEY_CODES[c.lowercaseChar()] ?: 0.toShort(),
+        val flags = (if (command) COMMAND_FLAG else 0L) or (if (shift) SHIFT_FLAG else 0L)
+        for (type in listOf(KEY_DOWN, KEY_UP)) {
+            val chars = nsString(c.toString())
+            val event =
+                msgSend.invokePointer(
+                    arrayOf(
+                        cls("NSEvent"),
+                        sel(
+                            "keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:" +
+                                "characters:charactersIgnoringModifiers:isARepeat:keyCode:",
                         ),
-                    )
-                send(app, "postEvent:atStart:", event, false)
+                        type,
+                        NSPoint.ByValue(0.0, 0.0),
+                        flags,
+                        uptime(),
+                        sendLong(window, "windowNumber"),
+                        null,
+                        chars,
+                        chars,
+                        false,
+                        KEY_CODES[c.lowercaseChar()] ?: 0.toShort(),
+                    ),
+                )
+            send(app, "postEvent:atStart:", event, false)
+        }
+    }
+
+    private const val SHIFT_FLAG = 1L shl 17
+    private const val COMMAND_FLAG = 1L shl 20
+
+    private val pasteboard: Pointer? get() = send(cls("NSPasteboard"), "generalPasteboard")
+
+    /** Main thread: a copy of every item of the general pasteboard, for [restorePasteboard]. */
+    fun savePasteboard(): List<Map<String, ByteArray>> {
+        val items = send(pasteboard, "pasteboardItems") ?: return emptyList()
+        return (0 until sendLong(items, "count")).map { i ->
+            val item = send(items, "objectAtIndex:", i)
+            val types = send(item, "types")
+            (0 until sendLong(types, "count")).associate { j ->
+                val type = send(types, "objectAtIndex:", j)
+                val data = send(item, "dataForType:", type)
+                val length = sendLong(data, "length")
+                val bytes =
+                    if (data == null ||
+                        length == 0L
+                    ) {
+                        ByteArray(0)
+                    } else {
+                        send(data, "bytes")!!.getByteArray(0, length.toInt())
+                    }
+                javaString(type) to bytes
             }
         }
     }
+
+    /** Main thread: puts back what [savePasteboard] copied. */
+    fun restorePasteboard(saved: List<Map<String, ByteArray>>) {
+        send(pasteboard, "clearContents")
+        if (saved.isEmpty()) return
+        val array = send(cls("NSMutableArray"), "array")
+        for (entry in saved) {
+            val item = send(send(cls("NSPasteboardItem"), "alloc"), "init")
+            for ((type, bytes) in entry) {
+                val memory = Memory(maxOf(1, bytes.size).toLong()).apply { write(0, bytes, 0, bytes.size) }
+                val data = send(cls("NSData"), "dataWithBytes:length:", memory, bytes.size.toLong())
+                send(item, "setData:forType:", data, nsString(type))
+            }
+            send(array, "addObject:", item)
+            send(item, "release")
+        }
+        send(pasteboard, "writeObjects:", array)
+    }
+
+    /** Main thread: the general pasteboard's plain text, or null. */
+    fun pasteboardString(): String? =
+        send(pasteboard, "stringForType:", nsString("public.utf8-plain-text"))?.let(::javaString)
+
+    /** Main thread: replaces the general pasteboard with [text]. */
+    fun setPasteboardString(text: String) {
+        send(pasteboard, "clearContents")
+        send(pasteboard, "setString:forType:", nsString(text), nsString("public.utf8-plain-text"))
+    }
+
+    private fun javaString(nsString: Pointer?): String = send(nsString, "UTF8String")?.getString(0, "UTF-8").orEmpty()
 
     /** Virtual key codes (ANSI layout) of the letters [type] uses. */
     private val KEY_CODES: Map<Char, Short> =

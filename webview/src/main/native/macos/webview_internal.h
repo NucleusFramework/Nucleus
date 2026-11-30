@@ -80,5 +80,6 @@ void webview_call_ipc(jlong handle, NSString *message);
 void webview_call_js_result(jlong handle, jlong requestId, NSString *json);
 void webview_call_cookies(jlong handle, jlong requestId, NSString *json);
 void webview_call_screenshot(jlong handle, jlong requestId, NSData *png);
+void webview_call_load_error(jlong handle, int64_t navigation, NSInteger code, NSString *description);
 
 #endif /* NUCLEUS_WEBVIEW_INTERNAL_H */

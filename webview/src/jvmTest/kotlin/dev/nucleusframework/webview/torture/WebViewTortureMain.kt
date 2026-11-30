@@ -385,33 +385,37 @@ internal fun clicksOf(
     slot: Slot,
 ): Int = h.js(slot, "window.__clicks||0")?.toIntOrNull() ?: -1
 
+/** The scenarios every OS runs, by name; [TortureOs.scenarios] adds the OS's own. */
+private val sharedScenarios: Map<String, (Harness, Random, Int) -> Unit> =
+    mapOf(
+        "js-roundtrip" to { h, r, _ -> jsRoundtrip(h, r) },
+        "ipc" to { h, _, _ -> ipc(h) },
+        "lifecycle" to { h, r, n -> lifecycle(h, r, n) },
+        "multi" to { h, _, _ -> multi(h) },
+        "threads" to { h, r, _ -> threads(h, r) },
+        "nav-storm" to { h, r, _ -> navStorm(h, r) },
+        "cookies" to { h, _, _ -> cookies(h) },
+        "screenshot" to { h, _, _ -> screenshot(h) },
+        "recreate" to { h, _, _ -> recreate(h) },
+        "resize" to { h, r, _ -> resize(h, r) },
+        "exit-live" to { h, _, _ -> exitLive(h) },
+        "js-bridge" to { h, _, _ -> jsBridge(h) },
+        "hash-bridge" to { h, _, _ -> hashBridge(h) },
+        "reentrancy" to { h, _, _ -> reentrancy(h) },
+        "big-html" to { h, _, _ -> bigHtml(h) },
+        "window-close" to { h, r, _ -> windowClose(h, r) },
+        "interceptor" to { h, _, _ -> interceptor(h) },
+        "rehost" to { h, _, _ -> rehost(h) },
+    )
+
 private fun run(
     scenario: String,
     h: Harness,
     random: Random,
     iterations: Int,
 ) {
-    when (scenario) {
-        in h.os.scenarios -> h.os.scenarios.getValue(scenario)(h, random, iterations)
-        "js-roundtrip" -> jsRoundtrip(h, random)
-        "ipc" -> ipc(h)
-        "lifecycle" -> lifecycle(h, random, iterations)
-        "multi" -> multi(h)
-        "threads" -> threads(h, random)
-        "nav-storm" -> navStorm(h, random)
-        "cookies" -> cookies(h)
-        "screenshot" -> screenshot(h)
-        "recreate" -> recreate(h)
-        "resize" -> resize(h, random)
-        "exit-live" -> exitLive(h)
-        "js-bridge" -> jsBridge(h)
-        "reentrancy" -> reentrancy(h)
-        "big-html" -> bigHtml(h)
-        "window-close" -> windowClose(h, random)
-        "interceptor" -> interceptor(h)
-        "rehost" -> rehost(h)
-        else -> check(false, "unknown scenario $scenario")
-    }
+    val body = h.os.scenarios[scenario] ?: sharedScenarios[scenario]
+    if (body == null) check(false, "unknown scenario $scenario") else body(h, random, iterations)
 }
 
 private fun jsRoundtrip(
@@ -1061,5 +1065,44 @@ private fun rehost(h: Harness) {
     check(
         waitFor(10_000) { h.os.engineProcesses() <= baseProcs + 2 },
         "the replaced WebViews are gone (${h.os.engineProcesses()} processes, was $baseProcs)",
+    )
+}
+
+/** The JS bridge keeps answering after the page changes `location.hash` (ComposeNativeWebview#42). */
+private fun hashBridge(h: Harness) {
+    val bridge = WebViewJsBridge()
+    val echo = Echo()
+    bridge.register(echo)
+    val slot =
+        h.add(
+            Slot(1, page(1, "#fafafa", "<script>window.__got={};</script>"), 10, 10, 400, 300, bridge = bridge),
+        )
+    check(h.ready(slot), "WebView finished loading")
+
+    fun call(key: String) =
+        h.js(
+            slot,
+            "window.kmpJsBridge.callNative('echo', ${jsString(key)}, function(d){ window.__got[${jsString(key)}]=d; })",
+        )
+    call("before")
+    check(
+        waitFor(5000) {
+            h.jsString(slot, "window.__got['before']") == "before"
+        },
+        "the bridge answers before the hash changes",
+    )
+    for (i in 1..3) {
+        h.js(slot, "location.hash = '#step$i'")
+        check(waitFor(3000) { h.jsString(slot, "location.hash") == "#step$i" }, "location.hash changed to #step$i")
+        Thread.sleep(400) // several polls of the loading state
+        call("after$i")
+        check(
+            waitFor(5000) { h.jsString(slot, "window.__got['after$i']") == "after$i" },
+            "the bridge still answers after hash change $i",
+        )
+    }
+    check(
+        slot.state.loadingState is LoadingState.Finished,
+        "a hash change leaves the page Finished (${slot.state.loadingState})",
     )
 }

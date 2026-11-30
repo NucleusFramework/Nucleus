@@ -80,6 +80,46 @@ void webview_with_view(jlong handle, void (^work)(NucleusWebView *view), dispatc
 
 @end
 
+/* ── Edit shortcuts ───────────────────────────────────────────────────── */
+
+/*
+ * A Mac app's Edit menu owns ⌘X / ⌘C / ⌘V / ⌘A / ⌘Z and sends them to the first responder.
+ * Nucleus's Edit menu has no key equivalents (Compose handles those keys itself), so in a plain
+ * WKWebView they went unhandled and beeped (ComposeNativeWebview#68). While the page has the
+ * keyboard, the view sends them down the responder chain itself.
+ */
+@interface NucleusWKWebView : WKWebView
+@end
+
+@implementation NucleusWKWebView
+
+- (BOOL)hasKeyboard {
+    NSResponder *responder = self.window.firstResponder;
+    return [responder isKindOfClass:[NSView class]] && [(NSView *)responder isDescendantOf:self];
+}
+
+- (BOOL)performKeyEquivalent:(NSEvent *)event {
+    if (event.type == NSEventTypeKeyDown && [self hasKeyboard]) {
+        NSEventModifierFlags mods = event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift |
+                                                            NSEventModifierFlagOption | NSEventModifierFlagControl);
+        NSString *key = event.charactersIgnoringModifiers.lowercaseString;
+        SEL action = NULL;
+        if (mods == NSEventModifierFlagCommand) {
+            if ([key isEqualToString:@"x"]) action = @selector(cut:);
+            else if ([key isEqualToString:@"c"]) action = @selector(copy:);
+            else if ([key isEqualToString:@"v"]) action = @selector(paste:);
+            else if ([key isEqualToString:@"a"]) action = @selector(selectAll:);
+            else if ([key isEqualToString:@"z"]) action = @selector(undo:);
+        } else if (mods == (NSEventModifierFlagCommand | NSEventModifierFlagShift) && [key isEqualToString:@"z"]) {
+            action = @selector(redo:);
+        }
+        if (action != NULL && [NSApp sendAction:action to:nil from:self]) return YES;
+    }
+    return [super performKeyEquivalent:event];
+}
+
+@end
+
 /* ── View ─────────────────────────────────────────────────────────────── */
 
 static void *const kKvoContext = (void *)&kKvoContext;
@@ -170,6 +210,16 @@ static const int64_t kPendingLoadTimeoutNs = 10LL * NSEC_PER_SEC;
     [self settleNavigation:_pendingNavigation];
 }
 
+/*
+ * A main-frame load that failed, for errorsForCurrentRequest (ComposeNativeWebview#69). A load
+ * cancelled because another one replaced it, or refused by a navigation listener, is no error.
+ */
+- (void)reportLoadError:(NSError *)error {
+    if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return;
+    if ([error.domain isEqualToString:@"WebKitErrorDomain"] && error.code == 102) return; // interrupted by policy
+    webview_call_load_error(_handle, self.completedNavigations, error.code, error.localizedDescription);
+}
+
 /* WebKit reported on [navigation]: once it is ours, WKWebView.loading tells the truth again. */
 - (void)settleNavigation:(WKNavigation *)navigation {
     if (navigation == nil || navigation != _pendingNavigation) return;
@@ -258,7 +308,7 @@ static const int64_t kPendingLoadTimeoutNs = 10LL * NSEC_PER_SEC;
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     self.completedNavigations += 1;
     (void)webView;
-    (void)error;
+    [self reportLoadError:error];
     [self settleNavigation:navigation];
     [self refreshCache];
 }
@@ -268,7 +318,7 @@ static const int64_t kPendingLoadTimeoutNs = 10LL * NSEC_PER_SEC;
                        withError:(NSError *)error {
     self.completedNavigations += 1;
     (void)webView;
-    (void)error;
+    [self reportLoadError:error];
     [self settleNavigation:navigation];
     [self refreshCache];
 }
@@ -351,7 +401,7 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsB
         [content addScriptMessageHandler:handler name:@"ipc"];
         config.userContentController = content;
 
-        WKWebView *webView = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:config];
+        WKWebView *webView = [[NucleusWKWebView alloc] initWithFrame:NSZeroRect configuration:config];
         if (webView == nil) return 0;
         webView.allowsBackForwardNavigationGestures = YES;
         NSString *ua = webview_ns_string(env, userAgent);

@@ -2,6 +2,7 @@ package dev.nucleusframework.webview.web.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.webview.util.KLogger
+import dev.nucleusframework.webview.web.WebViewError
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
@@ -28,6 +29,7 @@ internal object WebKitMacOsBridge {
     private val pending = ConcurrentHashMap<Long, Pending>()
     private val navigateListeners = ConcurrentHashMap<Long, CopyOnWriteArrayList<(String) -> Boolean>>()
     private val ipcQueues = ConcurrentHashMap<Long, ConcurrentLinkedQueue<String>>()
+    private val loadErrors = ConcurrentHashMap<Long, ConcurrentLinkedQueue<Pair<Long, WebViewError>>>()
 
     /** Registers a waiter and returns its request id; [complete] runs once, with null on failure. */
     fun <T> request(
@@ -70,10 +72,18 @@ internal object WebKitMacOsBridge {
         }
     }
 
+    fun drainLoadErrors(handle: Long): List<Pair<Long, WebViewError>> {
+        val queue = loadErrors[handle] ?: return emptyList()
+        return buildList {
+            while (true) add(queue.poll() ?: break)
+        }
+    }
+
     /** Forgets [handle] and answers every request still waiting on it. */
     fun clearHandle(handle: Long) {
         navigateListeners.remove(handle)
         ipcQueues.remove(handle)
+        loadErrors.remove(handle)
         pending.entries
             .filter { it.value.handle == handle }
             .forEach { answer(it.key, null) }
@@ -102,6 +112,18 @@ internal object WebKitMacOsBridge {
         message: String,
     ) {
         ipcQueues.getOrPut(handle) { ConcurrentLinkedQueue() }.add(message)
+    }
+
+    /** A main-frame load failed; [navigation] is the count of finished navigations it made. */
+    @JvmStatic
+    fun nativeOnLoadError(
+        handle: Long,
+        navigation: Long,
+        code: Int,
+        description: String,
+    ) {
+        val error = WebViewError(code = code, description = description, isFromMainFrame = true)
+        loadErrors.getOrPut(handle) { ConcurrentLinkedQueue() }.add(navigation to error)
     }
 
     // `handle` is part of the JNI signature; the request id identifies the waiter.

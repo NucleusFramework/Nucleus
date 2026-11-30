@@ -23,7 +23,8 @@
         { "name": "nativeOnIpcMessage", "parameterTypes": ["long", "java.lang.String"] },
         { "name": "nativeOnJsResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnCookiesResult", "parameterTypes": ["long", "long", "java.lang.String"] },
-        { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] }
+        { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] },
+        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] }
       ]
     },
     {
@@ -124,7 +125,8 @@
         { "name": "nativeOnIpcMessage", "parameterTypes": ["long", "java.lang.String"] },
         { "name": "nativeOnJsResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnCookiesResult", "parameterTypes": ["long", "long", "java.lang.String"] },
-        { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] }
+        { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] },
+        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] }
       ]
     },
     {

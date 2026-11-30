@@ -59,13 +59,17 @@ class MacWebViewTortureTest : WebViewTortureSuite(System.getProperty("os.name").
 
     @Test fun `a WebView moved to another parent is recreated alive`() = scenario("rehost")
 
-    @Test fun `typed keys reach the page`() = scenario("keyboard")
+    @Test fun `typed keys and edit shortcuts reach the page`() = scenario("keyboard")
 
     @Test fun `the page background is not overridden`() = scenario("page-background")
 
     @Test fun `data directories name separate stores`() = scenario("data-dir")
 
     @Test fun `HTML holding a lone surrogate loads`() = scenario("lossy-html")
+
+    @Test fun `failed loads are reported in errorsForCurrentRequest`() = scenario("load-error")
+
+    @Test fun `the JS bridge survives location hash changes`() = scenario("hash-bridge")
 
     @Test fun `the JVM exits with live WebViews`() =
         scenario("exit-live", timeoutS = 60) { exitCode, _ ->
