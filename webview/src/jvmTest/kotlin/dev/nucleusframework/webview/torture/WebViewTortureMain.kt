@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.DpSize
@@ -22,6 +24,7 @@ import dev.nucleusframework.application.NucleusApplicationScope
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.webview.cookie.Cookie
 import dev.nucleusframework.webview.jsbridge.WebViewJsBridge
+import dev.nucleusframework.webview.linux.LinuxTortureOs
 import dev.nucleusframework.webview.macos.MacTortureOs
 import dev.nucleusframework.webview.web.LoadingState
 import dev.nucleusframework.webview.web.NativeWebView
@@ -193,6 +196,13 @@ internal class Harness(
 
     @Volatile var density: Float = 1f
 
+    /** Where Compose last saw the pointer, in window pixels: lets a driver find the window (Wayland). */
+    @Volatile var pointer: Pair<Int, Int>? = null
+
+    @Volatile var rootX: Int = 0
+
+    @Volatile var rootY: Int = 0
+
     fun add(slot: Slot): Slot {
         onMain { slots += slot }
         return slot
@@ -251,6 +261,7 @@ fun main(args: Array<String>) {
         when (dev.nucleusframework.core.runtime.Platform.Current) {
             dev.nucleusframework.core.runtime.Platform.Windows -> WindowsTortureOs
             dev.nucleusframework.core.runtime.Platform.MacOS -> MacTortureOs
+            dev.nucleusframework.core.runtime.Platform.Linux -> LinuxTortureOs
             else -> error("no torture driver for ${dev.nucleusframework.core.runtime.Platform.Current}")
         }
     val h = Harness(os)
@@ -282,9 +293,27 @@ fun main(args: Array<String>) {
             alwaysOnTop = true,
         ) {
             val tao = LocalTaoWindow.current
-            if (tao != null) h.window.set(tao.nativeHandle)
+            if (tao != null) h.window.set(windowId(tao))
             h.density = androidx.compose.ui.platform.LocalDensity.current.density
-            Box(Modifier.fillMaxSize().background(Color(0xFFEEEEEE))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFFEEEEEE))
+                    .onGloballyPositioned {
+                        val p = it.positionInWindow()
+                        h.rootX = p.x.toInt()
+                        h.rootY = p.y.toInt()
+                    }.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.firstOrNull()?.let {
+                                    h.pointer = (h.rootX + it.position.x.toInt()) to (h.rootY + it.position.y.toInt())
+                                }
+                            }
+                        }
+                    },
+            ) {
                 // A Compose target outside every WebView: its clicks prove the window still
                 // reaches Compose after WebViews come and go.
                 Box(
@@ -306,13 +335,17 @@ fun main(args: Array<String>) {
                         .rememberWindowState(size = DpSize(700.dp, 500.dp)),
             ) {
                 val tao = LocalTaoWindow.current
-                if (tao != null) h.window2.set(tao.nativeHandle)
+                if (tao != null) h.window2.set(windowId(tao))
                 Box(Modifier.fillMaxSize().background(Color(0xFFDDDDDD))) { SlotsOf(h, 2) }
             }
         }
     }
     exitProcess(failures.get())
 }
+
+/** The native handle where there is one (HWND, NSView); Linux has none: any non-zero identity. */
+private fun windowId(tao: dev.nucleusframework.window.tao.TaoWindow): Long =
+    tao.nativeHandle.takeIf { it != 0L } ?: tao.x11WindowId ?: (System.identityHashCode(tao).toLong() or 1L)
 
 @androidx.compose.runtime.Composable
 private fun SlotsOf(
