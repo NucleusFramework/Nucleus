@@ -83,18 +83,21 @@ public actual fun defaultWebViewFactory(param: WebViewFactoryParam): NativeWebVi
         }
 
     if (Platform.Current == Platform.Linux && WebKitLinuxBridge.isLoaded) {
-        return LinuxWebKitNativeWebView(
-            customUserAgent = settings.customUserAgentString,
-            dataDirectory = desktop.dataDirectory,
-            initScript = desktop.initScript,
-            jsBridgeScript = bridgeScript,
-            incognito = desktop.incognito,
-            enableDevtools = desktop.enableDevtools,
-            javascriptEnabled = settings.isJavaScriptEnabled,
-            zoomLevel = settings.zoomLevel,
-            transparent = desktop.transparent,
-            backgroundColor = background,
-        )
+        val view =
+            LinuxWebKitNativeWebView(
+                customUserAgent = settings.customUserAgentString,
+                dataDirectory = desktop.dataDirectory,
+                initScript = desktop.initScript,
+                jsBridgeScript = bridgeScript,
+                incognito = desktop.incognito,
+                enableDevtools = desktop.enableDevtools,
+                javascriptEnabled = settings.isJavaScriptEnabled,
+                zoomLevel = settings.zoomLevel,
+                transparent = desktop.transparent,
+                backgroundColor = background,
+            )
+        if (view.isCreated) return view
+        KLogger.e(tag = "WebView") { "WebKitGTK could not be created; the WebView stays empty" }
     }
 
     if (Platform.Current == Platform.MacOS && WebKitMacOsBridge.isLoaded) {

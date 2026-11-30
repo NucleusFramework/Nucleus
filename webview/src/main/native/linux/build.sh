@@ -42,20 +42,16 @@ JNI_INCLUDE="$JAVA_HOME/include"
 JNI_INCLUDE_LINUX="$JAVA_HOME/include/linux"
 LIB_NAME="libnucleus_webview.so"
 SOURCES=(
-    "$SCRIPT_DIR/jni_bridge.c"
-    "$SCRIPT_DIR/view_signals.c"
-    "$SCRIPT_DIR/view_lifecycle.c"
-    "$SCRIPT_DIR/navigation.c"
-    "$SCRIPT_DIR/javascript.c"
-    "$SCRIPT_DIR/cookies.c"
-    "$SCRIPT_DIR/screenshot.c"
+    "$SCRIPT_DIR/webview_jni.c"
+    "$SCRIPT_DIR/webview_view.c"
+    "$SCRIPT_DIR/webview_ops.c"
 )
 
 build_for() {
     local OUT_DIR="$1"
     local OUT="$OUT_DIR/$LIB_NAME"
     echo "Building $OUT (pkg=$WEBKIT_PKG)..."
-    "$CC" -shared -fPIC -O2 -fvisibility=hidden \
+    "$CC" -shared -fPIC -O2 -fvisibility=hidden -Wall -Wextra -Wno-unused-parameter \
         -I"$SCRIPT_DIR" -I"$JNI_INCLUDE" -I"$JNI_INCLUDE_LINUX" \
         $(pkg-config --cflags "$WEBKIT_PKG" gtk+-3.0 libsoup-3.0) \
         "${SOURCES[@]}" \

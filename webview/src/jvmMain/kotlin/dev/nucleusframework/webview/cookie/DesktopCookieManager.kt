@@ -54,7 +54,8 @@ internal class DesktopCookieManager : CookieManager {
             KLogger.d(tag = "DesktopCookieManager") { "setCookie url=$url name=${cookie.name}" }
             when (native) {
                 is LinuxWebKitNativeWebView ->
-                    native.setCookieNative(
+                    // Awaited: a getCookies issued after setCookie returns must see the cookie.
+                    native.setCookie(
                         name = cookie.name,
                         value = cookie.value,
                         domain = domain,
@@ -100,7 +101,7 @@ internal class DesktopCookieManager : CookieManager {
             runCatching {
                 val raw =
                     when (native) {
-                        is LinuxWebKitNativeWebView -> native.getCookiesJson(url)
+                        is LinuxWebKitNativeWebView -> native.getCookiesJson(url) ?: "[]"
                         is MacOsWebKitNativeWebView -> native.getCookiesJson(url) ?: "[]"
                         is WindowsWebView2NativeWebView -> native.getCookiesJson(url) ?: "[]"
                         else -> return@withContext emptyList()
@@ -118,7 +119,7 @@ internal class DesktopCookieManager : CookieManager {
         withContext(Dispatchers.Main) {
             runCatching {
                 when (native) {
-                    is LinuxWebKitNativeWebView -> native.removeAllCookiesNative()
+                    is LinuxWebKitNativeWebView -> native.removeCookies(null)
                     is MacOsWebKitNativeWebView -> native.removeCookies(null)
                     is WindowsWebView2NativeWebView -> native.removeCookies(null)
                     else -> Unit
@@ -132,7 +133,7 @@ internal class DesktopCookieManager : CookieManager {
         withContext(Dispatchers.Main) {
             runCatching {
                 when (native) {
-                    is LinuxWebKitNativeWebView -> native.removeCookiesForUrlNative(url)
+                    is LinuxWebKitNativeWebView -> native.removeCookies(url)
                     is MacOsWebKitNativeWebView -> native.removeCookies(url)
                     is WindowsWebView2NativeWebView -> native.removeCookies(url)
                     else -> Unit
