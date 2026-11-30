@@ -9,7 +9,7 @@ Full license texts are in [`licenses/`](licenses/):
 
 | File | Applies to |
 |------|------------|
-| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option) |
+| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`) |
 | [`licenses/LICENSE-MIT-accesskit.txt`](licenses/LICENSE-MIT-accesskit.txt) | AccessKit crates (MIT option) |
 | [`licenses/LICENSE-BSD-3-Clause-angle.txt`](licenses/LICENSE-BSD-3-Clause-angle.txt) | ANGLE runtime libraries and EGL/KHR headers |
 | [`licenses/LICENSE-MIT-robius.txt`](licenses/LICENSE-MIT-robius.txt) | `robius-share` (derived source in `share`), `robius-authentication` (derived source in `authentication`) |
@@ -19,7 +19,7 @@ Full license texts are in [`licenses/`](licenses/):
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
-`nucleus.microsoft-store` and the
+`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview` and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
 
 ---
@@ -203,6 +203,28 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## 10. compose-webview-multiplatform — derived source (Apache-2.0)
+
+The `webview` module (imported from NucleusFramework/ComposeNativeWebview, itself Apache-2.0)
+keeps the API and the mobile implementations of `compose-webview-multiplatform` almost verbatim,
+under the `dev.nucleusframework.webview` package:
+
+| Nucleus path | Derived from |
+|--------------|--------------|
+| `webview/src/commonMain/kotlin/dev/nucleusframework/webview/**` (`WebView`, `WebViewState`, `WebViewNavigator`, settings, cookies, JS bridge, request interception) | `webview/src/commonMain/kotlin/com/multiplatform/webview/**` |
+| `webview/src/androidMain/**` | `webview/src/androidMain/kotlin/com/multiplatform/webview/**` |
+| `webview/src/iosMain/**`, `webview/src/nativeInterop/**` | `webview/src/iosMain/kotlin/com/multiplatform/webview/**`, `webview/src/nativeInterop/**` |
+
+Changes: package rename, explicit API, the desktop (Nucleus `NativeView`: WebView2 / WKWebView /
+WebKitGTK) and Wasm (IFrame) targets, and the fixes described in
+[`docs/internals/webview.md`](docs/internals/webview.md).
+
+- Project: compose-webview-multiplatform — https://github.com/KevinnZou/compose-webview-multiplatform
+- License: Apache-2.0 — [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt)
+- Copyright (c) KevinnZou and contributors
+
+---
 
 ## Build-time tools (not redistributed)
 

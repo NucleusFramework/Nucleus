@@ -69,3 +69,7 @@ core.[0-9]*
 
 # Machine-local Gradle property overrides (signing keys, etc.)
 gradle-local.properties
+
+# WebView2 SDK fetched by webview/src/main/native/windows/build.bat
+webview/src/main/native/windows/nuget.exe
+webview/src/main/native/windows/packages/

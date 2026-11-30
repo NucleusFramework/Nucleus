@@ -10,7 +10,6 @@ batik = "1.20"
 coilVersion = "3.6.3"
 compose = "1.13.0-rc01"
 coroutines = "1.11.0"
-composewebview = "1.0.3"
 detekt = "2.0.0-alpha.6"
 downloadTask = "5.7.0"
 filekit = "0.17.1"
@@ -119,7 +118,6 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-material = { module = "org.jetbrains.compose.material:material", version.ref = "compose" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
 compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "materialIcons" }
-composewebview = { module = "dev.nucleusframework:composewebview", version.ref = "composewebview" }
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }

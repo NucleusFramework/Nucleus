@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:AndroidWebView.kt:AndroidWebView$100</ID>
+    <ID>MagicNumber:WebViewAndroid.kt:AndroidWebChromeClient$100</ID>
+    <ID>MagicNumber:WebViewAndroid.kt:AndroidWebChromeClient$100.0f</ID>
+  </CurrentIssues>
+</SmellBaseline>

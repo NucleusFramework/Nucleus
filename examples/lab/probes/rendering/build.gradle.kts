@@ -26,10 +26,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.filekit.dialogs)
-    // The published artifact was built against an older Nucleus; the in-tree modules must win.
-    implementation(libs.composewebview) {
-        exclude(group = "dev.nucleusframework")
-    }
+    implementation(project(":webview"))
 
     testImplementation(kotlin("test"))
 }

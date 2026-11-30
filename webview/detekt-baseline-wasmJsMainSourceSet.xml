@@ -1,0 +1,34 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:HtmlView.kt:@Composable public fun HtmlView</ID>
+    <ID>CyclomaticComplexMethod:WebView.wasmJs.kt:@Composable public actual fun ActualWebView</ID>
+    <ID>LongMethod:HtmlView.kt:@Composable public fun HtmlView</ID>
+    <ID>LongMethod:WebView.wasmJs.kt:@Composable public actual fun ActualWebView</ID>
+    <ID>MagicNumber:WasmJsWebView.kt:WasmJsWebView$1000</ID>
+    <ID>MagicNumber:WebView.wasmJs.kt:0.02f</ID>
+    <ID>MagicNumber:WebView.wasmJs.kt:0.1f</ID>
+    <ID>MagicNumber:WebView.wasmJs.kt:0.9f</ID>
+    <ID>MagicNumber:WebView.wasmJs.kt:100</ID>
+    <ID>MagicNumber:WebView.wasmJs.kt:16</ID>
+    <ID>MagicNumber:WebView.wasmJs.kt:8</ID>
+    <ID>MatchingDeclarationName:WebView.wasmJs.kt:WebViewFactoryParam</ID>
+    <ID>MaxLineLength:Cookie.wasmJs.kt:WasmJsCookieManager$"getCookies(url=$url): URL-specific cookies get is not supported in browser context. Returning only cookies for the current domain."</ID>
+    <ID>MaxLineLength:Cookie.wasmJs.kt:WasmJsCookieManager$"removeCookies(url=$url): URL-specific cookie removal is not supported in browser context, removing all cookies instead"</ID>
+    <ID>MaxLineLength:Cookie.wasmJs.kt:WasmJsCookieManager$"removeCookies(url=$url): URL-specific cookie set is not supported in browser context. Cookies for different domain will be ignored."</ID>
+    <ID>TooGenericExceptionCaught:HtmlView.kt:t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:HtmlViewNavigator.kt:HtmlViewNavigator$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HtmlViewNavigator.kt:HtmlViewNavigator$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WasmJsWebView.kt:WasmJsWebView$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WasmJsWebView.kt:WasmJsWebView$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WebView.wasmJs.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WebView.wasmJs.kt:t: Throwable</ID>
+    <ID>UnusedParameter:JsInterop.kt:callback: () -&gt; Unit</ID>
+    <ID>UnusedParameter:JsInterop.kt:element: Element</ID>
+    <ID>UnusedParameter:JsInterop.kt:iframe: Element</ID>
+    <ID>UnusedParameter:JsInterop.kt:script: String</ID>
+    <ID>UnusedParameter:JsInterop.kt:target: JsAny?</ID>
+    <ID>UnusedParameter:JsInterop.kt:type: String</ID>
+  </CurrentIssues>
+</SmellBaseline>

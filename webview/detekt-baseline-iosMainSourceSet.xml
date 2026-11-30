@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:WebViewIos.kt:16</ID>
+    <ID>MagicNumber:WebViewIos.kt:4</ID>
+    <ID>TooGenericExceptionCaught:IOSWebView.kt:IOSWebView$e: Exception</ID>
+    <ID>WildcardImport:IOSWebView.kt:import platform.Foundation.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
