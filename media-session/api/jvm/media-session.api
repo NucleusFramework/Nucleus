@@ -1,0 +1,122 @@
+public final class dev/nucleusframework/mediaplayer/session/MediaSessionBinding : java/lang/AutoCloseable {
+	public static final field $stable I
+	public fun <init> (Ldev/nucleusframework/mediaplayer/MediaPlaybackState;Ldev/nucleusframework/mediaplayer/session/PlatformMediaSession;)V
+	public synthetic fun <init> (Ldev/nucleusframework/mediaplayer/MediaPlaybackState;Ldev/nucleusframework/mediaplayer/session/PlatformMediaSession;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+}
+
+public final class dev/nucleusframework/mediaplayer/session/MediaSessionKt {
+	public static final fun MediaSessionEffect (Ldev/nucleusframework/mediaplayer/MediaPlaybackState;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/nucleusframework/mediaplayer/session/MediaSession_jvmKt {
+	public static final fun platformMediaSession ()Ldev/nucleusframework/mediaplayer/session/PlatformMediaSession;
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/session/PlatformMediaSession {
+	public abstract fun release ()V
+	public abstract fun start (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun update (Ldev/nucleusframework/mediaplayer/session/SessionState;)V
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/session/SessionCommand {
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$Next : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/session/SessionCommand$Next;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$Pause : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/session/SessionCommand$Pause;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$Play : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/session/SessionCommand$Play;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$Previous : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/session/SessionCommand$Previous;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$SeekBy : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/nucleusframework/mediaplayer/session/SessionCommand$SeekBy;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/session/SessionCommand$SeekBy;JILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/session/SessionCommand$SeekBy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffsetMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$SeekTo : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/nucleusframework/mediaplayer/session/SessionCommand$SeekTo;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/session/SessionCommand$SeekTo;JILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/session/SessionCommand$SeekTo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPositionMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$Stop : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/session/SessionCommand$Stop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionCommand$Toggle : dev/nucleusframework/mediaplayer/session/SessionCommand {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/session/SessionCommand$Toggle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/session/SessionState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJJZZ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJJZZ)Ldev/nucleusframework/mediaplayer/session/SessionState;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/session/SessionState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJJZZILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/session/SessionState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtist ()Ljava/lang/String;
+	public final fun getArtworkUri ()Ljava/lang/String;
+	public final fun getDurationMs ()J
+	public final fun getHasNext ()Z
+	public final fun getHasPrevious ()Z
+	public final fun getPlaying ()Z
+	public final fun getPositionMs ()J
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

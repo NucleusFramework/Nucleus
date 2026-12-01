@@ -33,6 +33,7 @@ import dev.nucleusframework.mediaplayer.conformance.Conformance
 import dev.nucleusframework.mediaplayer.conformance.ConformanceHost
 import dev.nucleusframework.mediaplayer.conformance.DisplayedVideo
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
+import dev.nucleusframework.mediaplayer.conformance.SystemSessionProbe
 import dev.nucleusframework.mediaplayer.conformance.fittedVideo
 import dev.nucleusframework.mediaplayer.conformance.isFixture
 import dev.nucleusframework.mediaplayer.createVideoPlayerState
@@ -78,6 +79,10 @@ class ConformanceActivity : ComponentActivity() {
             override fun httpFixtureUri(fixture: String): String = "${server.baseUrl}/$fixture"
 
             override val checksHeaders: Boolean get() = true
+
+            // A Media3 MediaController connected to the app's session service, as the
+            // notification and the lock screen are.
+            override suspend fun systemSession(): SystemSessionProbe? = sessionProbe(this@ConformanceActivity)
 
             override suspend fun createPlayer(): VideoPlayerState =
                 withContext(Dispatchers.Main) {

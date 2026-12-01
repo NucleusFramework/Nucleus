@@ -22,8 +22,10 @@ import dev.nucleusframework.mediaplayer.conformance.Conformance
 import dev.nucleusframework.mediaplayer.conformance.ConformanceHost
 import dev.nucleusframework.mediaplayer.conformance.DisplayedVideo
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
+import dev.nucleusframework.mediaplayer.conformance.SystemSessionProbe
 import dev.nucleusframework.mediaplayer.conformance.fittedVideo
 import dev.nucleusframework.mediaplayer.createVideoPlayerState
+import dev.nucleusframework.mediaplayer.session.SessionCommand
 import kotlinx.browser.document
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -105,6 +107,24 @@ class WebConformanceTest {
 
             // karma.config.d/media-conformance.js: a middleware guards /fixtures/auth/.
             override val checksHeaders: Boolean get() = true
+
+            // navigator.mediaSession, and the handlers media-session registered there.
+            override suspend fun systemSession(): SystemSessionProbe =
+                object : SystemSessionProbe {
+                    override suspend fun shown(): Pair<String?, Boolean>? =
+                        sessionTitle().takeIf { it.isNotEmpty() }?.let { it to (sessionPlaybackState() == "playing") }
+
+                    override suspend fun send(command: SessionCommand) {
+                        when (command) {
+                            SessionCommand.Play -> sessionAction("play", 0.0)
+                            SessionCommand.Pause -> sessionAction("pause", 0.0)
+                            SessionCommand.Next -> sessionAction("nexttrack", 0.0)
+                            SessionCommand.Previous -> sessionAction("previoustrack", 0.0)
+                            is SessionCommand.SeekTo -> sessionAction("seekto", command.positionMs / 1000.0)
+                            else -> Unit
+                        }
+                    }
+                }
 
             override suspend fun createPlayer(): VideoPlayerState {
                 container
@@ -203,6 +223,22 @@ private fun preserveWebGlDrawingBuffers(): Unit =
                 return original.call(this, type, attributes);
             };
         })()""",
+    )
+
+private fun sessionTitle(): String =
+    js("(navigator.mediaSession && navigator.mediaSession.metadata && navigator.mediaSession.metadata.title) || ''")
+
+private fun sessionPlaybackState(): String =
+    js("(navigator.mediaSession && navigator.mediaSession.playbackState) || ''")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun sessionAction(
+    action: String,
+    seekTime: Double,
+): Unit =
+    js(
+        "(globalThis.__nucleusMediaSession && globalThis.__nucleusMediaSession[action]) && " +
+            "globalThis.__nucleusMediaSession[action]({ action: action, seekTime: seekTime })",
     )
 
 /** The first canvas under [root], looking into shadow roots. */

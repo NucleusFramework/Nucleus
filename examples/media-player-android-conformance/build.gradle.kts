@@ -31,6 +31,8 @@ android {
 dependencies {
     implementation(project(":examples:media-player-conformance"))
     implementation(project(":media-player"))
+    implementation(project(":media-session"))
+    implementation(libs.media3.session)
     implementation(libs.coroutines.android)
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.foundation)

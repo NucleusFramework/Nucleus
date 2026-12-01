@@ -35,6 +35,7 @@ kotlin {
             api(project(":audio-player"))
             // HLS is a module of its own (like Media3's): the runners carry it.
             api(project(":media-hls"))
+            api(project(":media-session"))
             implementation(libs.compose.runtime)
             implementation(libs.coroutines.core)
         }

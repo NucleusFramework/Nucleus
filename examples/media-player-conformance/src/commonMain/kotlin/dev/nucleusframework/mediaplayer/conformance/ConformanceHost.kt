@@ -27,6 +27,9 @@ interface ConformanceHost {
     /** Whether the server answers `/auth/<fixture>` only with [AUTH_HEADER]: [AUTH_TOKEN] (403 otherwise). */
     val checksHeaders: Boolean get() = false
 
+    /** The platform's media session as the system sees it, or null when no test can drive it. */
+    suspend fun systemSession(): SystemSessionProbe? = null
+
     /** A player rendered in a visible `VideoPlayerSurface` (`ContentScale.Fit`) until [release]. */
     suspend fun createPlayer(): VideoPlayerState
 
