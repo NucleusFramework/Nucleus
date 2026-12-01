@@ -32,6 +32,8 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public final fun getPlaylist ()Ljava/util/List;
 	public final fun getPositionText ()Ljava/lang/String;
 	public fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public final fun getSeekableEndMs ()J
+	public final fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
 	public fun getSliderPos ()F
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
@@ -41,6 +43,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun getUserDragging ()Z
 	public fun getVolume ()F
 	public fun isFullscreen ()Z
+	public final fun isLive ()Z
 	public final fun isLoading ()Z
 	public fun isPipActive ()Z
 	public fun isPipEnabled ()Z
@@ -142,6 +145,8 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getPlaylist ()Ljava/util/List;
 	public fun getPositionText ()Ljava/lang/String;
 	public fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public fun getSeekableEndMs ()J
+	public fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
 	public fun getSliderPos ()F
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
@@ -152,6 +157,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getVolume ()F
 	public fun hashCode ()I
 	public fun isFullscreen ()Z
+	public fun isLive ()Z
 	public fun isLoading ()Z
 	public fun isPipActive ()Z
 	public fun isPipEnabled ()Z
@@ -240,6 +246,8 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun getPlaylist ()Ljava/util/List;
 	public abstract fun getPositionText ()Ljava/lang/String;
 	public fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public fun getSeekableEndMs ()J
+	public fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
 	public abstract fun getSliderPos ()F
 	public abstract fun getSubtitleBackgroundColor-0d7_KjU ()J
@@ -249,6 +257,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public abstract fun getUserDragging ()Z
 	public abstract fun getVolume ()F
 	public abstract fun isFullscreen ()Z
+	public fun isLive ()Z
 	public abstract fun isLoading ()Z
 	public fun isPipActive ()Z
 	public fun isPipEnabled ()Z
@@ -310,8 +319,11 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun getOnItemChanged (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Lkotlin/jvm/functions/Function1;
 	public static fun getPlaylist (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun getRepeatMode (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public static fun getSeekableEndMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
+	public static fun getSeekableStartMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
 	public static fun getShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun getTracks (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
+	public static fun isLive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipEnabled (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipSupported (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z

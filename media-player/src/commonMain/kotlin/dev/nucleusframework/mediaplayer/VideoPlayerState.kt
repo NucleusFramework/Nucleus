@@ -199,6 +199,17 @@ public interface VideoPlayerState {
     /** Opens the item at [index] of the playlist. */
     public fun skipTo(index: Int) {}
 
+    // Live
+
+    /** Whether the media is a live stream (no end; [duration] 0). */
+    public val isLive: Boolean get() = false
+
+    /** Start of a live stream's seekable window (DVR), in ms; [seekTo] spans the window. */
+    public val seekableStartMs: Long get() = 0L
+
+    /** End of a live stream's seekable window (the live edge), in ms. */
+    public val seekableEndMs: Long get() = 0L
+
     // Tracks
 
     /** The media's tracks: audio languages, video variants, subtitles carried by the media. */

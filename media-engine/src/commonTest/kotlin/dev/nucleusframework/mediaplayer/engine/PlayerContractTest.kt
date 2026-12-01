@@ -537,6 +537,29 @@ class PlayerContractTest {
         }
 
     @Test
+    fun aLiveStreamSeeksWithinItsWindow() =
+        contract { player, engine ->
+            val s = openReady(player, engine, durationMs = 0)
+            s.seekableMs = 0L..6_000L
+            s.positionMs = 5_000
+            advanceTimeBy(POSITION_TICK_MS + 1)
+            runCurrent()
+            assertTrue(player.isLive)
+            assertEquals(0L to 6_000L, player.seekableStartMs to player.seekableEndMs)
+            player.seekToMillis(1_200)
+            assertEquals(1_200L, player.positionMs)
+            assertEquals(200f, player.sliderPos)
+            runCurrent()
+            assertTrue("seek:1200" in s.commands, s.commands.toString())
+            player.seekTo(500f)
+            runCurrent()
+            assertTrue("seek:3000" in s.commands, "the slider spans the window: ${s.commands}")
+            player.seekToMillis(60_000)
+            runCurrent()
+            assertTrue("seek:6000" in s.commands, "clamped to the live edge: ${s.commands}")
+        }
+
+    @Test
     fun anErrorDuringPlaybackDropsTheMedia() =
         contract { player, engine ->
             val s = openReady(player, engine)

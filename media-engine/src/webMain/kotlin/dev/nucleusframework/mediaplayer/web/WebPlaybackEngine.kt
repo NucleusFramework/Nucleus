@@ -240,6 +240,14 @@ internal class WebPlaybackSession(
 
     override val positionMs: Long get() = if (released) 0L else (videoOutput.currentTime * MILLIS).toLong()
 
+    override val seekableMs: LongRange?
+        get() {
+            if (released) return null
+            val start = seekableStart(videoOutput)
+            val end = seekableEnd(videoOutput)
+            return if (start >= 0 && end > start) (start * MILLIS).toLong()..(end * MILLIS).toLong() else null
+        }
+
     // No displayedFrameMs: requestVideoFrameCallback never fires for an element outside the page.
     // Paused, the element's currentTime is the target of the last seek or where it stopped, inside
     // the frame it shows: the position names the same frame.
@@ -312,6 +320,14 @@ private fun fetchWithHeaders(
 
 @Suppress("UnusedParameter") // read by the JavaScript body
 private fun revokeBlobUrl(url: String): Unit = js("URL.revokeObjectURL(url)")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun seekableStart(video: HTMLVideoElement): Double = js("video.seekable.length ? video.seekable.start(0) : -1")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun seekableEnd(
+    video: HTMLVideoElement,
+): Double = js("video.seekable.length ? video.seekable.end(video.seekable.length - 1) : -1")
 
 /** Calls [onResult] with whether [url]'s server answers at all (any status, CORS or not). */
 @Suppress("UnusedParameter") // read by the JavaScript body

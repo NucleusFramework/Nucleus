@@ -73,6 +73,12 @@ internal interface PlaybackSession {
     val positionMs: Long
 
     /**
+     * The positions a live stream can seek to (its DVR window), in [positionMs]'s timeline; null
+     * when the media is not live or keeps no window. Cheap, read at the position's rate.
+     */
+    val seekableMs: LongRange? get() = null
+
+    /**
      * Start time of the frame on screen, rounded up to the millisecond (so the frame containing
      * it is that frame), or null when the engine cannot tell. While paused the player reports
      * this as its position: the position and the picture then name the same frame.

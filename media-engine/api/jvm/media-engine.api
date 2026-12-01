@@ -97,6 +97,8 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getPositionMs ()J
 	public final fun getPositionText ()Ljava/lang/String;
 	public final fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public final fun getSeekableEndMs ()J
+	public final fun getSeekableStartMs ()J
 	public final fun getShuffle ()Z
 	public final fun getSliderPos ()F
 	public final fun getTraceObserver ()Lkotlin/jvm/functions/Function1;
@@ -106,6 +108,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getVideoOutput ()Ljava/lang/Object;
 	public final fun getVideoWidth ()I
 	public final fun getVolume ()F
+	public final fun isLive ()Z
 	public final fun isLoading ()Z
 	public final fun isPlaying ()Z
 	public final fun next ()V

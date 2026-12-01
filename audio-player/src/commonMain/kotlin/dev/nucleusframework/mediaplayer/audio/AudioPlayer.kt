@@ -150,6 +150,9 @@ public class AudioPlayer(
         startIndex: Int = 0,
     ): Unit = playback.setPlaylist(items, startIndex, InitialPlayerState.PLAY)
 
+    /** Whether the media is a live stream (a radio): no duration, [seekTo] within its window only. */
+    public val isLive: Boolean get() = playback.isLive
+
     /** The media's tracks; an audio player selects among the [TrackType.AUDIO] ones. */
     public val tracks: List<MediaTrack> get() = playback.tracks
 

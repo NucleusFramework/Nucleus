@@ -21,6 +21,7 @@ public final class dev/nucleusframework/mediaplayer/audio/AudioPlayer {
 	public final fun getState ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
 	public final fun getTracks ()Ljava/util/List;
 	public final fun getVolume ()F
+	public final fun isLive ()Z
 	public final fun isPlaying ()Z
 	public final fun next ()V
 	public final fun pause ()V

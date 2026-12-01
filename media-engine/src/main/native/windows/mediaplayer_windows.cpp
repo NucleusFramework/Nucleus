@@ -189,6 +189,7 @@ struct Session : std::enable_shared_from_this<Session> {
     std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
     ULONGLONG seekIssuedAt = 0;                 // under the lock
     UINT lastWidth = 0, lastHeight = 0;
+    std::atomic<long long> seekableStart{-1}, seekableEnd{-1};  // a live stream's window, render thread
     DWORD defaultAudio = MAXDWORD;  // the audio stream selected when it opened
     std::mutex reportLock;          // one track report at a time: the last delivered is the last read
 
@@ -545,6 +546,16 @@ void Session::renderLoop() {
                     queuedSeekMs = -1;
                     issueSeek(queued);
                 }
+                // A live stream (no finite duration): its seekable window, for the DVR.
+                if (!std::isfinite(engine->GetDuration())) {
+                    ComPtr<IMFMediaTimeRange> range;
+                    double a = 0, b = 0;
+                    if (SUCCEEDED(engine->GetSeekable(&range)) && range && range->GetLength() > 0 &&
+                        SUCCEEDED(range->GetStart(0, &a)) && SUCCEEDED(range->GetEnd(range->GetLength() - 1, &b))) {
+                        seekableStart = static_cast<long long>(a * 1000.0);
+                        seekableEnd = static_cast<long long>(b * 1000.0);
+                    }
+                }
                 const double t = engine->GetCurrentTime();
                 if (std::isfinite(t)) {
                     const long long now = static_cast<long long>(t * 1000.0);
@@ -789,6 +800,19 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMed
     // The render thread's cached value: a getter never waits on the engine.
     auto s = find(id);
     return s ? static_cast<jlong>(s->positionMs.load()) : 0;
+}
+
+// A live stream's seekable window: start and end in ms, -1 when there is none.
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSeekableStart(JNIEnv*, jclass,
+                                                                                                   jlong id) {
+    auto s = find(id);
+    return s ? static_cast<jlong>(s->seekableStart.load()) : -1;
+}
+
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSeekableEnd(JNIEnv*, jclass,
+                                                                                                 jlong id) {
+    auto s = find(id);
+    return s ? static_cast<jlong>(s->seekableEnd.load()) : -1;
 }
 
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nDisplayedFrame(JNIEnv*, jclass,

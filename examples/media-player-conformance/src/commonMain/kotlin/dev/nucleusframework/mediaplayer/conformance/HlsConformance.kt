@@ -105,16 +105,47 @@ private suspend fun Conformance.hlsLoop() {
 
 private suspend fun Conformance.hlsLive() {
     val p = openedHls(LIVE) ?: return
+    val playback = (p as? dev.nucleusframework.mediaplayer.DefaultVideoPlayerState)?.playback
     check(p.duration == 0.0) { "a live stream has no duration, got ${ms(p.duration)}" }
     check(p.isPlaying) { "plays after an open with PLAY" }
     expectAdvancing(p, "live playback")
-    p.seekTo(500f)
-    check(p.sliderPos == 0f) { "a seek on a live stream is ignored, slider at ${p.sliderPos}" }
-    delay(SETTLE_MS)
-    check(p.sliderPos == 0f) { "the slider stays at 0 on a live stream, at ${p.sliderPos}" }
+    if (hasReadBack) {
+        awaitTrue(FRAME_TIMEOUT_MS, "the live picture moves (frame ${frame(p)})") { (frame(p) ?: 0) > 0 }
+    }
+    if (playback == null) return skip("live window (not a DefaultVideoPlayerState)")
+    awaitTrue(
+        TRACK_WINDOW_TIMEOUT_MS,
+        "a live stream reports its window (${playback.seekableStartMs}..${playback.seekableEndMs})",
+    ) {
+        playback.isLive && playback.seekableEndMs - playback.seekableStartMs >= MIN_WINDOW_MS
+    }
+    metrics += "live-window=${playback.seekableStartMs}..${playback.seekableEndMs}ms"
+    // The DVR: a seek within the window lands exactly, on its frame.
+    p.pause()
+    val target = playback.seekableStartMs + DVR_OFFSET_MS
+    playback.seekToMillis(target)
+    check(playback.positionMs == target) { "a seek in the window reports the target at once: ${playback.positionMs}" }
+    if (host.seeksLiveToSegments) {
+        notes += "DEVIATION Media Foundation seeks a live stream to the start of a segment"
+        expectFrame(
+            p,
+            frameAt((target / SEGMENT_MS * SEGMENT_MS) / 1000.0),
+            "first frame of the segment of ${target}ms",
+        )
+    } else {
+        expectFrame(p, frameAt(target / 1000.0), "frame of ${target}ms in the live window")
+    }
+    check(playback.positionMs == target) { "the seek lands on ${target}ms, got ${playback.positionMs}" }
     check(p.error == null) { "no error while live: ${p.error}" }
-    expectTrace(p, "loading", "playing")
 }
+
+/** Media Foundation seeks a live HLS stream to segment boundaries, not to the frame. */
+private val ConformanceHost.seeksLiveToSegments: Boolean get() = platform == "windows"
+
+private const val SEGMENT_MS = 2_000L
+private const val TRACK_WINDOW_TIMEOUT_MS = 8_000L
+private const val MIN_WINDOW_MS = 3_000L
+private const val DVR_OFFSET_MS = 1_200L
 
 private suspend fun Conformance.hlsPlaylistMissing() {
     val uri = host.httpFixtureUri("missing.m3u8") ?: return skip("no HTTP server")

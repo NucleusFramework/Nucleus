@@ -13,6 +13,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
@@ -81,6 +82,9 @@ internal class AndroidPlaybackSession(
     @Volatile private var released = false
 
     @Volatile private var cachedPosition = 0L
+
+    /** A live item's seekable window (0 to its duration, in positions), refreshed with the position. */
+    @Volatile private var cachedWindow: LongRange? = null
 
     @Volatile private var presentedMs = -1L
 
@@ -348,7 +352,16 @@ internal class AndroidPlaybackSession(
 
     private fun pollPosition() {
         if (released) return
-        player?.let { cachedPosition = it.currentPosition }
+        player?.let {
+            cachedPosition = it.currentPosition
+            cachedWindow =
+                if (it.isCurrentMediaItemLive && it.isCurrentMediaItemSeekable) {
+                    val window = it.currentTimeline.getWindow(it.currentMediaItemIndex, Timeline.Window())
+                    window.durationMs.takeIf { d -> d != C.TIME_UNSET && d > 0 }?.let { d -> 0L..d }
+                } else {
+                    null
+                }
+        }
         main.postDelayed(::pollPosition, POLL_MS)
     }
 
@@ -444,6 +457,8 @@ internal class AndroidPlaybackSession(
         onMain { player?.repeatMode = if (looping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
 
     override val positionMs: Long get() = cachedPosition
+
+    override val seekableMs: LongRange? get() = cachedWindow
 
     override val displayedFrameMs: Long? get() = presentedMs.takeIf { it >= 0 }
 

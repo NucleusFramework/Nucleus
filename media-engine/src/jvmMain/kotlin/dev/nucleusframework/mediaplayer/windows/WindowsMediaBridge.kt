@@ -82,6 +82,12 @@ internal object WindowsMediaBridge {
         type: Int,
     )
 
+    /** A live stream's seekable window start, in ms, or -1. */
+    @JvmStatic external fun nSeekableStart(id: Long): Long
+
+    /** A live stream's seekable window end (the live edge), in ms, or -1. */
+    @JvmStatic external fun nSeekableEnd(id: Long): Long
+
     @JvmStatic external fun nRelease(id: Long)
 
     /** Sessions the native side still holds; the torture's leak oracle. */

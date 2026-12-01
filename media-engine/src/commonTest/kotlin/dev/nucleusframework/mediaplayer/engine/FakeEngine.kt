@@ -34,6 +34,7 @@ internal class FakeSession(
     val commands = mutableListOf<String>()
     var released = false
     override var positionMs: Long = 0L
+    override var seekableMs: LongRange? = null
     override var displayedFrameMs: Long? = null
     override var loopsNatively: Boolean = false
     override var queuesNext: Boolean = false

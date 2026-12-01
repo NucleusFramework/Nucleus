@@ -92,6 +92,9 @@ public class MediaPlaybackState internal constructor(
     /** Written on the serialized context, read by [seekTo] to turn a slider value into a time. */
     @Volatile private var engineDurationMs = 0L
 
+    /** A live stream's seekable window (positions), written on the serialized context; null otherwise. */
+    @Volatile private var liveWindow: LongRange? = null
+
     /**
      * Ticks left before a seek that got no answer stops holding the position back, or 0 when no
      * seek is in flight. Engines may answer a burst of seeks with one completion (Media Foundation
@@ -355,6 +358,18 @@ public class MediaPlaybackState internal constructor(
     /** Current position in milliseconds. */
     public val positionMs: Long get() = (currentTime * MILLIS).roundToLong()
 
+    /** Whether the media is a live stream (no end; [duration] 0). */
+    public var isLive: Boolean by mutableStateOf(false)
+        private set
+
+    /** Start of a live stream's seekable window (its DVR window), in ms; 0 otherwise. */
+    public var seekableStartMs: Long by mutableStateOf(0L)
+        private set
+
+    /** End of a live stream's seekable window, in ms (the live edge); 0 otherwise. */
+    public var seekableEndMs: Long by mutableStateOf(0L)
+        private set
+
     /** Duration in milliseconds; 0 until the media is open, or when unknown (live streams). */
     public val durationMs: Long get() = (duration * MILLIS).roundToLong()
 
@@ -472,6 +487,9 @@ public class MediaPlaybackState internal constructor(
         videoHeight = 0
         tracks = emptyList()
         cues = emptyList()
+        isLive = false
+        seekableStartMs = 0L
+        seekableEndMs = 0L
         metadata.clear()
     }
 
@@ -572,6 +590,7 @@ public class MediaPlaybackState internal constructor(
         appliedRate = UNSET
         appliedLooping = false
         engineDurationMs = 0L
+        liveWindow = null
         seekHoldTicks = 0
     }
 
@@ -612,9 +631,20 @@ public class MediaPlaybackState internal constructor(
 
     /** Seeks to [value], a slider position between 0 and 1000 (the whole duration). */
     public fun seekTo(value: Float) {
-        // An unbounded stream (live) cannot seek: nothing moves, not even the slider.
-        if (disposed || !hasMedia || engineDurationMs <= 0L) return
+        if (disposed || !hasMedia) return
         val v = value.coerceIn(0f, SLIDER_MAX)
+        val window = liveWindow
+        if (engineDurationMs <= 0L) {
+            // A live stream seeks within its window (the slider spans it); without one, not at all.
+            if (window !=
+                null
+            ) {
+                seekToMillis(
+                    window.first + ((window.last - window.first) * v.toDouble() / SLIDER_MAX).roundToLong(),
+                )
+            }
+            return
+        }
         sliderPos = v
         // In Double and rounded: a Float product truncated falls a millisecond short of a frame
         // start (60 000 ms × 8.333333 / 1000 → 499, not 500).
@@ -628,7 +658,17 @@ public class MediaPlaybackState internal constructor(
 
     /** Seeks to [positionMs], clamped to the duration. */
     public fun seekToMillis(positionMs: Long) {
-        if (disposed || !hasMedia || engineDurationMs <= 0L) return
+        if (disposed || !hasMedia) return
+        val window = liveWindow
+        if (engineDurationMs <= 0L) {
+            if (window == null) return
+            val target = positionMs.coerceIn(window.first, window.last)
+            currentTime = target / MILLIS
+            sliderPos = windowSlider(target, window)
+            pendingSeek = target
+            requestReconcile()
+            return
+        }
         val total = engineDurationMs
         val target = positionMs.coerceIn(0L, total.coerceAtLeast(0L))
         currentTime = target / MILLIS
@@ -690,7 +730,7 @@ public class MediaPlaybackState internal constructor(
         val seek = pendingSeek
         if (seek != NO_SEEK) {
             pendingSeek = NO_SEEK
-            if (engineDurationMs > 0L) {
+            if (engineDurationMs > 0L || liveWindow != null) {
                 ended = false
                 seekOnSerial(seek)
             }
@@ -712,7 +752,13 @@ public class MediaPlaybackState internal constructor(
         val s = session ?: return
         seekHoldTicks = SEEK_HOLD_TICKS
         pauseSettleTicks = 0
-        seekTargetMs = positionMs.coerceIn(0L, engineDurationMs.coerceAtLeast(0L))
+        val window = liveWindow
+        seekTargetMs =
+            if (engineDurationMs <= 0L && window != null) {
+                positionMs.coerceIn(window.first, window.last)
+            } else {
+                positionMs.coerceIn(0L, engineDurationMs.coerceAtLeast(0L))
+            }
         s.seekTo(seekTargetMs)
     }
 
@@ -824,6 +870,7 @@ public class MediaPlaybackState internal constructor(
         if (ready) return
         ready = true
         applyInfo(info)
+        if (engineDurationMs <= 0L) session?.let(::updateLiveWindow)
         // Applied before hasMedia is published: a reader on another thread that sees the media
         // ready sees its playing state with it (an open with PLAY is playing at once).
         reconcile()
@@ -944,6 +991,7 @@ public class MediaPlaybackState internal constructor(
                 seekHoldTicks > 0 -> seekHoldTicks--
                 !ready || ended || userDragging -> Unit
                 appliedPlaying -> {
+                    if (engineDurationMs <= 0L) updateLiveWindow(s)
                     val position = s.positionMs
                     publishPosition(position)
                     if (engineDurationMs > 0 && engineDurationMs - position <= PRELOAD_MS) prepareNext()
@@ -957,7 +1005,28 @@ public class MediaPlaybackState internal constructor(
         }
     }
 
+    /** A live stream's window, as the engine has it now. */
+    private fun updateLiveWindow(s: PlaybackSession) {
+        val window = s.seekableMs?.takeIf { it.last > it.first }
+        liveWindow = window
+        isLive = true
+        seekableStartMs = window?.first ?: 0L
+        seekableEndMs = window?.last ?: 0L
+    }
+
+    private fun windowSlider(
+        positionMs: Long,
+        window: LongRange,
+    ): Float =
+        ((positionMs - window.first).toFloat() / (window.last - window.first) * SLIDER_MAX).coerceIn(0f, SLIDER_MAX)
+
     private fun publishPosition(positionMs: Long) {
+        val window = liveWindow
+        if (engineDurationMs <= 0L && window != null) {
+            currentTime = positionMs / MILLIS
+            sliderPos = windowSlider(positionMs, window)
+            return
+        }
         val pos = positionMs.coerceIn(0L, if (engineDurationMs > 0) engineDurationMs else Long.MAX_VALUE)
         currentTime = pos / MILLIS
         sliderPos =

@@ -68,6 +68,13 @@ internal class WindowsPlaybackSession(
 
     override val positionMs: Long get() = WindowsMediaBridge.nPosition(id)
 
+    override val seekableMs: LongRange?
+        get() {
+            val start = WindowsMediaBridge.nSeekableStart(id)
+            val end = WindowsMediaBridge.nSeekableEnd(id)
+            return if (start >= 0 && end > start) start..end else null
+        }
+
     override val displayedFrameMs: Long? get() = WindowsMediaBridge.nDisplayedFrame(id).takeIf { it >= 0 }
 
     override fun releaseNative() {

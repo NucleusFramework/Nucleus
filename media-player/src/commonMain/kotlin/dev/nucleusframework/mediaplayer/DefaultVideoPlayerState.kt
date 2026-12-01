@@ -114,6 +114,10 @@ public open class DefaultVideoPlayerState internal constructor(
 
     override fun skipTo(index: Int): Unit = playback.skipTo(index)
 
+    final override val isLive: Boolean get() = playback.isLive
+    final override val seekableStartMs: Long get() = playback.seekableStartMs
+    final override val seekableEndMs: Long get() = playback.seekableEndMs
+
     final override val tracks: List<MediaTrack> get() = playback.tracks
     final override val cues: List<String> get() = playback.cues
 
