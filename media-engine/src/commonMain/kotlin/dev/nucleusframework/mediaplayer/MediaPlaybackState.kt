@@ -368,10 +368,13 @@ public class MediaPlaybackState internal constructor(
         if (disposed || !hasMedia || engineDurationMs <= 0L) return
         val v = value.coerceIn(0f, SLIDER_MAX)
         sliderPos = v
-        currentTime = duration * v / SLIDER_MAX
         // In Double and rounded: a Float product truncated falls a millisecond short of a frame
         // start (60 000 ms × 8.333333 / 1000 → 499, not 500).
-        pendingSeek = (engineDurationMs * v.toDouble() / SLIDER_MAX).roundToLong()
+        val target = (engineDurationMs * v.toDouble() / SLIDER_MAX).roundToLong()
+        // The position is that target from now on, the one the completed seek publishes again:
+        // it does not move when the engine answers.
+        currentTime = target / MILLIS
+        pendingSeek = target
         requestReconcile()
     }
 
@@ -555,9 +558,11 @@ public class MediaPlaybackState internal constructor(
             audioSampleRate = info.audioSampleRate
         }
         videoSize(info.width, info.height)
-        hasMedia = true
-        isLoading = false
+        // Applied before hasMedia is published: a reader on another thread that sees the media
+        // ready sees its playing state with it (an open with PLAY is playing at once).
         reconcile()
+        isLoading = false
+        hasMedia = true
     }
 
     private fun videoSize(

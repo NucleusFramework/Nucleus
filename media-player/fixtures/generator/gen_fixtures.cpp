@@ -579,6 +579,35 @@ static std::vector<BYTE> segmentOf(const std::vector<BYTE>& d, const std::map<ui
     return segment;
 }
 
+// [moov] with an identity edit list (`edts` / `elst`: the whole media from its time 0) after each
+// track's `tkhd`, as packagers write it. Without one, AVFoundation's HLS never presents the last
+// video frame of the stream: it is not on screen at the end, nor after a seek into it.
+static std::vector<BYTE> withEditLists(const std::vector<BYTE>& d, const Box& moov) {
+    std::vector<BYTE> elst, edts, moovBody;
+    put32(elst, 0);          // version 0
+    put32(elst, 1);          // one entry:
+    put32(elst, 0);          // segment duration 0: the whole media
+    put32(elst, 0);          // media time 0
+    put32(elst, 0x00010000); // rate 1.0
+    putBox(edts, "elst", elst);
+    for (const auto& b : boxes(d, moov.body, moov.start + moov.size)) {
+        if (b.type != "trak") {
+            moovBody.insert(moovBody.end(), d.begin() + b.start, d.begin() + b.start + b.size);
+            continue;
+        }
+        std::vector<BYTE> trakBody;
+        for (const auto& c : boxes(d, b.body, b.start + b.size)) {
+            if (c.type == "edts") continue; // replaced
+            trakBody.insert(trakBody.end(), d.begin() + c.start, d.begin() + c.start + c.size);
+            if (c.type == "tkhd") putBox(trakBody, "edts", edts);
+        }
+        putBox(moovBody, "trak", trakBody);
+    }
+    std::vector<BYTE> out;
+    putBox(out, "moov", moovBody);
+    return out;
+}
+
 // The HLS fixture: colors-6s.mp4's picture and sound (the same numbered frames), as three 2 s fMP4
 // segments. Each segment is its own encode, so it starts on a key frame wherever the encoder would
 // put its others (it ignores a GOP size, and a forced key frame lands on whatever frame it is
@@ -607,7 +636,8 @@ static void writeHls(const std::wstring& dir) {
             const Box* moov = child(top, "moov");
             if (!ftyp || !moov) fail("no ftyp / moov");
             std::vector<BYTE> init(d.begin() + ftyp->start, d.begin() + ftyp->start + ftyp->size);
-            init.insert(init.end(), d.begin() + moov->start, d.begin() + moov->start + moov->size);
+            const std::vector<BYTE> edited = withEditLists(d, *moov);
+            init.insert(init.end(), edited.begin(), edited.end());
             writeBytes(dir + L"\\hls-init.mp4", init);
             descriptions = sampleDescriptions(d);
             // avcC: version, then profile, constraint flags and level (the CODECS attribute).

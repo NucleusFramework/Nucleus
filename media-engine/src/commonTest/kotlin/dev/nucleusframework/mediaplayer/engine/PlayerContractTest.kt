@@ -286,8 +286,12 @@ class PlayerContractTest {
         contract { player, engine ->
             val s = openReady(player, engine, durationMs = 60_000)
             player.seekTo((0.5 / 60.0 * 1000).toFloat()) // a Float product truncated gives 499
+            assertEquals(0.5, player.currentTime, "the position is the target at once")
             runCurrent()
             assertEquals("seek:500", s.commands.last(), "the start of frame 15 at 30 fps, not frame 14")
+            s.listener.onSeekCompleted(500)
+            runCurrent()
+            assertEquals(0.5, player.currentTime, "and does not move when the seek completes")
         }
 
     @Test

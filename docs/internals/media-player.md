@@ -44,7 +44,7 @@ What every player does, whatever the platform. `PlayerContractTest` checks each 
 - **Metadata.** Sizes are the displayed ones (a track stored landscape with "rotate 90" is portrait). A field the platform cannot report stays `null`; a reported field must be exact (no guessed sample rates).
 - **Surfaces.** A `VideoPlayerSurface` recomposed for the same state (a screen left and come back to, a list item recycled) shows the same frame and playback goes on.
 - **Dispose.** Idempotent; releases the session after the commands already queued; afterwards nothing runs, no callback fires, every call is a no-op.
-- **HLS.** An `.m3u8` follows every rule above: exact positions, the frame containing a seek target on screen whatever segment it is in, one end, loops, errors (a missing playlist and a missing segment are `SourceError`: an HTTP 4xx is never retried). A playlist with no end (live) is an unbounded stream: duration 0, slider at 0, seeks ignored. When the error of a missing segment comes depends on how far the engine buffers ahead (during playback on Android, at open in the browser), not what it is. **Deviation**: on Windows, Media Foundation's HLS source fetches segments with its own HTTP stack and reports nothing when one fails; it plays over the gap to the end (`hls-segment-404` checks exactly that there and says `DEVIATION`).
+- **HLS.** An `.m3u8` follows every rule above: exact positions, the frame containing a seek target on screen whatever segment it is in, one end, loops, errors (a missing playlist and a missing segment are `SourceError`: an HTTP 4xx is never retried). A playlist with no end (live) is an unbounded stream: duration 0, slider at 0, seeks ignored. When the error of a missing segment comes depends on how far the engine buffers ahead (during playback on Android, at open in the browser), not what it is. AVPlayer reports a refused segment only in the item's error log (`AVPlayerItemNewErrorLogEntryNotification`, `errorStatusCode` 4xx or CoreMedia's -12938..-12940) and would retry it: the Apple engines fail the session on it. **Deviation**: on Windows, Media Foundation's HLS source fetches segments with its own HTTP stack and reports nothing when one fails; it plays over the gap to the end (`hls-segment-404` checks exactly that there and says `DEVIATION`).
 
 ## Conformance: how the platforms are kept identical
 
@@ -93,14 +93,14 @@ The 11 `audio-*` scenarios (`AudioPlayer`) pass on Windows, the Galaxy A12 and C
 | Rate 2x (measured ratio) | 2.004 | 1.999 | 2.007 | ±0.06 |
 | Error: missing file / HTTP 404 / refused | 62 / 142 / 16 371 | 11 / 10 / 11 | 69 / 69 / 3 108 | 2 000 / 3 000 / 25 000 |
 
-The 7 `hls-*` scenarios pass on Windows (one `DEVIATION`, see the contract), the Galaxy A12 and Chrome headless (through hls.js):
+The 7 `hls-*` scenarios pass on Windows (one `DEVIATION`, see the contract), macOS, the iOS simulator, the Galaxy A12 and Chrome headless (through hls.js):
 
-| Measure (HLS) | Windows | Web | Galaxy A12 | Budget |
-|---|---|---|---|---|
-| Open (master playlist) | 185 | 42 | 382 | 2 000 |
-| Paused seek to exact frame, worst of five | 43 | 15 | 300 | 1 500 |
-| Duration (playlist: 6 000) | 6 005 | 6 005 | 6 000 | 6 000..6 050 |
-| Error: missing playlist | 138 | 11 | 58 | 3 000 |
+| Measure (HLS) | Windows | macOS | iOS sim. | Web | Galaxy A12 | Budget |
+|---|---|---|---|---|---|---|
+| Open (master playlist) | 185 | 240 | 119 | 42 | 382 | 2 000 |
+| Paused seek to exact frame, worst of five | 43 | 110 | 153 | 15 | 300 | 1 500 |
+| Duration (playlist: 6 000) | 6 005 | 6 005 | 6 000 | 6 005 | 6 000 | 6 000..6 050 |
+| Error: missing playlist | 138 | 95 | 22 | 11 | 58 | 3 000 |
 
 The MP3's duration is the one difference: Chrome leaves the encoder's padding out (the file has no LAME gapless header), Media Foundation and ExoPlayer count it. The web reports no sample rate or channel count (no API for it), so those checks are skipped there.
 
@@ -152,12 +152,14 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - **Precise timing** (`AVURLAssetPreferPreciseDurationAndTimingKey`, the `duration` key loaded before `onReady`): exact durations and seeks on every container. Depending on the OS version AVFoundation leaves out the AAC encoder's priming samples (2112, 44 ms at 48 kHz): `colors-6s.mp4` lasts 6.015 s on macOS 27 like on every other engine, but 6.000 s on iOS 26.2 (its audio then ends at 5.972 s, the video's 6.000 s wins), and `audio-only-3s.m4a` may read 2.964 s instead of 3.008 s (the scenario accepts both).
 - **Errors**: a missing file is checked before AVFoundation sees it (it would report an unspecific `AVErrorUnknown`). Otherwise the first error of the `NSUnderlyingErrorKey` chain that says what it is: `NSURLErrorDomain` (404 is `NSURLErrorFileDoesNotExist`, -1100; "cannot connect" and other transport failures are `NetworkError`), `AVFoundationErrorDomain` (`AVErrorFileFailedToParse` -11829 and `AVErrorFileFormatNotRecognized` are `SourceError`, the decoder ones `CodecError`), CoreMedia's HTTP statuses (-12930..-12949). AVFoundation streams HTTP with byte ranges only: a server that ignores `Range` fails with `AVErrorOperationInterrupted` (-11850).
 - **Metadata**: audio channels and sample rate from the track's `AudioStreamBasicDescription` (exact), the frame rate from `nominalFrameRate`, the MIME type from the file extension (`UTType`).
+- **HLS** (see HLS): the asset of a playlist has no tracks; the item's (`AVPlayerItemTrack.assetTrack`, those of the variant playing) and its duration (indefinite when live, so 0) are read instead, the size from `presentationSize` while the track does not know it. Frames need no frame rate here (the paused position is the drawn frame's own time).
 - `NUCLEUS_MEDIA_TRACE=1` prints every engine event on stderr.
 
 ## iOS
 
 - One `AVPlayer` per session, every call and event on the main queue (`AVPlayerLayer` lives there). Same precise timing, zero-tolerance seeks, native loop, error classification and audio metadata as macOS.
-- **Paused position**: `AVPlayerLayer` shows the frame containing the player's time; its start comes from the video track's `minFrameDuration` (exact at constant frame rates).
+- **Paused position**: `AVPlayerLayer` shows the frame containing the player's time; its start comes from the video track's `minFrameDuration` (exact at constant frame rates). An HLS track has none: the master playlist's `FRAME-RATE` does it, read from `AVURLAsset.variants` (`videoAttributes.nominalFrameRate`, the `variants` key loaded with the others).
+- **HLS**: tracks, duration and size from the item, as on macOS; the same error log rule.
 - **Conformance runner**: `examples/media-player-ios-conformance`, a bare UIKit app (Kotlin/Native executable, no Xcode project) hosting real `VideoPlayerSurface`s in Compose, run on the booted simulator by `scripts/ios-media-player-conformance.sh [scenario] [udid]`. It reads the fixtures in place (a simulator app sees the Mac's file system) and gets its 404 from a server on the Mac's loopback. The video of an `AVPlayerLayer` is not in a snapshot of the app's own views, so the frame is read back from the decoder: an `AVPlayerItemVideoOutput` attached through `createInstrumentedVideoPlayerState` (`@InternalMediaPlayerApi`) **before the item's player exists** (one added to an item already playing under an `AVPlayerLayer` stops its clock), turned through the track's rotation as the layer shows it. A `kCVPixelBuffer…Key` constant is a `CFStringRef` in Kotlin/Native: a Kotlin map keyed by it is not bridged and the attributes are silently dropped; key by the string value.
 - A test process without an app (`iosSimulatorArm64Test`) is no host for AVPlayer: after the first player every item fails with `AVErrorUnknown` / -12746. Hence the app.
 
@@ -174,8 +176,9 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 
 - Fixture: `hls.m3u8`, `colors-6s.mp4`'s numbered frames and tone as three 2 s fMP4 segments (`hls-0.m4s`… with `hls-init.mp4`), plus `hls-live.m3u8` (the same segments, no end) and `hls-broken.m3u8` (its second segment missing). Each is a master playlist over a media playlist, as streams are published: browsers want its `CODECS`, and `FRAME-RATE` is how ExoPlayer learns the frame rate of fMP4 segments (their init segment has no sample table), without which a seek cannot be aligned to the frame. The Android engine also learns the frame rate from the frames it shows, for streams without the attribute (a paused seek before any playback is then not frame-aligned).
 - The generator encodes each segment on its own, so each starts on a key frame: Media Foundation's H.264 encoder ignores a GOP size and a forced key frame lands on whatever frame it is still encoding. Its fragmented MP4 (fragments of a third of a second, absolute data offsets, no `tfdt`) is re-muxed by hand into one `moof` (with `tfdt`) and one `mdat` per segment.
+- The init segment carries an identity edit list (`edts` / `elst`: the whole media from its time 0) in each track, as packagers write it; Media Foundation's `moov` has none, the generator adds it. Without one, AVFoundation's HLS never presents the stream's last video frame (not at the end, not after a seek into it), while every other engine does.
 - Served over HTTP by every runner (`ConformanceHost.httpFixtureUri`): the desktop and Android fixture servers, Karma on the web, the iOS script's server on the Mac.
-- Engines: Media Foundation's own HLS source; ExoPlayer with `media3-exoplayer-hls` (`isCurrentMediaItemLive` → duration 0); AVPlayer natively; on the web hls.js over MSE wherever the browser has MSE (the same in every browser: Chrome's native HLS has no usable live support, Firefox has none), native HLS elsewhere. hls.js is an npm dependency of the web targets (`hlsjs` in the version catalog), imported on the first `.m3u8` only.
+- Engines: Media Foundation's own HLS source; ExoPlayer with `media3-exoplayer-hls` (`isCurrentMediaItemLive` → duration 0); AVPlayer natively (on macOS and iOS: tracks and duration from the item, a refused segment found in the item's error log, see each platform); on the web hls.js over MSE wherever the browser has MSE (the same in every browser: Chrome's native HLS has no usable live support, Firefox has none), native HLS elsewhere. hls.js is an npm dependency of the web targets (`hlsjs` in the version catalog), imported on the first `.m3u8` only.
 
 ## Web
 

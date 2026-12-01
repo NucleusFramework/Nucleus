@@ -240,7 +240,12 @@ private class Runner {
         delay(1_000)
         val only = (env["NUCLEUS_MEDIA_SCENARIO"] as? String).orEmpty()
         var failures = 0
-        for (scenario in PlayerConformance.scenarios.filter { only.isEmpty() || it.name == only }) {
+        // One scenario, or every one starting with a prefix (`hls-*`).
+        val selected =
+            PlayerConformance.scenarios.filter {
+                only.isEmpty() || it.name == only || (only.endsWith("*") && it.name.startsWith(only.dropLast(1)))
+            }
+        for (scenario in selected) {
             val c = Conformance(host)
             try {
                 scenario.run(c)

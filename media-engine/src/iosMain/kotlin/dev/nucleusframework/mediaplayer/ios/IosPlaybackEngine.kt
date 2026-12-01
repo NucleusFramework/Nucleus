@@ -31,6 +31,7 @@ import platform.AVFAudio.AVAudioSessionModeDefault
 import platform.AVFAudio.AVAudioSessionModeMoviePlayback
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVAssetVariant
 import platform.AVFoundation.AVErrorContentIsNotAuthorized
 import platform.AVFoundation.AVErrorContentIsUnavailable
 import platform.AVFoundation.AVErrorDecodeFailed
@@ -49,10 +50,13 @@ import platform.AVFoundation.AVPlayerActionAtItemEndNone
 import platform.AVFoundation.AVPlayerActionAtItemEndPause
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemErrorLogEvent
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeErrorKey
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemNewErrorLogEntryNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerItemTrack
 import platform.AVFoundation.AVPlayerTimeControlStatusPaused
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
@@ -66,22 +70,28 @@ import platform.AVFoundation.automaticallyWaitsToMinimizeStalling
 import platform.AVFoundation.cancelPendingSeeks
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
+import platform.AVFoundation.errorLog
 import platform.AVFoundation.estimatedDataRate
 import platform.AVFoundation.formatDescriptions
 import platform.AVFoundation.loadValuesAsynchronouslyForKeys
+import platform.AVFoundation.mediaType
 import platform.AVFoundation.minFrameDuration
 import platform.AVFoundation.naturalSize
 import platform.AVFoundation.nominalFrameRate
 import platform.AVFoundation.pause
 import platform.AVFoundation.preferredTransform
+import platform.AVFoundation.presentationSize
 import platform.AVFoundation.rate
 import platform.AVFoundation.removeTimeObserver
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
+import platform.AVFoundation.tracks
 import platform.AVFoundation.tracksWithMediaType
+import platform.AVFoundation.variants
 import platform.AVFoundation.volume
 import platform.CoreFoundation.CFRelease
+import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeApplyAffineTransform
 import platform.CoreMedia.CMAudioFormatDescriptionGetStreamBasicDescription
 import platform.CoreMedia.CMTime
@@ -178,6 +188,7 @@ internal class IosPlaybackSession(
     private var timeObserver: Any? = null
     private var endObserver: Any? = null
     private var failObserver: Any? = null
+    private var errorLogObserver: Any? = null
     private var statusObserver: NSObject? = null
     private var controlObserver: NSObject? = null
 
@@ -275,6 +286,22 @@ internal class IosPlaybackSession(
             ) { note ->
                 onMain { fail(note?.userInfo?.get(AVPlayerItemFailedToPlayToEndTimeErrorKey) as? NSError) }
             }
+        // HLS: a segment the server refuses is only an error log entry; AVPlayer would retry it and
+        // stall (or skip it) without ever failing the item.
+        errorLogObserver =
+            center.addObserverForName(AVPlayerItemNewErrorLogEntryNotification, i, NSOperationQueue.mainQueue) { _ ->
+                onMain { errorLogged(i) }
+            }
+    }
+
+    private fun errorLogged(i: AVPlayerItem) {
+        val event = i.errorLog()?.events?.lastOrNull() as? AVPlayerItemErrorLogEvent ?: return
+        val status = event.errorStatusCode
+        // An HTTP 4xx (as itself, or CoreMedia's -12938 "404" / -12939 / -12940): never retried.
+        if (status in HTTP_CLIENT_ERRORS || status in CORE_MEDIA_HTTP_REFUSED) {
+            fail(SessionErrorKind.Source, "HTTP $status: ${event.errorComment.orEmpty()} (${event.URI.orEmpty()})")
+            player?.pause()
+        }
     }
 
     private fun atEnd(i: AVPlayerItem): Boolean {
@@ -307,31 +334,48 @@ internal class IosPlaybackSession(
     private fun loadThenReportReady(i: AVPlayerItem) {
         if (loading || ready) return
         loading = true
-        i.asset.loadValuesAsynchronouslyForKeys(listOf("tracks", "duration")) { onMain { reportReady(i) } }
+        i.asset.loadValuesAsynchronouslyForKeys(listOf("tracks", "duration", "variants")) { onMain { reportReady(i) } }
     }
 
     private fun reportReady(i: AVPlayerItem) {
         if (ready || released || errored) return
         ready = true
         val asset = i.asset
-        val video = asset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack
-        val audio = asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack
+        // HLS: the asset has no tracks; the item has those of the variant being played, and the
+        // duration (indefinite for a live playlist).
+        val hls = asset.tracks.isEmpty()
+        val itemTracks = if (hls) i.tracks.mapNotNull { (it as? AVPlayerItemTrack)?.assetTrack } else emptyList()
+        val video =
+            (if (hls) itemTracks.firstOrNull { it.mediaType == AVMediaTypeVideo } else null)
+                ?: asset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack
+        val audio =
+            (if (hls) itemTracks.firstOrNull { it.mediaType == AVMediaTypeAudio } else null)
+                ?: asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack
+        // The master playlist's FRAME-RATE: an HLS track does not carry its frame rate.
+        val variantRate =
+            (asset as? AVURLAsset)
+                ?.variants
+                ?.firstNotNullOfOrNull { (it as? AVAssetVariant)?.videoAttributes?.nominalFrameRate }
+                ?.takeIf { it > 0 }
         var width = 0
         var height = 0
         var frameRate: Float? = null
         if (video != null) {
             // Displayed size: the stored size through the track's rotation (a "rotate 90" landscape
-            // track is a portrait video).
-            CGSizeApplyAffineTransform(video.naturalSize, video.preferredTransform).useContents {
+            // track is a portrait video). An HLS track may not know its size yet: the item does.
+            val natural = if (video.naturalSize.isEmpty()) i.presentationSize else video.naturalSize
+            CGSizeApplyAffineTransform(natural, video.preferredTransform).useContents {
                 width = abs(this.width).roundToInt()
                 height = abs(this.height).roundToInt()
             }
             if (video.nominalFrameRate > 0f) frameRate = video.nominalFrameRate
+            if (frameRate == null && variantRate != null) frameRate = variantRate.toFloat()
             val minFrame = CMTimeGetSeconds(video.minFrameDuration)
             frameDurationS =
                 when {
                     minFrame.isFinite() && minFrame > 0 -> minFrame
                     video.nominalFrameRate > 0f -> 1.0 / video.nominalFrameRate
+                    variantRate != null -> 1.0 / variantRate
                     else -> 0.0
                 }
         }
@@ -351,7 +395,7 @@ internal class IosPlaybackSession(
         }
         val bitrate = listOfNotNull(video, audio).sumOf { it.estimatedDataRate.toDouble() }.toLong()
         val ext = (asset as? AVURLAsset)?.URL?.pathExtension.orEmpty()
-        val d = asset.duration
+        val d = if (hls) i.duration else asset.duration
         val durationMs = if (CMTimeGetSeconds(d).let { it.isFinite() && it > 0 }) millisDown(d) else 0L
         listener.onReady(
             MediaInfo(
@@ -488,6 +532,7 @@ internal class IosPlaybackSession(
                 val center = NSNotificationCenter.defaultCenter
                 endObserver?.let { center.removeObserver(it) }
                 failObserver?.let { center.removeObserver(it) }
+                errorLogObserver?.let { center.removeObserver(it) }
                 statusObserver?.let { item?.removeObserver(it, forKeyPath = "status") }
                 controlObserver?.let { p?.removeObserver(it, forKeyPath = "timeControlStatus") }
                 item?.cancelPendingSeeks()
@@ -535,6 +580,11 @@ internal class IosPlaybackSession(
                 AVErrorDecoderTemporarilyUnavailable,
                 AVErrorFormatUnsupported,
             )
+
+        val HTTP_CLIENT_ERRORS = 400L..499L
+
+        /** CoreMedia's refusals in an HLS error log: -12938 is a 404, -12939 / -12940 others. */
+        val CORE_MEDIA_HTTP_REFUSED = -12940L..-12938L
 
         /** CoreMedia's HTTP statuses (-12938 is a 404, under an NSURL error). */
         val CORE_MEDIA_HTTP_ERRORS = -12949L..-12930L
@@ -623,3 +673,5 @@ private fun NSObject.observe(
 
 /** No tolerance on either side of a seek: the frame containing the target. */
 private fun zeroTolerance(): CValue<CMTime> = CMTimeMake(0, 1)
+
+private fun CValue<CGSize>.isEmpty(): Boolean = useContents { width <= 0.0 || height <= 0.0 }

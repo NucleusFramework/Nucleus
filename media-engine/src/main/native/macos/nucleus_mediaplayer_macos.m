@@ -233,6 +233,7 @@ static NMSession *find(jlong sid) {
     AVPlayerItemVideoOutput *_output;
     id _endObserver;
     id _failObserver;
+    id _errorLogObserver;
     BOOL _observing;
     BOOL _released;
     BOOL _ready;
@@ -358,6 +359,15 @@ static NMSession *find(jlong sid) {
                                         NSError *error = note.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey];
                                         if (s) dispatch_async(s->_queue, ^{ [s failWithError:error]; });
                                     }];
+    // HLS: a segment the server refuses is only an error log entry; AVPlayer would retry it and
+    // stall (or skip it) without ever failing the item.
+    _errorLogObserver = [center addObserverForName:AVPlayerItemNewErrorLogEntryNotification
+                                            object:_item
+                                             queue:nil
+                                        usingBlock:^(NSNotification *note) {
+                                            NMSession *s = weakSelf;
+                                            if (s) dispatch_async(s->_queue, ^{ [s errorLogged]; });
+                                        }];
 
     _timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _queue);
     dispatch_source_set_timer(_timer, dispatch_time(DISPATCH_TIME_NOW, TICK_NS), TICK_NS, NSEC_PER_MSEC);
@@ -416,6 +426,22 @@ static NMSession *find(jlong sid) {
     }
 }
 
+- (void)errorLogged {
+    if (_released || _errored || !_item) return;
+    AVPlayerItemErrorLogEvent *event = _item.errorLog.events.lastObject;
+    if (!event) return;
+    const NSInteger status = event.errorStatusCode;
+    TRACE("error log %ld %s %s session=%lld", (long)status, event.errorDomain.UTF8String,
+          event.errorComment.UTF8String, (long long)_sid);
+    // An HTTP 4xx (as itself, or CoreMedia's -12938 "404" / -12939 / -12940): never retried.
+    const BOOL refused = (status >= 400 && status < 500) || (status <= -12938 && status >= -12940);
+    if (!refused) return;
+    [self fail:ERR_SOURCE
+        message:[NSString stringWithFormat:@"HTTP %ld: %@ (%@)", (long)status, event.errorComment ?: @"",
+                                           event.URI ?: @""]];
+    [_player pause];
+}
+
 - (void)controlChanged {
     if (_released || !_ready || !_player) return;
     BOOL waiting = _player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate &&
@@ -446,8 +472,21 @@ static long long millisDown(CMTime t) {
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     NSArray<AVAssetTrack *> *videos = [asset tracksWithMediaType:AVMediaTypeVideo];
     NSArray<AVAssetTrack *> *audios = [asset tracksWithMediaType:AVMediaTypeAudio];
-    const CMTime duration = asset.duration;
+    CMTime duration = asset.duration;
 #pragma clang diagnostic pop
+    // HLS: the asset has no tracks; the item has those of the variant being played, and the
+    // duration (indefinite for a live playlist).
+    if (videos.count == 0 && audios.count == 0) {
+        NSMutableArray<AVAssetTrack *> *v = [NSMutableArray array], *a = [NSMutableArray array];
+        for (AVPlayerItemTrack *track in _item.tracks) {
+            AVAssetTrack *t = track.assetTrack;
+            if ([t.mediaType isEqualToString:AVMediaTypeVideo]) [v addObject:t];
+            if ([t.mediaType isEqualToString:AVMediaTypeAudio]) [a addObject:t];
+        }
+        videos = v;
+        audios = a;
+        duration = _item.duration;
+    }
     const long long durationMs =
         CMTIME_IS_NUMERIC(duration) && !CMTIME_IS_INDEFINITE(duration) ? millisDown(duration) : 0;
 
@@ -458,7 +497,9 @@ static long long millisDown(CMTime t) {
     if (video) {
         // Displayed size: the stored size through the track's rotation (a "rotate 90" landscape
         // track is a portrait video).
-        const CGSize natural = video.naturalSize;
+        CGSize natural = video.naturalSize;
+        // An HLS track may not know its size yet: the item's presentation size does.
+        if (natural.width <= 0 || natural.height <= 0) natural = _item.presentationSize;
         const CGAffineTransform t = video.preferredTransform;
         const CGSize shown = CGSizeApplyAffineTransform(natural, t);
         width = (int)llround(fabs(shown.width));
@@ -551,7 +592,6 @@ static long long millisDown(CMTime t) {
     }
     const CMTime now = _player.currentTime;
     if (CMTIME_IS_NUMERIC(now)) atomic_store(&_positionMs, millisDown(now));
-    if (_displayWidth <= 0 || _displayHeight <= 0) return;
 
     const CMTime itemTime = [_output itemTimeForHostTime:CACurrentMediaTime()];
     if (![_output hasNewPixelBufferForItemTime:itemTime]) return;
@@ -688,8 +728,10 @@ static long long millisDown(CMTime t) {
         NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
         if (self->_endObserver) [center removeObserver:self->_endObserver];
         if (self->_failObserver) [center removeObserver:self->_failObserver];
+        if (self->_errorLogObserver) [center removeObserver:self->_errorLogObserver];
         self->_endObserver = nil;
         self->_failObserver = nil;
+        self->_errorLogObserver = nil;
         [self->_player pause];
         [self->_item cancelPendingSeeks];
         [self->_item.asset cancelLoading];

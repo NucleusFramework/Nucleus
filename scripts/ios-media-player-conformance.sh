@@ -3,7 +3,7 @@
 # examples/media-player-ios-conformance (a bare UIKit app hosting real VideoPlayerSurfaces), runs
 # every PlayerConformance scenario in it and prints its CHECK / NOTE / METRIC lines.
 #
-#   scripts/ios-media-player-conformance.sh [scenario] [simulator-udid]   (default: all, the booted one)
+#   scripts/ios-media-player-conformance.sh [scenario or prefix*] [simulator-udid]   (default: all, the booted one)
 #
 # The fixtures are read in place (a simulator app sees the Mac's file system); the HTTP 404 comes
 # from a server on the Mac's loopback, which the simulator shares.
