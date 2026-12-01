@@ -2,7 +2,6 @@
 
 package dev.nucleusframework.mediaplayer.conformance
 
-import dev.nucleusframework.mediaplayer.DefaultVideoPlayerState
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
@@ -128,7 +127,7 @@ class Conformance(
     suspend fun player(): VideoPlayerState {
         val p = host.createPlayer()
         players += p
-        (p as? DefaultVideoPlayerState)?.let { record(p, it.playback) }
+        record(p, p.playback)
         return p
     }
 
@@ -184,7 +183,7 @@ class Conformance(
         p: Any,
         vararg expected: String,
     ) {
-        if (p !in traces) return skip("trace (not a DefaultVideoPlayerState)")
+        if (p !in traces) return skip("trace (no playback recorded)")
         val want = expected.toList()
         val start = TimeSource.Monotonic.markNow()
         while (trace(p) != want && start.elapsedNow().inWholeMilliseconds < TRACE_SETTLE_MS) delay(POLL_MS)

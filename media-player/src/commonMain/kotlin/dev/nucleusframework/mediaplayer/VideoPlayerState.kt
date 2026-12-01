@@ -22,6 +22,13 @@ import io.github.vinceglb.filekit.PlatformFile
  */
 @Stable
 public interface VideoPlayerState {
+    /**
+     * The playback this player shows: every behaviour of the player, and the settings its own API
+     * does not mirror (loudness, equalizer, pitch, silences, timed metadata). What
+     * `MediaSessionEffect` and the other playback-level APIs take.
+     */
+    public val playback: MediaPlaybackState
+
     // Properties related to media state
     public val hasMedia: Boolean
 
@@ -415,6 +422,9 @@ public data class PreviewableVideoPlayerState(
     override var onPlaybackEnded: (() -> Unit)? = null,
     override var onRestart: (() -> Unit)? = null,
 ) : VideoPlayerState {
+    // A real playback, made only if something asks for it: previews never do.
+    override val playback: MediaPlaybackState by lazy { createMediaPlaybackState() }
+
     override fun play() {}
 
     override fun pause() {}

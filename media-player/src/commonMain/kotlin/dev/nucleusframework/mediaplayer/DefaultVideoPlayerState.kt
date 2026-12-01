@@ -18,9 +18,7 @@ import io.github.vinceglb.filekit.PlatformFile
  */
 @Stable
 public open class DefaultVideoPlayerState internal constructor(
-    /** The playback this player shows. For Nucleus's own surfaces and conformance runners. */
-    @property:InternalMediaPlayerApi
-    public val playback: MediaPlaybackState,
+    override val playback: MediaPlaybackState,
 ) : VideoPlayerState {
     final override val hasMedia: Boolean get() = playback.hasMedia
     final override val isPlaying: Boolean get() = playback.isPlaying

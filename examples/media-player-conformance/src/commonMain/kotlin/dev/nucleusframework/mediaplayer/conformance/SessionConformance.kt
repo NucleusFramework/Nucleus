@@ -1,6 +1,5 @@
 package dev.nucleusframework.mediaplayer.conformance
 
-import dev.nucleusframework.mediaplayer.DefaultVideoPlayerState
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.session.MediaSessionBinding
 import dev.nucleusframework.mediaplayer.session.PlatformMediaSession
@@ -48,7 +47,7 @@ private class RecordingSession : PlatformMediaSession {
 
 private suspend fun Conformance.sessionBinding() {
     val p = player()
-    val playback = (p as? DefaultVideoPlayerState)?.playback ?: return skip("not a DefaultVideoPlayerState")
+    val playback = p.playback
     val session = RecordingSession()
     val binding = MediaSessionBinding(playback, session)
     try {
@@ -94,7 +93,7 @@ private suspend fun Conformance.sessionBinding() {
 
 private suspend fun Conformance.sessionSystem() {
     val p = player()
-    val playback = (p as? DefaultVideoPlayerState)?.playback ?: return skip("not a DefaultVideoPlayerState")
+    val playback = p.playback
     val binding = MediaSessionBinding(playback)
     try {
         val probe = host.systemSession() ?: return skip("no probe of the system session here")

@@ -1,6 +1,5 @@
 package dev.nucleusframework.mediaplayer.conformance
 
-import dev.nucleusframework.mediaplayer.DefaultVideoPlayerState
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.TimedMetadata
 
@@ -48,7 +47,7 @@ private suspend fun Conformance.timedMetadata(
     if (!host.deliversTimedMetadata) return skip("DEVIATION no timed metadata from Media Foundation")
     val received = mutableListOf<Received>()
     val p = openedStream(manifest, dev.nucleusframework.mediaplayer.InitialPlayerState.PAUSE) ?: return
-    val playback = (p as? DefaultVideoPlayerState)?.playback ?: return skip("not a DefaultVideoPlayerState")
+    val playback = p.playback
     playback.onTimedMetadata = { received += Received(it, playback.positionMs) }
     p.play()
     awaitTrue(END_TIMEOUT_MS, "three events arrive (${received.map { it.event.data }})") { received.size >= 3 }

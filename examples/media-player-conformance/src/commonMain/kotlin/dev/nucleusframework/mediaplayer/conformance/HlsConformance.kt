@@ -110,14 +110,13 @@ private suspend fun Conformance.hlsLoop() {
 
 private suspend fun Conformance.hlsLive() {
     val p = openedStream(LIVE) ?: return
-    val playback = (p as? dev.nucleusframework.mediaplayer.DefaultVideoPlayerState)?.playback
+    val playback = p.playback
     check(p.duration == 0.0) { "a live stream has no duration, got ${ms(p.duration)}" }
     check(p.isPlaying) { "plays after an open with PLAY" }
     expectAdvancing(p, "live playback")
     if (hasReadBack) {
         awaitTrue(FRAME_TIMEOUT_MS, "the live picture moves (frame ${frame(p)})") { (frame(p) ?: 0) > 0 }
     }
-    if (playback == null) return skip("live window (not a DefaultVideoPlayerState)")
     awaitTrue(
         TRACK_WINDOW_TIMEOUT_MS,
         "a live stream reports its window (${playback.seekableStartMs}..${playback.seekableEndMs})",

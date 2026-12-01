@@ -27,7 +27,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun getOnItemChanged ()Lkotlin/jvm/functions/Function1;
 	public fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
 	public fun getOnRestart ()Lkotlin/jvm/functions/Function0;
-	public final fun getPlayback ()Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
+	public fun getPlayback ()Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
 	public fun getPlaybackSpeed ()F
 	public final fun getPlaylist ()Ljava/util/List;
 	public final fun getPositionText ()Ljava/lang/String;
@@ -144,6 +144,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getOnItemChanged ()Lkotlin/jvm/functions/Function1;
 	public fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
 	public fun getOnRestart ()Lkotlin/jvm/functions/Function0;
+	public fun getPlayback ()Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
 	public fun getPlaybackSpeed ()F
 	public fun getPlaylist ()Ljava/util/List;
 	public fun getPositionText ()Ljava/lang/String;
@@ -248,6 +249,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun getOnItemChanged ()Lkotlin/jvm/functions/Function1;
 	public abstract fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
 	public abstract fun getOnRestart ()Lkotlin/jvm/functions/Function0;
+	public abstract fun getPlayback ()Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
 	public abstract fun getPlaybackSpeed ()F
 	public fun getPlaylist ()Ljava/util/List;
 	public abstract fun getPositionText ()Ljava/lang/String;
