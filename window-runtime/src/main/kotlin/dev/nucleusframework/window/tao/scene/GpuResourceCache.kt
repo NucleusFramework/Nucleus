@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.DirectContext
+import org.jetbrains.skiko.SkikoProperties
 
 /*
  * Shared policy for the Skia GPU resource cache of the scene hosts'
@@ -36,17 +37,22 @@ import org.jetbrains.skia.DirectContext
  *    the owning render thread on Metal, where the context is thread-affine.
  */
 
+private const val DEFAULT_GPU_RESOURCE_CACHE_LIMIT_BYTES: Long = 256L * 1024 * 1024
+
 /**
  * Budget written onto a host `DirectContext` at attach.
  *
- * Measured, not assumed: Ganesh already hands out exactly 268435456 bytes by
- * default, so at the current value this write is a deliberate no-op. It is the
- * explicit anchor the limit-toggle purge restores, and the single place to
- * change should we ever decide to run the hosts *below* Skia's own default
- * (which is the interesting question once several surfaces each own a context).
- * Do not read it as "the cache would be unbounded without this line".
+ * Reads `skiko.gpu.resourceCacheLimit` through Skiko's parser: bytes or a
+ * case-insensitive k/m/g suffix. Set it before initializing Skiko.
+ * Unset, invalid or negative values keep the existing 256 MiB default; zero
+ * disables caching. Resize and at-rest purges restore this same budget.
  */
-internal const val GPU_RESOURCE_CACHE_LIMIT_BYTES: Long = 256L * 1024 * 1024
+internal val GPU_RESOURCE_CACHE_LIMIT_BYTES: Long =
+    try {
+        SkikoProperties.gpuResourceCacheLimit.takeIf { it >= 0L }
+    } catch (_: IllegalArgumentException) {
+        null
+    } ?: DEFAULT_GPU_RESOURCE_CACHE_LIMIT_BYTES
 
 /**
  * Gap between in-drag purges while resize events are streaming. Every frame of
