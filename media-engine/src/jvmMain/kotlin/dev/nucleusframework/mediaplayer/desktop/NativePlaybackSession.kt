@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.desktop
 
+import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
@@ -106,7 +108,40 @@ internal abstract class NativePlaybackSession(
     fun onFrame() {
         if (!released) videoOutput?.onFrame()
     }
+
+    /** Tracks, one per line: id ("v:…", "a:…", "t:…"), label, language, width, height, bitrate, selected. */
+    fun onTracks(encoded: String) {
+        if (released) return
+        listener.onTracks(
+            encoded.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val f = line.split('\t')
+                if (f.size < TRACK_FIELDS) return@mapNotNull null
+                MediaTrack(
+                    id = f[0],
+                    type =
+                        when (f[0].substringBefore(':')) {
+                            "v" -> TrackType.VIDEO
+                            "a" -> TrackType.AUDIO
+                            else -> TrackType.TEXT
+                        },
+                    label = f[1].ifEmpty { null },
+                    language = f[2].ifEmpty { null },
+                    width = f[3].toIntOrNull() ?: 0,
+                    height = f[4].toIntOrNull() ?: 0,
+                    bitrate = f[5].toIntOrNull() ?: 0,
+                    selected = f[6] == "1",
+                )
+            },
+        )
+    }
+
+    /** The active cues' text, split by U+0001. */
+    fun onCues(encoded: String) {
+        if (!released) listener.onCues(if (encoded.isEmpty()) emptyList() else encoded.split('\u0001'))
+    }
 }
+
+private const val TRACK_FIELDS = 7
 
 /** A session that never opened: every command is a no-op. */
 internal object FailedSession : PlaybackSession {

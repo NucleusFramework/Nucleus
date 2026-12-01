@@ -8,11 +8,13 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public static final field $stable I
 	public fun clearCache ()V
 	public fun clearError ()V
+	public fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public fun disableSubtitles ()V
 	public fun dispose ()V
 	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getAspectRatio ()F
 	public fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public final fun getCues ()Ljava/util/List;
 	public final fun getCurrentIndex ()I
 	public fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
 	public final fun getCurrentTime ()D
@@ -35,6 +37,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
 	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public fun getSubtitlesEnabled ()Z
+	public final fun getTracks ()Ljava/util/List;
 	public fun getUserDragging ()Z
 	public fun getVolume ()F
 	public fun isFullscreen ()Z
@@ -55,6 +58,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun seekStart (F)V
 	public fun seekTo (F)V
 	public fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun selectTrack (Ldev/nucleusframework/mediaplayer/MediaTrack;)V
 	public fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
 	public fun setFullscreen (Z)V
 	public fun setLoop (Z)V
@@ -85,6 +89,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public synthetic fun <init> (ZZZFFZZFLjava/lang/String;Ljava/lang/String;DDZFLdev/nucleusframework/mediaplayer/VideoPlayerError;Ldev/nucleusframework/mediaplayer/VideoMetadata;ZLdev/nucleusframework/mediaplayer/SubtitleTrack;Ljava/util/List;Landroidx/compose/ui/text/TextStyle;JZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun clearCache ()V
 	public fun clearError ()V
+	public fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public final fun component1 ()Z
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()D
@@ -119,6 +124,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAspectRatio ()F
 	public fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getCues ()Ljava/util/List;
 	public fun getCurrentIndex ()I
 	public fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
 	public fun getCurrentTime ()D
@@ -140,6 +146,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
 	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public fun getSubtitlesEnabled ()Z
+	public fun getTracks ()Ljava/util/List;
 	public fun getUserDragging ()Z
 	public fun getVolume ()F
 	public fun hashCode ()I
@@ -161,6 +168,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun seekStart (F)V
 	public fun seekTo (F)V
 	public fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun selectTrack (Ldev/nucleusframework/mediaplayer/MediaTrack;)V
 	public fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
 	public fun setFullscreen (Z)V
 	public fun setLoop (Z)V
@@ -207,11 +215,13 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public static final field MIN_PLAYBACK_SPEED F
 	public fun clearCache ()V
 	public abstract fun clearError ()V
+	public fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public abstract fun disableSubtitles ()V
 	public abstract fun dispose ()V
 	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAspectRatio ()F
 	public abstract fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getCues ()Ljava/util/List;
 	public fun getCurrentIndex ()I
 	public abstract fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
 	public abstract fun getCurrentTime ()D
@@ -233,6 +243,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public abstract fun getSubtitleBackgroundColor-0d7_KjU ()J
 	public abstract fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public abstract fun getSubtitlesEnabled ()Z
+	public fun getTracks ()Ljava/util/List;
 	public abstract fun getUserDragging ()Z
 	public abstract fun getVolume ()F
 	public abstract fun isFullscreen ()Z
@@ -256,6 +267,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun seekStart (F)V
 	public abstract fun seekTo (F)V
 	public abstract fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun selectTrack (Ldev/nucleusframework/mediaplayer/MediaTrack;)V
 	public abstract fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
 	public abstract fun setFullscreen (Z)V
 	public abstract fun setLoop (Z)V
@@ -287,12 +299,15 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$Companion {
 
 public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpls {
 	public static fun clearCache (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
+	public static fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public static fun enterPip (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getCues (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun getCurrentIndex (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)I
 	public static fun getOnItemChanged (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Lkotlin/jvm/functions/Function1;
 	public static fun getPlaylist (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun getRepeatMode (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/RepeatMode;
 	public static fun getShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
+	public static fun getTracks (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun isPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipEnabled (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipSupported (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
@@ -305,6 +320,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun restart (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
 	public static fun seekFinished (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
 	public static fun seekStart (Ldev/nucleusframework/mediaplayer/VideoPlayerState;F)V
+	public static fun selectTrack (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ldev/nucleusframework/mediaplayer/MediaTrack;)V
 	public static fun setOnItemChanged (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lkotlin/jvm/functions/Function1;)V
 	public static fun setPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Z)V
 	public static fun setPipEnabled (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Z)V

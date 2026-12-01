@@ -70,6 +70,18 @@ internal object WindowsMediaBridge {
     /** Start of the frame last presented, in ms rounded up, or -1. */
     @JvmStatic external fun nDisplayedFrame(id: Long): Long
 
+    /** "a:<stream>": that audio stream. */
+    @JvmStatic external fun nSelectTrack(
+        id: Long,
+        track: String,
+    )
+
+    /** 0 audio, 1 video, 2 text. */
+    @JvmStatic external fun nClearTrackSelection(
+        id: Long,
+        type: Int,
+    )
+
     @JvmStatic external fun nRelease(id: Long)
 
     /** Sessions the native side still holds; the torture's leak oracle. */
@@ -137,5 +149,13 @@ internal object WindowsMediaBridge {
     @JvmStatic
     fun onFrame(id: Long) {
         sessions[id]?.onFrame()
+    }
+
+    @JvmStatic
+    fun onTracks(
+        id: Long,
+        encoded: String,
+    ) {
+        sessions[id]?.onTracks(encoded)
     }
 }

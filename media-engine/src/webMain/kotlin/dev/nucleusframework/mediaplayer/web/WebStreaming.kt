@@ -1,6 +1,8 @@
 package dev.nucleusframework.mediaplayer.web
 
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import org.w3c.dom.HTMLVideoElement
 
@@ -34,6 +36,12 @@ public interface WebStreamEvents {
 
     /** The stream failed for good (the player gave up retrying). */
     public fun onError(error: VideoPlayerError)
+
+    /** The stream's tracks, or which of them play, changed. */
+    public fun onTracks(tracks: List<MediaTrack>) {}
+
+    /** The text of the selected subtitle track showing now. */
+    public fun onCues(cues: List<String>) {}
 }
 
 /** One stream a [WebStreamingPlayer] plays; released with its session. */
@@ -41,6 +49,12 @@ public interface WebStreamEvents {
 public interface WebStream {
     /** Stops loading and detaches from the element. Idempotent. */
     public fun release()
+
+    /** Plays the track [id] of [WebStreamEvents.onTracks]. */
+    public fun selectTrack(id: String) {}
+
+    /** Back to the player's choice for [type]: adaptive video, the default audio, no subtitles. */
+    public fun clearTrackSelection(type: TrackType) {}
 }
 
 /** The streaming players the modules on the classpath registered. */

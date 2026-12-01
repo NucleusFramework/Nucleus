@@ -8,11 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -25,6 +29,8 @@ import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
+import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoCache
 import dev.nucleusframework.mediaplayer.buildCachingDataSourceFactory
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
@@ -167,6 +173,7 @@ internal class AndroidPlaybackSession(
                     if (!ready) {
                         ready = true
                         listener.onReady(info(p))
+                        listener.onTracks(mediaTracks(p.currentTracks, p.videoFormat))
                     } else if (buffering) {
                         buffering = false
                         listener.onBuffering(false)
@@ -230,6 +237,7 @@ internal class AndroidPlaybackSession(
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (!ready || videoSize.width <= 0 || videoSize.height <= 0) return
+            player?.let { listener.onTracks(mediaTracks(it.currentTracks, it.videoFormat)) }
             listener.onVideoSize(displayedWidth(videoSize), displayedHeight(videoSize))
         }
 
@@ -251,6 +259,14 @@ internal class AndroidPlaybackSession(
                 val target = frameAlignedTarget(heldFrameMs)
                 p.seekTo(if (target == p.currentPosition && target > 0) target - 1 else target)
             }
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            if (ready) listener.onTracks(mediaTracks(tracks, player?.videoFormat))
+        }
+
+        override fun onCues(cueGroup: CueGroup) {
+            listener.onCues(cueGroup.cues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) })
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -375,6 +391,34 @@ internal class AndroidPlaybackSession(
 
     override fun clearNext() = onMain { player?.let(::clearQueued) }
 
+    // A track id is "<group>:<track>" in the player's current tracks.
+    override fun selectTrack(id: String) =
+        onMain {
+            val p = player ?: return@onMain
+            val (gi, ti) = id.split(':').map { it.toIntOrNull() ?: return@onMain }
+            val group = p.currentTracks.groups.getOrNull(gi) ?: return@onMain
+            if (ti !in 0 until group.length) return@onMain
+            p.trackSelectionParameters =
+                p.trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(group.type, false)
+                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, ti))
+                    .build()
+        }
+
+    override fun clearTrackSelection(type: TrackType) =
+        onMain {
+            val p = player ?: return@onMain
+            val c = trackTypeOf(type)
+            p.trackSelectionParameters =
+                p.trackSelectionParameters
+                    .buildUpon()
+                    .clearOverridesOfType(c)
+                    .setTrackTypeDisabled(c, type == TrackType.TEXT)
+                    .build()
+            if (type == TrackType.TEXT) listener.onCues(emptyList())
+        }
+
     private fun clearQueued(p: ExoPlayer) {
         val after = p.currentMediaItemIndex + 1
         if (p.mediaItemCount > after) p.removeMediaItems(after, p.mediaItemCount)
@@ -448,6 +492,57 @@ public class AndroidVideoOutput internal constructor() {
     public var player: ExoPlayer? by mutableStateOf(null)
         internal set
 }
+
+private fun trackTypeOf(type: TrackType): Int =
+    when (type) {
+        TrackType.AUDIO -> C.TRACK_TYPE_AUDIO
+        TrackType.VIDEO -> C.TRACK_TYPE_VIDEO
+        TrackType.TEXT -> C.TRACK_TYPE_TEXT
+    }
+
+/**
+ * The player's tracks the common code knows: audio, video, text, the supported ones. An adaptive
+ * video group selects all its variants: the selected one is the variant on screen ([playing]).
+ */
+@UnstableApi
+private fun mediaTracks(
+    tracks: Tracks,
+    playing: Format?,
+): List<MediaTrack> =
+    buildList {
+        tracks.groups.forEachIndexed { gi, group ->
+            val type =
+                when (group.type) {
+                    C.TRACK_TYPE_AUDIO -> TrackType.AUDIO
+                    C.TRACK_TYPE_VIDEO -> TrackType.VIDEO
+                    C.TRACK_TYPE_TEXT -> TrackType.TEXT
+                    else -> return@forEachIndexed
+                }
+            for (ti in 0 until group.length) {
+                if (!group.isTrackSupported(ti)) continue
+                val f = group.getTrackFormat(ti)
+                add(
+                    MediaTrack(
+                        id = "$gi:$ti",
+                        type = type,
+                        label = f.label,
+                        language = f.language,
+                        width = f.width.coerceAtLeast(0),
+                        height = f.height.coerceAtLeast(0),
+                        bitrate = f.bitrate.takeIf { it > 0 } ?: f.peakBitrate.coerceAtLeast(0),
+                        selected =
+                            group.isTrackSelected(ti) &&
+                                (
+                                    type != TrackType.VIDEO ||
+                                        playing == null ||
+                                        f.width == playing.width &&
+                                        f.height == playing.height
+                                ),
+                    ),
+                )
+            }
+        }
+    }
 
 /** The default policy, except that an HTTP 4xx answer is final instead of being retried. */
 @UnstableApi

@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
@@ -115,6 +117,14 @@ internal class WebPlaybackSession(
                         override fun onError(error: VideoPlayerError) {
                             if (!released) listener.onError(error.kind, error.text)
                         }
+
+                        override fun onTracks(tracks: List<MediaTrack>) {
+                            if (!released) listener.onTracks(tracks)
+                        }
+
+                        override fun onCues(cues: List<String>) {
+                            if (!released) listener.onCues(cues)
+                        }
                     },
                 )
         } else {
@@ -183,6 +193,14 @@ internal class WebPlaybackSession(
         if (released) return
         ownSeeks++
         videoOutput.currentTime = positionMs / MILLIS
+    }
+
+    override fun selectTrack(id: String) {
+        if (!released) stream?.selectTrack(id)
+    }
+
+    override fun clearTrackSelection(type: TrackType) {
+        if (!released) stream?.clearTrackSelection(type)
     }
 
     override val loopsNatively: Boolean get() = true

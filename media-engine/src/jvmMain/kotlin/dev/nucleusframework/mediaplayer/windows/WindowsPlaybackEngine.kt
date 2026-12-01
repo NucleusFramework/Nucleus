@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.windows
 
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
 import dev.nucleusframework.mediaplayer.desktop.NativePlaybackSession
@@ -50,6 +51,18 @@ internal class WindowsPlaybackSession(
     override val loopsNatively: Boolean get() = true
 
     override fun setLooping(looping: Boolean) = WindowsMediaBridge.nSetLooping(id, looping)
+
+    override fun selectTrack(id: String) = WindowsMediaBridge.nSelectTrack(this.id, id)
+
+    override fun clearTrackSelection(type: TrackType) =
+        WindowsMediaBridge.nClearTrackSelection(
+            id,
+            when (type) {
+                TrackType.AUDIO -> 0
+                TrackType.VIDEO -> 1
+                TrackType.TEXT -> 2
+            },
+        )
 
     override val positionMs: Long get() = WindowsMediaBridge.nPosition(id)
 

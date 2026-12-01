@@ -199,6 +199,20 @@ public interface VideoPlayerState {
     /** Opens the item at [index] of the playlist. */
     public fun skipTo(index: Int) {}
 
+    // Tracks
+
+    /** The media's tracks: audio languages, video variants, subtitles carried by the media. */
+    public val tracks: List<MediaTrack> get() = emptyList()
+
+    /** The text of the selected subtitle track showing now, drawn by [VideoPlayerSurface]. */
+    public val cues: List<String> get() = emptyList()
+
+    /** Plays [track]: that audio language, that video variant, those subtitles. */
+    public fun selectTrack(track: MediaTrack) {}
+
+    /** Back to the engine's choice for [type]: adaptive video, the default audio, no subtitles. */
+    public fun clearTrackSelection(type: TrackType) {}
+
     // Functions to manage media sources
 
     /**

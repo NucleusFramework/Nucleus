@@ -11,7 +11,9 @@ import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
+import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.RepeatMode
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.createMediaPlaybackState
 
@@ -147,6 +149,12 @@ public class AudioPlayer(
         items: List<MediaItem>,
         startIndex: Int = 0,
     ): Unit = playback.setPlaylist(items, startIndex, InitialPlayerState.PLAY)
+
+    /** The media's tracks; an audio player selects among the [TrackType.AUDIO] ones. */
+    public val tracks: List<MediaTrack> get() = playback.tracks
+
+    /** Plays [track] (an audio language of the media). */
+    public fun selectTrack(track: MediaTrack): Unit = playback.selectTrack(track)
 
     /** Goes to the next item. */
     public fun next(): Unit = playback.next()

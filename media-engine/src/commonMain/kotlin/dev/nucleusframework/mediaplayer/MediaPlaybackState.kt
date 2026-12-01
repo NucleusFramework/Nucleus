@@ -290,6 +290,30 @@ public class MediaPlaybackState internal constructor(
             post { dropPrepared() }
         }
 
+    /** The tracks of the media playing: audio languages, video variants, subtitles. */
+    public var tracks: List<MediaTrack> by mutableStateOf(emptyList())
+        private set
+
+    /** The text of the selected subtitle track ([TrackType.TEXT]) showing now; empty otherwise. */
+    public var cues: List<String> by mutableStateOf(emptyList())
+        private set
+
+    /**
+     * Plays [track]: that audio language, that video variant (no longer adaptive: see
+     * [clearTrackSelection]), those subtitles ([cues]).
+     */
+    public fun selectTrack(track: MediaTrack) {
+        if (disposed) return
+        post { session?.takeIf { ready }?.selectTrack(track.id) }
+    }
+
+    /** Back to the engine's choice for [type]: adaptive video, the default audio, no subtitles. */
+    public fun clearTrackSelection(type: TrackType) {
+        if (disposed) return
+        if (type == TrackType.TEXT) cues = emptyList()
+        post { session?.takeIf { ready }?.clearTrackSelection(type) }
+    }
+
     /** Whether [next] has an item to go to. */
     public val hasNext: Boolean get() = nextIndex(currentIndex) >= 0
 
@@ -437,6 +461,8 @@ public class MediaPlaybackState internal constructor(
         duration = 0.0
         videoWidth = 0
         videoHeight = 0
+        tracks = emptyList()
+        cues = emptyList()
         metadata.clear()
     }
 
@@ -733,6 +759,10 @@ public class MediaPlaybackState internal constructor(
         }
 
         override fun onItemTransition(info: MediaInfo) = current { itemTransition(info) }
+
+        override fun onTracks(tracks: List<MediaTrack>) = current { this@MediaPlaybackState.tracks = tracks }
+
+        override fun onCues(cues: List<String>) = current { this@MediaPlaybackState.cues = cues }
 
         override fun onReady(info: MediaInfo) {
             preparedOne { it.info = info }

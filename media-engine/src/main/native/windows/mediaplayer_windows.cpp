@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cmath>
 #include <condition_variable>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -44,6 +45,7 @@ jmethodID g_onReady = nullptr;
 jmethodID g_onEvent = nullptr;
 jmethodID g_onError = nullptr;
 jmethodID g_onTexture = nullptr;
+jmethodID g_onTracks = nullptr;
 jmethodID g_onFrame = nullptr;
 
 // Event codes shared with WindowsMediaBridge.kt.
@@ -187,8 +189,12 @@ struct Session : std::enable_shared_from_this<Session> {
     std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
     ULONGLONG seekIssuedAt = 0;                 // under the lock
     UINT lastWidth = 0, lastHeight = 0;
+    DWORD defaultAudio = MAXDWORD;  // the audio stream selected when it opened
+    std::mutex reportLock;          // one track report at a time: the last delivered is the last read
 
     explicit Session(jlong id) : id(id) {}
+
+    void reportTracks();
 
     // Events: dropped once released, so nothing reaches the JVM after release() returns.
     void event(jint type, jlong value) {
@@ -325,6 +331,9 @@ STDMETHODIMP Notify::EventNotify(DWORD event, DWORD_PTR param1, DWORD param2) {
         }
         break;
     }
+    case MF_MEDIA_ENGINE_EVENT_TRACKSCHANGE:
+        if (s->ready) s->reportTracks();
+        break;
     case MF_MEDIA_ENGINE_EVENT_ENDED:
         if (s->ready) s->event(EV_ENDED, 0);
         break;
@@ -335,6 +344,7 @@ STDMETHODIMP Notify::EventNotify(DWORD event, DWORD_PTR param1, DWORD param2) {
                 s->lastWidth = w;
                 s->lastHeight = h;
                 s->event(EV_VIDEO_SIZE, (static_cast<jlong>(w) << 32) | h);
+                s->reportTracks();
             }
         }
         break;
@@ -364,6 +374,15 @@ std::wstring stringAttribute(IMFMediaEngineEx* ex, REFGUID key) {
     PropVariantInit(&v);
     std::wstring out;
     if (SUCCEEDED(ex->GetPresentationAttribute(key, &v)) && v.vt == VT_LPWSTR && v.pwszVal) out = v.pwszVal;
+    PropVariantClear(&v);
+    return out;
+}
+
+std::wstring streamString(IMFMediaEngineEx* ex, DWORD stream, REFGUID key) {
+    PROPVARIANT v;
+    PropVariantInit(&v);
+    std::wstring out;
+    if (SUCCEEDED(ex->GetStreamAttribute(stream, key, &v)) && v.vt == VT_LPWSTR && v.pwszVal) out = v.pwszVal;
     PropVariantClear(&v);
     return out;
 }
@@ -414,6 +433,11 @@ void Session::reportReady(IMFMediaEngine* eng) {
         DWORD streams = 0;
         ex->GetNumberOfStreams(&streams);
         for (DWORD i = 0; i < streams; i++) {
+            BOOL selected = FALSE;
+            if (isMajor(ex.Get(), i, MFMediaType_Audio) && defaultAudio == MAXDWORD &&
+                SUCCEEDED(ex->GetStreamSelection(i, &selected)) && selected) {
+                defaultAudio = i;
+            }
             if (isMajor(ex.Get(), i, MFMediaType_Video)) {
                 const UINT64 rate = uint64Attribute(ex.Get(), i, MF_MT_FRAME_RATE);
                 const UINT32 num = static_cast<UINT32>(rate >> 32), den = static_cast<UINT32>(rate);
@@ -432,6 +456,41 @@ void Session::reportReady(IMFMediaEngine* eng) {
                                 static_cast<jint>(sampleRate));
         nucleus_jni_clear_exception(e);
         if (m) e->DeleteLocalRef(m);
+    }
+    reportTracks();
+}
+
+// One track per line, fields split by a tab: id, label, language, width, height, bitrate, selected.
+// The engine adapts video variants by itself and shows none of them: one video track, the one on
+// screen, at the size reported for the picture (an adaptive source's native size is the largest
+// variant's). Subtitles carried by the media are not read here (IMFTimedText proved unreliable).
+void Session::reportTracks() {
+    if (released || !ready) return;
+    std::lock_guard<std::mutex> order(reportLock);
+    std::wstring out;
+    {
+        std::lock_guard<std::mutex> l(refLock);
+        if (!engine) return;
+        if (engine->HasVideo()) {
+            out += L"v:0\t\t\t" + std::to_wstring(lastWidth) + L"\t" + std::to_wstring(lastHeight) + L"\t0\t1\n";
+        }
+        if (engineEx) {
+            DWORD streams = 0;
+            engineEx->GetNumberOfStreams(&streams);
+            for (DWORD i = 0; i < streams; i++) {
+                if (!isMajor(engineEx.Get(), i, MFMediaType_Audio)) continue;
+                BOOL selected = FALSE;
+                engineEx->GetStreamSelection(i, &selected);
+                out += L"a:" + std::to_wstring(i) + L"\t" + streamString(engineEx.Get(), i, MF_SD_STREAM_NAME) + L"\t" +
+                       streamString(engineEx.Get(), i, MF_SD_LANGUAGE) + L"\t0\t0\t0\t" + (selected ? L"1" : L"0") + L"\n";
+            }
+        }
+    }
+    if (JNIEnv* e = env()) {
+        jstring j = utf16(e, out);
+        e->CallStaticVoidMethod(g_bridge, g_onTracks, id, j);
+        nucleus_jni_clear_exception(e);
+        e->DeleteLocalRef(j);
     }
 }
 
@@ -648,6 +707,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_onEvent = e->GetStaticMethodID(g_bridge, "onEvent", "(JIJ)V");
     g_onError = e->GetStaticMethodID(g_bridge, "onError", "(JILjava/lang/String;)V");
     g_onTexture = e->GetStaticMethodID(g_bridge, "onTexture", "(JJII)V");
+    g_onTracks = e->GetStaticMethodID(g_bridge, "onTracks", "(JLjava/lang/String;)V");
     g_onFrame = e->GetStaticMethodID(g_bridge, "onFrame", "(J)V");
     if (!g_onReady || !g_onEvent || !g_onError || !g_onTexture || !g_onFrame) return JNI_ERR;
     // Every thread that calls in without COM gets the implicit MTA: the JVM's threads, the
@@ -735,6 +795,42 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMed
                                                                                                     jlong id) {
     auto s = find(id);
     return s ? static_cast<jlong>(s->presentedMs.load()) : -1;
+}
+
+// "a:<stream>": that audio stream. Video variants are the engine's; no text tracks are offered.
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSelectTrack(JNIEnv* e, jclass,
+                                                                                                jlong id, jstring track) {
+    const char* chars = e->GetStringUTFChars(track, nullptr);
+    std::string t = chars ? chars : "";
+    if (chars) e->ReleaseStringUTFChars(track, chars);
+    if (t.size() < 3 || t[0] != 'a' || t[1] != ':') return;
+    const DWORD n = static_cast<DWORD>(std::strtoul(t.c_str() + 2, nullptr, 10));
+    withEngine(id, [n](Session& s) {
+        if (!s.engineEx) return;
+        DWORD streams = 0;
+        s.engineEx->GetNumberOfStreams(&streams);
+        for (DWORD i = 0; i < streams; i++) {
+            if (isMajor(s.engineEx.Get(), i, MFMediaType_Audio)) s.engineEx->SetStreamSelection(i, i == n);
+        }
+        s.engineEx->ApplyStreamSelections();
+    });
+    if (auto s = find(id)) s->reportTracks();
+}
+
+// 0 audio: back to the stream it opened with. Video is adaptive already; there is no text.
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nClearTrackSelection(
+    JNIEnv*, jclass, jlong id, jint type) {
+    if (type != 0) return;
+    withEngine(id, [](Session& s) {
+        if (!s.engineEx || s.defaultAudio == MAXDWORD) return;
+        DWORD streams = 0;
+        s.engineEx->GetNumberOfStreams(&streams);
+        for (DWORD i = 0; i < streams; i++) {
+            if (isMajor(s.engineEx.Get(), i, MFMediaType_Audio)) s.engineEx->SetStreamSelection(i, i == s.defaultAudio);
+        }
+        s.engineEx->ApplyStreamSelections();
+    });
+    if (auto s = find(id)) s->reportTracks();
 }
 
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nRelease(JNIEnv*, jclass,

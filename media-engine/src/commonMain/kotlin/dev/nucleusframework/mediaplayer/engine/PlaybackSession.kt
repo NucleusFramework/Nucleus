@@ -1,5 +1,8 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TrackType
+
 /**
  * The platform's side of the media player: one session per opened source.
  *
@@ -56,6 +59,15 @@ internal interface PlaybackSession {
 
     /** Forgets the source [queueNext] queued, if it has not started. */
     fun clearNext() = Unit
+
+    /**
+     * Plays the track [id] of [SessionListener.onTracks]: that audio language, that video variant
+     * (no longer adaptive), those subtitles (their cues go to [SessionListener.onCues]).
+     */
+    fun selectTrack(id: String) = Unit
+
+    /** Back to the engine's own choice: adaptive video, the default audio, no subtitles. */
+    fun clearTrackSelection(type: TrackType) = Unit
 
     /** Current position in milliseconds. Cheap, callable at any rate (a cached value or an engine getter). */
     val positionMs: Long
@@ -116,6 +128,12 @@ internal interface SessionListener {
 
     /** The source [PlaybackSession.queueNext] queued started, described by [info]. */
     fun onItemTransition(info: MediaInfo)
+
+    /** The media's tracks, or which of them play, changed. */
+    fun onTracks(tracks: List<MediaTrack>)
+
+    /** The text of the selected subtitle track showing now; empty between cues. */
+    fun onCues(cues: List<String>)
 
     /** A native loop wrapped back to the start (see [PlaybackSession.loopsNatively]). */
     fun onLooped()

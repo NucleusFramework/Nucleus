@@ -40,6 +40,10 @@ internal class FakeSession(
 
     override fun clearNext() = record("clearNext")
 
+    override fun selectTrack(id: String) = record("select:$id")
+
+    override fun clearTrackSelection(type: dev.nucleusframework.mediaplayer.TrackType) = record("clear:$type")
+
     override fun setLooping(looping: Boolean) = record("looping:$looping")
 
     private fun record(command: String) {

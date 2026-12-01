@@ -94,7 +94,8 @@ struct Spec {
     bool wmv = false;     // ASF / WMV3 instead of MP4 / H.264
     GUID audioFormat = MFAudioFormat_AAC; // or MFAudioFormat_MP3 (audio only)
     bool fragmented = false; // fragmented MP4 (re-muxed into an HLS segment)
-    int firstSecond = 0;     // the fixture second this file starts at: frame numbers, colours and tone go on from there
+    int firstSecond = 0;
+    double toneHz = 440.0;   // the tone's pitch (an alternate audio track has its own)     // the fixture second this file starts at: frame numbers, colours and tone go on from there
 };
 
 // HLS: segments of 2 s, each starting on a key frame.
@@ -104,9 +105,9 @@ static const int HLS_SEGMENT_SECONDS = 2;
 
 
 // The tone every fixture carries: 440 Hz at a quarter of full scale, the same on every channel.
-static int16_t toneSample(long long index) {
+static int16_t toneSample(long long index, double hz = 440.0) {
     double t = (double)index / SAMPLE_RATE;
-    return (int16_t)(8192.0 * sin(2.0 * 3.14159265358979 * 440.0 * t));
+    return (int16_t)(8192.0 * sin(2.0 * 3.14159265358979 * hz * t));
 }
 
 // The encoder's own output type for SAMPLE_RATE / CHANNELS, at the highest bitrate it offers.
@@ -244,7 +245,7 @@ static void writeFile(const Spec& s) {
             CHECK(buf->Lock(&data, nullptr, nullptr));
             int16_t* pcm = reinterpret_cast<int16_t*>(data);
             for (UINT32 i = 0; i < chunk; i++) {
-                int16_t v = toneSample(((long long)s.firstSecond * 10 + c) * chunk + i);
+                int16_t v = toneSample(((long long)s.firstSecond * 10 + c) * chunk + i, s.toneHz);
                 for (UINT32 ch = 0; ch < CHANNELS; ch++) pcm[i * CHANNELS + ch] = v;
             }
             CHECK(buf->Unlock());
@@ -681,10 +682,108 @@ static void writeHls(const std::wstring& dir) {
     stream("hls-broken.m3u8", "hls-media-broken.m3u8", "#EXT-X-PLAYLIST-TYPE:VOD\n" + broken + "#EXT-X-ENDLIST\n");
 }
 
+// One HLS rendition: `<prefix>-init.mp4`, `<prefix>-<n>.m4s` (three 2 s segments, each its own
+// encode) and the media playlist `<prefix>.m3u8`. Video only (width > 0, no audio) or audio only
+// (width 0, a tone of [hz]). Returns the CODECS value of the rendition.
+static std::string writeRendition(const std::wstring& dir, const std::string& prefix, int width, int height, double hz) {
+    const int parts = 6 / HLS_SEGMENT_SECONDS;
+    std::string list, codec;
+    std::vector<BYTE> descriptions;
+    for (int n = 0; n < parts; n++) {
+        std::wstring tmp = dir + L"\\hls-part.tmp.mp4";
+        Spec spec{tmp, width, height, HLS_SEGMENT_SECONDS, width == 0, 0};
+        spec.fragmented = true;
+        spec.firstSecond = n * HLS_SEGMENT_SECONDS;
+        spec.toneHz = hz;
+        writeFile(spec);
+        const std::vector<BYTE> d = readFile(tmp);
+        DeleteFileW(tmp.c_str());
+        if (n == 0) {
+            const auto top = boxes(d, 0, d.size());
+            const Box* ftyp = child(top, "ftyp");
+            const Box* moov = child(top, "moov");
+            if (!ftyp || !moov) fail("no ftyp / moov");
+            std::vector<BYTE> init(d.begin() + ftyp->start, d.begin() + ftyp->start + ftyp->size);
+            const std::vector<BYTE> edited = withEditLists(d, *moov);
+            init.insert(init.end(), edited.begin(), edited.end());
+            writeBytes(dir + L"\\" + std::wstring(prefix.begin(), prefix.end()) + L"-init.mp4", init);
+            descriptions = sampleDescriptions(d);
+            if (width > 0) {
+                const BYTE* found = std::search(d.data(), d.data() + d.size(), "avcC", "avcC" + 4);
+                if (found == d.data() + d.size()) fail("no avcC");
+                char c[32];
+                snprintf(c, sizeof c, "avc1.%02x%02x%02x", found[5], found[6], found[7]);
+                codec = c;
+            } else {
+                codec = "mp4a.40.2";
+            }
+        } else if (sampleDescriptions(d) != descriptions) {
+            fail("the encodes describe their streams differently: one init segment cannot serve them all");
+        }
+        auto tracks = readSamples(d);
+        char file[64];
+        snprintf(file, sizeof file, "%s-%d.m4s", prefix.c_str(), n);
+        writeBytes(dir + L"\\" + std::wstring(file, file + strlen(file)),
+                   segmentOf(d, tracks, (uint32_t)n + 1, (double)n * HLS_SEGMENT_SECONDS));
+        char line[96];
+        snprintf(line, sizeof line, "#EXTINF:%d.000,\n%s\n", HLS_SEGMENT_SECONDS, file);
+        list += line;
+    }
+    char head[256];
+    snprintf(head, sizeof head,
+             "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:%d\n#EXT-X-MEDIA-SEQUENCE:0\n"
+             "#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-MAP:URI=\"%s-init.mp4\"\n",
+             HLS_SEGMENT_SECONDS, prefix.c_str());
+    writeText(dir + L"\\" + std::wstring(prefix.begin(), prefix.end()) + L".m3u8", std::string(head) + list + "#EXT-X-ENDLIST\n");
+    return codec;
+}
+
+// The tracks fixture, `hls-tracks.m3u8`: two video variants of the same numbered frames
+// (320x240 and 640x480), two alternate audio tracks (English: the 440 Hz tone, French: 660 Hz)
+// and WebVTT English subtitles whose cue at second s reads "en s", from s + 0.1 to s + 0.9.
+static void writeTracksHls(const std::wstring& dir) {
+    const std::string v240 = writeRendition(dir, "trk-v240", 320, 240, 0);
+    const std::string v480 = writeRendition(dir, "trk-v480", 640, 480, 0);
+    const std::string aac = writeRendition(dir, "trk-a-en", 0, 0, 440.0);
+    writeRendition(dir, "trk-a-fr", 0, 0, 660.0);
+    std::string subs = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n";
+    for (int n = 0; n < 3; n++) {
+        std::string vtt = "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:0,LOCAL:00:00:00.000\n\n";
+        for (int sec = n * 2; sec < n * 2 + 2; sec++) {
+            char cue[96];
+            snprintf(cue, sizeof cue, "00:00:%02d.100 --> 00:00:%02d.900\nen %d\n\n", sec, sec, sec);
+            vtt += cue;
+        }
+        char file[32];
+        snprintf(file, sizeof file, "trk-sub-en-%d.vtt", n);
+        writeText(dir + L"\\" + std::wstring(file, file + strlen(file)), vtt);
+        subs += "#EXTINF:2.000,\n" + std::string(file) + "\n";
+    }
+    writeText(dir + L"\\trk-sub-en.m3u8", subs + "#EXT-X-ENDLIST\n");
+    char master[1024];
+    snprintf(master, sizeof master,
+             "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n"
+             "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aud\",NAME=\"English\",LANGUAGE=\"en\",DEFAULT=YES,AUTOSELECT=YES,URI=\"trk-a-en.m3u8\"\n"
+             "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aud\",NAME=\"Francais\",LANGUAGE=\"fr\",DEFAULT=NO,AUTOSELECT=YES,URI=\"trk-a-fr.m3u8\"\n"
+             "#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME=\"English\",LANGUAGE=\"en\",DEFAULT=NO,AUTOSELECT=YES,FORCED=NO,URI=\"trk-sub-en.m3u8\"\n"
+             "#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=320x240,FRAME-RATE=%u.000,CODECS=\"%s,%s\",AUDIO=\"aud\",SUBTITLES=\"subs\"\n"
+             "trk-v240.m3u8\n"
+             "#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=640x480,FRAME-RATE=%u.000,CODECS=\"%s,%s\",AUDIO=\"aud\",SUBTITLES=\"subs\"\n"
+             "trk-v480.m3u8\n",
+             FPS, v240.c_str(), aac.c_str(), FPS, v480.c_str(), aac.c_str());
+    writeText(dir + L"\\hls-tracks.m3u8", master);
+}
+
 int wmain(int argc, wchar_t** argv) {
     std::wstring dir = argc > 1 ? argv[1] : L".";
     CHECK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     CHECK(MFStartup(MF_VERSION));
+    if (argc > 2 && std::wstring(argv[2]) == L"tracks") {
+        writeTracksHls(dir);
+        MFShutdown();
+        CoUninitialize();
+        return 0;
+    }
     if (argc > 2 && std::wstring(argv[2]) == L"hls") {
         writeHls(dir);
         MFShutdown();
@@ -711,6 +810,7 @@ int wmain(int argc, wchar_t** argv) {
     for (const auto& s : specs) writeFile(s);
     writeAudioFormats(dir);
     writeHls(dir);
+    writeTracksHls(dir);
 
     // Not a media file at all, under a media extension.
     std::wstring corrupt = dir + L"\\corrupt.mp4";
