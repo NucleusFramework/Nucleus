@@ -12,6 +12,7 @@ import dev.nucleusframework.mediaplayer.TimedMetadata
 internal val timedMetadataScenarios: List<PlayerConformance.Scenario> =
     listOf(
         PlayerConformance.Scenario("timed-metadata") {
+            if (!host.playsDash) return@Scenario skip("DEVIATION no DASH on ${host.platform}")
             timedMetadata("dash-events.mpd", SCHEME, "marker", id = null, durationMs = 500L)
         },
         PlayerConformance.Scenario("timed-metadata-hls-id3") {

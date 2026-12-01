@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.desktop
 
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.macos.MacMediaBridge
 import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
 
 /** One decoded video frame: [width] × [height] ARGB pixels, row by row. */
@@ -14,7 +15,7 @@ public class VideoFramePixels(
 /**
  * The frame of [uri] containing [positionMs], decoded on the calling thread (blocking: call it off
  * the main thread), with [headers] on its HTTP requests; null when it cannot be read or the
- * platform has no frame decoder of ours (Windows only so far).
+ * platform has no frame decoder of ours (Linux).
  */
 @InternalMediaPlayerApi
 public fun decodeVideoFrame(
@@ -22,12 +23,20 @@ public fun decodeVideoFrame(
     positionMs: Long,
     headers: Map<String, String> = emptyMap(),
 ): VideoFramePixels? {
-    // The same library name holds the macOS engine, which has no frame decoder of ours.
-    if (!System.getProperty("os.name").orEmpty().startsWith("Windows") || !WindowsMediaBridge.isLoaded) return null
+    val os = System.getProperty("os.name").orEmpty()
     val source =
         dev.nucleusframework.mediaplayer.MediaDownloads
             .storedUri(uri) ?: HeaderProxy.uriFor(uri, headers)
-    val out = WindowsMediaBridge.nThumbnail(toEngineUri(source), positionMs) ?: return null
+    val out =
+        when {
+            os.startsWith("Windows") && WindowsMediaBridge.isLoaded ->
+                WindowsMediaBridge.nThumbnail(toEngineUri(source), positionMs)
+            os.startsWith(
+                "Mac",
+            ) &&
+                MacMediaBridge.isLoaded -> MacMediaBridge.nThumbnail(toEngineUri(source), positionMs)
+            else -> null
+        } ?: return null
     if (out.size < 2) return null
     val w = out[0]
     val h = out[1]

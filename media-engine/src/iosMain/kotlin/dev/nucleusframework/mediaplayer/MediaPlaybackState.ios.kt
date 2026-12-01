@@ -10,7 +10,7 @@ public actual fun createMediaPlaybackState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
     audioOnly: Boolean,
-): MediaPlaybackState = MediaPlaybackState(IosPlaybackEngine(audioMode, cacheConfig))
+): MediaPlaybackState = MediaPlaybackState(IosPlaybackEngine(audioMode, cacheConfig, audioOnly = audioOnly))
 
 /**
  * [createMediaPlaybackState] that hands every `AVPlayerItem` it opens to [onItem] before the item's

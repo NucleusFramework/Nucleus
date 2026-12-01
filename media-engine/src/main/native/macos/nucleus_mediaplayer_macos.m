@@ -13,6 +13,7 @@
 //    waited for before onFrame.
 
 #import <AVFoundation/AVFoundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
 #import <Foundation/Foundation.h>
@@ -26,6 +27,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "audio_effects.h"
 #include "nucleus_jni.h"
 
 // Event codes shared with NativeMediaEvents (Kotlin).
@@ -48,11 +50,14 @@
 #define IDLE_TICK_NS (50 * NSEC_PER_MSEC)
 #define ACTIVE_S 1.0
 
+// How many samples a key-frame search walks each way (a GOP longer than that seeks exactly).
+#define KEY_FRAME_SEARCH 1000
+
 // ---- JNI ----------------------------------------------------------------------------------
 
 static JavaVM *g_vm;
 static jclass g_bridge;
-static jmethodID g_onReady, g_onEvent, g_onError, g_onTexture, g_onFrame;
+static jmethodID g_onReady, g_onEvent, g_onError, g_onTexture, g_onFrame, g_onTracks, g_onCues, g_onMetadata;
 static pthread_key_t g_detachKey;
 
 static void detachThread(void *unused) {
@@ -208,7 +213,7 @@ static jint classify(NSError *error) {
 static void *kStatusContext = &kStatusContext;
 static void *kControlContext = &kControlContext;
 
-@interface NMSession : NSObject
+@interface NMSession : NSObject <AVPlayerItemLegibleOutputPushDelegate, AVPlayerItemMetadataOutputPushDelegate>
 - (instancetype)initWithId:(jlong)sid;
 - (void)openURL:(NSString *)uri;
 - (void)releaseSession;
@@ -248,6 +253,40 @@ static NMSession *find(jlong sid) {
     atomic_llong _positionMs;
     atomic_llong _presentedMs;  // start of the frame last drawn, rounded up; -1 before the first
 
+    // Options and capabilities.
+    BOOL _audioOnly;     // no video output, the item's video tracks disabled
+    BOOL _closestSync;   // seeks land on the closest key frame
+    BOOL _preservesPitch;
+    BOOL _live;          // an unbounded stream: its seekable window is tracked
+    AVAssetTrack *_videoTrack;
+    AVAssetTrack *_audioTrack;
+
+    // Stats and live window, written by the queue, read by any thread.
+    atomic_llong _rendered;
+    atomic_llong _dropped;
+    atomic_llong _bufferedAhead;
+    atomic_llong _seekableStart;  // -1 without a window
+    atomic_llong _seekableEnd;
+    CFTimeInterval _nextStatsAt;
+
+    // Tracks: the options offered, in the order of their ids.
+    NSArray *_variants;  // AVAssetVariant with video, "v:<i>"
+    AVMediaSelectionGroup *_audioGroup;
+    NSArray<AVMediaSelectionOption *> *_audioOptions;  // "a:<i>"
+    AVMediaSelectionGroup *_textGroup;
+    NSArray<AVMediaSelectionOption *> *_textOptions;  // "t:<i>"
+    NSInteger _variant;                               // the variant asked for, -1 for adaptive
+    NSString *_reportedTracks;
+    NSString *_reportedCues;
+    AVPlayerItemLegibleOutput *_legibleOutput;
+    AVPlayerItemMetadataOutput *_metadataOutput;
+    id _selectionObserver;
+
+    // Audio effects: the tap is installed on the first effect asked for.
+    AudioEffects *_effects;
+    BOOL _effectsWanted;
+    BOOL _effectsInstalled;
+
     // Displayed picture.
     float _matrix[4];  // displayed -> stored, centred normalised coordinates
     int _displayWidth, _displayHeight;
@@ -265,6 +304,11 @@ static NMSession *find(jlong sid) {
         _rate = 1.0f;
         atomic_store(&_positionMs, 0);
         atomic_store(&_presentedMs, -1);
+        atomic_store(&_seekableStart, -1);
+        atomic_store(&_seekableEnd, -1);
+        _preservesPitch = YES;
+        _variant = -1;
+        _effects = audioEffectsCreate();
         _matrix[0] = 1;
         _matrix[1] = 0;
         _matrix[2] = 0;
@@ -320,24 +364,37 @@ static NMSession *find(jlong sid) {
         [self fail:ERR_SOURCE message:[NSString stringWithFormat:@"No such file: %@", url.path]];
         return;
     }
-    if (!ensureMetal()) {
-        [self fail:ERR_UNKNOWN message:@"No Metal device"];
-        return;
+    if (!_audioOnly) {
+        if (!ensureMetal()) {
+            [self fail:ERR_UNKNOWN message:@"No Metal device"];
+            return;
+        }
+        CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, g_device, nil, &_textureCache);
     }
-    CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, g_device, nil, &_textureCache);
 
     // Precise timing: exact durations and frame-exact seeks on every container.
     AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{AVURLAssetPreferPreciseDurationAndTimingKey : @YES}];
     _item = [AVPlayerItem playerItemWithAsset:asset];
-    _output = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
-        (id)kCVPixelBufferPixelFormatTypeKey : @(kCVPixelFormatType_32BGRA),
-        (id)kCVPixelBufferMetalCompatibilityKey : @YES,
-        (id)kCVPixelBufferIOSurfacePropertiesKey : @{},
-    }];
-    [_item addOutput:_output];
+    if (!_audioOnly) {
+        _output = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
+            (id)kCVPixelBufferPixelFormatTypeKey : @(kCVPixelFormatType_32BGRA),
+            (id)kCVPixelBufferMetalCompatibilityKey : @YES,
+            (id)kCVPixelBufferIOSurfacePropertiesKey : @{},
+        }];
+        [_item addOutput:_output];
+    }
+    // Timed ID3 of an HLS stream, delivered when playback reaches it.
+    _metadataOutput = [[AVPlayerItemMetadataOutput alloc] initWithIdentifiers:nil];
+    [_metadataOutput setDelegate:self queue:_queue];
+    [_item addOutput:_metadataOutput];
+    _item.audioTimePitchAlgorithm =
+        _preservesPitch ? AVAudioTimePitchAlgorithmSpectral : AVAudioTimePitchAlgorithmVarispeed;
     _player = [AVPlayer playerWithPlayerItem:_item];
     _player.actionAtItemEnd = AVPlayerActionAtItemEndPause;  // looping is setLooping's
     _player.preventsDisplaySleepDuringVideoPlayback = NO;    // the app decides (energy-manager)
+    // The stream's default audio and no subtitles, as on every platform: not the system's languages
+    // (nor its machine-translated subtitles).
+    _player.appliesMediaSelectionCriteriaAutomatically = NO;
 
     [_item addObserver:self forKeyPath:@"status" options:NSKeyValueObservingOptionInitial context:kStatusContext];
     [_player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:kControlContext];
@@ -368,6 +425,13 @@ static NMSession *find(jlong sid) {
                                             NMSession *s = weakSelf;
                                             if (s) dispatch_async(s->_queue, ^{ [s errorLogged]; });
                                         }];
+    _selectionObserver = [center addObserverForName:AVPlayerItemMediaSelectionDidChangeNotification
+                                             object:_item
+                                              queue:nil
+                                         usingBlock:^(NSNotification *note) {
+                                             NMSession *s = weakSelf;
+                                             if (s) dispatch_async(s->_queue, ^{ [s reportTracks]; });
+                                         }];
 
     _timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _queue);
     dispatch_source_set_timer(_timer, dispatch_time(DISPATCH_TIME_NOW, TICK_NS), TICK_NS, NSEC_PER_MSEC);
@@ -418,7 +482,9 @@ static NMSession *find(jlong sid) {
         AVAsset *asset = _item.asset;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        [asset loadValuesAsynchronouslyForKeys:@[ @"tracks", @"duration" ]
+        [asset loadValuesAsynchronouslyForKeys:@[
+            @"tracks", @"duration", @"availableMediaCharacteristicsWithMediaSelectionOptions", @"variants"
+        ]
                              completionHandler:^{
                                  dispatch_async(self->_queue, ^{ [self reportReady]; });
                              }];
@@ -489,6 +555,16 @@ static long long millisDown(CMTime t) {
     }
     const long long durationMs =
         CMTIME_IS_NUMERIC(duration) && !CMTIME_IS_INDEFINITE(duration) ? millisDown(duration) : 0;
+    _live = CMTIME_IS_INDEFINITE(duration);
+    _audioTrack = audios.firstObject;
+    if (_audioOnly) {
+        // The picture is never decoded: the item's video tracks are off.
+        for (AVPlayerItemTrack *track in _item.tracks) {
+            if ([track.assetTrack.mediaType isEqualToString:AVMediaTypeVideo]) track.enabled = NO;
+        }
+        videos = @[];
+    }
+    _videoTrack = videos.firstObject;
 
     int width = 0, height = 0;
     float fps = 0;
@@ -547,6 +623,262 @@ static long long millisDown(CMTime t) {
                                (jint)channels, (jint)sampleRate);
     nucleus_jni_clear_exception(e);
     if (m) (*e)->DeleteLocalRef(e, m);
+    [self prepareTracks];
+    if (_effectsWanted) [self installEffects];
+}
+
+// ---- Tracks (queue) ----
+
+// Options a user would choose: not the machine-translated subtitles the system adds.
+static NSArray<AVMediaSelectionOption *> *offered(AVMediaSelectionGroup *group) {
+    NSMutableArray *out = [NSMutableArray array];
+    for (AVMediaSelectionOption *o in group.options) {
+        if (![o hasMediaCharacteristic:@"public.machine-generated"]) [out addObject:o];
+    }
+    return out;
+}
+
+- (void)prepareTracks {
+    AVAsset *asset = _item.asset;
+    if (@available(macOS 12.0, *)) {
+        if ([asset isKindOfClass:[AVURLAsset class]]) {
+            NSMutableArray *variants = [NSMutableArray array];
+            for (AVAssetVariant *v in ((AVURLAsset *)asset).variants) {
+                if (v.videoAttributes && v.videoAttributes.presentationSize.width > 0) [variants addObject:v];
+            }
+            _variants = variants;
+        }
+    }
+    _audioGroup = [asset mediaSelectionGroupForMediaCharacteristic:AVMediaCharacteristicAudible];
+    _audioOptions = offered(_audioGroup);
+    _textGroup = [asset mediaSelectionGroupForMediaCharacteristic:AVMediaCharacteristicLegible];
+    _textOptions = offered(_textGroup);
+    if (_audioGroup.defaultOption) [_item selectMediaOption:_audioGroup.defaultOption inMediaSelectionGroup:_audioGroup];
+    if (_textGroup) {
+        [_item selectMediaOption:nil inMediaSelectionGroup:_textGroup];
+        _legibleOutput = [[AVPlayerItemLegibleOutput alloc] init];
+        // Our cues are drawn by the surface; the player draws none.
+        _legibleOutput.suppressesPlayerRendering = YES;
+        [_legibleOutput setDelegate:self queue:_queue];
+        [_item addOutput:_legibleOutput];
+    }
+    [self reportTracks];
+}
+
+static NSString *field(NSString *s) {
+    if (!s) return @"";
+    return [[s stringByReplacingOccurrencesOfString:@"\t" withString:@" "]
+        stringByReplacingOccurrencesOfString:@"\n"
+                                  withString:@" "];
+}
+
+- (void)reportTracks {
+    if (_released || _errored || !_ready) return;
+    NSMutableString *out = [NSMutableString string];
+    // Video: the stream's variants (the one on screen selected while adaptive), or the file's track.
+    if (!_audioOnly) {
+        if (_variants.count > 0) {
+            if (@available(macOS 12.0, *)) {
+                [_variants enumerateObjectsUsingBlock:^(AVAssetVariant *v, NSUInteger i, BOOL *stop) {
+                    const CGSize size = v.videoAttributes.presentationSize;
+                    const int w = (int)llround(size.width), h = (int)llround(size.height);
+                    const BOOL selected = self->_variant >= 0
+                                              ? (NSInteger)i == self->_variant
+                                              : (w == self->_displayWidth && h == self->_displayHeight);
+                    [out appendFormat:@"v:%lu\t\t\t%d\t%d\t%lld\t%d\n", (unsigned long)i, w, h,
+                                      (long long)v.peakBitRate, selected];
+                }];
+            }
+        } else if (_videoTrack) {
+            [out appendFormat:@"v:0\t\t%@\t%d\t%d\t%lld\t1\n", field(_videoTrack.extendedLanguageTag), _displayWidth,
+                              _displayHeight, (long long)_videoTrack.estimatedDataRate];
+        }
+    }
+    AVMediaSelection *selection = _item.currentMediaSelection;
+    if (_audioOptions.count > 0) {
+        AVMediaSelectionOption *chosen = [selection selectedMediaOptionInMediaSelectionGroup:_audioGroup];
+        [_audioOptions enumerateObjectsUsingBlock:^(AVMediaSelectionOption *o, NSUInteger i, BOOL *stop) {
+            [out appendFormat:@"a:%lu\t%@\t%@\t0\t0\t0\t%d\n", (unsigned long)i, field(o.displayName),
+                              field(o.extendedLanguageTag), [o isEqual:chosen]];
+        }];
+    } else if (_audioTrack) {
+        [out appendFormat:@"a:0\t\t%@\t0\t0\t%lld\t1\n", field(_audioTrack.extendedLanguageTag),
+                          (long long)_audioTrack.estimatedDataRate];
+    }
+    if (_textOptions.count > 0) {
+        AVMediaSelectionOption *chosen = [selection selectedMediaOptionInMediaSelectionGroup:_textGroup];
+        [_textOptions enumerateObjectsUsingBlock:^(AVMediaSelectionOption *o, NSUInteger i, BOOL *stop) {
+            [out appendFormat:@"t:%lu\t%@\t%@\t0\t0\t0\t%d\n", (unsigned long)i, field(o.displayName),
+                              field(o.extendedLanguageTag), [o isEqual:chosen]];
+        }];
+    }
+    if ([out isEqualToString:_reportedTracks ?: @""] && _reportedTracks) return;
+    _reportedTracks = [out copy];
+    JNIEnv *e = env();
+    if (!e) return;
+    jstring j = utf16(e, out);
+    (*e)->CallStaticVoidMethod(e, g_bridge, g_onTracks, _sid, j);
+    nucleus_jni_clear_exception(e);
+    if (j) (*e)->DeleteLocalRef(e, j);
+}
+
+- (void)selectTrack:(NSString *)trackId {
+    const NSInteger index = [trackId substringFromIndex:2].integerValue;
+    if ([trackId hasPrefix:@"v:"]) {
+        if (index < 0 || index >= (NSInteger)_variants.count) return;
+        if (@available(macOS 12.0, *)) {
+            AVAssetVariant *v = _variants[index];
+            _variant = index;
+            // AVPlayer only lets an app cap its adaptation: at this variant's size and bit rate.
+            _item.preferredMaximumResolution = v.videoAttributes.presentationSize;
+            _item.preferredPeakBitRate = v.peakBitRate;
+        }
+    } else if ([trackId hasPrefix:@"a:"]) {
+        if (index < 0 || index >= (NSInteger)_audioOptions.count) return;
+        [_item selectMediaOption:_audioOptions[index] inMediaSelectionGroup:_audioGroup];
+    } else if ([trackId hasPrefix:@"t:"]) {
+        if (index < 0 || index >= (NSInteger)_textOptions.count) return;
+        [_item selectMediaOption:_textOptions[index] inMediaSelectionGroup:_textGroup];
+        [self refreshCues];
+    }
+    [self reportTracks];
+}
+
+- (void)clearTrackSelection:(int)type {
+    switch (type) {
+    case 0:
+        if (_audioGroup.defaultOption) [_item selectMediaOption:_audioGroup.defaultOption inMediaSelectionGroup:_audioGroup];
+        break;
+    case 1:
+        _variant = -1;
+        _item.preferredMaximumResolution = CGSizeZero;
+        _item.preferredPeakBitRate = 0;
+        break;
+    default:
+        if (_textGroup) [_item selectMediaOption:nil inMediaSelectionGroup:_textGroup];
+        [self reportCues:@[]];
+        break;
+    }
+    [self reportTracks];
+}
+
+// A legible output delivers a cue once: after a seek back into one it already delivered, it says
+// nothing. A new output delivers the cues at the current time again.
+- (void)refreshCues {
+    if (!_legibleOutput || ![_item.currentMediaSelection selectedMediaOptionInMediaSelectionGroup:_textGroup]) return;
+    [_legibleOutput setDelegate:nil queue:nil];
+    [_item removeOutput:_legibleOutput];
+    _legibleOutput = [[AVPlayerItemLegibleOutput alloc] init];
+    _legibleOutput.suppressesPlayerRendering = YES;
+    [_legibleOutput setDelegate:self queue:_queue];
+    [_item addOutput:_legibleOutput];
+}
+
+- (void)reportCues:(NSArray<NSString *> *)cues {
+    NSString *joined = [cues componentsJoinedByString:@"\x01"];
+    if ([joined isEqualToString:_reportedCues ?: @""] && _reportedCues) return;
+    _reportedCues = joined;
+    JNIEnv *e = env();
+    if (!e) return;
+    jstring j = utf16(e, joined);
+    (*e)->CallStaticVoidMethod(e, g_bridge, g_onCues, _sid, j);
+    nucleus_jni_clear_exception(e);
+    if (j) (*e)->DeleteLocalRef(e, j);
+}
+
+// AVPlayerItemLegibleOutputPushDelegate, on the queue: the cues showing now (none between cues).
+- (void)legibleOutput:(AVPlayerItemLegibleOutput *)output
+    didOutputAttributedStrings:(NSArray<NSAttributedString *> *)strings
+            nativeSampleBuffers:(NSArray *)nativeSamples
+                    forItemTime:(CMTime)itemTime {
+    if (_released || _errored) return;
+    if (![_item.currentMediaSelection selectedMediaOptionInMediaSelectionGroup:_textGroup]) {
+        [self reportCues:@[]];
+        return;
+    }
+    NSMutableArray<NSString *> *cues = [NSMutableArray array];
+    for (NSAttributedString *s in strings) {
+        NSString *text = [s.string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (text.length) [cues addObject:text];
+    }
+    [self reportCues:cues];
+}
+
+// AVPlayerItemMetadataOutputPushDelegate, on the queue: timed ID3 frames as playback reaches them.
+- (void)metadataOutput:(AVPlayerItemMetadataOutput *)output
+    didOutputTimedMetadataGroups:(NSArray<AVTimedMetadataGroup *> *)groups
+             fromPlayerItemTrack:(AVPlayerItemTrack *)track {
+    if (_released || _errored) return;
+    JNIEnv *e = env();
+    if (!e) return;
+    for (AVTimedMetadataGroup *group in groups) {
+        const long long at = millisDown(group.timeRange.start);
+        for (AVMetadataItem *item in group.items) {
+            NSString *identifier = item.identifier;
+            // ID3 frames only ("id3/TXXX"): the other key spaces carry no event of the stream.
+            if (![identifier hasPrefix:@"id3/"]) continue;
+            NSString *value = [identifier substringFromIndex:4];
+            NSString *info = item.extraAttributes[AVMetadataExtraAttributeInfoKey];
+            NSString *data = item.stringValue ?: @"";
+            TRACE("metadata %s %s at %lldms session=%lld", value.UTF8String, data.UTF8String, at, (long long)_sid);
+            jstring jv = utf16(e, value), ji = utf16(e, [info isKindOfClass:NSString.class] ? info : @""),
+                    jd = utf16(e, data);
+            (*e)->CallStaticVoidMethod(e, g_bridge, g_onMetadata, _sid, jv, ji, jd, (jlong)at);
+            nucleus_jni_clear_exception(e);
+            if (jv) (*e)->DeleteLocalRef(e, jv);
+            if (ji) (*e)->DeleteLocalRef(e, ji);
+            if (jd) (*e)->DeleteLocalRef(e, jd);
+        }
+    }
+}
+
+// ---- Audio effects (queue) ----
+
+// The tap on the audio track, once: AVFoundation applies an audio mix to file-based assets only.
+- (void)installEffects {
+    if (_effectsInstalled || !_audioTrack || _audioOptions.count > 0 || _variants.count > 0) return;
+    AVAudioMix *mix = audioEffectsMix(_effects, _audioTrack);
+    if (!mix) return;
+    _item.audioMix = mix;
+    _effectsInstalled = YES;
+}
+
+// ---- Stats and live window (queue) ----
+
+#define STATS_INTERVAL_S 0.1
+
+- (void)updateStats:(CMTime)now {
+    const CFTimeInterval t = CACurrentMediaTime();
+    if (t < _nextStatsAt) return;
+    _nextStatsAt = t + STATS_INTERVAL_S;
+    if (!CMTIME_IS_NUMERIC(now)) return;
+    // Buffered ahead: the loaded range holding the position.
+    long long ahead = 0;
+    for (NSValue *v in _item.loadedTimeRanges) {
+        const CMTimeRange r = v.CMTimeRangeValue;
+        if (CMTimeRangeContainsTime(r, now) || CMTimeCompare(CMTimeRangeGetEnd(r), now) == 0) {
+            ahead = millisDown(CMTimeSubtract(CMTimeRangeGetEnd(r), now));
+        }
+    }
+    atomic_store(&_bufferedAhead, ahead);
+    long long dropped = 0;
+    for (AVPlayerItemAccessLogEvent *event in _item.accessLog.events) {
+        if (event.numberOfDroppedVideoFrames > 0) dropped += event.numberOfDroppedVideoFrames;
+    }
+    atomic_store(&_dropped, dropped);
+    if (_live) {
+        // The DVR window: from the first seekable range's start to the last one's end. AVPlayer's
+        // seekable ranges stop three target durations before the live edge, yet it seeks exactly
+        // into what it has loaded past them: the window reaches the end of that too.
+        NSArray<NSValue *> *ranges = _item.seekableTimeRanges;
+        if (ranges.count > 0) {
+            const CMTimeRange first = ranges.firstObject.CMTimeRangeValue, last = ranges.lastObject.CMTimeRangeValue;
+            long long end = millisDown(CMTimeRangeGetEnd(last));
+            for (NSValue *v in _item.loadedTimeRanges) end = MAX(end, millisDown(CMTimeRangeGetEnd(v.CMTimeRangeValue)));
+            atomic_store(&_seekableStart, millisUp(first.start));
+            atomic_store(&_seekableEnd, end);
+        }
+    }
 }
 
 // ---- Frames (queue) ----
@@ -592,6 +924,8 @@ static long long millisDown(CMTime t) {
     }
     const CMTime now = _player.currentTime;
     if (CMTIME_IS_NUMERIC(now)) atomic_store(&_positionMs, millisDown(now));
+    [self updateStats:now];
+    if (!_output) return;
 
     const CMTime itemTime = [_output itemTimeForHostTime:CACurrentMediaTime()];
     if (![_output hasNewPixelBufferForItemTime:itemTime]) return;
@@ -603,6 +937,7 @@ static long long millisDown(CMTime t) {
     CVPixelBufferRelease(buffer);
     if (!drawn) return;
     if (CMTIME_IS_NUMERIC(pts)) atomic_store(&_presentedMs, millisUp(pts) < 0 ? 0 : millisUp(pts));
+    atomic_fetch_add(&_rendered, 1);
 
     JNIEnv *e = env();
     if (!e || _released) return;
@@ -685,11 +1020,46 @@ static long long millisDown(CMTime t) {
     [_player pause];
 }
 
+// The key frame closest to [target] on the video track, or invalid when the track cannot tell
+// (an HLS stream). AVFoundation lands exactly on any target, whatever the tolerance.
+- (CMTime)closestKeyFrame:(CMTime)target {
+    AVAssetTrack *track = _videoTrack;
+    if (!track || !track.canProvideSampleCursors) return kCMTimeInvalid;
+    AVSampleCursor *at = [track makeSampleCursorWithPresentationTimeStamp:target];
+    if (!at) return kCMTimeInvalid;
+    CMTime before = kCMTimeInvalid, after = kCMTimeInvalid;
+    AVSampleCursor *c = [at copy];
+    for (int i = 0; i < KEY_FRAME_SEARCH; i++) {
+        if (c.currentSampleSyncInfo.sampleIsFullSync) {
+            before = c.presentationTimeStamp;
+            break;
+        }
+        if ([c stepInDecodeOrderByCount:-1] != -1) break;
+    }
+    c = [at copy];
+    for (int i = 0; i < KEY_FRAME_SEARCH; i++) {
+        if ([c stepInDecodeOrderByCount:1] != 1) break;
+        if (c.currentSampleSyncInfo.sampleIsFullSync) {
+            after = c.presentationTimeStamp;
+            break;
+        }
+    }
+    if (!CMTIME_IS_NUMERIC(after)) return before;
+    if (!CMTIME_IS_NUMERIC(before)) return after;
+    const double t = CMTimeGetSeconds(target);
+    return t - CMTimeGetSeconds(before) <= CMTimeGetSeconds(after) - t ? before : after;
+}
+
 - (void)seek:(long long)ms {
     [self wake];
     const NSUInteger token = ++_seekToken;
+    if (_closestSync) {
+        const CMTime key = [self closestKeyFrame:CMTimeMake(ms, 1000)];
+        // The key frame's own time, to the millisecond: that is the position once landed.
+        if (CMTIME_IS_NUMERIC(key)) ms = CMTimeConvertScale(key, 1000, kCMTimeRoundingMethod_RoundHalfAwayFromZero).value;
+    }
     atomic_store(&_positionMs, ms);
-    // Zero tolerance: the frame containing the target, not the nearest key frame.
+    // Zero tolerance: the frame containing the target (or the key frame chosen above).
     [_player seekToTime:CMTimeMake(ms, 1000)
           toleranceBefore:kCMTimeZero
            toleranceAfter:kCMTimeZero
@@ -697,7 +1067,10 @@ static long long millisDown(CMTime t) {
             // A newer seek cancels this one (finished = NO): only the latest is answered.
             if (!finished) return;
             dispatch_async(self->_queue, ^{
-                if (token == self->_seekToken && !self->_released) [self event:EV_SEEKED value:ms];
+                if (token == self->_seekToken && !self->_released) {
+                    [self refreshCues];
+                    [self event:EV_SEEKED value:ms];
+                }
             });
         }];
 }
@@ -708,9 +1081,19 @@ static long long millisDown(CMTime t) {
     if (_playing) _player.rate = rate;
 }
 
+- (void)setPreservesPitch:(BOOL)preserves {
+    _preservesPitch = preserves;
+    _item.audioTimePitchAlgorithm =
+        preserves ? AVAudioTimePitchAlgorithmSpectral : AVAudioTimePitchAlgorithmVarispeed;
+}
+
 - (void)setLooping:(BOOL)looping {
     _looping = looping;
     _player.actionAtItemEnd = looping ? AVPlayerActionAtItemEndNone : AVPlayerActionAtItemEndPause;
+}
+
+- (void)dealloc {
+    audioEffectsRelease(_effects);
 }
 
 // ---- Release (any thread but the queue) ----
@@ -729,6 +1112,11 @@ static long long millisDown(CMTime t) {
         if (self->_endObserver) [center removeObserver:self->_endObserver];
         if (self->_failObserver) [center removeObserver:self->_failObserver];
         if (self->_errorLogObserver) [center removeObserver:self->_errorLogObserver];
+        if (self->_selectionObserver) [center removeObserver:self->_selectionObserver];
+        self->_selectionObserver = nil;
+        [self->_legibleOutput setDelegate:nil queue:nil];
+        [self->_metadataOutput setDelegate:nil queue:nil];
+        self->_item.audioMix = nil;
         self->_endObserver = nil;
         self->_failObserver = nil;
         self->_errorLogObserver = nil;
@@ -776,18 +1164,27 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     g_onError = (*e)->GetStaticMethodID(e, g_bridge, "onError", "(JILjava/lang/String;)V");
     g_onTexture = (*e)->GetStaticMethodID(e, g_bridge, "onTexture", "(JJII)V");
     g_onFrame = (*e)->GetStaticMethodID(e, g_bridge, "onFrame", "(J)V");
-    if (!g_onReady || !g_onEvent || !g_onError || !g_onTexture || !g_onFrame) return JNI_ERR;
+    g_onTracks = (*e)->GetStaticMethodID(e, g_bridge, "onTracks", "(JLjava/lang/String;)V");
+    g_onCues = (*e)->GetStaticMethodID(e, g_bridge, "onCues", "(JLjava/lang/String;)V");
+    g_onMetadata = (*e)->GetStaticMethodID(e, g_bridge, "onMetadata",
+                                           "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V");
+    if (!g_onReady || !g_onEvent || !g_onError || !g_onTexture || !g_onFrame || !g_onTracks || !g_onCues ||
+        !g_onMetadata) {
+        return JNI_ERR;
+    }
     pthread_key_create(&g_detachKey, detachThread);
     g_sessions = [NSMutableDictionary dictionary];
     return JNI_VERSION_1_8;
 }
 
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOpen(JNIEnv *e, jclass cls,
-                                                                                         jlong sid, jstring uri) {
+                                                                                         jlong sid, jstring uri,
+                                                                                         jboolean audioOnly) {
     (void)cls;
     @autoreleasepool {
         NSString *source = fromJava(e, uri);
         NMSession *s = [[NMSession alloc] initWithId:sid];
+        s->_audioOnly = audioOnly == JNI_TRUE;
         @synchronized(g_sessions) {
             g_sessions[@(sid)] = s;
         }
@@ -830,6 +1227,121 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridg
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetLooping(JNIEnv *e, jclass cls,
                                                                                            jlong sid, jboolean on) {
     withSession(sid, ^(NMSession *s) { [s setLooping:on == JNI_TRUE]; });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetSeekMode(JNIEnv *e, jclass cls,
+                                                                                            jlong sid,
+                                                                                            jboolean closestSync) {
+    withSession(sid, ^(NMSession *s) { s->_closestSync = closestSync == JNI_TRUE; });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetPreservesPitch(
+    JNIEnv *e, jclass cls, jlong sid, jboolean preserves) {
+    withSession(sid, ^(NMSession *s) { [s setPreservesPitch:preserves == JNI_TRUE]; });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetAudioEffects(
+    JNIEnv *e, jclass cls, jlong sid, jfloat gainDb, jfloatArray hz, jfloatArray db) {
+    const jsize n = MIN((*e)->GetArrayLength(e, hz), EFFECT_MAX_BANDS);
+    float bandHz[EFFECT_MAX_BANDS], bandDb[EFFECT_MAX_BANDS];
+    (*e)->GetFloatArrayRegion(e, hz, 0, n, bandHz);
+    (*e)->GetFloatArrayRegion(e, db, 0, n, bandDb);
+    NMSession *s = find(sid);
+    if (!s) return;
+    // Taken by the tap from its next buffer on, wherever the queue is.
+    audioEffectsSet(s->_effects, gainDb, n, bandHz, bandDb);
+    withSession(sid, ^(NMSession *x) {
+        x->_effectsWanted = YES;
+        if (x->_ready) [x installEffects];
+    });
+}
+
+JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOutputLevel(JNIEnv *e, jclass cls,
+                                                                                            jlong sid) {
+    NMSession *s = find(sid);
+    return s && s->_effectsInstalled ? audioEffectsLevel(s->_effects) : NAN;
+}
+
+JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nStats(JNIEnv *e, jclass cls,
+                                                                                          jlong sid) {
+    NMSession *s = find(sid);
+    if (!s) return NULL;
+    const jlong values[3] = {atomic_load(&s->_rendered), atomic_load(&s->_dropped), atomic_load(&s->_bufferedAhead)};
+    jlongArray out = (*e)->NewLongArray(e, 3);
+    if (out) (*e)->SetLongArrayRegion(e, out, 0, 3, values);
+    return out;
+}
+
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSeekableStart(JNIEnv *e,
+                                                                                             jclass cls, jlong sid) {
+    NMSession *s = find(sid);
+    return s ? atomic_load(&s->_seekableStart) : -1;
+}
+
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSeekableEnd(JNIEnv *e, jclass cls,
+                                                                                           jlong sid) {
+    NMSession *s = find(sid);
+    return s ? atomic_load(&s->_seekableEnd) : -1;
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSelectTrack(JNIEnv *e, jclass cls,
+                                                                                          jlong sid, jstring trackId) {
+    NSString *t = fromJava(e, trackId);
+    withSession(sid, ^(NMSession *s) { [s selectTrack:t]; });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nClearTrackSelection(
+    JNIEnv *e, jclass cls, jlong sid, jint type) {
+    withSession(sid, ^(NMSession *s) { [s clearTrackSelection:type]; });
+}
+
+// The frame of [uri] containing [ms], decoded apart from any session: {width, height, ARGB...}, or
+// null. Blocking (the caller is off the main thread).
+JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nThumbnail(JNIEnv *e, jclass cls,
+                                                                                             jstring uri, jlong ms) {
+    @autoreleasepool {
+        NSString *source = fromJava(e, uri);
+        NSURL *url = [source hasPrefix:@"/"] ? [NSURL fileURLWithPath:source] : [NSURL URLWithString:source];
+        if (!url) return NULL;
+        AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{AVURLAssetPreferPreciseDurationAndTimingKey : @YES}];
+        AVAssetImageGenerator *generator = [AVAssetImageGenerator assetImageGeneratorWithAsset:asset];
+        generator.appliesPreferredTrackTransform = YES;
+        // The frame containing the time, not the nearest key frame.
+        generator.requestedTimeToleranceBefore = kCMTimeZero;
+        generator.requestedTimeToleranceAfter = kCMTimeZero;
+        __block CGImageRef image = NULL;
+        dispatch_semaphore_t done = dispatch_semaphore_create(0);
+        [generator generateCGImagesAsynchronouslyForTimes:@[ [NSValue valueWithCMTime:CMTimeMake(ms, 1000)] ]
+                                        completionHandler:^(CMTime requested, CGImageRef cg, CMTime actual,
+                                                            AVAssetImageGeneratorResult result, NSError *error) {
+                                            if (result == AVAssetImageGeneratorSucceeded && cg) image = CGImageRetain(cg);
+                                            if (error) TRACE("thumbnail: %s", error.localizedDescription.UTF8String);
+                                            dispatch_semaphore_signal(done);
+                                        }];
+        dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+        if (!image) return NULL;
+        const size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
+        // 0xAARRGGBB ints: BGRA bytes in memory, little-endian.
+        jint *pixels = malloc(w * h * sizeof(jint));
+        CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+        CGContextRef context = CGBitmapContextCreate(pixels, w, h, 8, w * 4, space,
+                                                     kCGImageAlphaNoneSkipFirst | kCGBitmapByteOrder32Little);
+        CGColorSpaceRelease(space);
+        jintArray out = NULL;
+        if (context) {
+            CGContextDrawImage(context, CGRectMake(0, 0, w, h), image);
+            CGContextRelease(context);
+            out = (*e)->NewIntArray(e, (jsize)(2 + w * h));
+            if (out) {
+                const jint size[2] = {(jint)w, (jint)h};
+                (*e)->SetIntArrayRegion(e, out, 0, 2, size);
+                (*e)->SetIntArrayRegion(e, out, 2, (jsize)(w * h), pixels);
+            }
+        }
+        free(pixels);
+        CGImageRelease(image);
+        return out;
+    }
 }
 
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nPosition(JNIEnv *e, jclass cls,

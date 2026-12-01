@@ -15,11 +15,7 @@ internal val thumbnailScenarios: List<PlayerConformance.Scenario> =
 private const val THUMBNAIL_SIZE = 160
 private const val THUMBNAIL_BUDGET_MS = 1_500L
 
-/** No frame decoder of ours on the Apple platforms yet. */
-private val ConformanceHost.decodesThumbnails: Boolean get() = platform != "macos" && !platform.startsWith("ios")
-
 private suspend fun Conformance.thumbnailFrameExact() {
-    if (!host.decodesThumbnails) return skip("no thumbnails on ${host.platform} yet")
     val sources = listOfNotNull(host.fixtureUri("colors-6s.mp4"), host.httpFixtureUri("colors-6s.mp4"))
     for (uri in sources) {
         for (target in listOf(0.5, 2.5, 4.533, 5.9, 3.0333)) {

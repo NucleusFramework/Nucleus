@@ -1,6 +1,10 @@
 package dev.nucleusframework.mediaplayer.macos
 
+import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.PlaybackStats
+import dev.nucleusframework.mediaplayer.SeekMode
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
 import dev.nucleusframework.mediaplayer.desktop.HeaderProxy
@@ -27,7 +31,12 @@ internal class MacPlaybackEngine(
             }
         }
         val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener, videoSink) }
-        MacMediaBridge.nOpen(session.id, toEngineUri(MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers)))
+        MacMediaBridge.nOpen(
+            session.id,
+            toEngineUri(MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers)),
+            // An audio player: no video output, the picture never decoded.
+            videoSink == null,
+        )
         return session
     }
 }
@@ -43,15 +52,59 @@ internal class MacPlaybackSession(
 
     override fun seekTo(positionMs: Long) = MacMediaBridge.nSeek(id, positionMs)
 
+    override fun setSeekMode(mode: SeekMode) = MacMediaBridge.nSetSeekMode(id, mode == SeekMode.CLOSEST_SYNC)
+
+    override val seeksToKeyFrames: Boolean get() = true
+
     override fun setVolume(volume: Float) = MacMediaBridge.nSetVolume(id, volume)
 
     override fun setRate(rate: Float) = MacMediaBridge.nSetRate(id, rate)
+
+    override fun setPreservesPitch(preserves: Boolean) = MacMediaBridge.nSetPreservesPitch(id, preserves)
+
+    override fun setAudioEffects(
+        loudnessGainDb: Float,
+        bands: List<EqualizerBand>,
+    ) = MacMediaBridge.nSetAudioEffects(
+        id,
+        loudnessGainDb,
+        FloatArray(bands.size) { bands[it].frequencyHz },
+        FloatArray(bands.size) { bands[it].gainDb },
+    )
+
+    override val outputLevelDb: Float?
+        get() = MacMediaBridge.nOutputLevel(id).takeUnless { it.isNaN() }
 
     override val loopsNatively: Boolean get() = true
 
     override fun setLooping(looping: Boolean) = MacMediaBridge.nSetLooping(id, looping)
 
+    override fun selectTrack(id: String) = MacMediaBridge.nSelectTrack(this.id, id)
+
+    override fun clearTrackSelection(type: TrackType) =
+        MacMediaBridge.nClearTrackSelection(
+            id,
+            when (type) {
+                TrackType.AUDIO -> 0
+                TrackType.VIDEO -> 1
+                TrackType.TEXT -> 2
+            },
+        )
+
     override val positionMs: Long get() = MacMediaBridge.nPosition(id)
+
+    override val seekableMs: LongRange?
+        get() {
+            val start = MacMediaBridge.nSeekableStart(id)
+            val end = MacMediaBridge.nSeekableEnd(id)
+            return if (start >= 0 && end > start) start..end else null
+        }
+
+    override val stats: PlaybackStats
+        get() {
+            val s = MacMediaBridge.nStats(id) ?: return PlaybackStats()
+            return PlaybackStats(renderedFrames = s[0], droppedFrames = s[1], bufferedAheadMs = s[2])
+        }
 
     override val displayedFrameMs: Long? get() = MacMediaBridge.nDisplayedFrame(id).takeIf { it >= 0 }
 

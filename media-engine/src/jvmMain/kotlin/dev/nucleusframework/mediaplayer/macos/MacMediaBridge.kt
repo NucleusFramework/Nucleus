@@ -37,6 +37,7 @@ internal object MacMediaBridge {
     @JvmStatic external fun nOpen(
         id: Long,
         uri: String,
+        audioOnly: Boolean,
     ): Boolean
 
     @JvmStatic external fun nPlay(id: Long)
@@ -62,6 +63,50 @@ internal object MacMediaBridge {
         id: Long,
         looping: Boolean,
     )
+
+    @JvmStatic external fun nSetSeekMode(
+        id: Long,
+        closestSync: Boolean,
+    )
+
+    @JvmStatic external fun nSetPreservesPitch(
+        id: Long,
+        preserves: Boolean,
+    )
+
+    @JvmStatic external fun nSetAudioEffects(
+        id: Long,
+        gainDb: Float,
+        bandHz: FloatArray,
+        bandDb: FloatArray,
+    )
+
+    /** The RMS level after the effects in dBFS, NaN before the effects are installed. */
+    @JvmStatic external fun nOutputLevel(id: Long): Float
+
+    /** Frames shown, frames dropped, media buffered ahead (ms). */
+    @JvmStatic external fun nStats(id: Long): LongArray?
+
+    @JvmStatic external fun nSeekableStart(id: Long): Long
+
+    @JvmStatic external fun nSeekableEnd(id: Long): Long
+
+    @JvmStatic external fun nSelectTrack(
+        id: Long,
+        trackId: String,
+    )
+
+    /** [type]: 0 audio, 1 video, 2 text. */
+    @JvmStatic external fun nClearTrackSelection(
+        id: Long,
+        type: Int,
+    )
+
+    /** The frame of [uri] containing [positionMs]: width, height, then ARGB pixels; null when unreadable. */
+    @JvmStatic external fun nThumbnail(
+        uri: String,
+        positionMs: Long,
+    ): IntArray?
 
     @JvmStatic external fun nPosition(id: Long): Long
 
@@ -135,5 +180,32 @@ internal object MacMediaBridge {
     @JvmStatic
     fun onFrame(id: Long) {
         sessions[id]?.onFrame()
+    }
+
+    @JvmStatic
+    fun onTracks(
+        id: Long,
+        encoded: String,
+    ) {
+        sessions[id]?.onTracks(encoded)
+    }
+
+    @JvmStatic
+    fun onCues(
+        id: Long,
+        encoded: String,
+    ) {
+        sessions[id]?.onCues(encoded)
+    }
+
+    @JvmStatic
+    fun onMetadata(
+        id: Long,
+        frameId: String,
+        description: String,
+        text: String,
+        presentationTimeMs: Long,
+    ) {
+        sessions[id]?.onId3(frameId, description, text, presentationTimeMs)
     }
 }

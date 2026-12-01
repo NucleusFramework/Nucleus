@@ -7,16 +7,27 @@ package dev.nucleusframework.mediaplayer.conformance
  */
 internal val dashScenarios: List<PlayerConformance.Scenario> =
     listOf(
-        PlayerConformance.Scenario("dash-open-plays") { streamOpenPlays(DASH) },
-        PlayerConformance.Scenario("dash-seek-frame-exact") { streamSeekFrameExact(DASH) },
-        PlayerConformance.Scenario("dash-end-stops-once") { streamEndStopsOnce(DASH) },
-        PlayerConformance.Scenario("dash-manifest-404") { streamManifestMissing("missing.mpd") },
-        PlayerConformance.Scenario("dash-segment-404") { streamSegmentMissing(DASH_BROKEN, host.skipsMissingSegments) },
-        PlayerConformance.Scenario("dash-tracks-list") { tracksList(DASH_TRACKS) },
-        PlayerConformance.Scenario("dash-tracks-video-variant") { tracksVideoVariant(DASH_TRACKS) },
-        PlayerConformance.Scenario("dash-tracks-audio-language") { tracksAudioLanguage(DASH_TRACKS) },
-        PlayerConformance.Scenario("dash-tracks-subtitles") { tracksSubtitles(DASH_TRACKS) },
+        PlayerConformance.Scenario("dash-open-plays") {
+            if (host.playsDash) streamOpenPlays(DASH) else streamUnsupported(DASH, "DASH")
+        },
+        PlayerConformance.Scenario("dash-seek-frame-exact") { ifDash { streamSeekFrameExact(DASH) } },
+        PlayerConformance.Scenario("dash-end-stops-once") { ifDash { streamEndStopsOnce(DASH) } },
+        PlayerConformance.Scenario("dash-manifest-404") { ifDash { streamManifestMissing("missing.mpd") } },
+        PlayerConformance.Scenario("dash-segment-404") {
+            ifDash { streamSegmentMissing(DASH_BROKEN, host.skipsMissingSegments) }
+        },
+        PlayerConformance.Scenario("dash-tracks-list") { ifDash { tracksList(DASH_TRACKS) } },
+        PlayerConformance.Scenario("dash-tracks-video-variant") { ifDash { tracksVideoVariant(DASH_TRACKS) } },
+        PlayerConformance.Scenario("dash-tracks-audio-language") { ifDash { tracksAudioLanguage(DASH_TRACKS) } },
+        PlayerConformance.Scenario("dash-tracks-subtitles") { ifDash { tracksSubtitles(DASH_TRACKS) } },
     )
+
+/** AVFoundation has no DASH source (Apple streams HLS only). */
+internal val ConformanceHost.playsDash: Boolean get() = platform != "macos" && !platform.startsWith("ios")
+
+private suspend fun Conformance.ifDash(block: suspend Conformance.() -> Unit) {
+    if (host.playsDash) block() else skip("DEVIATION no DASH on ${host.platform}")
+}
 
 // The 320x240 numbered frames and the English tone.
 private const val DASH = "dash.mpd"

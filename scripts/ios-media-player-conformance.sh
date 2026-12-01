@@ -5,8 +5,8 @@
 #
 #   scripts/ios-media-player-conformance.sh [scenario or prefix*] [simulator-udid]   (default: all, the booted one)
 #
-# The fixtures are read in place (a simulator app sees the Mac's file system); the HTTP 404 comes
-# from a server on the Mac's loopback, which the simulator shares.
+# The fixtures are read in place (a simulator app sees the Mac's file system); over HTTP they come
+# from scripts/media-fixture-server.py on the Mac's loopback, which the simulator shares.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,10 +25,10 @@ cp "$DEMO/build/bin/iosSimulatorArm64/debugExecutable/media-player-ios-conforman
 codesign -s - --force "$APP" >/dev/null 2>&1
 xcrun simctl install "$UDID" "$APP"
 
-# The fixtures over HTTP, for the 404 and the HLS scenarios (HLS fetches whole segments: python's
-# server has no byte ranges, so nothing else is played from it).
+# The fixtures over HTTP (byte ranges, /auth/, the offline switch): the 404, streams, headers,
+# thumbnails and offline scenarios.
 PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ROOT/media-player/fixtures" >/dev/null 2>&1 &
+python3 "$ROOT/scripts/media-fixture-server.py" "$PORT" "$ROOT/media-player/fixtures" >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 
@@ -38,7 +38,7 @@ SIMCTL_CHILD_NUCLEUS_MEDIA_HTTP="http://127.0.0.1:$PORT" \
 SIMCTL_CHILD_NUCLEUS_MEDIA_SCENARIO="$SCENARIO" \
     xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE_ID" > "$LOG" 2>&1 &
 APP_PID=$!
-for _ in $(seq 1 1200); do grep -q "\[MEDIA\] DONE" "$LOG" && break; sleep 0.5; done
+for _ in $(seq 1 3600); do grep -q "\[MEDIA\] DONE" "$LOG" && break; sleep 0.5; done
 kill "$APP_PID" 2>/dev/null || true
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 

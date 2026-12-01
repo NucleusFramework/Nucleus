@@ -42,7 +42,8 @@ public data class MediaDownload(
  * Android: Media3's `DownloadManager` (DASH and Smooth Streaming too, with their modules), read
  * through its own cache. Desktop: a downloader of ours into the app's data directory
  * (`nucleus.media.downloadsDir` overrides it), served to the engine from the disk. Web: Cache
- * Storage, played from object URLs. iOS: not available (every download fails).
+ * Storage, played from object URLs. iOS: the same downloader into Application Support, a stored
+ * stream served on loopback.
  */
 public expect object MediaDownloads {
     /** Every download, in progress or stored, with its progress. */

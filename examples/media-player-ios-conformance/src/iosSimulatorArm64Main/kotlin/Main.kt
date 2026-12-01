@@ -45,6 +45,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVMediaTypeVideo
@@ -65,8 +66,12 @@ import platform.CoreVideo.CVPixelBufferRelease
 import platform.CoreVideo.CVPixelBufferUnlockBaseAddress
 import platform.CoreVideo.kCVPixelBufferLock_ReadOnly
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
+import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSStringFromClass
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLSession
+import platform.Foundation.dataTaskWithURL
 import platform.QuartzCore.CACurrentMediaTime
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDelegateProtocol
@@ -78,6 +83,7 @@ import platform.UIKit.UIScreen
 import platform.UIKit.UIWindow
 import platform.posix.fflush
 import platform.posix.stdout
+import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
 fun main(args: Array<String>) {
@@ -177,6 +183,20 @@ private class Runner {
 
             override fun httpFixtureUri(fixture: String): String? =
                 (env["NUCLEUS_MEDIA_HTTP"] as? String)?.let { "$it/$fixture" }
+
+            // scripts/media-fixture-server.py checks the header and switches offline on request.
+            override val checksHeaders: Boolean = true
+
+            override suspend fun setServerOffline(offline: Boolean): Boolean {
+                val base = env["NUCLEUS_MEDIA_HTTP"] as? String ?: return false
+                val url = NSURL.URLWithString("$base/__offline/${if (offline) 1 else 0}") ?: return false
+                return suspendCancellableCoroutine { cont ->
+                    NSURLSession.sharedSession
+                        .dataTaskWithURL(url) { _, response, _ ->
+                            cont.resume((response as? NSHTTPURLResponse)?.statusCode == 200L)
+                        }.resume()
+                }
+            }
 
             override suspend fun createPlayer(): VideoPlayerState {
                 val slot =

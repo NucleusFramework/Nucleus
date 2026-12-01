@@ -54,12 +54,18 @@ private suspend fun Conformance.smoothSeekFrameExact() {
 }
 
 /** Where there is no Smooth Streaming, opening it reports an error at once instead of hanging. */
-private suspend fun Conformance.smoothUnsupported() {
-    notes += "DEVIATION no Smooth Streaming on ${host.platform}"
-    val uri = host.httpFixtureUri(SMOOTH) ?: return skip("no HTTP server")
+private suspend fun Conformance.smoothUnsupported() = streamUnsupported(SMOOTH, "Smooth Streaming")
+
+/** Where a [format] has no engine, opening [manifest] reports an error at once instead of hanging. */
+internal suspend fun Conformance.streamUnsupported(
+    manifest: String,
+    format: String,
+) {
+    notes += "DEVIATION no $format on ${host.platform}"
+    val uri = host.httpFixtureUri(manifest) ?: return skip("no HTTP server")
     val p = player()
     p.openUri(uri)
     awaitTrue(ERROR_TIMEOUT_MS, "an unplayable stream reports an error") { p.error != null || p.hasMedia }
-    check(!p.hasMedia) { "Smooth Streaming opened on ${host.platform}" }
+    check(!p.hasMedia) { "$format opened on ${host.platform}" }
     check(p.error is VideoPlayerError.SourceError || p.error is VideoPlayerError.CodecError) { "error ${p.error}" }
 }

@@ -77,8 +77,16 @@ internal suspend fun Conformance.tracksList(manifest: String) {
     check(p.cues.isEmpty()) { "no cues without subtitles: ${p.cues}" }
 }
 
+/**
+ * AVPlayer only lets an app cap its adaptation (`preferredMaximumResolution`,
+ * `preferredPeakBitRate`): a variant chosen is the highest it may play, and it moves up to it by
+ * itself, not on request (a 6 s stream fully buffered at 320x240 stays there).
+ */
+private val ConformanceHost.capsVideoVariants: Boolean get() = platform == "macos" || platform.startsWith("ios")
+
 internal suspend fun Conformance.tracksVideoVariant(manifest: String) {
     if (host.hidesVideoVariants) return skip("DEVIATION Media Foundation chooses the variant itself")
+    if (host.capsVideoVariants) return tracksVideoVariantCapped(manifest)
     val p = openedTracks(manifest) ?: return
     val large = p.of(TrackType.VIDEO).single { it.height == 480 }
     p.selectTrack(large)
@@ -89,6 +97,25 @@ internal suspend fun Conformance.tracksVideoVariant(manifest: String) {
     }
     expectAdvancing(p, "playback after the switch")
     check(p.isPlaying && p.error == null) { "plays on after the switch: ${p.error}" }
+}
+
+/** Where a variant is a cap: the small one keeps playback at its size, and is the one reported. */
+private suspend fun Conformance.tracksVideoVariantCapped(manifest: String) {
+    notes += "DEVIATION AVPlayer caps its adaptation at a chosen variant, it does not switch to it on request"
+    val p = openedTracks(manifest) ?: return
+    val small = p.of(TrackType.VIDEO).single { it.height == 240 }
+    p.selectTrack(small)
+    awaitTrue(TRACK_TIMEOUT_MS, "the 320x240 variant is reported selected") {
+        p.of(TrackType.VIDEO).single { it.height == 240 }.selected
+    }
+    expectAdvancing(p, "playback after the choice")
+    check(p.metadata.width == 320) { "capped at 320x240, plays ${p.videoSize()}" }
+    val large = p.of(TrackType.VIDEO).single { it.height == 480 }
+    p.selectTrack(large)
+    awaitTrue(TRACK_TIMEOUT_MS, "the 640x480 variant is reported selected") {
+        p.of(TrackType.VIDEO).single { it.height == 480 }.selected
+    }
+    check(p.isPlaying && p.error == null) { "plays on after the choice: ${p.error}" }
 }
 
 private fun VideoPlayerState.videoSize(): String = "${metadata.width}x${metadata.height}"

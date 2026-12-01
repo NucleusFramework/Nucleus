@@ -1,6 +1,8 @@
 package dev.nucleusframework.mediaplayer.desktop
 
+import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
@@ -133,6 +135,17 @@ internal abstract class NativePlaybackSession(
                 )
             },
         )
+    }
+
+    /** An ID3 frame of the stream ([ID3_SCHEME]) reached by playback, at [presentationTimeMs]. */
+    fun onId3(
+        frameId: String,
+        description: String,
+        text: String,
+        presentationTimeMs: Long,
+    ) {
+        if (released) return
+        listener.onTimedMetadata(TimedMetadata(ID3_SCHEME, frameId, description, text, presentationTimeMs, 0L))
     }
 
     /** The active cues' text, split by U+0001. */

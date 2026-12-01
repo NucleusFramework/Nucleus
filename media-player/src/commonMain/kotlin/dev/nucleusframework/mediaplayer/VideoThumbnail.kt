@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
  * previews, chapter pictures); [headers] go with its HTTP requests. Null when the media cannot be
  * read. Android: `MediaMetadataRetriever`. Windows: a Media Foundation source reader. The web: a
  * `<video>` element of its own drawn into a canvas (files the element plays, not HLS or DASH;
- * cross-origin media needs CORS). Not available on macOS and iOS yet (null).
+ * cross-origin media needs CORS). macOS and iOS: `AVAssetImageGenerator` with no time tolerance.
  */
 public expect suspend fun loadVideoThumbnail(
     uri: String,

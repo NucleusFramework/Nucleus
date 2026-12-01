@@ -28,6 +28,8 @@ COMMON_FLAGS=(
     -dynamiclib
     -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" -I"$NATIVE_COMMON"
     -framework Foundation
+    -framework CoreGraphics
+    -framework MediaToolbox
     -framework AVFoundation
     -framework CoreMedia
     -framework CoreVideo
