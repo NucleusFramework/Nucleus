@@ -1,6 +1,7 @@
 // Generates the media-player conformance fixtures with Media Foundation's SinkWriter
-// (H.264 + AAC in MP4, AAC in M4A). Run once on Windows; the outputs are committed in
-// media-player/fixtures/ and shared by every platform's conformance runner.
+// (H.264 + AAC in MP4, AAC in M4A, MP3, FLAC) and a hand-written WAV. Run once on Windows; the
+// outputs are committed in media-player/fixtures/ and shared by every platform's conformance
+// runner. `gen_fixtures <dir> audio` only writes the audio-format fixtures.
 //
 // Each video is a sequence of solid-colour segments (one colour per second, see SEGMENTS),
 // so a runner can tell which second is on screen from one pixel. Audio is a sine tone.
@@ -21,6 +22,7 @@
 
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfreadwrite.lib")
+#pragma comment(lib, "mf.lib")
 #pragma comment(lib, "mfuuid.lib")
 #pragma comment(lib, "ole32.lib")
 
@@ -86,7 +88,46 @@ struct Spec {
     int colourOffset;     // first segment colour
     int rotation = 0;     // display rotation written in the track (MF_MT_VIDEO_ROTATION), degrees
     bool wmv = false;     // ASF / WMV3 instead of MP4 / H.264
+    GUID audioFormat = MFAudioFormat_AAC; // or MFAudioFormat_MP3 (audio only)
 };
+
+// The tone every fixture carries: 440 Hz at a quarter of full scale, the same on every channel.
+static int16_t toneSample(long long index) {
+    double t = (double)index / SAMPLE_RATE;
+    return (int16_t)(8192.0 * sin(2.0 * 3.14159265358979 * 440.0 * t));
+}
+
+// The encoder's own output type for SAMPLE_RATE / CHANNELS, at the highest bitrate it offers.
+static IMFMediaType* pickAudioType(const GUID& format) {
+    Com<IMFCollection> types;
+    CHECK(MFTranscodeGetAudioOutputAvailableTypes(format, MFT_ENUM_FLAG_ALL, nullptr, &types));
+    DWORD count = 0;
+    CHECK(types->GetElementCount(&count));
+    IMFMediaType* best = nullptr;
+    UINT32 bestRate = 0;
+    for (DWORD i = 0; i < count; i++) {
+        Com<IUnknown> unk;
+        CHECK(types->GetElement(i, &unk));
+        IMFMediaType* t = nullptr;
+        CHECK(unk->QueryInterface(IID_PPV_ARGS(&t)));
+        UINT32 rate = 0, channels = 0, bytes = 0;
+        t->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, &rate);
+        t->GetUINT32(MF_MT_AUDIO_NUM_CHANNELS, &channels);
+        t->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, &bytes);
+        if (rate == SAMPLE_RATE && channels == CHANNELS && (best == nullptr || bytes > bestRate)) {
+            if (best) best->Release();
+            best = t;
+            bestRate = bytes;
+        } else {
+            t->Release();
+        }
+    }
+    if (!best) {
+        fprintf(stderr, "no %u Hz / %u ch output type\n", SAMPLE_RATE, CHANNELS);
+        exit(1);
+    }
+    return best;
+}
 
 static void writeFile(const Spec& s) {
     Com<IMFSinkWriter> writer;
@@ -125,13 +166,18 @@ static void writeFile(const Spec& s) {
     }
     if (s.audio) {
         Com<IMFMediaType> out;
-        CHECK(MFCreateMediaType(&out));
-        CHECK(out->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio));
-        CHECK(out->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_AAC));
-        CHECK(out->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16));
-        CHECK(out->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, SAMPLE_RATE));
-        CHECK(out->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, CHANNELS));
-        CHECK(out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 16000));
+        if (s.audioFormat == MFAudioFormat_AAC) {
+            CHECK(MFCreateMediaType(&out));
+            CHECK(out->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio));
+            CHECK(out->SetGUID(MF_MT_SUBTYPE, s.audioFormat));
+            CHECK(out->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16));
+            CHECK(out->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, SAMPLE_RATE));
+            CHECK(out->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, CHANNELS));
+            CHECK(out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 16000));
+        } else {
+            // The MP3 and FLAC encoders only take one of the output types they enumerate.
+            out.p = pickAudioType(s.audioFormat);
+        }
         CHECK(writer->AddStream(out, &audioStream));
 
         Com<IMFMediaType> in;
@@ -184,8 +230,7 @@ static void writeFile(const Spec& s) {
             CHECK(buf->Lock(&data, nullptr, nullptr));
             int16_t* pcm = reinterpret_cast<int16_t*>(data);
             for (UINT32 i = 0; i < chunk; i++) {
-                double t = (double)(c * chunk + i) / SAMPLE_RATE;
-                int16_t v = (int16_t)(8192.0 * sin(2.0 * 3.14159265358979 * 440.0 * t));
+                int16_t v = toneSample((long long)c * chunk + i);
                 for (UINT32 ch = 0; ch < CHANNELS; ch++) pcm[i * CHANNELS + ch] = v;
             }
             CHECK(buf->Unlock());
@@ -203,10 +248,112 @@ static void writeFile(const Spec& s) {
     wprintf(L"wrote %ls\n", s.path.c_str());
 }
 
+static void writeBytes(const std::wstring& path, const std::vector<BYTE>& bytes) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    DWORD written = 0;
+    WriteFile(h, bytes.data(), (DWORD)bytes.size(), &written, nullptr);
+    CloseHandle(h);
+    wprintf(L"wrote %ls\n", path.c_str());
+}
+
+// A canonical 16-bit PCM RIFF/WAVE file, written by hand: no encoder, no container quirks.
+static void writeWav(const std::wstring& path, int seconds) {
+    const UINT32 frames = SAMPLE_RATE * seconds;
+    const UINT32 dataBytes = frames * CHANNELS * 2;
+    std::vector<BYTE> out;
+    auto u32 = [&](UINT32 v) { for (int i = 0; i < 4; i++) out.push_back((BYTE)(v >> (8 * i))); };
+    auto u16 = [&](UINT16 v) { out.push_back((BYTE)v); out.push_back((BYTE)(v >> 8)); };
+    auto tag = [&](const char* t) { out.insert(out.end(), t, t + 4); };
+    tag("RIFF"); u32(36 + dataBytes); tag("WAVE");
+    tag("fmt "); u32(16); u16(1 /* PCM */); u16(CHANNELS); u32(SAMPLE_RATE);
+    u32(SAMPLE_RATE * CHANNELS * 2); u16(CHANNELS * 2); u16(16);
+    tag("data"); u32(dataBytes);
+    for (UINT32 i = 0; i < frames; i++) {
+        int16_t v = toneSample(i);
+        for (UINT32 ch = 0; ch < CHANNELS; ch++) u16((UINT16)v);
+    }
+    writeBytes(path, out);
+}
+
+static uint8_t crc8(const std::vector<BYTE>& d, size_t from) {
+    uint8_t c = 0;
+    for (size_t i = from; i < d.size(); i++) {
+        c ^= d[i];
+        for (int b = 0; b < 8; b++) c = (uint8_t)((c & 0x80) ? (c << 1) ^ 0x07 : c << 1);
+    }
+    return c;
+}
+
+static uint16_t crc16(const std::vector<BYTE>& d, size_t from) {
+    uint16_t c = 0;
+    for (size_t i = from; i < d.size(); i++) {
+        c ^= (uint16_t)(d[i] << 8);
+        for (int b = 0; b < 8; b++) c = (uint16_t)((c & 0x8000) ? (c << 1) ^ 0x8005 : c << 1);
+    }
+    return c;
+}
+
+// A FLAC stream written by hand with VERBATIM subframes: valid, lossless and deterministic,
+// where Media Foundation's FLAC encoder refuses every PCM input type.
+static void writeFlac(const std::wstring& path, int seconds) {
+    const UINT32 BLOCK = 4096;
+    const UINT32 total = SAMPLE_RATE * seconds;
+    std::vector<BYTE> out = {'f', 'L', 'a', 'C'};
+    // STREAMINFO, the last metadata block: 34 bytes.
+    out.insert(out.end(), {0x80, 0x00, 0x00, 34});
+    auto be = [&](uint64_t v, int bytes) { for (int i = bytes - 1; i >= 0; i--) out.push_back((BYTE)(v >> (8 * i))); };
+    be(BLOCK, 2);
+    be(BLOCK, 2);
+    be(0, 3); // min frame size: unknown
+    be(0, 3); // max frame size: unknown
+    // 20 bits sample rate, 3 bits channels - 1, 5 bits bits-per-sample - 1, 36 bits total samples.
+    uint64_t packed = ((uint64_t)SAMPLE_RATE << 44) | ((uint64_t)(CHANNELS - 1) << 41) | ((uint64_t)15 << 36) | total;
+    be(packed, 8);
+    for (int i = 0; i < 16; i++) out.push_back(0); // MD5: unknown
+    UINT32 frame = 0;
+    for (UINT32 start = 0; start < total; start += BLOCK, frame++) {
+        const UINT32 n = total - start < BLOCK ? total - start : BLOCK;
+        const size_t frameStart = out.size();
+        out.push_back(0xFF);
+        out.push_back(0xF8); // sync, fixed block size
+        // Block size: 4096 (code 12) or 16-bit (n - 1) after the header (code 7); 48 kHz (code 10).
+        out.push_back((BYTE)(((n == BLOCK ? 12 : 7) << 4) | 10));
+        out.push_back((BYTE)(((CHANNELS - 1) << 4) | (4 << 1))); // independent channels, 16 bits
+        // Frame number, UTF-8 coded (< 0x800 here).
+        if (frame < 0x80) {
+            out.push_back((BYTE)frame);
+        } else {
+            out.push_back((BYTE)(0xC0 | (frame >> 6)));
+            out.push_back((BYTE)(0x80 | (frame & 0x3F)));
+        }
+        if (n != BLOCK) be(n - 1, 2);
+        out.push_back(crc8(out, frameStart));
+        for (UINT32 ch = 0; ch < CHANNELS; ch++) {
+            out.push_back(0x02); // VERBATIM subframe, no wasted bits
+            for (UINT32 i = 0; i < n; i++) be((uint16_t)toneSample(start + i), 2);
+        }
+        be(crc16(out, frameStart), 2);
+    }
+    writeBytes(path, out);
+}
+
+// The audio formats every platform must play: one 4 s tone per format (AAC is audio-only-3s.m4a).
+static void writeAudioFormats(const std::wstring& dir) {
+    writeFile({dir + L"\\tone-4s.mp3", 0, 0, 4, true, 0, 0, false, MFAudioFormat_MP3});
+    writeFlac(dir + L"\\tone-4s.flac", 4);
+    writeWav(dir + L"\\tone-4s.wav", 4);
+}
+
 int wmain(int argc, wchar_t** argv) {
     std::wstring dir = argc > 1 ? argv[1] : L".";
     CHECK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     CHECK(MFStartup(MF_VERSION));
+    if (argc > 2 && std::wstring(argv[2]) == L"audio") {
+        writeAudioFormats(dir);
+        MFShutdown();
+        CoUninitialize();
+        return 0;
+    }
     const Spec specs[] = {
         {dir + L"\\colors-6s.mp4", 320, 240, 6, true, 0},
         {dir + L"\\portrait-2s.mp4", 240, 320, 2, true, 5},
@@ -219,6 +366,7 @@ int wmain(int argc, wchar_t** argv) {
         {dir + L"\\colors-2s.wmv", 320, 240, 2, false, 3, 0, true},
     };
     for (const auto& s : specs) writeFile(s);
+    writeAudioFormats(dir);
 
     // Not a media file at all, under a media extension.
     std::wstring corrupt = dir + L"\\corrupt.mp4";

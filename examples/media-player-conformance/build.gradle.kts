@@ -25,11 +25,23 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs { browser() }
 
+    compilerOptions {
+        optIn.add("dev.nucleusframework.mediaplayer.InternalMediaPlayerApi")
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(project(":media-player"))
+            api(project(":audio-player"))
             implementation(libs.compose.runtime)
             implementation(libs.coroutines.core)
         }
     }
 }
+
+// No browser tests here, so no executable to bundle Skiko with: the Compose plugin's guard does not apply.
+tasks
+    .matching {
+        it.name == "checkComposeUiTestConfigurationForWasmJs" ||
+            it.name == "checkComposeUiTestConfigurationForJs"
+    }.configureEach { enabled = false }

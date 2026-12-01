@@ -10,27 +10,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.media3.common.util.UnstableApi
 import com.kdroid.androidcontextprovider.ContextProvider
-import dev.nucleusframework.mediaplayer.android.AndroidPlaybackEngine
-import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
-import dev.nucleusframework.mediaplayer.engine.PlaybackSession
-import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
-import dev.nucleusframework.mediaplayer.engine.SessionListener
 import dev.nucleusframework.mediaplayer.util.PipResult
 import java.lang.ref.WeakReference
 
 /** Creates the Android player, backed by Media3 ExoPlayer. */
-@androidx.annotation.OptIn(UnstableApi::class)
 public actual fun createVideoPlayerState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
-): VideoPlayerState {
-    // No context in previews or before ContextProvider ran: a player whose opens fail clearly.
-    val context =
-        runCatching { ContextProvider.getContext() }.getOrNull() ?: return DefaultVideoPlayerState(NoContextEngine)
-    return AndroidVideoPlayerState(AndroidPlaybackEngine(context.applicationContext, audioMode, cacheConfig))
-}
+): VideoPlayerState = AndroidVideoPlayerState(createMediaPlaybackState(audioMode, cacheConfig))
 
 /**
  * The Android player: [DefaultVideoPlayerState] plus picture-in-picture, which needs the host
@@ -38,8 +26,8 @@ public actual fun createVideoPlayerState(
  */
 @Stable
 public class AndroidVideoPlayerState internal constructor(
-    engine: PlaybackEngine,
-) : DefaultVideoPlayerState(engine) {
+    playback: MediaPlaybackState,
+) : DefaultVideoPlayerState(playback) {
     /** Whether the surface fills the screen for picture-in-picture. */
     public var isPipFullScreen: Boolean by mutableStateOf(false)
         private set
@@ -111,32 +99,5 @@ public class AndroidVideoPlayerState internal constructor(
         private const val RATIONAL_SCALE = 1000
         private const val DEFAULT_RATIO_W = 16
         private const val DEFAULT_RATIO_H = 9
-    }
-}
-
-private object NoContextEngine : PlaybackEngine {
-    override fun open(
-        uri: String,
-        listener: SessionListener,
-    ): PlaybackSession {
-        listener.onError(
-            SessionErrorKind.Unknown,
-            "Android context is not available (preview or missing ContextProvider)",
-        )
-        return object : PlaybackSession {
-            override fun play() = Unit
-
-            override fun pause() = Unit
-
-            override fun seekTo(positionMs: Long) = Unit
-
-            override fun setVolume(volume: Float) = Unit
-
-            override fun setRate(rate: Float) = Unit
-
-            override val positionMs: Long get() = 0L
-
-            override fun release() = Unit
-        }
     }
 }

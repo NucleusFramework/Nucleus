@@ -48,7 +48,8 @@ class WebConformanceTest {
             override val readBack: String? = "decoder"
 
             override suspend fun displayedVideo(player: VideoPlayerState): DisplayedVideo? {
-                val video = (player as? DefaultVideoPlayerState)?.videoOutput as? HTMLVideoElement ?: return null
+                val video =
+                    (player as? DefaultVideoPlayerState)?.playback?.videoOutput as? HTMLVideoElement ?: return null
                 if (video.videoWidth == 0 || video.readyState < 2) return null
                 val w = video.videoWidth
                 val h = video.videoHeight

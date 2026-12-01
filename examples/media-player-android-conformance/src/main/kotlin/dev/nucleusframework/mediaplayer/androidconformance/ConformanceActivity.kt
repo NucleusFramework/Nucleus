@@ -34,6 +34,7 @@ import dev.nucleusframework.mediaplayer.conformance.ConformanceHost
 import dev.nucleusframework.mediaplayer.conformance.DisplayedVideo
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
 import dev.nucleusframework.mediaplayer.conformance.fittedVideo
+import dev.nucleusframework.mediaplayer.conformance.isFixture
 import dev.nucleusframework.mediaplayer.createVideoPlayerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -130,7 +131,7 @@ class ConformanceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fixtures = File(filesDir, "fixtures").apply { mkdirs() }
-        assets.list("")?.filter { it.endsWith(".mp4") || it.endsWith(".m4a") }?.forEach { name ->
+        assets.list("")?.filter(::isFixture)?.forEach { name ->
             assets.open(name).use { input -> File(fixtures, name).outputStream().use { input.copyTo(it) } }
         }
         server = FixtureHttpServer(fixtures)

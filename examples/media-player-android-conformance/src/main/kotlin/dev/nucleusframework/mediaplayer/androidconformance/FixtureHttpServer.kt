@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.androidconformance
 
+import dev.nucleusframework.mediaplayer.conformance.fixtureMimeType
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -47,7 +48,7 @@ internal class FixtureHttpServer(
         val m = range?.let { Regex("bytes=(\\d+)-(\\d*)").find(it) }
         val from = m?.groupValues?.get(1)?.toLong() ?: 0L
         val to = (m?.groupValues?.get(2)?.toLongOrNull() ?: (length - 1)).coerceAtMost(length - 1)
-        val type = if (name.endsWith(".m4a")) "audio/mp4" else "video/mp4"
+        val type = fixtureMimeType(name)
         val status = if (m != null) "206 Partial Content" else "200 OK"
         val header =
             buildString {

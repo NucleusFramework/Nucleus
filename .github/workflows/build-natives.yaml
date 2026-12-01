@@ -127,10 +127,10 @@ jobs:
         shell: cmd
         run: call webview\src\main\native\windows\build.bat
 
-      - name: Build media-player Windows DLLs
+      - name: Build media-engine Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
-        run: call media-player\src\main\native\windows\build.bat
+        run: call media-engine\src\main\native\windows\build.bat
 
       - name: Build energy-manager Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -246,7 +246,7 @@ jobs:
             "tray/nucleus_tray.dll"
             "webview/nucleus_webview.dll"
             "webview/WebView2Loader.dll"
-            "media-player/nucleus_mediaplayer.dll"
+            "media-engine/nucleus_mediaplayer.dll"
             "energy-manager/nucleus_energy_manager.dll"
             "taskbar-progress/nucleus_taskbar_progress.dll"
             "notification-windows/nucleus_notification_windows.dll"
@@ -377,9 +377,9 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash webview/src/main/native/macos/build.sh
 
-      - name: Build media-player macOS dylibs
+      - name: Build media-engine macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
-        run: bash media-player/src/main/native/macos/build.sh
+        run: bash media-engine/src/main/native/macos/build.sh
 
       - name: Build energy-manager macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -482,7 +482,7 @@ jobs:
             "screen-capture/libnucleus_screencapture.dylib"
             "tray/libnucleus_tray.dylib"
             "webview/libnucleus_webview.dylib"
-            "media-player/libnucleus_mediaplayer.dylib"
+            "media-engine/libnucleus_mediaplayer.dylib"
             "energy-manager/libnucleus_energy_manager.dylib"
             "taskbar-progress/libnucleus_taskbar_progress.dylib"
             "notification-macos/libnucleus_notification.dylib"
@@ -608,9 +608,9 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash webview/src/main/native/linux/build.sh
 
-      - name: Build media-player Linux native shared library
+      - name: Build media-engine Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
-        run: bash media-player/src/main/native/linux/build.sh
+        run: bash media-engine/src/main/native/linux/build.sh
 
       - name: Build energy-manager Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -690,7 +690,7 @@ jobs:
             "screen-capture/libnucleus_screencapture.so"
             "tray/libnucleus_tray.so"
             "webview/libnucleus_webview.so"
-            "media-player/libnucleus_mediaplayer.so"
+            "media-engine/libnucleus_mediaplayer.so"
             "energy-manager/libnucleus_energy_manager.so"
             "notification-linux/libnucleus_notification_linux.so"
             "launcher-linux/libnucleus_launcher_linux.so"

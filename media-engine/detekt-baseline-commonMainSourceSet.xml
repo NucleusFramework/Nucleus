@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:CacheConfig.kt:CacheConfig$100L</ID>
+    <ID>MagicNumber:CacheConfig.kt:CacheConfig$1024L</ID>
+    <ID>MagicNumber:TimeUtils.kt:1000</ID>
+    <ID>MagicNumber:TimeUtils.kt:1_000_000_000.0</ID>
+    <ID>MagicNumber:TimeUtils.kt:3</ID>
+    <ID>MagicNumber:TimeUtils.kt:3600</ID>
+    <ID>MagicNumber:TimeUtils.kt:60</ID>
+  </CurrentIssues>
+</SmellBaseline>

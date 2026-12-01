@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:IosVideoCache.kt:IosVideoCache$1024</ID>
+    <ID>MagicNumber:IosVideoCache.kt:IosVideoCache$10L</ID>
+  </CurrentIssues>
+</SmellBaseline>

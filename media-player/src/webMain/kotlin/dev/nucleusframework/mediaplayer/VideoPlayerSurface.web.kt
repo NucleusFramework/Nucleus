@@ -42,7 +42,7 @@ private fun WebVideo(
     overlay: @Composable () -> Unit,
 ) {
     VideoSurfaceLayout(playerState, modifier, overlay) {
-        val element = (playerState as? DefaultVideoPlayerState)?.videoOutput as? HTMLVideoElement
+        val element = (playerState as? DefaultVideoPlayerState)?.playback?.videoOutput as? HTMLVideoElement
         if (element != null && playerState.hasMedia) {
             val ratio = playerState.aspectRatio
             Box(Modifier.fillMaxSize().videoRatioClip(ratio, contentScale))

@@ -1,0 +1,704 @@
+package dev.nucleusframework.mediaplayer
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.nucleusframework.mediaplayer.engine.MediaInfo
+import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
+import dev.nucleusframework.mediaplayer.engine.PlaybackSession
+import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
+import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.util.TaggedLogger
+import dev.nucleusframework.mediaplayer.util.formatTime
+import dev.nucleusframework.mediaplayer.util.getUri
+import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.roundToLong
+
+private val logger = TaggedLogger("VideoPlayer")
+
+/** How often the position is read from the engine while media is loaded. */
+internal const val POSITION_TICK_MS: Long = 100L
+
+private const val SLIDER_MAX = 1000f
+private const val MILLIS = 1000.0
+private const val NO_SEEK = -1L
+
+/** 3 s of ticks: how long an unanswered seek may hold the position back. */
+private const val SEEK_HOLD_TICKS = 30
+
+/** Reads after a pause before the position freezes: 200 ms. */
+private const val PAUSE_SETTLE_TICKS = 2
+private const val UNSET = -1f
+
+/**
+ * Playback of one media source at a time, with no UI: the transport, position, errors and
+ * metadata shared by the video player (`media-player`) and the audio player (`audio-player`).
+ * All of its behaviour is defined here, once, and the platform only supplies a [PlaybackEngine]:
+ * that is what keeps the players identical (see `docs/internals/media-player.md`, "Contract",
+ * which every rule below implements). Create it with [createMediaPlaybackState].
+ *
+ * Public calls are safe from any thread. Each one updates the state you read right away
+ * (so [isPlaying] is `true` as soon as [play] returns) and queues its engine command on a
+ * serialized context, where the engine's events are handled too, in the order they
+ * happened. [onPlaybackEnded] and [onRestart] run on the main thread when there is one.
+ */
+@OptIn(InternalMediaPlayerApi::class)
+@Stable
+public class MediaPlaybackState internal constructor(
+    private val engine: PlaybackEngine,
+    serial: CoroutineDispatcher = defaultSerialDispatcher(),
+    callbacks: CoroutineDispatcher = defaultCallbackDispatcher(serial),
+    private val tickMs: Long = POSITION_TICK_MS,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + serial)
+    private val callbackScope = CoroutineScope(scope.coroutineContext[Job]!! + callbacks)
+
+    @Volatile
+    private var disposed = false
+
+    // ---- Intent: written by the public calls (any thread) and by engine events ----
+    @Volatile private var wantPlaying = false
+
+    /** Target (ms) of the latest seek not yet applied, or [NO_SEEK]. */
+    @Volatile private var pendingSeek = NO_SEEK
+
+    @Volatile private var reconcileQueued = false
+
+    // ---- Engine-side state: only touched on the serialized context ----
+    private var session: PlaybackSession? = null
+    private var ready = false
+    private var ended = false
+    private var appliedPlaying = false
+    private var appliedVolume = UNSET
+    private var appliedRate = UNSET
+    private var appliedLooping = false
+
+    /** Written on the serialized context, read by [seekTo] to turn a slider value into a time. */
+    @Volatile private var engineDurationMs = 0L
+
+    /**
+     * Ticks left before a seek that got no answer stops holding the position back, or 0 when no
+     * seek is in flight. Engines may answer a burst of seeks with one completion (Media Foundation
+     * and the browser coalesce them), so one completion ends them all.
+     */
+    private var seekHoldTicks = 0
+
+    /** Where the latest seek was asked to land, published as is when it completes. */
+    private var seekTargetMs = 0L
+
+    /**
+     * Ticks during which the position is still read after a pause, so the frozen value is the
+     * engine's settled one rather than a read racing its pause; then nothing moves until play.
+     */
+    private var pauseSettleTicks = 0
+    private var ticker: Job? = null
+
+    // ---- Observable state ----
+    private var hasMediaState by mutableStateOf(false)
+    public var hasMedia: Boolean
+        get() = hasMediaState
+        private set(value) {
+            if (hasMediaState != value) {
+                hasMediaState = value
+            }
+        }
+
+    private var isPlayingState by mutableStateOf(false)
+    public var isPlaying: Boolean
+        get() = isPlayingState
+        private set(value) {
+            if (isPlayingState != value) {
+                isPlayingState = value
+            }
+        }
+
+    private var isLoadingState by mutableStateOf(false)
+    public var isLoading: Boolean
+        get() = isLoadingState
+        private set(value) {
+            if (isLoadingState != value) {
+                isLoadingState = value
+            }
+        }
+
+    private var errorState by mutableStateOf<VideoPlayerError?>(null)
+    public var error: VideoPlayerError?
+        get() = errorState
+        private set(value) {
+            if (errorState != value) {
+                errorState = value
+            }
+        }
+
+    /**
+     * Receives every change of the discrete state ([PlayerTrace.State]) and every end / restart
+     * ([PlayerTrace.Ended], [PlayerTrace.Restarted]), on the thread that caused it. For the
+     * conformance runners, which compare these traces across platforms.
+     */
+    @InternalMediaPlayerApi
+    @Volatile
+    public var traceObserver: ((PlayerTrace) -> Unit)? = null
+
+    private var lastTraced: PlayerTrace.State? = null
+
+    /**
+     * Emits the discrete state if it changed. Called only at the end of each step of the
+     * serialized context (every public call posts one), so the trace is one entry per settled
+     * state, never a half-applied one, and in one order.
+     */
+    private fun flushTrace() {
+        val observer = traceObserver ?: return
+        val state = PlayerTrace.State(hasMediaState, isLoadingState, isPlayingState, errorState)
+        if (state != lastTraced) {
+            lastTraced = state
+            observer(state)
+        }
+    }
+
+    private fun traceEvent(event: PlayerTrace) {
+        flushTrace()
+        traceObserver?.invoke(event)
+    }
+
+    public var currentTime: Double by mutableStateOf(0.0)
+        private set
+    public var duration: Double by mutableStateOf(0.0)
+        private set
+    public val metadata: VideoMetadata = VideoMetadata()
+
+    /**
+     * What the current session renders into, for the video player's surface: what the desktop
+     * engine's video sink factory made, the engine's player or element elsewhere; null without
+     * a session.
+     */
+    @InternalMediaPlayerApi
+    public var videoOutput: Any? by mutableStateOf(null)
+        private set
+
+    /** Width of the video in pixels, as displayed (rotation applied); 0 without video. */
+    public var videoWidth: Int by mutableStateOf(0)
+        private set
+
+    /** Height of the video in pixels, as displayed (rotation applied); 0 without video. */
+    public var videoHeight: Int by mutableStateOf(0)
+        private set
+
+    public var sliderPos: Float by mutableStateOf(0f)
+    public var userDragging: Boolean by mutableStateOf(false)
+    private var loopState by mutableStateOf(false)
+    public var loop: Boolean
+        get() = loopState
+        set(value) {
+            loopState = value
+            requestReconcile()
+        }
+
+    private var volumeState by mutableStateOf(1f)
+    public var volume: Float
+        get() = volumeState
+        set(value) {
+            val clamped = value.coerceIn(0f, 1f)
+            volumeState = clamped
+            requestReconcile()
+        }
+
+    private var speedState by mutableStateOf(1f)
+    public var playbackSpeed: Float
+        get() = speedState
+        set(value) {
+            val clamped = value.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+            speedState = clamped
+            requestReconcile()
+        }
+
+    public val positionText: String get() = formatTime(currentTime)
+    public val durationText: String get() = formatTime(duration)
+
+    @Volatile
+    public var onPlaybackEnded: (() -> Unit)? = null
+
+    @Volatile
+    public var onRestart: (() -> Unit)? = null
+
+    /** Called with each [error] once it is set (with the final state), on the main thread when there is one. */
+    @Volatile
+    public var onError: ((VideoPlayerError) -> Unit)? = null
+
+    /** Current position in milliseconds. */
+    public val positionMs: Long get() = (currentTime * MILLIS).roundToLong()
+
+    /** Duration in milliseconds; 0 until the media is open, or when unknown (live streams). */
+    public val durationMs: Long get() = (duration * MILLIS).roundToLong()
+
+    // ---- Sources ----
+
+    /** Opens [uri] (a URL, a file path or a `file:` URI), playing at once or paused at the start. */
+    public fun openUri(
+        uri: String,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        if (disposed) return
+        resetForOpen()
+        wantPlaying = initializeplayerState == InitialPlayerState.PLAY
+        pendingSeek = NO_SEEK
+        post { openOnSerial(uri) }
+    }
+
+    /** Opens a local file picked with FileKit. */
+    public fun openFile(
+        file: PlatformFile,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        openUri(file.getUri(), initializeplayerState)
+    }
+
+    /**
+     * Opens a file bundled with the application (Android `assets/`, the iOS app bundle).
+     *
+     * @throws UnsupportedOperationException where the platform has no bundled assets
+     */
+    public fun openAsset(
+        fileName: String,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        val uri =
+            engine.assetUri(fileName)
+                ?: throw UnsupportedOperationException("openAsset is not supported on this platform")
+        openUri(uri, initializeplayerState)
+    }
+
+    private fun resetForOpen() {
+        error = null
+        isLoading = true
+        hasMedia = false
+        isPlaying = false
+        sliderPos = 0f
+        currentTime = 0.0
+        duration = 0.0
+        videoWidth = 0
+        videoHeight = 0
+        metadata.clear()
+    }
+
+    private fun openOnSerial(uri: String) {
+        closeSession()
+        val listener = Listener()
+        session =
+            try {
+                engine.open(uri, listener)
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                logger.e { "open($uri) threw: $e" }
+                fail(SessionErrorKind.Unknown, e.message ?: e.toString())
+                null
+            }
+        listener.session = session
+        videoOutput = session?.videoOutput
+        ticker = scope.launch { tick() }
+    }
+
+    private fun closeSession() {
+        ticker?.cancel()
+        ticker = null
+        session?.release()
+        session = null
+        videoOutput = null
+        ready = false
+        ended = false
+        appliedPlaying = false
+        appliedVolume = UNSET
+        appliedRate = UNSET
+        appliedLooping = false
+        engineDurationMs = 0L
+        seekHoldTicks = 0
+    }
+
+    // ---- Transport ----
+    //
+    // Public calls only record the intent and ask for a reconcile; the serialized context applies
+    // the difference between the intent and what the engine was told. A storm of calls therefore
+    // costs a few engine calls, and the latest intent always wins.
+
+    /** Starts or resumes playback (from the start once the end was reached). */
+    public fun play() {
+        if (disposed) return
+        wantPlaying = true
+        if (hasMedia) isPlaying = true
+        requestReconcile()
+    }
+
+    /** Pauses playback; the position then names the frame on screen. */
+    public fun pause() {
+        if (disposed) return
+        wantPlaying = false
+        isPlaying = false
+        requestReconcile()
+    }
+
+    /** Pauses and goes back to the start. */
+    public fun stop() {
+        if (disposed) return
+        wantPlaying = false
+        isPlaying = false
+        if (hasMedia) {
+            sliderPos = 0f
+            currentTime = 0.0
+            pendingSeek = 0L
+        }
+        requestReconcile()
+    }
+
+    /** Seeks to [value], a slider position between 0 and 1000 (the whole duration). */
+    public fun seekTo(value: Float) {
+        if (disposed || !hasMedia) return
+        val v = value.coerceIn(0f, SLIDER_MAX)
+        sliderPos = v
+        currentTime = duration * v / SLIDER_MAX
+        pendingSeek = (engineDurationMs * v / SLIDER_MAX).toLong()
+        requestReconcile()
+    }
+
+    /** Seeks to [positionMs], clamped to the duration. */
+    public fun seekToMillis(positionMs: Long) {
+        if (disposed || !hasMedia) return
+        val total = engineDurationMs
+        val target = positionMs.coerceIn(0L, total.coerceAtLeast(0L))
+        currentTime = target / MILLIS
+        sliderPos = if (total > 0) (target.toFloat() / total * SLIDER_MAX).coerceIn(0f, SLIDER_MAX) else 0f
+        pendingSeek = target
+        requestReconcile()
+    }
+
+    /** Starts a user-driven seek (a slider drag): moves [sliderPos] only, until [seekFinished]. */
+    public fun seekStart(value: Float) {
+        userDragging = true
+        sliderPos = value
+    }
+
+    /** Commits the seek a [seekStart] began. */
+    public fun seekFinished() {
+        seekTo(sliderPos)
+        userDragging = false
+    }
+
+    /** Restarts playback from the beginning, from any state (including the end). */
+    public fun restart() {
+        seekTo(0f)
+        play()
+    }
+
+    private fun requestReconcile() {
+        if (reconcileQueued) return
+        reconcileQueued = true
+        post { reconcile() }
+    }
+
+    /** Brings the engine to the intent: pause first, then the seek, then play. */
+    private fun reconcile() {
+        reconcileQueued = false
+        val s = session ?: return
+        if (!ready) return
+        val volume = volumeState
+        if (appliedVolume != volume) {
+            s.setVolume(volume)
+            appliedVolume = volume
+        }
+        val rate = speedState
+        if (appliedRate != rate) {
+            s.setRate(rate)
+            appliedRate = rate
+        }
+        val looping = loopState
+        if (s.loopsNatively && appliedLooping != looping) {
+            s.setLooping(looping)
+            appliedLooping = looping
+        }
+        val play = wantPlaying
+        if (!play && appliedPlaying) {
+            s.pause()
+            appliedPlaying = false
+            pauseSettleTicks = PAUSE_SETTLE_TICKS
+        }
+        val seek = pendingSeek
+        if (seek != NO_SEEK) {
+            pendingSeek = NO_SEEK
+            if (engineDurationMs > 0L) {
+                ended = false
+                seekOnSerial(seek)
+            }
+        }
+        if (play && !appliedPlaying) {
+            if (ended) {
+                ended = false
+                seekOnSerial(0L)
+                sliderPos = 0f
+                currentTime = 0.0
+            }
+            s.play()
+            appliedPlaying = true
+        }
+        isPlaying = appliedPlaying
+    }
+
+    private fun seekOnSerial(positionMs: Long) {
+        val s = session ?: return
+        seekHoldTicks = SEEK_HOLD_TICKS
+        pauseSettleTicks = 0
+        seekTargetMs = positionMs.coerceIn(0L, engineDurationMs.coerceAtLeast(0L))
+        s.seekTo(seekTargetMs)
+    }
+
+    /** Clears [error]. */
+    public fun clearError() {
+        error = null
+    }
+
+    /** Empties the platform's media cache, where it has one (Android, iOS). */
+    public fun clearCache() {
+        engine.clearCache()
+    }
+
+    /** Releases the engine and every resource; the state must not be used afterwards. */
+    public fun dispose() {
+        if (disposed) return
+        disposed = true
+        isPlaying = false
+        // Released on the serialized context, after the commands already queued: none of
+        // them can reach a released session, and no event is handled afterwards.
+        scope.launch {
+            closeSession()
+            scope.cancel()
+        }
+    }
+
+    // ---- Engine events ----
+
+    private inner class Listener : SessionListener {
+        // Set right after open() returns; events reported from inside open() are queued
+        // behind that assignment on the serialized context, so they still match.
+        var session: PlaybackSession? = null
+
+        private fun current(block: () -> Unit) {
+            if (disposed) return
+            post {
+                if (session != null && session === this@MediaPlaybackState.session) block()
+            }
+        }
+
+        override fun onReady(info: MediaInfo) = current { ready(info) }
+
+        override fun onBuffering(buffering: Boolean) = current { if (ready) isLoading = buffering }
+
+        override fun onSeekCompleted(positionMs: Long) =
+            current {
+                // The contract's position after a seek is the one asked for, to the millisecond:
+                // engines land within a frame of it and report that differently.
+                // A newer seek still waiting to be applied owns the position: publishing this one
+                // would move the slider back to a target the user already left.
+                if (pendingSeek != NO_SEEK) return@current
+                seekHoldTicks = 0
+                if (!userDragging) publishPosition(seekTargetMs)
+            }
+
+        override fun onEnded() = current { ended() }
+
+        override fun onLooped() = current { looped() }
+
+        override fun onPausedByEngine() =
+            current {
+                if (!ready || ended) return@current
+                wantPlaying = false
+                appliedPlaying = false
+                isPlaying = false
+            }
+
+        override fun onVideoSize(
+            width: Int,
+            height: Int,
+        ) = current { videoSize(width, height) }
+
+        override fun onError(
+            kind: SessionErrorKind,
+            message: String,
+        ) = current { fail(kind, message) }
+    }
+
+    private fun ready(info: MediaInfo) {
+        if (ready) return
+        ready = true
+        engineDurationMs = info.durationMs.coerceAtLeast(0L)
+        duration = engineDurationMs / MILLIS
+        metadata.apply {
+            title = info.title
+            this.duration = engineDurationMs.takeIf { it > 0 }
+            mimeType = info.mimeType
+            bitrate = info.bitrate
+            frameRate = info.frameRate
+            audioChannels = info.audioChannels
+            audioSampleRate = info.audioSampleRate
+        }
+        videoSize(info.width, info.height)
+        hasMedia = true
+        isLoading = false
+        reconcile()
+    }
+
+    private fun videoSize(
+        width: Int,
+        height: Int,
+    ) {
+        metadata.width = width.takeIf { it > 0 }
+        metadata.height = height.takeIf { it > 0 }
+        videoWidth = width.coerceAtLeast(0)
+        videoHeight = height.coerceAtLeast(0)
+    }
+
+    /** A native loop wrapped: the same bookkeeping as the seek-back loop below, without the seek. */
+    private fun looped() {
+        if (!ready) return
+        seekHoldTicks = 0
+        publishPosition(0L)
+        traceEvent(PlayerTrace.Restarted)
+        onRestart?.let { cb -> callbackScope.launch { cb() } }
+    }
+
+    private fun ended() {
+        if (!ready || ended) return
+        if (loopState) {
+            seekOnSerial(0L)
+            session?.play()
+            sliderPos = 0f
+            currentTime = 0.0
+            wantPlaying = true
+            appliedPlaying = true
+            isPlaying = true
+            traceEvent(PlayerTrace.Restarted)
+            onRestart?.let { cb -> callbackScope.launch { cb() } }
+        } else {
+            ended = true
+            wantPlaying = false
+            session?.pause()
+            appliedPlaying = false
+            isPlaying = false
+            sliderPos = SLIDER_MAX
+            currentTime = duration
+            traceEvent(PlayerTrace.Ended)
+            onPlaybackEnded?.let { cb -> callbackScope.launch { cb() } }
+        }
+    }
+
+    private fun fail(
+        kind: SessionErrorKind,
+        message: String,
+    ) {
+        logger.w { "playback error ($kind): $message" }
+        closeSession()
+        wantPlaying = false
+        // The other states first: whoever sees the error sees the final state with it.
+        isLoading = false
+        isPlaying = false
+        hasMedia = false
+        val failure =
+            when (kind) {
+                SessionErrorKind.Source -> VideoPlayerError.SourceError(message)
+                SessionErrorKind.Network -> VideoPlayerError.NetworkError(message)
+                SessionErrorKind.Codec -> VideoPlayerError.CodecError(message)
+                SessionErrorKind.Unknown -> VideoPlayerError.UnknownError(message)
+            }
+        error = failure
+        onError?.let { cb -> callbackScope.launch { cb(failure) } }
+    }
+
+    // ---- Position ----
+
+    private suspend fun tick() {
+        while (scope.isActive) {
+            delay(tickMs)
+            val s = session ?: return
+            when {
+                seekHoldTicks > 0 -> seekHoldTicks--
+                !ready || ended || userDragging -> Unit
+                appliedPlaying -> publishPosition(s.positionMs)
+                pauseSettleTicks > 0 -> {
+                    pauseSettleTicks--
+                    // Paused, the position is the frame on screen: they must name the same frame.
+                    publishPosition(s.displayedFrameMs ?: s.positionMs)
+                }
+            }
+        }
+    }
+
+    private fun publishPosition(positionMs: Long) {
+        val pos = positionMs.coerceIn(0L, if (engineDurationMs > 0) engineDurationMs else Long.MAX_VALUE)
+        currentTime = pos / MILLIS
+        sliderPos =
+            if (engineDurationMs > 0) (pos.toFloat() / engineDurationMs * SLIDER_MAX).coerceIn(0f, SLIDER_MAX) else 0f
+    }
+
+    // Public calls check `disposed` before posting; once dispose() has run its release the
+    // scope is cancelled, so anything still posted is dropped.
+    private fun post(block: () -> Unit) {
+        scope.launch {
+            block()
+            flushTrace()
+        }
+    }
+}
+
+/** Slowest supported [MediaPlaybackState.playbackSpeed]. */
+public const val MIN_PLAYBACK_SPEED: Float = 0.25f
+
+/** Fastest supported [MediaPlaybackState.playbackSpeed]. */
+public const val MAX_PLAYBACK_SPEED: Float = 2.0f
+
+/**
+ * Creates the platform's [MediaPlaybackState]: Media Foundation on Windows, AVFoundation on
+ * macOS and iOS, Media3 ExoPlayer on Android, an HTML media element on the web.
+ *
+ * @param audioMode how the player's audio mixes with other apps (mobile).
+ * @param cacheConfig on-disk caching of streamed media (Android and iOS).
+ */
+public expect fun createMediaPlaybackState(
+    audioMode: AudioMode = AudioMode(),
+    cacheConfig: CacheConfig = CacheConfig(),
+): MediaPlaybackState
+
+/** One call at a time, in submission order, off the caller's thread. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun defaultSerialDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+/** The main thread when the platform has one (Android, iOS, web, a Nucleus app), else [fallback]. */
+internal fun defaultCallbackDispatcher(fallback: CoroutineDispatcher): CoroutineDispatcher =
+    try {
+        Dispatchers.Main.also { it.isDispatchNeeded(EmptyCoroutineContext) }
+    } catch (
+        @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+    ) {
+        fallback
+    }
+
+private fun VideoMetadata.clear() {
+    title = null
+    duration = null
+    width = null
+    height = null
+    bitrate = null
+    frameRate = null
+    mimeType = null
+    audioChannels = null
+    audioSampleRate = null
+}

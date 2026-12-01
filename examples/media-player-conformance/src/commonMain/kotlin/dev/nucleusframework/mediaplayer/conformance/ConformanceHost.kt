@@ -131,3 +131,18 @@ fun segmentOf(rgb: Int): Int {
     }
     return if (bestDistance < 100 * 100) best else -1
 }
+
+/** The `Content-Type` a runner's fixture server answers for [name]. */
+fun fixtureMimeType(name: String): String =
+    when (name.substringAfterLast('.').lowercase()) {
+        "m4a" -> "audio/mp4"
+        "mp3" -> "audio/mpeg"
+        "flac" -> "audio/flac"
+        "wav" -> "audio/wav"
+        "wmv" -> "video/x-ms-wmv"
+        else -> "video/mp4"
+    }
+
+/** Whether [name] (a file of `media-player/fixtures/`) is a media fixture a runner must serve. */
+fun isFixture(name: String): Boolean =
+    name.substringAfterLast('.').lowercase() in setOf("mp4", "m4a", "mp3", "flac", "wav", "wmv")

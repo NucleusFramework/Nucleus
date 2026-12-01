@@ -17,7 +17,7 @@ import kotlin.test.fail
  * the running OS. Headful: it opens an always-on-top window and reads the screen back.
  *
  * Opt in with `-PmediaE2e=true` (the default `check` skips it); rerun one scenario with
- * `--tests '*MediaPlayerDesktopSuite*' -PmediaScenario=conformance:seek-paused`, replay a torture
+ * `--tests '*MediaPlayerDesktopSuite*' -PmediaScenario=conformance:seek-paused` (or `conformance:audio-*`), replay a torture
  * seed with `-PmediaSeed=<seed>`. Each child's output goes to `build/media-e2e/<scenario>.log`.
  */
 @RunWith(Parameterized::class)
@@ -28,7 +28,11 @@ class MediaPlayerDesktopSuite(
     fun run() {
         assumeTrue("media E2E disabled (-PmediaE2e=true)", System.getProperty("nucleus.mediaplayer.e2e") == "true")
         val only = System.getProperty("nucleus.mediaplayer.scenario").orEmpty()
-        assumeTrue(only.isEmpty() || only == scenario)
+        // A comma-separated list of names, each possibly ending with `*` (`conformance:audio-*`).
+        assumeTrue(
+            only.isEmpty() ||
+                only.split(',').any { scenario == it || (it.endsWith('*') && scenario.startsWith(it.dropLast(1))) },
+        )
         val seed = System.getProperty("nucleus.mediaplayer.seed")?.toLongOrNull() ?: System.nanoTime()
         val iterations = System.getProperty("nucleus.mediaplayer.iterations")?.toIntOrNull() ?: 30
         println("[media] $scenario seed=$seed")

@@ -4,9 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
-import dev.nucleusframework.mediaplayer.ios.IosPlaybackEngine
-import dev.nucleusframework.mediaplayer.ios.IosVideoOutput
 import dev.nucleusframework.mediaplayer.util.PipResult
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
@@ -16,7 +13,7 @@ import platform.AVKit.AVPictureInPictureController
 public actual fun createVideoPlayerState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
-): VideoPlayerState = IosVideoPlayerState(IosPlaybackEngine(audioMode, cacheConfig))
+): VideoPlayerState = IosVideoPlayerState(createMediaPlaybackState(audioMode, cacheConfig))
 
 /**
  * The iOS player: [DefaultVideoPlayerState] plus picture-in-picture, driven through the
@@ -24,8 +21,8 @@ public actual fun createVideoPlayerState(
  */
 @Stable
 public class IosVideoPlayerState internal constructor(
-    engine: PlaybackEngine,
-) : DefaultVideoPlayerState(engine) {
+    playback: MediaPlaybackState,
+) : DefaultVideoPlayerState(playback) {
     internal var pipController: AVPictureInPictureController? = null
 
     override val isPipSupported: Boolean
@@ -62,9 +59,9 @@ public class IosVideoPlayerState internal constructor(
 public fun createInstrumentedVideoPlayerState(
     audioMode: AudioMode = AudioMode(),
     onItem: (AVPlayerItem) -> Unit,
-): VideoPlayerState = IosVideoPlayerState(IosPlaybackEngine(audioMode, CacheConfig(), onItem))
+): VideoPlayerState = IosVideoPlayerState(createInstrumentedMediaPlaybackState(audioMode, onItem))
 
 /** The `AVPlayer` of the session this player shows, or null. For the iOS conformance runner. */
 @InternalMediaPlayerApi
 public val DefaultVideoPlayerState.avPlayer: AVPlayer?
-    get() = (videoOutput as? IosVideoOutput)?.player
+    get() = playback.avPlayer

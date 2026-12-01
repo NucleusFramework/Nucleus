@@ -1,16 +1,14 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Compose Multiplatform video player, imported from kdroidFilter/ComposeMediaPlayer.
-// Desktop decodes through the platform engine over JNI (Media Foundation on Windows,
-// AVFoundation on macOS, GStreamer on Linux) and draws the frames in Compose; Android
-// (Media3), iOS (AVPlayer) and the web (<video>) are pure Kotlin.
+// Compose Multiplatform video player, imported from kdroidFilter/ComposeMediaPlayer: the
+// surface, fullscreen, subtitles and picture-in-picture over media-engine's MediaPlaybackState.
+// Desktop frames reach Compose through window-runtime's TextureView with no CPU copy.
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.kotlinComposePlugin)
     alias(libs.plugins.jetbrainsCompose)
-    id("nucleus.native-module")
     alias(libs.plugins.vanniktechMavenPublish)
 }
 
@@ -27,6 +25,7 @@ kotlin {
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
+        optIn.add("dev.nucleusframework.mediaplayer.InternalMediaPlayerApi")
     }
 
     // Desktop: the JNI bridges keep the JVM-module layout (src/main/native,
@@ -48,12 +47,8 @@ kotlin {
         }
     }
 
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        target.compilations.getByName("main") {
-            // src/nativeInterop/cinterop/nskeyvalueobserving.def
-            cinterops.create("nskeyvalueobserving")
-        }
-    }
+    iosArm64()
+    iosSimulatorArm64()
 
     // Web: an HTML <video>, shared by both targets in webMain. Its tests need a browser,
     // which the build machines do not provide.
@@ -85,20 +80,17 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.coroutines.core)
-            api(libs.filekit.core)
+            api(project(":media-engine"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
         }
-        jvmMain {
-            resources.srcDir("src/main/resources")
-            dependencies {
-                // The fullscreen player is a Nucleus window; Dispatchers.Main is Tao's loop.
-                implementation(project(":nucleus-application"))
-                implementation(project(":window-runtime"))
-                implementation(project(":core-runtime"))
-            }
+        jvmMain.dependencies {
+            // The fullscreen player is a Nucleus window; Dispatchers.Main is Tao's loop.
+            implementation(project(":nucleus-application"))
+            implementation(project(":window-runtime"))
+            implementation(project(":core-runtime"))
         }
         // The imported desktop tests are JUnit 4 (Assume skips the other OSes' backends).
         jvmTest.dependencies {
@@ -117,9 +109,6 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.coroutines.android)
             implementation(libs.androidcontextprovider)
-            implementation(libs.media3.exoplayer)
-            implementation(libs.media3.datasource)
-            implementation(libs.media3.database)
             implementation(libs.media3.ui)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
@@ -134,12 +123,6 @@ kotlin {
             implementation(libs.compose.ui)
         }
     }
-}
-
-nucleusNative {
-    macos("nucleus_mediaplayer", "Compiles the AVFoundation JNI backend into macOS dylibs (arm64 + x64)")
-    linux("nucleus_mediaplayer", "Compiles the GStreamer JNI backend into the host Linux shared library")
-    windows("nucleus_mediaplayer", "Compiles the Media Foundation JNI backend into Windows DLLs (x64 + ARM64)")
 }
 
 // The web tests are disabled (no browser on the build machines), so there is no executable

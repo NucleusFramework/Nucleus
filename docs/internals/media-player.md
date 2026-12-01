@@ -1,10 +1,18 @@
 # media-player internals
 
-Imported from kdroidFilter/ComposeMediaPlayer (`master` at 5e3b90f, MIT, same author) as one **Kotlin Multiplatform** module, `media-player` (`nucleus.media-player`, package `dev.nucleusframework.mediaplayer`), then rebuilt so that every platform behaves the same and the desktop never copies a frame on the CPU.
+Imported from kdroidFilter/ComposeMediaPlayer (`master` at 5e3b90f, MIT, same author), then rebuilt so that every platform behaves the same and the desktop never copies a frame on the CPU. Three **Kotlin Multiplatform** modules (jvm, android, iOS, js, wasmJs), one package `dev.nucleusframework.mediaplayer` (`.audio` for the audio player):
+
+| Module | Artifact | Holds |
+|---|---|---|
+| `media-engine` | `nucleus.media-engine` | `MediaPlaybackState` (the contract below, no UI), the engine SPI, every platform engine, the desktop natives (`nucleus_mediaplayer`), `PlayerContractTest` |
+| `media-player` | `nucleus.media-player` | `VideoPlayerState` / `DefaultVideoPlayerState`, `VideoPlayerSurface`, fullscreen, subtitles, picture-in-picture |
+| `audio-player` | `nucleus.audio-player` | `AudioPlayer` and `rememberAudioPlayerLiveState`, on the platform decoders through the same `MediaPlaybackState` |
+
+`media-engine` has no UI dependency (Compose runtime only, for snapshot state): on the desktop it does not depend on window-runtime. A desktop session hands its texture to a `DesktopVideoSink` (`@InternalMediaPlayerApi`) made per session by the factory `media-player` passes to `createDesktopPlaybackState`; `media-player`'s sink turns it into a `TextureView` source synchronously (the IOSurface is retained before the engine may drop it) and signals each frame. The audio player passes none. The engine SPI stays `internal` to `media-engine`; the modules above reach it only through `MediaPlaybackState`, `createMediaPlaybackState` and a few `@InternalMediaPlayerApi` hooks (the video output, the trace, the iOS instrumented factory, the desktop's live-session count).
 
 ## Architecture: one player, one engine per platform
 
-`DefaultVideoPlayerState` (commonMain) **is** the player on every platform. It holds all of `VideoPlayerState`'s behaviour; a platform only supplies a `PlaybackEngine` that opens `PlaybackSession`s (`engine/PlaybackSession.kt`): a narrow command set (`play`, `pause`, `seekTo(ms)`, `setVolume`, `setRate`, `positionMs`, `release`) and raw events (`onReady(MediaInfo)`, `onBuffering`, `onSeekCompleted`, `onEnded`, `onPausedByEngine`, `onVideoSize`, `onError(kind)`). An engine keeps no player state of its own, clamps nothing and decides no policy (looping, end of media, what a stop is).
+`MediaPlaybackState` (`media-engine`, commonMain) **is** the player on every platform: `DefaultVideoPlayerState` adds the aspect ratio, fullscreen and subtitles on top of it, `AudioPlayer` an audio-shaped facade. It holds all the behaviour; a platform only supplies a `PlaybackEngine` that opens `PlaybackSession`s (`engine/PlaybackSession.kt`): a narrow command set (`play`, `pause`, `seekTo(ms)`, `setVolume`, `setRate`, `positionMs`, `release`) and raw events (`onReady(MediaInfo)`, `onBuffering`, `onSeekCompleted`, `onEnded`, `onPausedByEngine`, `onVideoSize`, `onError(kind)`). An engine keeps no player state of its own, clamps nothing and decides no policy (looping, end of media, what a stop is).
 
 | Platform | Engine | Video output |
 |---|---|---|
@@ -22,10 +30,10 @@ Subtitles and the overlay are laid out once (`VideoSurfaceLayout`); only the vid
 What every player does, whatever the platform. `PlayerContractTest` checks each rule on the common code with a scripted engine (all targets); `PlayerConformance` checks them against each real engine, with real media and the frames on screen. Where a rule says *exactly*, the check has no tolerance beyond a millisecond of float rounding or zero frames.
 
 - **Threads.** Every public call is safe from any thread. It updates what you read at once (`isPlaying` is `true` when `play()` returns with media loaded) and records the intent; a serialized context brings the engine to the intent (*reconcile*: pause, then the latest seek, then play). A storm of calls therefore costs a few engine calls and the last intent wins. Engine events are handled on the same context, in order. `onPlaybackEnded` / `onRestart` run on the main thread when there is one.
-- **Trace.** The discrete state (`hasMedia`, `isLoading`, `isPlaying`, `error`) and the end / restart events form a trace, emitted once per settled step of the serialized context, never a half-applied state. For the same scenario every platform produces the same trace (`DefaultVideoPlayerState.traceObserver`, `@InternalMediaPlayerApi`); buffering is left out of it, since it depends on I/O.
+- **Trace.** The discrete state (`hasMedia`, `isLoading`, `isPlaying`, `error`) and the end / restart events form a trace, emitted once per settled step of the serialized context, never a half-applied state. For the same scenario every platform produces the same trace (`MediaPlaybackState.traceObserver`, `@InternalMediaPlayerApi`); buffering is left out of it, since it depends on I/O.
 - **Open.** `openUri` / `openFile` / `openAsset` set `isLoading = true`, `hasMedia = false`, `isPlaying = false`, position exactly 0, clear `error` and the metadata, and release the previous session before opening the next one. Events of a replaced session are ignored. When ready: `hasMedia = true`, `isLoading = false`, duration and metadata set, volume, rate and loop applied, then playback starts if the open asked for `PLAY` (or `play()` was called meanwhile). A paused open shows frame 0.
 - **Position.** `currentTime` / `duration` are seconds, `sliderPos` is `0..1000`. While playing, the position is read from the engine every 100 ms. It is not published while the user drags or while a seek is in flight, so the slider never jumps back. An unbounded stream has `duration = 0` and keeps the slider at 0; seeks are ignored there.
-- **Seek.** `seekTo(v)` clamps to `0..1000`, moves the slider at once, and shows **the frame whose interval contains the target** (not the next one, not a key frame). The position reads the target exactly, from the call on, and still does once the engine landed (engines land within a frame and say so differently). A seek completing while a newer one waits never moves the slider back. Paused, it stays paused.
+- **Seek.** `seekTo(v)` clamps to `0..1000` (`seekToMillis(ms)` to the duration), moves the slider at once, and shows **the frame whose interval contains the target** (not the next one, not a key frame). The position reads the target exactly, from the call on, and still does once the engine landed (engines land within a frame and say so differently). A seek completing while a newer one waits never moves the slider back. Paused, it stays paused.
 - **Pause.** Paused, the position is the start of the frame on screen (`PlaybackSession.displayedFrameMs`): position and picture name the same frame, exactly. It then never moves until `play()`.
 - **End.** Without `loop`: the player pauses, `isPlaying = false`, slider at 1000, position exactly the duration, the last frame stays on screen, `onPlaybackEnded` runs once; `play()` afterwards starts over. With `loop`: playback goes on, `onRestart` once per pass, never `onPlaybackEnded`. Engines that can loop gaplessly do it themselves and report each wrap (`loopsNatively`, `onLooped`); the others seek back to 0.
 - **Stop.** Pause and rewind to exactly 0; the media stays loaded and frame 0 is shown.
@@ -39,8 +47,8 @@ What every player does, whatever the platform. `PlayerContractTest` checks each 
 
 ## Conformance: how the platforms are kept identical
 
-1. A behaviour is a rule above plus a scenario in `examples/media-player-conformance` (`PlayerConformance`), written once in common code against `VideoPlayerState` and a `ConformanceHost` (players shown on screen, the fixtures, a read-back of the displayed pixels, a remount).
-2. The fixtures (`media-player/fixtures/`, generated by `fixtures/generator/gen_fixtures.cpp` with Media Foundation and committed) number every frame: 11 bits plus an odd parity block, black and white, in the bottom quarter of the picture (an all-black capture never reads as a frame), above one colour per second. A capture therefore says which frame is on screen. Also: audio only, video only, portrait, a track rotated 90 degrees, WMV, a corrupt file.
+1. A behaviour is a rule above plus a scenario in `examples/media-player-conformance` (`PlayerConformance`), written once in common code against `VideoPlayerState` and a `ConformanceHost` (players shown on screen, the fixtures, a read-back of the displayed pixels, a remount). The `audio-*` scenarios (`AudioConformance.kt`) hold `AudioPlayer` to the same rules, on each format every platform must decode, and run in the same list, so every runner runs them.
+2. The fixtures (`media-player/fixtures/`, generated by `fixtures/generator/gen_fixtures.cpp` with Media Foundation and committed) number every frame: 11 bits plus an odd parity block, black and white, in the bottom quarter of the picture (an all-black capture never reads as a frame), above one colour per second. A capture therefore says which frame is on screen. Also: audio only, video only, portrait, a track rotated 90 degrees, WMV, a corrupt file, and one 4 s 440 Hz tone (48 kHz stereo) per audio format: `tone-4s.mp3` (Media Foundation's MP3 encoder), `tone-4s.flac` and `tone-4s.wav` (written by hand: verbatim FLAC subframes, plain RIFF; Media Foundation's FLAC encoder takes no PCM input type), with `audio-only-3s.m4a` for AAC. `build.bat audio` rewrites only those.
 3. Each scenario checks, with the same expected values on every platform: the trace (`expectTrace`, exact), the positions (to the millisecond), the frame on screen (to the frame: 0 after a seek, a pause, a stop, at the end), and latencies against budgets (`metric`), which it reports.
 4. Each platform has a runner that executes the same list:
    - desktop: `./gradlew :media-player:jvmTest --tests '*MediaPlayerDesktopSuite*' -PmediaE2e=true` (each scenario in its own JVM running a real `nucleusApplication`; the screen read back through `screen-capture`; a loopback HTTP server with ranges for the network scenarios);
@@ -53,7 +61,7 @@ The desktop runner adds the **torture** (`torture:<name>`): churn with leak coun
 
 ### Measured (1 December 2026)
 
-All 28 scenarios pass on each platform below (the 14 torture scenarios too on Windows and macOS). Windows 11 (desktop, Media Foundation), macOS 27.2 on an Apple M4 (desktop, AVFoundation + Metal), the iOS 26.2 simulator (iPhone 17 Pro; read back from the decoder), Chrome headless 158 on Windows (wasm), Samsung Galaxy A12 SM-A125F (Android 12, Helio P35: an entry-level 2021 phone). Milliseconds unless noted; p90 over the scenario's repetitions.
+All 28 video scenarios pass on each platform below (the 14 torture scenarios too on Windows and macOS). Windows 11 (desktop, Media Foundation), macOS 27.2 on an Apple M4 (desktop, AVFoundation + Metal), the iOS 26.2 simulator (iPhone 17 Pro; read back from the decoder), Chrome headless 158 on Windows (wasm), Samsung Galaxy A12 SM-A125F (Android 12, Helio P35: an entry-level 2021 phone). Milliseconds unless noted; p90 over the scenario's repetitions.
 
 | Measure | Windows | macOS | iOS simulator | Web | Galaxy A12 | Budget |
 |---|---|---|---|---|---|---|
@@ -72,6 +80,19 @@ All 28 scenarios pass on each platform below (the 14 torture scenarios too on Wi
 | Error: HTTP 404 | 155 | 84 | 60 | 10 | 70 | 3 000 |
 | Error: connection refused | 16 369 | 98 | 12 | 11 | 3 103 | 25 000 |
 | Duration of `colors-6s.mp4` | 6 015 | 6 015 | 6 000 | 6 015 | 6 015 | 6 000..6 050 |
+
+The 12 `audio-*` scenarios (`AudioPlayer`) pass on Windows, the Galaxy A12 and Chrome headless (macOS and iOS: not run yet):
+
+| Measure (audio) | Windows | Web | Galaxy A12 | Budget |
+|---|---|---|---|---|
+| Open (WAV / MP3 / FLAC / AAC) | 76 / 78 / 109 / 88 | 21 / 80 / 21 / 10 | 110 / 252 / 295 / 210 | 2 000 |
+| `play()` to moving (WAV / MP3 / FLAC / AAC) | 73 / 73 / 42 / 55 | 94 / 31 / 98 / 105 | 312 / 470 / 324 / 515 | 1 000 |
+| Duration (WAV / MP3 / FLAC / AAC; nominal 4 000 / 4 000 / 4 000 / 3 000) | 4 000 / 4 056 / 4 000 / 3 007 | 4 000 / 4 000 / 4 000 / 3 007 | 4 000 / 4 056 / 4 000 / 3 007 | -50..+100 |
+| Position still across a loop | 126 | 117 | 309 | 500 |
+| Rate 2x (measured ratio) | 2.004 | 1.999 | 2.007 | ±0.06 |
+| Error: missing file / HTTP 404 / refused | 62 / 142 / 16 371 | 11 / 10 / 11 | 69 / 69 / 3 108 | 2 000 / 3 000 / 25 000 |
+
+The MP3's duration is the one difference: Chrome leaves the encoder's padding out (the file has no LAME gapless header), Media Foundation and ExoPlayer count it. The web reports no sample rate or channel count (no API for it), so those checks are skipped there.
 
 Latency is hardware: the budgets are what the slowest supported device must meet, the numbers above are where each platform stands. Media Foundation retries a refused connection for about 15 s before reporting it.
 

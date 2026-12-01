@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.desktop
 
 import com.sun.net.httpserver.HttpServer
+import dev.nucleusframework.mediaplayer.conformance.fixtureMimeType
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -32,7 +33,7 @@ internal class FixtureServer(
                     val (from, to) =
                         range?.let { (a, b) -> a to (b ?: (length - 1)).coerceAtMost(length - 1) }
                             ?: (0L to length - 1)
-                    ex.responseHeaders.add("Content-Type", if (name.endsWith(".m4a")) "audio/mp4" else "video/mp4")
+                    ex.responseHeaders.add("Content-Type", fixtureMimeType(name))
                     ex.responseHeaders.add("Accept-Ranges", "bytes")
                     if (range != null) {
                         ex.responseHeaders.add("Content-Range", "bytes $from-$to/$length")

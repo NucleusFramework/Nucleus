@@ -30,12 +30,12 @@ import com.sun.jna.win32.W32APIOptions
 import dev.nucleusframework.application.Window
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.core.runtime.Platform
-import dev.nucleusframework.mediaplayer.DefaultVideoPlayerState
 import dev.nucleusframework.mediaplayer.VideoPlayerState
 import dev.nucleusframework.mediaplayer.VideoPlayerSurface
 import dev.nucleusframework.mediaplayer.conformance.ConformanceHost
 import dev.nucleusframework.mediaplayer.conformance.DisplayedVideo
 import dev.nucleusframework.mediaplayer.conformance.fittedVideo
+import dev.nucleusframework.mediaplayer.createVideoPlayerState
 import dev.nucleusframework.screencapture.CaptureRegion
 import dev.nucleusframework.screencapture.ScreenCapture
 import dev.nucleusframework.screencapture.ScreenImage
@@ -96,7 +96,7 @@ internal class DesktopHarness(
     }
 
     override suspend fun createPlayer(): VideoPlayerState {
-        val player = DefaultVideoPlayerState(desktopEngine())
+        val player = createVideoPlayerState()
         val slot = Slot(nextSlot.getAndIncrement() % MAX_SLOTS, player)
         withContext(Dispatchers.Main) { slots += slot }
         val start = System.nanoTime()

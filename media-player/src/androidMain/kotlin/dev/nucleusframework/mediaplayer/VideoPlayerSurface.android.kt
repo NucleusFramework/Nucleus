@@ -89,7 +89,7 @@ private fun PlayerContent(
     overlay: @Composable () -> Unit,
 ) {
     VideoSurfaceLayout(playerState, modifier, overlay) {
-        val output = (playerState as? DefaultVideoPlayerState)?.videoOutput as? AndroidVideoOutput
+        val output = (playerState as? DefaultVideoPlayerState)?.playback?.videoOutput as? AndroidVideoOutput
         val player = output?.player
         // Created once the media is ready, so the view is laid out at the video's aspect from the
         // start: a TextureView resized after its first frame (the view fitting the aspect late)

@@ -4,19 +4,12 @@
   <CurrentIssues>
     <ID>EmptyFunctionBlock:VideoPlayerState.kt:PreviewableVideoPlayerState${}</ID>
     <ID>LoopWithTooManyJumpStatements:SrtParser.kt:SrtParser$while</ID>
-    <ID>MagicNumber:CacheConfig.kt:CacheConfig$100L</ID>
-    <ID>MagicNumber:CacheConfig.kt:CacheConfig$1024L</ID>
     <ID>MagicNumber:SrtParser.kt:SrtParser$1000</ID>
     <ID>MagicNumber:SrtParser.kt:SrtParser$3</ID>
     <ID>MagicNumber:SrtParser.kt:SrtParser$3600</ID>
     <ID>MagicNumber:SrtParser.kt:SrtParser$4</ID>
     <ID>MagicNumber:SrtParser.kt:SrtParser$60</ID>
     <ID>MagicNumber:SubtitleDisplay.kt:16</ID>
-    <ID>MagicNumber:TimeUtils.kt:1000</ID>
-    <ID>MagicNumber:TimeUtils.kt:1_000_000_000.0</ID>
-    <ID>MagicNumber:TimeUtils.kt:3</ID>
-    <ID>MagicNumber:TimeUtils.kt:3600</ID>
-    <ID>MagicNumber:TimeUtils.kt:60</ID>
     <ID>MagicNumber:WebVttParser.kt:WebVttParser$1000</ID>
     <ID>MagicNumber:WebVttParser.kt:WebVttParser$3</ID>
     <ID>MagicNumber:WebVttParser.kt:WebVttParser$3600</ID>

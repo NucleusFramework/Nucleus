@@ -5,8 +5,10 @@ package dev.nucleusframework.mediaplayer.conformance
 import dev.nucleusframework.mediaplayer.DefaultVideoPlayerState
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.MediaPlaybackState
 import dev.nucleusframework.mediaplayer.PlayerTrace
 import dev.nucleusframework.mediaplayer.VideoPlayerState
+import dev.nucleusframework.mediaplayer.audio.AudioPlayer
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.floor
@@ -69,7 +71,7 @@ object PlayerConformance {
             Scenario("position-cadence") { positionCadence() }, // #228
             Scenario("remount-keeps-playing") { remountKeepsPlaying() }, // #137, #203
             Scenario("rotated-video") { rotatedVideo() }, // #202
-        )
+        ) + audioScenarios
 }
 
 /** One scenario's run: its checks, traces, metrics and players (released at the end). */
@@ -79,6 +81,7 @@ class Conformance(
     val notes = mutableListOf<String>()
     val metrics = mutableListOf<String>()
     private val players = mutableListOf<VideoPlayerState>()
+    private val audioPlayers = mutableListOf<AudioPlayer>()
 
     // Copy-on-write: the trace grows on the player's serialized context and is read here.
     private class Trace {
@@ -88,7 +91,8 @@ class Conformance(
         var state: String? = null
     }
 
-    private val traces = mutableMapOf<VideoPlayerState, Trace>()
+    // Keyed by the VideoPlayerState or AudioPlayer the trace belongs to.
+    private val traces = mutableMapOf<Any, Trace>()
 
     fun check(
         condition: Boolean,
@@ -114,9 +118,25 @@ class Conformance(
     suspend fun player(): VideoPlayerState {
         val p = host.createPlayer()
         players += p
+        (p as? DefaultVideoPlayerState)?.let { record(p, it.playback) }
+        return p
+    }
+
+    /** An [AudioPlayer] (no surface), released at the end of the scenario. */
+    fun audioPlayer(): AudioPlayer {
+        val p = AudioPlayer()
+        audioPlayers += p
+        record(p, p.playback)
+        return p
+    }
+
+    private fun record(
+        owner: Any,
+        playback: MediaPlaybackState,
+    ) {
         val trace = Trace()
-        traces[p] = trace
-        (p as? DefaultVideoPlayerState)?.traceObserver = { entry ->
+        traces[owner] = trace
+        playback.traceObserver = { entry ->
             val token =
                 when (entry) {
                     is PlayerTrace.State ->
@@ -139,11 +159,10 @@ class Conformance(
                 trace.tokens += token
             }
         }
-        return p
     }
 
     /** The sequence of settled states and events of [p] so far, consecutive repeats collapsed. */
-    fun trace(p: VideoPlayerState): List<String> = traces[p]?.tokens ?: emptyList()
+    fun trace(p: Any): List<String> = traces[p]?.tokens ?: emptyList()
 
     /**
      * The trace must be exactly [expected]: same states, same events, same order, nothing more.
@@ -151,10 +170,10 @@ class Conformance(
      * so a short wait for the trace to settle comes first.
      */
     suspend fun expectTrace(
-        p: VideoPlayerState,
+        p: Any,
         vararg expected: String,
     ) {
-        if (p !is DefaultVideoPlayerState) return skip("trace (not a DefaultVideoPlayerState)")
+        if (p !in traces) return skip("trace (not a DefaultVideoPlayerState)")
         val want = expected.toList()
         val start = TimeSource.Monotonic.markNow()
         while (trace(p) != want && start.elapsedNow().inWholeMilliseconds < TRACE_SETTLE_MS) delay(POLL_MS)
@@ -165,6 +184,8 @@ class Conformance(
     suspend fun releaseAll() {
         players.forEach { runCatching { host.release(it) } }
         players.clear()
+        audioPlayers.forEach { runCatching { it.release() } }
+        audioPlayers.clear()
     }
 
     /** Waits for [condition]; returns how long it took. */
@@ -238,7 +259,7 @@ class Conformance(
 /** Frame of a fixture shown at [seconds]. */
 fun frameAt(seconds: Double): Int = floor(seconds * FIXTURE_FPS + 1e-6).toInt()
 
-private fun ms(seconds: Double): String = "${(seconds * 1000).toLong()}ms"
+internal fun ms(seconds: Double): String = "${(seconds * 1000).toLong()}ms"
 
 private fun exactly(
     a: Double,
@@ -718,22 +739,22 @@ private suspend fun Conformance.rotatedVideo() {
 
 // ---- Budgets and tolerances ----
 
-private const val POLL_MS = 10L
-private const val TRACE_SETTLE_MS = 1_000L
+internal const val POLL_MS = 10L
+internal const val TRACE_SETTLE_MS = 1_000L
 private const val MS_TOLERANCE_S = 0.0015 // slider float rounding: one millisecond either way
-private const val OPEN_TIMEOUT_MS = 15_000L
-private const val ERROR_TIMEOUT_MS = 30_000L
-private const val SEEK_TIMEOUT_MS = 5_000L
+internal const val OPEN_TIMEOUT_MS = 15_000L
+internal const val ERROR_TIMEOUT_MS = 30_000L
+internal const val SEEK_TIMEOUT_MS = 5_000L
 private const val FRAME_TIMEOUT_MS = 4_000L
-private const val END_TIMEOUT_MS = 10_000L
-private const val ADVANCE_TIMEOUT_MS = 5_000L
-private const val PAUSE_TIMEOUT_MS = 3_000L
-private const val STILL_MS = 700L
-private const val SETTLE_MS = 500L
-private const val PAUSE_SETTLE_MS = 400L
-private const val RATE_WINDOW_MS = 4_000L
-private const val RATE_TOLERANCE = 0.06
-private const val DRIFT_WINDOW_MS = 5_000L
+internal const val END_TIMEOUT_MS = 10_000L
+internal const val ADVANCE_TIMEOUT_MS = 5_000L
+internal const val PAUSE_TIMEOUT_MS = 3_000L
+internal const val STILL_MS = 700L
+internal const val SETTLE_MS = 500L
+internal const val PAUSE_SETTLE_MS = 400L
+internal const val RATE_WINDOW_MS = 4_000L
+internal const val RATE_TOLERANCE = 0.06
+internal const val DRIFT_WINDOW_MS = 5_000L
 private const val DURATION_MAX_S = 6.05
 
 // AVFoundation leaves out the AAC encoder's priming samples (2112, 44 ms at 48 kHz): 2.964 s
@@ -747,13 +768,13 @@ private const val CADENCE_WINDOW_MS = 2_000L
 
 // Budgets: what the slowest supported hardware (an entry-level 2021 phone) must meet. Measured
 // values per platform are in the docs; a regression shows there before it breaks a budget.
-private const val OPEN_BUDGET_MS = 2_000L
+internal const val OPEN_BUDGET_MS = 2_000L
 private const val FIRST_FRAME_BUDGET_MS = 1_000L
-private const val PLAY_BUDGET_MS = 1_000L
-private const val PAUSE_BUDGET_MS = 400L
-private const val SEEK_BUDGET_MS = 1_500L
-private const val DRIFT_BUDGET_MS = 80L
-private const val ERROR_LOCAL_BUDGET_MS = 2_000L
-private const val ERROR_HTTP_BUDGET_MS = 3_000L
-private const val ERROR_REFUSED_BUDGET_MS = 25_000L
-private const val LOOP_GAP_BUDGET_MS = 500L
+internal const val PLAY_BUDGET_MS = 1_000L
+internal const val PAUSE_BUDGET_MS = 400L
+internal const val SEEK_BUDGET_MS = 1_500L
+internal const val DRIFT_BUDGET_MS = 80L
+internal const val ERROR_LOCAL_BUDGET_MS = 2_000L
+internal const val ERROR_HTTP_BUDGET_MS = 3_000L
+internal const val ERROR_REFUSED_BUDGET_MS = 25_000L
+internal const val LOOP_GAP_BUDGET_MS = 500L

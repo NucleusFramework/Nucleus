@@ -14,7 +14,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.rememberWindowState
 import dev.nucleusframework.application.Window
-import dev.nucleusframework.mediaplayer.desktop.DesktopVideoOutput
 import dev.nucleusframework.window.tao.TextureView
 
 /**
@@ -52,7 +51,7 @@ private fun DesktopVideoSurface(
     inFullscreenWindow: Boolean,
 ) {
     VideoSurfaceLayout(playerState, modifier, overlay) {
-        val output = (playerState as? DefaultVideoPlayerState)?.videoOutput as? DesktopVideoOutput
+        val output = (playerState as? DefaultVideoPlayerState)?.playback?.videoOutput as? TextureViewSink
         if (output != null && playerState.hasMedia && (inFullscreenWindow || !playerState.isFullscreen)) {
             TextureView(
                 source = output.source,

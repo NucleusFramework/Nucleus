@@ -1,0 +1,69 @@
+public final class dev/nucleusframework/mediaplayer/audio/AudioPlayer {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;)V
+	public synthetic fun <init> (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun currentDuration ()Ljava/lang/Long;
+	public final fun currentPlayerState ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public final fun currentPosition ()Ljava/lang/Long;
+	public final fun currentVolume ()F
+	public final fun getDurationMs ()J
+	public final fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public final fun getLoop ()Z
+	public final fun getPlayback ()Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
+	public final fun getPositionMs ()J
+	public final fun getRate ()F
+	public final fun getState ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public final fun getVolume ()F
+	public final fun isPlaying ()Z
+	public final fun pause ()V
+	public final fun play ()V
+	public final fun play (Ljava/lang/String;Z)V
+	public static synthetic fun play$default (Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun release ()V
+	public final fun seekTo (J)V
+	public final fun setLoop (Z)V
+	public final fun setOnErrorListener (Ldev/nucleusframework/mediaplayer/audio/ErrorListener;)V
+	public final fun setRate (F)V
+	public final fun setVolume (F)V
+	public final fun stop ()V
+}
+
+public final class dev/nucleusframework/mediaplayer/audio/AudioPlayerKt {
+	public static final fun rememberAudioPlayerLiveState (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/mediaplayer/audio/ComposeAudioPlayerLiveState;
+}
+
+public final class dev/nucleusframework/mediaplayer/audio/AudioPlayerState : java/lang/Enum {
+	public static final field BUFFERING Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public static final field IDLE Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public static final field PAUSED Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public static final field PLAYING Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+}
+
+public final class dev/nucleusframework/mediaplayer/audio/ComposeAudioPlayerLiveState {
+	public static final field $stable I
+	public fun <init> (Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;FJJ)V
+	public final fun component1 ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;
+	public final fun component2 ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public final fun component3 ()F
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun copy (Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;FJJ)Ldev/nucleusframework/mediaplayer/audio/ComposeAudioPlayerLiveState;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/audio/ComposeAudioPlayerLiveState;Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;FJJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/audio/ComposeAudioPlayerLiveState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration ()J
+	public final fun getPlayer ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;
+	public final fun getPosition ()J
+	public final fun getState ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
+	public final fun getVolume ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/audio/ErrorListener {
+	public abstract fun onError (Ljava/lang/String;)V
+}
+

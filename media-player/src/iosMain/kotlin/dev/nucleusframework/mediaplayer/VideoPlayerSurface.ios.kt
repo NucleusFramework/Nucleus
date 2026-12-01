@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.viewinterop.UIKitView
-import dev.nucleusframework.mediaplayer.ios.IosVideoOutput
 import dev.nucleusframework.mediaplayer.util.FullScreenLayout
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
@@ -52,7 +51,7 @@ private fun IosVideo(
     overlay: @Composable () -> Unit,
 ) {
     VideoSurfaceLayout(playerState, modifier, overlay) {
-        val player = ((playerState as? DefaultVideoPlayerState)?.videoOutput as? IosVideoOutput)?.player
+        val player = (playerState as? DefaultVideoPlayerState)?.playback?.avPlayer
         if (player != null && playerState.hasMedia) {
             UIKitView(
                 modifier = Modifier.fillMaxSize(),

@@ -12,8 +12,6 @@ import dev.nucleusframework.mediaplayer.conformance.Conformance
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
 import dev.nucleusframework.mediaplayer.conformance.frameAt
 import dev.nucleusframework.mediaplayer.conformance.frameIndex
-import dev.nucleusframework.mediaplayer.macos.MacMediaBridge
-import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -119,12 +117,7 @@ private class Torture(
         return p
     }
 
-    private fun liveSessions(): Int =
-        when (Platform.Current) {
-            Platform.Windows -> WindowsMediaBridge.nLiveSessions()
-            Platform.MacOS -> MacMediaBridge.nLiveSessions()
-            else -> 0
-        }
+    private fun liveSessions(): Int = liveNativeMediaSessions()
 
     // -- Scenarios --
 

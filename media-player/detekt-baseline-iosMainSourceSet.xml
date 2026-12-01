@@ -3,8 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:VideoPlayerState.ios.kt:DefaultVideoPlayerState$!(userDragging || isLoading) &amp;&amp; durationSeconds &gt; 0 &amp;&amp; !currentSeconds.isNaN() &amp;&amp; !durationSeconds.isNaN()</ID>
-    <ID>MagicNumber:IosVideoCache.kt:IosVideoCache$1024</ID>
-    <ID>MagicNumber:IosVideoCache.kt:IosVideoCache$10L</ID>
     <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$1000</ID>
     <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$1000.0</ID>
     <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$15.0</ID>
