@@ -80,7 +80,8 @@ object PlayerConformance {
             playlistScenarios +
             trackScenarios +
             headerScenarios +
-            sessionScenarios
+            sessionScenarios +
+            multiPlayerScenarios
 }
 
 /** One scenario's run: its checks, traces, metrics and players (released at the end). */
