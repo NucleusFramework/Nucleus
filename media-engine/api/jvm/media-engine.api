@@ -40,6 +40,25 @@ public final class dev/nucleusframework/mediaplayer/DownloadState : java/lang/En
 	public static fun values ()[Ldev/nucleusframework/mediaplayer/DownloadState;
 }
 
+public final class dev/nucleusframework/mediaplayer/EqualizerBand {
+	public static final field $stable I
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/nucleusframework/mediaplayer/EqualizerBand;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/EqualizerBand;FFILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/EqualizerBand;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrequencyHz ()F
+	public final fun getGainDb ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/EqualizerBandKt {
+	public static final field MAX_EQUALIZER_GAIN_DB F
+	public static final field MAX_LOUDNESS_GAIN_DB F
+}
+
 public final class dev/nucleusframework/mediaplayer/InitialPlayerState : java/lang/Enum {
 	public static final field PAUSE Ldev/nucleusframework/mediaplayer/InitialPlayerState;
 	public static final field PLAY Ldev/nucleusframework/mediaplayer/InitialPlayerState;
@@ -123,16 +142,19 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getDuration ()D
 	public final fun getDurationMs ()J
 	public final fun getDurationText ()Ljava/lang/String;
+	public final fun getEqualizer ()Ljava/util/List;
 	public final fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
 	public final fun getHasMedia ()Z
 	public final fun getHasNext ()Z
 	public final fun getLoop ()Z
+	public final fun getLoudnessGainDb ()F
 	public final fun getMetadata ()Ldev/nucleusframework/mediaplayer/VideoMetadata;
 	public final fun getOnError ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnItemChanged ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnRestart ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnTimedMetadata ()Lkotlin/jvm/functions/Function1;
+	public final fun getOutputLevelDb ()Ljava/lang/Float;
 	public final fun getPlaybackSpeed ()F
 	public final fun getPlaylist ()Ljava/util/List;
 	public final fun getPositionMs ()J
@@ -174,7 +196,9 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun seekTo (F)V
 	public final fun seekToMillis (J)V
 	public final fun selectTrack (Ldev/nucleusframework/mediaplayer/MediaTrack;)V
+	public final fun setEqualizer (Ljava/util/List;)V
 	public final fun setLoop (Z)V
+	public final fun setLoudnessGainDb (F)V
 	public final fun setOnError (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnItemChanged (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnPlaybackEnded (Lkotlin/jvm/functions/Function0;)V

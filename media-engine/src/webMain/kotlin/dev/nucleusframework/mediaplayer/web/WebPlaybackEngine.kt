@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
+import kotlin.js.JsAny
 
 /**
  * Web: one HTML `<video>` element per session, never added to the page: `VideoPlayerSurface`
@@ -288,6 +290,22 @@ internal class WebPlaybackSession(
     override fun setSeekMode(mode: SeekMode) {
         fastSeeks = mode == SeekMode.CLOSEST_SYNC && hasFastSeek(videoOutput)
     }
+
+    // The element's WebAudio graph (filters, gain, analyser), made on the first effect asked for:
+    // routing an element through WebAudio silences media from another origin without CORS.
+    private var audioGraph: JsAny? = null
+
+    override fun setAudioEffects(
+        loudnessGainDb: Float,
+        bands: List<EqualizerBand>,
+    ) {
+        if (released || (audioGraph == null && loudnessGainDb == 0f && bands.isEmpty())) return
+        val graph = audioGraph ?: createAudioGraph(videoOutput)?.also { audioGraph = it } ?: return
+        setGraphEffects(graph, loudnessGainDb.toDouble(), bands.joinToString(";") { "${it.frequencyHz},${it.gainDb}" })
+    }
+
+    override val outputLevelDb: Float?
+        get() = audioGraph?.let { graphLevelDb(it).toFloat() }
 
     override fun setPreservesPitch(preserves: Boolean) {
         if (!released) setPreservesPitch(videoOutput, preserves)

@@ -34,6 +34,7 @@
 #include <vector>
 
 #include "../../../../../native-common/nucleus_jni.h"
+#include "audio_effect.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -194,6 +195,7 @@ struct Session : std::enable_shared_from_this<Session> {
     std::atomic<long long> positionMs{0};
     std::atomic<long long> presentedMs{-1};  // start of the frame last transferred, rounded up
     std::atomic<long long> framesShown{0};    // frames transferred since the session opened
+    ComPtr<AudioEffect> effect;               // gain, equalizer and level meter, inserted at open
     std::atomic<bool> looping{false};
     std::atomic<bool> seekPending{false};      // one of ours is in flight, until its SEEKED
     std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
@@ -689,6 +691,12 @@ std::shared_ptr<Session> open(jlong id, const std::wstring& uri, bool audioOnly,
         return nullptr;
     }
     s->engine.As(&s->engineEx);
+    // Our audio effect (loudness, equalizer, level), in every engine; optional: a source whose
+    // audio cannot go through it plays without it.
+    if (s->engineEx) {
+        s->effect.Attach(new AudioEffect());
+        if (FAILED(s->engineEx->InsertAudioEffect(s->effect.Get(), TRUE))) s->effect.Reset();
+    }
     s->engine->SetAutoPlay(FALSE);
     s->engine->SetLoop(FALSE);  // nSetLooping turns the native loop on
     s->engine->SetPreload(MF_MEDIA_ENGINE_PRELOAD_AUTOMATIC);
@@ -901,6 +909,29 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
 
 // The frame containing [positionMs] of [uri], decoded by a Source Reader of its own (no engine,
 // no texture): [width, height, ARGB pixels...], or null when it cannot be read.
+// Loudness ([gainDb]) and equalizer bands ([hz] / [db] pairs) of the session's audio effect.
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetAudioEffects(
+    JNIEnv* e, jclass, jlong id, jfloat gainDb, jfloatArray hz, jfloatArray db) {
+    auto s = find(id);
+    if (!s || !s->effect) return;
+    const jsize n = (std::min)(e->GetArrayLength(hz), e->GetArrayLength(db));
+    std::vector<jfloat> f(n), g(n);
+    if (n > 0) {
+        e->GetFloatArrayRegion(hz, 0, n, f.data());
+        e->GetFloatArrayRegion(db, 0, n, g.data());
+    }
+    std::vector<std::pair<float, float>> bands;
+    for (jsize i = 0; i < n; i++) bands.emplace_back(f[i], g[i]);
+    s->effect->setEffects(gainDb, std::move(bands));
+}
+
+// The RMS level of the session's audio after its effect, in dBFS; NaN when not measured.
+JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOutputLevel(JNIEnv*, jclass,
+                                                                                                  jlong id) {
+    auto s = find(id);
+    return (s && s->effect) ? s->effect->levelDb() : NAN;
+}
+
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nThumbnail(JNIEnv* e, jclass,
                                                                                                   jstring juri,
                                                                                                   jlong positionMs) {

@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
@@ -57,6 +58,18 @@ internal interface PlaybackSession {
 
     /** Whether [setSkipSilence] skips silent passages. */
     val skipsSilence: Boolean get() = false
+
+    /**
+     * Audio processing after decoding: a gain of [loudnessGainDb] (0 = none) and peaking filters
+     * for [bands] (empty = flat), both already clamped.
+     */
+    fun setAudioEffects(
+        loudnessGainDb: Float,
+        bands: List<EqualizerBand>,
+    ) {}
+
+    /** The RMS level of the audio output after the effects, in dBFS; null where the engine cannot measure it. */
+    val outputLevelDb: Float? get() = null
 
     /**
      * Whether the engine loops on its own, gaplessly, when told to ([setLooping]); it then reports

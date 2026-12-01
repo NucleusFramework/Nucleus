@@ -24,7 +24,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -36,6 +35,7 @@ import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.id3.UrlLinkFrame
 import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.CacheConfig
+import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
@@ -96,6 +96,9 @@ internal class AndroidPlaybackSession(
 
     @Volatile private var cachedPosition = 0L
 
+    // Loudness, equalizer and level meter, in ExoPlayer's audio chain.
+    private val effects = EffectsAudioProcessor()
+
     // Written by the playback thread (frames) and the main thread (drops, buffer), read anywhere.
     @Volatile private var renderedFrames = 0L
 
@@ -130,7 +133,7 @@ internal class AndroidPlaybackSession(
             val builder =
                 ExoPlayer
                     .Builder(context)
-                    .setRenderersFactory(DefaultRenderersFactory(context).setEnableDecoderFallback(true))
+                    .setRenderersFactory(EffectsRenderersFactory(context, effects).setEnableDecoderFallback(true))
                     .setHandleAudioBecomingNoisy(manageFocus)
                     .setWakeMode(if (manageFocus) C.WAKE_MODE_LOCAL else C.WAKE_MODE_NONE)
                     .setAudioAttributes(
@@ -529,6 +532,13 @@ internal class AndroidPlaybackSession(
         }
 
     override val skipsSilence: Boolean get() = true
+
+    override fun setAudioEffects(
+        loudnessGainDb: Float,
+        bands: List<EqualizerBand>,
+    ) = effects.set(loudnessGainDb, bands)
+
+    override val outputLevelDb: Float? get() = effects.levelDb
 
     override fun setSkipSilence(skip: Boolean) = onMain { player?.skipSilenceEnabled = skip }
 

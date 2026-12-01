@@ -69,6 +69,17 @@ internal object WindowsMediaBridge {
 
     @JvmStatic external fun nPosition(id: Long): Long
 
+    /** The session's audio effect: a gain of [gainDb] and a peaking filter per ([hz], [db]) band. */
+    @JvmStatic external fun nSetAudioEffects(
+        id: Long,
+        gainDb: Float,
+        hz: FloatArray,
+        db: FloatArray,
+    )
+
+    /** The RMS level after the session's audio effect, in dBFS; NaN when not measured. */
+    @JvmStatic external fun nOutputLevel(id: Long): Float
+
     /** The frame containing [positionMs] of [uri]: width, height, then ARGB pixels; null when unreadable. */
     @JvmStatic external fun nThumbnail(
         uri: String,

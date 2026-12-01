@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.windows
 
+import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.TrackType
@@ -75,6 +76,19 @@ internal class WindowsPlaybackSession(
         )
 
     override val positionMs: Long get() = WindowsMediaBridge.nPosition(id)
+
+    override fun setAudioEffects(
+        loudnessGainDb: Float,
+        bands: List<EqualizerBand>,
+    ) = WindowsMediaBridge.nSetAudioEffects(
+        id,
+        loudnessGainDb,
+        FloatArray(bands.size) { bands[it].frequencyHz },
+        FloatArray(bands.size) { bands[it].gainDb },
+    )
+
+    override val outputLevelDb: Float?
+        get() = WindowsMediaBridge.nOutputLevel(id).takeUnless { it.isNaN() }
 
     override val stats: PlaybackStats
         get() {

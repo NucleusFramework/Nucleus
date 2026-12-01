@@ -90,6 +90,7 @@ public class MediaPlaybackState internal constructor(
     private var appliedSeekMode: SeekMode? = null
     private var appliedPreservesPitch: Boolean? = null
     private var appliedSkipSilence: Boolean? = null
+    private var appliedEffects: Pair<Float, List<EqualizerBand>>? = null
     private var appliedLooping = false
 
     /** Written on the serialized context, read by [seekTo] to turn a slider value into a time. */
@@ -379,6 +380,41 @@ public class MediaPlaybackState internal constructor(
             requestReconcile()
         }
 
+    private var loudnessState by mutableStateOf(0f)
+
+    /**
+     * A gain added after decoding, in dB (0, the default, to [MAX_LOUDNESS_GAIN_DB]): quiet media
+     * made louder, beyond [volume]'s 1. Kept across opens. Android `LoudnessEnhancer`, a WebAudio
+     * `GainNode` on the web (media from another origin needs CORS there), our own audio effect in
+     * Media Foundation.
+     */
+    public var loudnessGainDb: Float
+        get() = loudnessState
+        set(value) {
+            loudnessState = value.coerceIn(0f, MAX_LOUDNESS_GAIN_DB)
+            requestReconcile()
+        }
+
+    private var equalizerState by mutableStateOf<List<EqualizerBand>>(emptyList())
+
+    /**
+     * The equalizer: one peaking filter per band (gains clamped to ±[MAX_EQUALIZER_GAIN_DB]);
+     * empty, the default, is flat. Kept across opens. Android maps the bands onto the device's own
+     * `Equalizer` bands (each takes the gain of the nearest band asked for); the web and Media
+     * Foundation filter at the frequencies asked for.
+     */
+    public var equalizer: List<EqualizerBand>
+        get() = equalizerState
+        set(value) {
+            equalizerState =
+                value.map { it.copy(gainDb = it.gainDb.coerceIn(-MAX_EQUALIZER_GAIN_DB, MAX_EQUALIZER_GAIN_DB)) }
+            requestReconcile()
+        }
+
+    /** The RMS level of the audio output after the effects, in dBFS; null where it cannot be measured. */
+    @InternalMediaPlayerApi
+    public val outputLevelDb: Float? get() = session?.outputLevelDb
+
     private var seekModeState by mutableStateOf(SeekMode.EXACT)
 
     /**
@@ -649,6 +685,7 @@ public class MediaPlaybackState internal constructor(
         appliedSeekMode = null
         appliedPreservesPitch = null
         appliedSkipSilence = null
+        appliedEffects = null
         appliedLooping = false
         engineDurationMs = 0L
         liveWindow = null
@@ -786,6 +823,11 @@ public class MediaPlaybackState internal constructor(
         if (appliedSkipSilence != skip) {
             s.setSkipSilence(skip)
             appliedSkipSilence = skip
+        }
+        val effects = loudnessState to equalizerState
+        if (appliedEffects != effects) {
+            s.setAudioEffects(effects.first, effects.second)
+            appliedEffects = effects
         }
         val mode = seekModeState
         if (appliedSeekMode != mode) {
