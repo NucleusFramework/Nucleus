@@ -60,6 +60,13 @@ enum : jint {
 
 // A seek the engine stopped working on this long ago is over, SEEKED or not.
 constexpr ULONGLONG SEEK_SETTLE_MS = 250;
+// A paused seek that landed without a frame is issued again after this long, at most this often:
+// an adaptive (HLS, DASH) source sometimes never hands the paused engine the frame of a seek.
+constexpr ULONGLONG SEEK_FRAME_RETRY_MS = 300;
+constexpr int SEEK_FRAME_RETRIES = 3;
+// The frame containing a target starts at most one frame before it (4 fps and up).
+constexpr long long SEEK_FRAME_TOLERANCE_MS = 250;
+constexpr long long SEEK_DETOUR_MS = 1000;
 
 // Error kinds shared with WindowsMediaBridge.kt (SessionErrorKind order).
 enum : jint { ERR_SOURCE = 0, ERR_NETWORK = 1, ERR_CODEC = 2, ERR_UNKNOWN = 3 };
@@ -188,6 +195,9 @@ struct Session : std::enable_shared_from_this<Session> {
     std::atomic<bool> seekPending{false};      // one of ours is in flight, until its SEEKED
     std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
     ULONGLONG seekIssuedAt = 0;                 // under the lock
+    long long frameWantedMs = -1;               // a paused seek's target, until a frame follows it; under the lock
+    ULONGLONG frameWantedSince = 0;             // when that seek landed; under the lock
+    int frameRetries = 0;                       // under the lock
     UINT lastWidth = 0, lastHeight = 0;
     bool audioOnly = false;  // an MF_MEDIA_ENGINE_AUDIOONLY engine: no picture is ever decoded
     std::atomic<long long> seekableStart{-1}, seekableEnd{-1};  // a live stream's window, render thread
@@ -229,6 +239,11 @@ struct Session : std::enable_shared_from_this<Session> {
     void issueSeek(long long ms) {
         seekPending = true;
         seekIssuedAt = GetTickCount64();
+        if (!playing && !audioOnly) {
+            if (frameWantedMs != ms) frameRetries = 0;
+            frameWantedMs = ms;
+            frameWantedSince = 0;
+        }
         const double t = ms / 1000.0;
         if (engineEx) engineEx->SetCurrentTimeEx(t, MF_MEDIA_ENGINE_SEEK_MODE_NORMAL);
         else engine->SetCurrentTime(t);
@@ -581,6 +596,32 @@ void Session::renderLoop() {
                             if (SUCCEEDED(texture.As(&res))) res->GetSharedHandle(&shared);
                             w = vw;
                             h = vh;
+                        }
+                    }
+                }
+                // A paused seek is over when the frame at its target is transferred; if none comes
+                // once it landed, it is issued again.
+                if (frameWantedMs >= 0 &&
+                    (playing || (frame && std::llabs(presentedMs - frameWantedMs) <= SEEK_FRAME_TOLERANCE_MS))) {
+                    frameWantedMs = -1;
+                } else if (frameWantedMs >= 0 && !seekPending && queuedSeekMs < 0) {
+                    const ULONGLONG now = GetTickCount64();
+                    if (!frameWantedSince) {
+                        frameWantedSince = now;
+                    } else if (now - frameWantedSince > SEEK_FRAME_RETRY_MS) {
+                        if (frameRetries++ < SEEK_FRAME_RETRIES) {
+                            // Seeking to the same time again does nothing: through another position
+                            // first (its SEEKED is a superseded one's, not reported), then back.
+                            TRACE("seek session=%lld to=%lld again: no frame", static_cast<long long>(id), frameWantedMs);
+                            const long long detour = frameWantedMs >= SEEK_DETOUR_MS ? 0 : frameWantedMs + SEEK_DETOUR_MS;
+                            seekPending = true;
+                            seekIssuedAt = now;
+                            queuedSeekMs = frameWantedMs;
+                            frameWantedSince = 0;
+                            if (engineEx) engineEx->SetCurrentTimeEx(detour / 1000.0, MF_MEDIA_ENGINE_SEEK_MODE_NORMAL);
+                            else engine->SetCurrentTime(detour / 1000.0);
+                        } else {
+                            frameWantedMs = -1;
                         }
                     }
                 }
