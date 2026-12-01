@@ -42,6 +42,7 @@ internal object UnsupportedEngine : PlaybackEngine {
     override fun open(
         uri: String,
         listener: SessionListener,
+        headers: Map<String, String>,
     ): PlaybackSession {
         listener.onError(SessionErrorKind.Unknown, "No media engine for ${Platform.Current}")
         return FailedSession

@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer.macos
 
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
+import dev.nucleusframework.mediaplayer.desktop.HeaderProxy
 import dev.nucleusframework.mediaplayer.desktop.NativePlaybackSession
 import dev.nucleusframework.mediaplayer.desktop.NativeVideoTexture
 import dev.nucleusframework.mediaplayer.desktop.toEngineUri
@@ -17,6 +18,7 @@ internal class MacPlaybackEngine(
     override fun open(
         uri: String,
         listener: SessionListener,
+        headers: Map<String, String>,
     ): PlaybackSession {
         if (!MacMediaBridge.isLoaded) {
             return FailedSession.also {
@@ -24,7 +26,7 @@ internal class MacPlaybackEngine(
             }
         }
         val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener, videoSink) }
-        MacMediaBridge.nOpen(session.id, toEngineUri(uri))
+        MacMediaBridge.nOpen(session.id, toEngineUri(HeaderProxy.uriFor(uri, headers)))
         return session
     }
 }

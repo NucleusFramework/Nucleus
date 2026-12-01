@@ -67,11 +67,10 @@ internal object VideoCache {
 internal fun buildCachingDataSourceFactory(
     context: Context,
     maxCacheSizeBytes: Long,
-): DataSource.Factory {
-    val upstreamFactory = DefaultDataSource.Factory(context)
-    return CacheDataSource
+    upstreamFactory: DataSource.Factory = DefaultDataSource.Factory(context),
+): DataSource.Factory =
+    CacheDataSource
         .Factory()
         .setCache(VideoCache.getCache(context, maxCacheSizeBytes))
         .setUpstreamDataSourceFactory(upstreamFactory)
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-}

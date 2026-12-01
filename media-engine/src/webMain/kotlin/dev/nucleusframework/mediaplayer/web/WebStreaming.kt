@@ -17,13 +17,15 @@ public interface WebStreamingPlayer {
     public fun handles(uri: String): Boolean
 
     /**
-     * Starts playing [uri] in [video] and returns at once; what happens next goes to [events].
+     * Starts playing [uri] in [video], sending [headers] with every request (playlists,
+     * segments), and returns at once; what happens next goes to [events].
      * When the browser cannot run it (no MSE), [WebStreamEvents.onUnsupported]: the engine then
      * gives [uri] to the element itself.
      */
     public fun attach(
         video: HTMLVideoElement,
         uri: String,
+        headers: Map<String, String>,
         events: WebStreamEvents,
     ): WebStream
 }

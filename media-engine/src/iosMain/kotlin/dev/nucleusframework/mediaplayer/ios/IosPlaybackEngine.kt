@@ -144,7 +144,8 @@ internal class IosPlaybackEngine(
     override fun open(
         uri: String,
         listener: SessionListener,
-    ): PlaybackSession = IosPlaybackSession(uri, audioMode, listener, onItem)
+        headers: Map<String, String>,
+    ): PlaybackSession = IosPlaybackSession(uri, audioMode, listener, onItem, headers)
 
     override fun assetUri(fileName: String): String? {
         val name = fileName.substringBeforeLast(".")
@@ -172,6 +173,7 @@ internal class IosPlaybackSession(
     private val audioMode: AudioMode,
     private val listener: SessionListener,
     private val onItem: ((AVPlayerItem) -> Unit)? = null,
+    private val headers: Map<String, String> = emptyMap(),
 ) : PlaybackSession {
     override val videoOutput: IosVideoOutput = IosVideoOutput()
 
@@ -216,7 +218,18 @@ internal class IosPlaybackSession(
         }
         configureAudioSession(audioMode)
         // Precise timing: exact durations and frame-exact seeks on every container.
-        val asset = AVURLAsset.URLAssetWithURL(url, mapOf(AVURLAssetPreferPreciseDurationAndTimingKey to true))
+        // AVURLAssetHTTPHeaderFieldsKey: AVFoundation's key for the request headers (every request
+        // of the asset, HLS playlists and segments included).
+        val options =
+            if (headers.isEmpty()) {
+                mapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to true)
+            } else {
+                mapOf<Any?, Any?>(
+                    AVURLAssetPreferPreciseDurationAndTimingKey to true,
+                    "AVURLAssetHTTPHeaderFieldsKey" to headers,
+                )
+            }
+        val asset = AVURLAsset.URLAssetWithURL(url, options)
         val newItem = AVPlayerItem(asset = asset)
         onItem?.invoke(newItem)
         val newPlayer =

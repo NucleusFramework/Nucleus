@@ -10,6 +10,9 @@ import androidx.compose.runtime.Immutable
  * @param title shown by the system's media controls; the media's own title when null.
  * @param artist shown by the system's media controls.
  * @param artworkUri an image shown by the system's media controls.
+ * @param headers HTTP request headers sent with every request for [uri] (and, for HLS / DASH,
+ *   its playlists and segments): `Authorization`, `Cookie`, `User-Agent`, … See
+ *   `docs/internals/media-player.md` for what each platform can send.
  */
 @Immutable
 public data class MediaItem(
@@ -17,6 +20,7 @@ public data class MediaItem(
     val title: String? = null,
     val artist: String? = null,
     val artworkUri: String? = null,
+    val headers: Map<String, String> = emptyMap(),
 )
 
 /** What happens at the end of an item. */

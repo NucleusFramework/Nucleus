@@ -21,12 +21,14 @@ internal object WebPlaybackEngine : PlaybackEngine {
     override fun open(
         uri: String,
         listener: SessionListener,
-    ): PlaybackSession = WebPlaybackSession(uri, listener)
+        headers: Map<String, String>,
+    ): PlaybackSession = WebPlaybackSession(uri, listener, headers)
 }
 
 internal class WebPlaybackSession(
     uri: String,
     private val listener: SessionListener,
+    headers: Map<String, String> = emptyMap(),
 ) : PlaybackSession {
     override val videoOutput: HTMLVideoElement =
         (document.createElement("video") as HTMLVideoElement).apply {
@@ -109,6 +111,7 @@ internal class WebPlaybackSession(
                 streaming.attach(
                     videoOutput,
                     uri,
+                    headers,
                     object : WebStreamEvents {
                         override fun onUnsupported() {
                             if (!released) attachNatively(uri)
@@ -127,10 +130,26 @@ internal class WebPlaybackSession(
                         }
                     },
                 )
+        } else if (headers.isNotEmpty()) {
+            // An element sends no headers of ours: the file is fetched with them, then played.
+            fetchWithHeaders(uri, headers.entries.joinToString("\n") { "${it.key}\t${it.value}" }) { blobUrl, status ->
+                when {
+                    released -> blobUrl?.let(::revokeBlobUrl)
+                    blobUrl != null -> {
+                        this.blobUrl = blobUrl
+                        attachNatively(blobUrl)
+                    }
+                    status > 0 -> listener.onError(SessionErrorKind.Source, "HTTP $status")
+                    else -> listener.onError(SessionErrorKind.Network, "the server cannot be reached")
+                }
+            }
         } else {
             attachNatively(uri)
         }
     }
+
+    /** The object URL of a file fetched with headers, revoked with the session. */
+    private var blobUrl: String? = null
 
     private fun attachNatively(uri: String) {
         videoOutput.src = uri
@@ -233,6 +252,8 @@ internal class WebPlaybackSession(
         videoOutput.pause()
         stream?.release()
         stream = null
+        blobUrl?.let(::revokeBlobUrl)
+        blobUrl = null
         // Detaching the source is what makes the browser drop the connection and the decoder.
         videoOutput.removeAttribute("src")
         videoOutput.load()
@@ -264,6 +285,33 @@ private val VideoPlayerError.text: String
             is VideoPlayerError.CodecError -> message
             is VideoPlayerError.UnknownError -> message
         }
+
+/**
+ * Fetches [url] with [headers] (one "name<TAB>value" per line) and calls [onDone] with an object
+ * URL of the whole body, or null and the HTTP status (0: no answer).
+ */
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun fetchWithHeaders(
+    url: String,
+    headers: String,
+    onDone: (String?, Int) -> Unit,
+): Unit =
+    js(
+        """(function () {
+            var h = {};
+            headers.split('\n').forEach(function (line) {
+                var i = line.indexOf('\t');
+                if (i > 0) h[line.substring(0, i)] = line.substring(i + 1);
+            });
+            fetch(url, { headers: h, cache: 'no-store' }).then(function (r) {
+                if (!r.ok) { onDone(null, r.status); return; }
+                return r.blob().then(function (b) { onDone(URL.createObjectURL(b), r.status); });
+            }, function () { onDone(null, 0); });
+        })()""",
+    )
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun revokeBlobUrl(url: String): Unit = js("URL.revokeObjectURL(url)")
 
 /** Calls [onResult] with whether [url]'s server answers at all (any status, CORS or not). */
 @Suppress("UnusedParameter") // read by the JavaScript body

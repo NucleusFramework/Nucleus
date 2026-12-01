@@ -1,5 +1,8 @@
 package dev.nucleusframework.mediaplayer.androidconformance
 
+import dev.nucleusframework.mediaplayer.conformance.AUTH_HEADER
+import dev.nucleusframework.mediaplayer.conformance.AUTH_PREFIX
+import dev.nucleusframework.mediaplayer.conformance.AUTH_TOKEN
 import dev.nucleusframework.mediaplayer.conformance.fixtureMimeType
 import java.io.File
 import java.net.InetAddress
@@ -27,17 +30,27 @@ internal class FixtureHttpServer(
         val reader = client.getInputStream().bufferedReader()
         val request = reader.readLine() ?: return
         var range: String? = null
+        var token: String? = null
         while (true) {
             val line = reader.readLine() ?: break
             if (line.isEmpty()) break
             if (line.startsWith("Range:", ignoreCase = true)) range = line.substringAfter(':').trim()
+            if (line.startsWith("$AUTH_HEADER:", ignoreCase = true)) token = line.substringAfter(':').trim()
         }
-        val name =
+        val path =
             request
                 .split(' ')
                 .getOrNull(1)
                 ?.trimStart('/')
                 .orEmpty()
+        // /auth/<fixture>: served only with the conformance header (the headers-* scenarios).
+        val name = path.removePrefix(AUTH_PREFIX)
+        if (path.startsWith(AUTH_PREFIX) && token != AUTH_TOKEN) {
+            client.getOutputStream().write(
+                "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(),
+            )
+            return
+        }
         val file = File(root, name).takeIf { name.isNotEmpty() && !name.contains("..") && it.isFile }
         val out = client.getOutputStream()
         if (file == null) {

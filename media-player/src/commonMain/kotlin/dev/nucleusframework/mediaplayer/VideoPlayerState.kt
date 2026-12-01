@@ -223,6 +223,18 @@ public interface VideoPlayerState {
         initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
     )
 
+    /**
+     * Opens [uri], sending [headers] with every HTTP request for it (playlists and segments
+     * included): `Authorization`, `Cookie`, `User-Agent`, … See [MediaItem.headers].
+     */
+    public fun openUri(
+        uri: String,
+        headers: Map<String, String>,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        setPlaylist(listOf(MediaItem(uri, headers = headers)), 0, initializeplayerState)
+    }
+
     /** Opens a local file picked with FileKit for playback. */
     public fun openFile(
         file: PlatformFile,

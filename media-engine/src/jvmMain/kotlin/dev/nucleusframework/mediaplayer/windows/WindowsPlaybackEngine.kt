@@ -3,6 +3,7 @@ package dev.nucleusframework.mediaplayer.windows
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
+import dev.nucleusframework.mediaplayer.desktop.HeaderProxy
 import dev.nucleusframework.mediaplayer.desktop.NativePlaybackSession
 import dev.nucleusframework.mediaplayer.desktop.NativeVideoTexture
 import dev.nucleusframework.mediaplayer.desktop.toEngineUri
@@ -18,6 +19,7 @@ internal class WindowsPlaybackEngine(
     override fun open(
         uri: String,
         listener: SessionListener,
+        headers: Map<String, String>,
     ): PlaybackSession {
         if (!WindowsMediaBridge.isLoaded) {
             return FailedSession.also {
@@ -28,7 +30,7 @@ internal class WindowsPlaybackEngine(
             }
         }
         val session = WindowsMediaBridge.register { id -> WindowsPlaybackSession(id, listener, videoSink) }
-        WindowsMediaBridge.nOpen(session.id, toEngineUri(uri))
+        WindowsMediaBridge.nOpen(session.id, toEngineUri(HeaderProxy.uriFor(uri, headers)))
         return session
     }
 }

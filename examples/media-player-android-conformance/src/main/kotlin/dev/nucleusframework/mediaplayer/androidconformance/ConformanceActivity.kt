@@ -77,6 +77,8 @@ class ConformanceActivity : ComponentActivity() {
 
             override fun httpFixtureUri(fixture: String): String = "${server.baseUrl}/$fixture"
 
+            override val checksHeaders: Boolean get() = true
+
             override suspend fun createPlayer(): VideoPlayerState =
                 withContext(Dispatchers.Main) {
                     // Mixing: another app's audio must not pause the players under test (no audio focus).

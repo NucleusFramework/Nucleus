@@ -14,6 +14,22 @@ config.customLaunchers = Object.assign(config.customLaunchers || {}, {
     ChromeHeadlessMedia: { base: 'ChromeHeadless', flags: ['--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] },
 });
 config.browsers = ['ChromeHeadlessMedia'];
+// /fixtures/auth/<fixture>: the fixture, only with the conformance header (the headers-* scenarios).
+config.plugins = (config.plugins || ['karma-*']).concat([{
+    'middleware:nucleusAuth': ['factory', function () {
+        return function (req, res, next) {
+            const prefix = '/fixtures/auth/';
+            if (!req.url.startsWith(prefix)) return next();
+            if (req.headers['x-nucleus-token'] !== 'conformance') {
+                res.statusCode = 403;
+                return res.end();
+            }
+            req.url = '/fixtures/' + req.url.substring(prefix.length);
+            next();
+        };
+    }],
+}]);
+config.beforeMiddleware = (config.beforeMiddleware || []).concat(['nucleusAuth']);
 config.client = config.client || {};
 // A scenario name prefix (-PmediaScenario), read by WebConformanceTest.
 config.client.mediaScenario = process.env.NUCLEUS_MEDIA_SCENARIO || '';

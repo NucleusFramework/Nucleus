@@ -24,6 +24,9 @@ interface ConformanceHost {
     /** [fixture] over HTTP (HLS needs it), or null when the runner has no server. */
     fun httpFixtureUri(fixture: String): String? = null
 
+    /** Whether the server answers `/auth/<fixture>` only with [AUTH_HEADER]: [AUTH_TOKEN] (403 otherwise). */
+    val checksHeaders: Boolean get() = false
+
     /** A player rendered in a visible `VideoPlayerSurface` (`ContentScale.Fit`) until [release]. */
     suspend fun createPlayer(): VideoPlayerState
 
@@ -134,6 +137,15 @@ fun segmentOf(rgb: Int): Int {
     }
     return if (bestDistance < 100 * 100) best else -1
 }
+
+/** The header a runner's server requires for `/auth/<fixture>` ([ConformanceHost.checksHeaders]). */
+const val AUTH_HEADER: String = "X-Nucleus-Token"
+
+/** [AUTH_HEADER]'s value. */
+const val AUTH_TOKEN: String = "conformance"
+
+/** The path prefix of the fixtures served only with [AUTH_HEADER]. */
+const val AUTH_PREFIX: String = "auth/"
 
 /** The `Content-Type` a runner's fixture server answers for [name]. */
 fun fixtureMimeType(name: String): String =

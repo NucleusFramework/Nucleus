@@ -368,6 +368,15 @@ public class MediaPlaybackState internal constructor(
         setPlaylist(listOf(MediaItem(uri)), 0, initializeplayerState)
     }
 
+    /** Opens [uri], sending [headers] with every HTTP request for it (see [MediaItem.headers]). */
+    public fun openUri(
+        uri: String,
+        headers: Map<String, String>,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        setPlaylist(listOf(MediaItem(uri, headers = headers)), 0, initializeplayerState)
+    }
+
     /**
      * Replaces the playlist with [items] and opens the one at [startIndex], playing at once or
      * paused at its start. Each item then follows the previous one at its end (see [repeatMode],
@@ -443,7 +452,7 @@ public class MediaPlaybackState internal constructor(
         post {
             servedRequest = request
             dropPrepared()
-            openOnSerial(item.uri)
+            openOnSerial(item)
         }
     }
 
@@ -466,16 +475,16 @@ public class MediaPlaybackState internal constructor(
         metadata.clear()
     }
 
-    private fun openOnSerial(uri: String) {
+    private fun openOnSerial(item: MediaItem) {
         closeSession()
         val listener = Listener()
         session =
             try {
-                engine.open(uri, listener)
+                engine.open(item.uri, listener, item.headers)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                logger.e { "open($uri) threw: $e" }
+                logger.e { "open(${item.uri}) threw: $e" }
                 fail(SessionErrorKind.Unknown, e.message ?: e.toString())
                 null
             }
@@ -497,7 +506,8 @@ public class MediaPlaybackState internal constructor(
         val next = nextIndex(index)
         if (next < 0 || next == index) return
         val current = session ?: return
-        if (current.queuesNext) {
+        // Queued in the current session only with the same headers: its requests share them.
+        if (current.queuesNext && items[next].headers == items.getOrNull(index)?.headers) {
             // The engine continues into it by itself, gaplessly.
             current.queueNext(items[next].uri)
             prepared = Prepared(next, current, queued = true)
@@ -506,7 +516,7 @@ public class MediaPlaybackState internal constructor(
         val listener = Listener()
         val session =
             try {
-                engine.open(items[next].uri, listener)
+                engine.open(items[next].uri, listener, items[next].headers)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
@@ -532,7 +542,7 @@ public class MediaPlaybackState internal constructor(
         wantPlaying = true
         if (p == null) {
             resetForOpen()
-            openOnSerial(items[next].uri)
+            openOnSerial(items[next])
         } else {
             session = p.session
             videoOutput = p.session.videoOutput

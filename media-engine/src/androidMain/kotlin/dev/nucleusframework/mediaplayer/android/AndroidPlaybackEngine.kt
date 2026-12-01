@@ -18,6 +18,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -55,7 +57,8 @@ internal class AndroidPlaybackEngine(
     override fun open(
         uri: String,
         listener: SessionListener,
-    ): PlaybackSession = AndroidPlaybackSession(context, audioMode, cacheConfig, uri, listener)
+        headers: Map<String, String>,
+    ): PlaybackSession = AndroidPlaybackSession(context, audioMode, cacheConfig, uri, listener, headers)
 
     override fun assetUri(fileName: String): String = "asset:///$fileName"
 
@@ -71,6 +74,7 @@ internal class AndroidPlaybackSession(
     cacheConfig: CacheConfig,
     uri: String,
     private val listener: SessionListener,
+    headers: Map<String, String>,
 ) : PlaybackSession {
     private val main = Handler(Looper.getMainLooper())
 
@@ -114,9 +118,21 @@ internal class AndroidPlaybackSession(
                             .build(),
                         manageFocus,
                     ).setPauseAtEndOfMediaItems(false)
+            // Every HTTP request of the session (the media, playlists, segments) carries the headers.
+            val upstream =
+                DefaultDataSource.Factory(
+                    context,
+                    DefaultHttpDataSource
+                        .Factory()
+                        .setAllowCrossProtocolRedirects(
+                            true,
+                        ).setDefaultRequestProperties(headers),
+                )
             if (cacheConfig.enabled) {
                 builder.setMediaSourceFactory(
-                    DefaultMediaSourceFactory(buildCachingDataSourceFactory(context, cacheConfig.maxCacheSizeBytes)),
+                    DefaultMediaSourceFactory(
+                        buildCachingDataSourceFactory(context, cacheConfig.maxCacheSizeBytes, upstream),
+                    ),
                 )
             }
             // Start as soon as a little is buffered (ExoPlayer waits for 2.5 s by default), and
@@ -129,7 +145,7 @@ internal class AndroidPlaybackSession(
             )
             if (!cacheConfig.enabled) {
                 builder.setMediaSourceFactory(
-                    DefaultMediaSourceFactory(context).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
+                    DefaultMediaSourceFactory(upstream).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
                 )
             }
             val p = builder.build()

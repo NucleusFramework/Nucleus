@@ -25,13 +25,15 @@ internal object HlsJsPlayer : WebStreamingPlayer {
     override fun attach(
         video: HTMLVideoElement,
         uri: String,
+        headers: Map<String, String>,
         events: WebStreamEvents,
-    ): WebStream = HlsJsStream(video, uri, events)
+    ): WebStream = HlsJsStream(video, uri, headers, events)
 }
 
 private class HlsJsStream(
     video: HTMLVideoElement,
     uri: String,
+    headers: Map<String, String>,
     events: WebStreamEvents,
 ) : WebStream {
     private var released = false
@@ -41,6 +43,7 @@ private class HlsJsStream(
         loadHls(
             video,
             uri,
+            headers.entries.joinToString("\n") { "${it.key}\t${it.value}" },
             onAttached = { instance ->
                 when {
                     released -> instance?.let(::destroyHls)
@@ -159,6 +162,7 @@ private const val KIND_CODEC = 3
 private fun loadHls(
     video: HTMLVideoElement,
     url: String,
+    headers: String,
     onAttached: (JsAny?) -> Unit,
     onTracks: (String) -> Unit,
     onCues: (String) -> Unit,
@@ -171,7 +175,17 @@ private fun loadHls(
             // A live playlist has no end: its duration is Infinity, as for a native live stream.
             // Subtitles are loaded but not drawn by the browser (the element is not in the page):
             // their cues go to Compose.
-            var hls = new Hls({ liveDurationInfinity: true, subtitleDisplay: false });
+            // The request headers (one "name<TAB>value" per line) on every request: playlists, segments.
+            var extra = [];
+            headers.split('\n').forEach(function (line) {
+                var i = line.indexOf('\t');
+                if (i > 0) extra.push([line.substring(0, i), line.substring(i + 1)]);
+            });
+            var hls = new Hls({
+                liveDurationInfinity: true,
+                subtitleDisplay: false,
+                xhrSetup: function (xhr) { extra.forEach(function (h) { xhr.setRequestHeader(h[0], h[1]); }); },
+            });
             // Tracks, one per line: id, label, language, width, height, bitrate, selected, kind.
             hls.__nucleusTracks = function () {
                 var lines = [];

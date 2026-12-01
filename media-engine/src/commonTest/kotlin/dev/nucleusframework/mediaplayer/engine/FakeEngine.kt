@@ -13,9 +13,10 @@ internal class FakeEngine(
     override fun open(
         uri: String,
         listener: SessionListener,
+        headers: Map<String, String>,
     ): PlaybackSession {
         throwOnOpen?.let { throw it }
-        return FakeSession(uri, listener).also { sessions += it }
+        return FakeSession(uri, listener, headers).also { sessions += it }
     }
 
     override fun assetUri(fileName: String): String? = assets[fileName]
@@ -28,6 +29,7 @@ internal class FakeEngine(
 internal class FakeSession(
     val uri: String,
     val listener: SessionListener,
+    val headers: Map<String, String> = emptyMap(),
 ) : PlaybackSession {
     val commands = mutableListOf<String>()
     var released = false

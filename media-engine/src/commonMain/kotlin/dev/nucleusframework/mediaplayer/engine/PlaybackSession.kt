@@ -160,13 +160,15 @@ internal interface SessionListener {
 /** Opens sessions; one per platform. See [dev.nucleusframework.mediaplayer.VideoPlayerState]. */
 internal interface PlaybackEngine {
     /**
-     * Starts opening [uri] (a URL, a file path, or a `file:` URI) and returns its session at once.
+     * Starts opening [uri] (a URL, a file path, or a `file:` URI) and returns its session at once,
+     * sending [headers] with every HTTP request it makes for it.
      * The outcome arrives on [listener]: [SessionListener.onReady] or [SessionListener.onError].
      * Must not throw: a source that cannot even be attempted is reported through [listener].
      */
     fun open(
         uri: String,
         listener: SessionListener,
+        headers: Map<String, String> = emptyMap(),
     ): PlaybackSession
 
     /** The URI [VideoPlayerState.openAsset] opens for a bundled [fileName], or null when unsupported. */

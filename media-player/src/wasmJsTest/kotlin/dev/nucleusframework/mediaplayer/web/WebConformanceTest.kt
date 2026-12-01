@@ -103,6 +103,9 @@ class WebConformanceTest {
             // Karma serves the fixtures over HTTP already.
             override fun httpFixtureUri(fixture: String): String = fixtureUri(fixture)
 
+            // karma.config.d/media-conformance.js: a middleware guards /fixtures/auth/.
+            override val checksHeaders: Boolean get() = true
+
             override suspend fun createPlayer(): VideoPlayerState {
                 container
                 val p = createVideoPlayerState()

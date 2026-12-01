@@ -23,6 +23,7 @@ private object NoContextEngine : PlaybackEngine {
     override fun open(
         uri: String,
         listener: SessionListener,
+        headers: Map<String, String>,
     ): PlaybackSession {
         listener.onError(
             SessionErrorKind.Unknown,

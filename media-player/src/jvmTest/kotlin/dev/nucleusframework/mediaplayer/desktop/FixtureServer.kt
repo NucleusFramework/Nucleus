@@ -1,6 +1,9 @@
 package dev.nucleusframework.mediaplayer.desktop
 
 import com.sun.net.httpserver.HttpServer
+import dev.nucleusframework.mediaplayer.conformance.AUTH_HEADER
+import dev.nucleusframework.mediaplayer.conformance.AUTH_PREFIX
+import dev.nucleusframework.mediaplayer.conformance.AUTH_TOKEN
 import dev.nucleusframework.mediaplayer.conformance.fixtureMimeType
 import java.io.File
 import java.net.InetAddress
@@ -22,7 +25,13 @@ internal class FixtureServer(
             executor = Executors.newCachedThreadPool { r -> Thread(r, "fixture-http").apply { isDaemon = true } }
             createContext("/") { ex ->
                 ex.use {
-                    val name = ex.requestURI.path.trimStart('/')
+                    val path = ex.requestURI.path.trimStart('/')
+                    // /auth/<fixture>: served only with the conformance header (headers-* scenarios).
+                    if (path.startsWith(AUTH_PREFIX) && ex.requestHeaders.getFirst(AUTH_HEADER) != AUTH_TOKEN) {
+                        ex.sendResponseHeaders(403, -1)
+                        return@use
+                    }
+                    val name = path.removePrefix(AUTH_PREFIX)
                     val file = File(root, name).takeIf { name.isNotEmpty() && !name.contains("..") && it.isFile }
                     if (file == null) {
                         ex.sendResponseHeaders(404, -1)
