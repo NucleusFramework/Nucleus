@@ -15,7 +15,7 @@ kotlin {
     jvm()
     android {
         namespace = "dev.nucleusframework.mediaplayer.conformance"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 23
     }
     iosArm64()

@@ -40,7 +40,7 @@ kotlin {
 
     android {
         namespace = "dev.nucleusframework.mediaplayer.engine"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 23
         withHostTest {}
         compilerOptions {

@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer.androidconformance
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -20,7 +21,9 @@ internal suspend fun sessionProbe(context: Context): SystemSessionProbe {
         withContext(Dispatchers.Main) {
             val token = SessionToken(context, ComponentName(context, NucleusPlaybackService::class.java))
             val future = MediaController.Builder(context, token).buildAsync()
-            suspendCancellableCoroutine { c -> future.addListener({ c.resume(future.get()) }, context.mainExecutor) }
+            suspendCancellableCoroutine { c ->
+                future.addListener({ c.resume(future.get()) }, ContextCompat.getMainExecutor(context))
+            }
         }
     return object : SystemSessionProbe {
         override suspend fun shown(): Pair<String?, Boolean>? =
