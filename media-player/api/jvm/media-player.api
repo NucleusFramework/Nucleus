@@ -1,0 +1,561 @@
+public final class dev/nucleusframework/mediaplayer/AudioMode {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/mediaplayer/InterruptionMode;Z)V
+	public synthetic fun <init> (Ldev/nucleusframework/mediaplayer/InterruptionMode;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/mediaplayer/InterruptionMode;
+	public final fun component2 ()Z
+	public final fun copy (Ldev/nucleusframework/mediaplayer/InterruptionMode;Z)Ldev/nucleusframework/mediaplayer/AudioMode;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/InterruptionMode;ZILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/AudioMode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInterruptionMode ()Ldev/nucleusframework/mediaplayer/InterruptionMode;
+	public final fun getPlaysInSilentMode ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/CacheConfig {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZJ)V
+	public synthetic fun <init> (ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()J
+	public final fun copy (ZJ)Ldev/nucleusframework/mediaplayer/CacheConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/CacheConfig;ZJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/CacheConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getMaxCacheSizeBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/ComposableSingletons$VideoPlayerSurfaceKt {
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/ComposableSingletons$VideoPlayerSurfaceKt;
+	public fun <init> ()V
+	public final fun getLambda$1291768971$Nucleus_media_player ()Lkotlin/jvm/functions/Function2;
+}
+
+public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucleusframework/mediaplayer/VideoPlayerState {
+	public static final field $stable I
+	public fun clearCache ()V
+	public fun clearError ()V
+	public fun disableSubtitles ()V
+	public fun dispose ()V
+	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getAspectRatio ()F
+	public fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
+	public final fun getCurrentTime ()D
+	public final fun getDuration ()D
+	public fun getDurationText ()Ljava/lang/String;
+	public final fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public final fun getHasMedia ()Z
+	public fun getLoop ()Z
+	public fun getMetadata ()Ldev/nucleusframework/mediaplayer/VideoMetadata;
+	public fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
+	public fun getOnRestart ()Lkotlin/jvm/functions/Function0;
+	public fun getPlaybackSpeed ()F
+	public fun getPositionText ()Ljava/lang/String;
+	public fun getSliderPos ()F
+	public fun getSubtitleBackgroundColor-0d7_KjU ()J
+	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
+	public fun getSubtitlesEnabled ()Z
+	public final fun getTraceObserver ()Lkotlin/jvm/functions/Function1;
+	public fun getUserDragging ()Z
+	public fun getVolume ()F
+	public fun isFullscreen ()Z
+	public final fun isLoading ()Z
+	public fun isPipActive ()Z
+	public fun isPipEnabled ()Z
+	public fun isPipSupported ()Z
+	public final fun isPlaying ()Z
+	public fun openAsset (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun openFile (Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun pause ()V
+	public fun play ()V
+	public fun restart ()V
+	public fun seekFinished ()V
+	public fun seekStart (F)V
+	public fun seekTo (F)V
+	public fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun setFullscreen (Z)V
+	public fun setLoop (Z)V
+	public fun setOnPlaybackEnded (Lkotlin/jvm/functions/Function0;)V
+	public fun setOnRestart (Lkotlin/jvm/functions/Function0;)V
+	public fun setPipActive (Z)V
+	public fun setPipEnabled (Z)V
+	public fun setPlaybackSpeed (F)V
+	public fun setSliderPos (F)V
+	public fun setSubtitleBackgroundColor-8_81llA (J)V
+	public fun setSubtitleTextStyle (Landroidx/compose/ui/text/TextStyle;)V
+	public fun setSubtitlesEnabled (Z)V
+	public final fun setTraceObserver (Lkotlin/jvm/functions/Function1;)V
+	public fun setUserDragging (Z)V
+	public fun setVolume (F)V
+	public fun stop ()V
+	public fun toggleFullscreen ()V
+}
+
+public final class dev/nucleusframework/mediaplayer/InitialPlayerState : java/lang/Enum {
+	public static final field PAUSE Ldev/nucleusframework/mediaplayer/InitialPlayerState;
+	public static final field PLAY Ldev/nucleusframework/mediaplayer/InitialPlayerState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/InitialPlayerState;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/InitialPlayerState;
+}
+
+public abstract interface annotation class dev/nucleusframework/mediaplayer/InternalMediaPlayerApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/nucleusframework/mediaplayer/InterruptionMode : java/lang/Enum {
+	public static final field DoNotMix Ldev/nucleusframework/mediaplayer/InterruptionMode;
+	public static final field DuckOthers Ldev/nucleusframework/mediaplayer/InterruptionMode;
+	public static final field MixWithOthers Ldev/nucleusframework/mediaplayer/InterruptionMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/InterruptionMode;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/InterruptionMode;
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/PlayerTrace {
+}
+
+public final class dev/nucleusframework/mediaplayer/PlayerTrace$Ended : dev/nucleusframework/mediaplayer/PlayerTrace {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/PlayerTrace$Ended;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/PlayerTrace$Restarted : dev/nucleusframework/mediaplayer/PlayerTrace {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/PlayerTrace$Restarted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/PlayerTrace$State : dev/nucleusframework/mediaplayer/PlayerTrace {
+	public static final field $stable I
+	public fun <init> (ZZZLdev/nucleusframework/mediaplayer/VideoPlayerError;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public final fun copy (ZZZLdev/nucleusframework/mediaplayer/VideoPlayerError;)Ldev/nucleusframework/mediaplayer/PlayerTrace$State;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/PlayerTrace$State;ZZZLdev/nucleusframework/mediaplayer/VideoPlayerError;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/PlayerTrace$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public final fun getHasMedia ()Z
+	public fun hashCode ()I
+	public final fun isLoading ()Z
+	public final fun isPlaying ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState : dev/nucleusframework/mediaplayer/VideoPlayerState {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (ZZZFFZZFLjava/lang/String;Ljava/lang/String;DDZFLdev/nucleusframework/mediaplayer/VideoPlayerError;Ldev/nucleusframework/mediaplayer/VideoMetadata;ZLdev/nucleusframework/mediaplayer/SubtitleTrack;Ljava/util/List;Landroidx/compose/ui/text/TextStyle;JZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZZZFFZZFLjava/lang/String;Ljava/lang/String;DDZFLdev/nucleusframework/mediaplayer/VideoPlayerError;Ldev/nucleusframework/mediaplayer/VideoMetadata;ZLdev/nucleusframework/mediaplayer/SubtitleTrack;Ljava/util/List;Landroidx/compose/ui/text/TextStyle;JZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun clearCache ()V
+	public fun clearError ()V
+	public final fun component1 ()Z
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()D
+	public final fun component12 ()D
+	public final fun component13 ()Z
+	public final fun component14 ()F
+	public final fun component15 ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public final fun component16 ()Ldev/nucleusframework/mediaplayer/VideoMetadata;
+	public final fun component17 ()Z
+	public final fun component18 ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
+	public final fun component19 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun component20 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component21-0d7_KjU ()J
+	public final fun component22 ()Z
+	public final fun component23 ()Z
+	public final fun component24 ()Z
+	public final fun component25 ()Lkotlin/jvm/functions/Function0;
+	public final fun component26 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Z
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()F
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy-UcneE_E (ZZZFFZZFLjava/lang/String;Ljava/lang/String;DDZFLdev/nucleusframework/mediaplayer/VideoPlayerError;Ldev/nucleusframework/mediaplayer/VideoMetadata;ZLdev/nucleusframework/mediaplayer/SubtitleTrack;Ljava/util/List;Landroidx/compose/ui/text/TextStyle;JZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Ldev/nucleusframework/mediaplayer/PreviewableVideoPlayerState;
+	public static synthetic fun copy-UcneE_E$default (Ldev/nucleusframework/mediaplayer/PreviewableVideoPlayerState;ZZZFFZZFLjava/lang/String;Ljava/lang/String;DDZFLdev/nucleusframework/mediaplayer/VideoPlayerError;Ldev/nucleusframework/mediaplayer/VideoMetadata;ZLdev/nucleusframework/mediaplayer/SubtitleTrack;Ljava/util/List;Landroidx/compose/ui/text/TextStyle;JZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/PreviewableVideoPlayerState;
+	public fun disableSubtitles ()V
+	public fun dispose ()V
+	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAspectRatio ()F
+	public fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
+	public fun getCurrentTime ()D
+	public fun getDuration ()D
+	public fun getDurationText ()Ljava/lang/String;
+	public fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public fun getHasMedia ()Z
+	public fun getLoop ()Z
+	public fun getMetadata ()Ldev/nucleusframework/mediaplayer/VideoMetadata;
+	public fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
+	public fun getOnRestart ()Lkotlin/jvm/functions/Function0;
+	public fun getPlaybackSpeed ()F
+	public fun getPositionText ()Ljava/lang/String;
+	public fun getSliderPos ()F
+	public fun getSubtitleBackgroundColor-0d7_KjU ()J
+	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
+	public fun getSubtitlesEnabled ()Z
+	public fun getUserDragging ()Z
+	public fun getVolume ()F
+	public fun hashCode ()I
+	public fun isFullscreen ()Z
+	public fun isLoading ()Z
+	public fun isPipActive ()Z
+	public fun isPipEnabled ()Z
+	public fun isPipSupported ()Z
+	public fun isPlaying ()Z
+	public fun openAsset (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun openFile (Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun pause ()V
+	public fun play ()V
+	public fun restart ()V
+	public fun seekFinished ()V
+	public fun seekStart (F)V
+	public fun seekTo (F)V
+	public fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public fun setFullscreen (Z)V
+	public fun setLoop (Z)V
+	public fun setOnPlaybackEnded (Lkotlin/jvm/functions/Function0;)V
+	public fun setOnRestart (Lkotlin/jvm/functions/Function0;)V
+	public fun setPipActive (Z)V
+	public fun setPipEnabled (Z)V
+	public fun setPlaybackSpeed (F)V
+	public fun setSliderPos (F)V
+	public fun setSubtitleBackgroundColor-8_81llA (J)V
+	public fun setSubtitleTextStyle (Landroidx/compose/ui/text/TextStyle;)V
+	public fun setSubtitlesEnabled (Z)V
+	public fun setUserDragging (Z)V
+	public fun setVolume (F)V
+	public fun stop ()V
+	public fun toString ()Ljava/lang/String;
+	public fun toggleFullscreen ()V
+}
+
+public final class dev/nucleusframework/mediaplayer/SubtitleTrack {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/SubtitleTrack;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/SubtitleTrack;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/SubtitleTrack;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getSrc ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoMetadata {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)Ldev/nucleusframework/mediaplayer/VideoMetadata;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoMetadata;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Float;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoMetadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudioChannels ()Ljava/lang/Integer;
+	public final fun getAudioSampleRate ()Ljava/lang/Integer;
+	public final fun getBitrate ()Ljava/lang/Long;
+	public final fun getDuration ()Ljava/lang/Long;
+	public final fun getFrameRate ()Ljava/lang/Float;
+	public final fun getHeight ()Ljava/lang/Integer;
+	public final fun getMimeType ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getWidth ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public final fun isAllNull ()Z
+	public final fun setAudioChannels (Ljava/lang/Integer;)V
+	public final fun setAudioSampleRate (Ljava/lang/Integer;)V
+	public final fun setBitrate (Ljava/lang/Long;)V
+	public final fun setDuration (Ljava/lang/Long;)V
+	public final fun setFrameRate (Ljava/lang/Float;)V
+	public final fun setHeight (Ljava/lang/Integer;)V
+	public final fun setMimeType (Ljava/lang/String;)V
+	public final fun setTitle (Ljava/lang/String;)V
+	public final fun setWidth (Ljava/lang/Integer;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/nucleusframework/mediaplayer/VideoPlayerError {
+	public static final field $stable I
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerError$CodecError : dev/nucleusframework/mediaplayer/VideoPlayerError {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerError$NetworkError : dev/nucleusframework/mediaplayer/VideoPlayerError {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$NetworkError;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoPlayerError$NetworkError;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$NetworkError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerError$SourceError : dev/nucleusframework/mediaplayer/VideoPlayerError {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$SourceError;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoPlayerError$SourceError;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$SourceError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerError$UnknownError : dev/nucleusframework/mediaplayer/VideoPlayerError {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$UnknownError;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoPlayerError$UnknownError;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$UnknownError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerState {
+	public static final field Companion Ldev/nucleusframework/mediaplayer/VideoPlayerState$Companion;
+	public static final field MAX_PLAYBACK_SPEED F
+	public static final field MIN_PLAYBACK_SPEED F
+	public fun clearCache ()V
+	public abstract fun clearError ()V
+	public abstract fun disableSubtitles ()V
+	public abstract fun dispose ()V
+	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getAspectRatio ()F
+	public abstract fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public abstract fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
+	public abstract fun getCurrentTime ()D
+	public abstract fun getDuration ()D
+	public abstract fun getDurationText ()Ljava/lang/String;
+	public abstract fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
+	public abstract fun getHasMedia ()Z
+	public abstract fun getLoop ()Z
+	public abstract fun getMetadata ()Ldev/nucleusframework/mediaplayer/VideoMetadata;
+	public abstract fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
+	public abstract fun getOnRestart ()Lkotlin/jvm/functions/Function0;
+	public abstract fun getPlaybackSpeed ()F
+	public abstract fun getPositionText ()Ljava/lang/String;
+	public abstract fun getSliderPos ()F
+	public abstract fun getSubtitleBackgroundColor-0d7_KjU ()J
+	public abstract fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
+	public abstract fun getSubtitlesEnabled ()Z
+	public abstract fun getUserDragging ()Z
+	public abstract fun getVolume ()F
+	public abstract fun isFullscreen ()Z
+	public abstract fun isLoading ()Z
+	public fun isPipActive ()Z
+	public fun isPipEnabled ()Z
+	public fun isPipSupported ()Z
+	public abstract fun isPlaying ()Z
+	public fun openAsset (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public static synthetic fun openAsset$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public abstract fun openFile (Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public static synthetic fun openFile$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public abstract fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public abstract fun pause ()V
+	public abstract fun play ()V
+	public fun restart ()V
+	public fun seekFinished ()V
+	public fun seekStart (F)V
+	public abstract fun seekTo (F)V
+	public abstract fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public abstract fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
+	public abstract fun setFullscreen (Z)V
+	public abstract fun setLoop (Z)V
+	public abstract fun setOnPlaybackEnded (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun setOnRestart (Lkotlin/jvm/functions/Function0;)V
+	public fun setPipActive (Z)V
+	public fun setPipEnabled (Z)V
+	public abstract fun setPlaybackSpeed (F)V
+	public abstract fun setSliderPos (F)V
+	public abstract fun setSubtitleBackgroundColor-8_81llA (J)V
+	public abstract fun setSubtitleTextStyle (Landroidx/compose/ui/text/TextStyle;)V
+	public abstract fun setSubtitlesEnabled (Z)V
+	public abstract fun setUserDragging (Z)V
+	public abstract fun setVolume (F)V
+	public abstract fun stop ()V
+	public abstract fun toggleFullscreen ()V
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerState$Companion {
+	public static final field MAX_PLAYBACK_SPEED F
+	public static final field MIN_PLAYBACK_SPEED F
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpls {
+	public static fun clearCache (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
+	public static fun enterPip (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun isPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
+	public static fun isPipEnabled (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
+	public static fun isPipSupported (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
+	public static fun openAsset (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public static synthetic fun openAsset$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public static synthetic fun openFile$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public static fun restart (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
+	public static fun seekFinished (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
+	public static fun seekStart (Ldev/nucleusframework/mediaplayer/VideoPlayerState;F)V
+	public static fun setPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Z)V
+	public static fun setPipEnabled (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Z)V
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerStateKt {
+	public static final fun rememberVideoPlayerState (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/mediaplayer/VideoPlayerState;
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerState_jvmKt {
+	public static final fun createVideoPlayerState (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;)Ldev/nucleusframework/mediaplayer/VideoPlayerState;
+	public static synthetic fun createVideoPlayerState$default (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerState;
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoPlayerSurfaceKt {
+	public static final fun VideoPlayerSurface (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/ComposeSubtitleLayerKt {
+	public static final fun ComposeSubtitleLayer-88mDfTA (JJZLdev/nucleusframework/mediaplayer/SubtitleTrack;ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SrtParser {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/subtitle/SrtParser;
+	public final fun loadFromUrl (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun parse (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCue {
+	public static final field $stable I
+	public fun <init> (JJLjava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JJLjava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;JJLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndTime ()J
+	public final fun getStartTime ()J
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isActive (J)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCueList {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveCues (J)Ljava/util/List;
+	public final fun getCues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleDisplayKt {
+	public static final fun AutoUpdatingSubtitleDisplay-V-9fs2A (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;JZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/runtime/Composer;II)V
+	public static final fun SubtitleDisplay-yrwZFoE (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;JLandroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/WebVttParser {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/subtitle/WebVttParser;
+	public final fun loadFromUrl (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun parse (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+}
+
+public final class dev/nucleusframework/mediaplayer/util/LoggerKt {
+	public static final fun getAllowMediaPlayerLogging ()Z
+	public static final fun getMediaPlayerLoggingLevel ()Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static final fun setAllowMediaPlayerLogging (Z)V
+	public static final fun setMediaPlayerLoggingLevel (Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;)V
+}
+
+public final class dev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel : java/lang/Enum {
+	public static final field DEBUG Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static final field ERROR Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static final field INFO Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static final field VERBOSE Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static final field WARN Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/util/MediaPlayerLoggingLevel;
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/util/PipResult {
+}
+
+public final class dev/nucleusframework/mediaplayer/util/PipResult$NotEnabled : dev/nucleusframework/mediaplayer/util/PipResult {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/util/PipResult$NotEnabled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/util/PipResult$NotPossible : dev/nucleusframework/mediaplayer/util/PipResult {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/util/PipResult$NotPossible;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/util/PipResult$NotSupported : dev/nucleusframework/mediaplayer/util/PipResult {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/util/PipResult$NotSupported;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/util/PipResult$Success : dev/nucleusframework/mediaplayer/util/PipResult {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/util/PipResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

@@ -1,0 +1,750 @@
+// Windows backend of the media-player module: one IMFMediaEngine per session, in frame-server
+// mode. Frames go GPU to GPU: TransferVideoFrame writes into a shared, keyed-mutex D3D11 texture
+// that window-runtime's TextureView imports into the window's ANGLE context. Nothing is copied
+// on the CPU. Audio, seeking, rate and HLS are the engine's.
+//
+// Rules (docs/internals/media-player.md, "Windows"):
+//  - Sessions are registry ids, never pointers; a call on a released id does nothing.
+//  - Engine calls and texture work happen under the session lock, never inside EventNotify
+//    (which only reads, reports and returns) and never while calling into the JVM.
+//  - Every event is reported at most once per session and never after release() returned.
+//  - Strings cross JNI as UTF-16.
+
+#include <windows.h>
+#include <d3d11.h>
+#include <dxgi.h>
+#include <mfapi.h>
+#include <mfidl.h>
+#include <mfmediaengine.h>
+#include <mferror.h>
+#include <wrl/client.h>
+#include <jni.h>
+
+#include <atomic>
+#include <cstdio>
+#include <cmath>
+#include <condition_variable>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#include "../../../../../native-common/nucleus_jni.h"
+
+using Microsoft::WRL::ComPtr;
+
+namespace {
+
+// ---- JNI ----------------------------------------------------------------------------------
+
+JavaVM* g_vm = nullptr;
+jclass g_bridge = nullptr;
+jmethodID g_onReady = nullptr;
+jmethodID g_onEvent = nullptr;
+jmethodID g_onError = nullptr;
+jmethodID g_onTexture = nullptr;
+jmethodID g_onFrame = nullptr;
+
+// Event codes shared with WindowsMediaBridge.kt.
+enum : jint {
+    EV_BUFFERING_ON = 1,
+    EV_BUFFERING_OFF = 2,
+    EV_SEEKED = 3,
+    EV_ENDED = 4,
+    EV_VIDEO_SIZE = 5,
+    EV_LOOPED = 6,
+};
+
+// A seek the engine stopped working on this long ago is over, SEEKED or not.
+constexpr ULONGLONG SEEK_SETTLE_MS = 250;
+
+// Error kinds shared with WindowsMediaBridge.kt (SessionErrorKind order).
+enum : jint { ERR_SOURCE = 0, ERR_NETWORK = 1, ERR_CODEC = 2, ERR_UNKNOWN = 3 };
+
+// The calling thread's env, attached as a daemon when it is a Media Foundation or render thread.
+JNIEnv* env() {
+    JNIEnv* e = nullptr;
+    if (g_vm->GetEnv(reinterpret_cast<void**>(&e), JNI_VERSION_1_8) == JNI_OK) return e;
+    if (g_vm->AttachCurrentThreadAsDaemon(reinterpret_cast<void**>(&e), nullptr) != JNI_OK) return nullptr;
+    return e;
+}
+
+jstring utf16(JNIEnv* e, const std::wstring& s) {
+    return e->NewString(reinterpret_cast<const jchar*>(s.data()), static_cast<jsize>(s.size()));
+}
+
+std::wstring fromJava(JNIEnv* e, jstring s) {
+    if (!s) return {};
+    const jsize n = e->GetStringLength(s);
+    std::wstring out(static_cast<size_t>(n), L'\0');
+    e->GetStringRegion(s, 0, n, reinterpret_cast<jchar*>(out.data()));
+    return out;
+}
+
+// NUCLEUS_MEDIA_TRACE=1: every engine event and command on stderr, for diagnosing an engine
+// that goes silent (the contract's timeouts only say that it did).
+bool trace() {
+    static const bool on = [] {
+        wchar_t v[8] = {};
+        return GetEnvironmentVariableW(L"NUCLEUS_MEDIA_TRACE", v, 8) > 0 && v[0] == L'1';
+    }();
+    return on;
+}
+
+#define TRACE(...)                                           \
+    do {                                                     \
+        if (trace()) {                                       \
+            fprintf(stderr, "[nucleus_media] " __VA_ARGS__); \
+            fputc('\n', stderr);                             \
+            fflush(stderr);                                  \
+        }                                                    \
+    } while (0)
+
+// ---- D3D11 device shared by every session -------------------------------------------------
+
+struct Device {
+    ComPtr<ID3D11Device> device;
+    ComPtr<ID3D11DeviceContext> context;
+    ComPtr<IMFDXGIDeviceManager> manager;
+};
+
+std::mutex g_deviceLock;
+std::weak_ptr<Device> g_device;
+
+std::shared_ptr<Device> acquireDevice(HRESULT* hrOut) {
+    std::lock_guard<std::mutex> lock(g_deviceLock);
+    if (auto d = g_device.lock()) {
+        // A removed device (driver reset, TDR) is replaced for the sessions opened from now on.
+        if (d->device->GetDeviceRemovedReason() == S_OK) return d;
+    }
+    auto d = std::make_shared<Device>();
+    const UINT flags = D3D11_CREATE_DEVICE_VIDEO_SUPPORT | D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+    static const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0,
+                                               D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0};
+    HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels, ARRAYSIZE(levels),
+                                   D3D11_SDK_VERSION, &d->device, nullptr, &d->context);
+    if (FAILED(hr)) {
+        // No hardware device (remote session, basic display driver): WARP decodes in software.
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, flags, levels, ARRAYSIZE(levels),
+                               D3D11_SDK_VERSION, &d->device, nullptr, &d->context);
+    }
+    if (FAILED(hr)) {
+        *hrOut = hr;
+        return nullptr;
+    }
+    // The engine's worker threads and our render threads share this device.
+    ComPtr<ID3D10Multithread> mt;
+    if (SUCCEEDED(d->device.As(&mt))) mt->SetMultithreadProtected(TRUE);
+    UINT token = 0;
+    hr = MFCreateDXGIDeviceManager(&token, &d->manager);
+    if (SUCCEEDED(hr)) hr = d->manager->ResetDevice(d->device.Get(), token);
+    if (FAILED(hr)) {
+        *hrOut = hr;
+        return nullptr;
+    }
+    g_device = d;
+    return d;
+}
+
+// ---- Sessions ------------------------------------------------------------------------------
+
+struct Session;
+std::mutex g_registryLock;
+std::map<jlong, std::shared_ptr<Session>> g_sessions;
+
+std::shared_ptr<Session> find(jlong id) {
+    std::lock_guard<std::mutex> lock(g_registryLock);
+    auto it = g_sessions.find(id);
+    return it == g_sessions.end() ? nullptr : it->second;
+}
+
+class Notify;
+
+struct Session : std::enable_shared_from_this<Session> {
+    const jlong id;
+    std::shared_ptr<Device> device;
+
+    std::mutex lock;  // engine calls, texture
+    std::mutex refLock;  // the engine pointer itself, for EventNotify's reads
+    ComPtr<IMFMediaEngine> engine;
+    ComPtr<IMFMediaEngineEx> engineEx;
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<IDXGIKeyedMutex> keyedMutex;
+    UINT texWidth = 0, texHeight = 0;
+
+    std::thread render;
+    HANDLE timer = nullptr;
+    std::atomic<bool> running{false};
+    std::atomic<bool> released{false};
+    std::atomic<bool> ready{false};
+    std::atomic<bool> errored{false};
+    std::atomic<bool> playing{false};
+    std::atomic<long long> positionMs{0};
+    std::atomic<long long> presentedMs{-1};  // start of the frame last transferred, rounded up
+    std::atomic<bool> looping{false};
+    std::atomic<bool> seekPending{false};      // one of ours is in flight, until its SEEKED
+    std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
+    ULONGLONG seekIssuedAt = 0;                 // under the lock
+    UINT lastWidth = 0, lastHeight = 0;
+
+    explicit Session(jlong id) : id(id) {}
+
+    // Events: dropped once released, so nothing reaches the JVM after release() returns.
+    void event(jint type, jlong value) {
+        if (released) return;
+        if (JNIEnv* e = env()) {
+            e->CallStaticVoidMethod(g_bridge, g_onEvent, id, type, value);
+            nucleus_jni_clear_exception(e);
+        }
+    }
+
+    void error(jint kind, const std::wstring& message) {
+        if (released || errored.exchange(true)) return;
+        if (JNIEnv* e = env()) {
+            jstring m = utf16(e, message);
+            e->CallStaticVoidMethod(g_bridge, g_onError, id, kind, m);
+            nucleus_jni_clear_exception(e);
+            e->DeleteLocalRef(m);
+        }
+    }
+
+    // EventNotify's own reference: release() may drop the session's while a notification runs.
+    ComPtr<IMFMediaEngine> engineRef() {
+        std::lock_guard<std::mutex> l(refLock);
+        return engine;
+    }
+
+    void reportReady(IMFMediaEngine* engine);
+
+    // Under the lock. Accurate seek, not to the nearest key frame: the position is the one asked for.
+    void issueSeek(long long ms) {
+        seekPending = true;
+        seekIssuedAt = GetTickCount64();
+        const double t = ms / 1000.0;
+        if (engineEx) engineEx->SetCurrentTimeEx(t, MF_MEDIA_ENGINE_SEEK_MODE_NORMAL);
+        else engine->SetCurrentTime(t);
+        positionMs = ms;
+    }
+    void renderLoop();
+    bool ensureTexture(UINT w, UINT h, bool* changed);
+};
+
+// ---- Engine notifications ------------------------------------------------------------------
+
+class Notify : public IMFMediaEngineNotify {
+public:
+    explicit Notify(std::weak_ptr<Session> s) : session_(std::move(s)) {}
+
+    STDMETHODIMP QueryInterface(REFIID riid, void** ppv) override {
+        if (riid == __uuidof(IUnknown) || riid == __uuidof(IMFMediaEngineNotify)) {
+            *ppv = static_cast<IMFMediaEngineNotify*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *ppv = nullptr;
+        return E_NOINTERFACE;
+    }
+    STDMETHODIMP_(ULONG) AddRef() override { return ++refs_; }
+    STDMETHODIMP_(ULONG) Release() override {
+        ULONG r = --refs_;
+        if (r == 0) delete this;
+        return r;
+    }
+
+    // Engine worker thread. Reads and reports only: no lock, no engine command.
+    STDMETHODIMP EventNotify(DWORD event, DWORD_PTR param1, DWORD param2) override;
+
+private:
+    std::atomic<ULONG> refs_{1};
+    std::weak_ptr<Session> session_;
+};
+
+jint classify(USHORT code, HRESULT hr) {
+    switch (hr) {
+    case HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND):
+    case HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND):
+    case HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED):
+    case HRESULT_FROM_WIN32(ERROR_INVALID_NAME):
+    case MF_E_UNSUPPORTED_SCHEME:
+    case MF_E_UNSUPPORTED_BYTESTREAM_TYPE:
+    case MF_E_INVALID_FILE_FORMAT:
+        return ERR_SOURCE;
+    case MF_E_TOPO_CODEC_NOT_FOUND:
+    case MF_E_UNSUPPORTED_FORMAT:
+    case MF_E_INVALIDMEDIATYPE:
+    case MF_E_TRANSFORM_NOT_POSSIBLE_FOR_CURRENT_MEDIATYPE_COMBINATION:
+        return ERR_CODEC;
+    default:
+        break;
+    }
+    // NS_E_SERVER_NOT_FOUND: what the network source reports, after ~15 s of retries, for a host
+    // that refuses or does not answer.
+    if (hr == static_cast<HRESULT>(0xC00D0035)) return ERR_NETWORK;
+    // HTTP_E_STATUS_* (0x8019xxxx): the server answered, the resource is the problem.
+    if ((hr & 0xFFFF0000) == 0x80190000) return ERR_SOURCE;
+    // WININET / WinHTTP transport errors: the connection is.
+    if ((hr & 0xFFFF0000) == 0x80072000 || hr == MF_E_NET_TIMEOUT || hr == MF_E_NETWORK_RESOURCE_FAILURE)
+        return ERR_NETWORK;
+    switch (code) {
+    case MF_MEDIA_ENGINE_ERR_NETWORK: return ERR_NETWORK;
+    case MF_MEDIA_ENGINE_ERR_DECODE: return ERR_CODEC;
+    case MF_MEDIA_ENGINE_ERR_SRC_NOT_SUPPORTED: return ERR_SOURCE;
+    default: return ERR_UNKNOWN;
+    }
+}
+
+STDMETHODIMP Notify::EventNotify(DWORD event, DWORD_PTR param1, DWORD param2) {
+    auto s = session_.lock();
+    TRACE("event %lu p1=%llu p2=%lu session=%lld", event, static_cast<unsigned long long>(param1), param2,
+          s ? static_cast<long long>(s->id) : -1LL);
+    if (!s || s->released) return S_OK;
+    ComPtr<IMFMediaEngine> engine = s->engineRef();
+    if (!engine) return S_OK;
+    switch (event) {
+    case MF_MEDIA_ENGINE_EVENT_CANPLAY:
+        s->reportReady(engine.Get());
+        break;
+    case MF_MEDIA_ENGINE_EVENT_WAITING:
+        if (s->ready) s->event(EV_BUFFERING_ON, 0);
+        break;
+    case MF_MEDIA_ENGINE_EVENT_PLAYING:
+        if (s->ready) s->event(EV_BUFFERING_OFF, 0);
+        break;
+    case MF_MEDIA_ENGINE_EVENT_SEEKED: {
+        // The engine's own loop wraps by seeking back to 0: a seek none of ours asked for.
+        const bool ours = s->seekPending.exchange(false);
+        // A newer seek waits for this one: the render thread issues it; only its SEEKED counts.
+        if (ours && s->queuedSeekMs >= 0) break;
+        if (s->ready) {
+            const double t = engine->GetCurrentTime();
+            const long long ms = std::isfinite(t) ? static_cast<long long>(t * 1000.0) : 0;
+            s->positionMs = ms;
+            if (!ours && s->looping) s->event(EV_LOOPED, 0);
+            else s->event(EV_SEEKED, ms);
+        }
+        break;
+    }
+    case MF_MEDIA_ENGINE_EVENT_ENDED:
+        if (s->ready) s->event(EV_ENDED, 0);
+        break;
+    case MF_MEDIA_ENGINE_EVENT_FORMATCHANGE:
+        if (s->ready) {
+            DWORD w = 0, h = 0;
+            if (SUCCEEDED(engine->GetNativeVideoSize(&w, &h)) && (w != s->lastWidth || h != s->lastHeight)) {
+                s->lastWidth = w;
+                s->lastHeight = h;
+                s->event(EV_VIDEO_SIZE, (static_cast<jlong>(w) << 32) | h);
+            }
+        }
+        break;
+    case MF_MEDIA_ENGINE_EVENT_ERROR: {
+        ComPtr<IMFMediaError> err;
+        USHORT code = static_cast<USHORT>(param1);
+        HRESULT hr = static_cast<HRESULT>(param2);
+        if (SUCCEEDED(engine->GetError(&err)) && err) {
+            code = err->GetErrorCode();
+            hr = err->GetExtendedErrorCode();
+        }
+        wchar_t msg[96];
+        swprintf_s(msg, L"Media Foundation error %u (hr 0x%08lX)", code, static_cast<unsigned long>(hr));
+        s->error(classify(code, hr), msg);
+        break;
+    }
+    default:
+        break;
+    }
+    return S_OK;
+}
+
+// ---- Ready -----------------------------------------------------------------------------------
+
+std::wstring stringAttribute(IMFMediaEngineEx* ex, REFGUID key) {
+    PROPVARIANT v;
+    PropVariantInit(&v);
+    std::wstring out;
+    if (SUCCEEDED(ex->GetPresentationAttribute(key, &v)) && v.vt == VT_LPWSTR && v.pwszVal) out = v.pwszVal;
+    PropVariantClear(&v);
+    return out;
+}
+
+UINT64 uint64Attribute(IMFMediaEngineEx* ex, DWORD stream, REFGUID key) {
+    PROPVARIANT v;
+    PropVariantInit(&v);
+    UINT64 out = 0;
+    HRESULT hr = stream == MAXDWORD ? ex->GetPresentationAttribute(key, &v) : ex->GetStreamAttribute(stream, key, &v);
+    if (SUCCEEDED(hr)) {
+        if (v.vt == VT_UI8) out = v.uhVal.QuadPart;
+        else if (v.vt == VT_UI4) out = v.ulVal;
+    }
+    PropVariantClear(&v);
+    return out;
+}
+
+bool isMajor(IMFMediaEngineEx* ex, DWORD stream, REFGUID major) {
+    PROPVARIANT v;
+    PropVariantInit(&v);
+    bool out = SUCCEEDED(ex->GetStreamAttribute(stream, MF_MT_MAJOR_TYPE, &v)) && v.vt == VT_CLSID && v.puuid &&
+               *v.puuid == major;
+    PropVariantClear(&v);
+    return out;
+}
+
+void Session::reportReady(IMFMediaEngine* eng) {
+    if (ready.exchange(true) || released) return;
+    ComPtr<IMFMediaEngineEx> ex;
+    eng->QueryInterface(IID_PPV_ARGS(&ex));
+    const double d = eng->GetDuration();
+    const long long durationMs = std::isfinite(d) && d > 0 ? static_cast<long long>(d * 1000.0) : 0;
+    const BOOL hasVideo = eng->HasVideo();
+    const BOOL hasAudio = eng->HasAudio();
+    DWORD w = 0, h = 0;
+    if (hasVideo) eng->GetNativeVideoSize(&w, &h);
+    lastWidth = w;
+    lastHeight = h;
+
+    std::wstring mime;
+    long long bitrate = 0;
+    float fps = 0;
+    int channels = 0, sampleRate = 0;
+    if (ex) {
+        mime = stringAttribute(ex.Get(), MF_PD_MIME_TYPE);
+        bitrate = static_cast<long long>(uint64Attribute(ex.Get(), MAXDWORD, MF_PD_AUDIO_ENCODING_BITRATE) +
+                                         uint64Attribute(ex.Get(), MAXDWORD, MF_PD_VIDEO_ENCODING_BITRATE));
+        DWORD streams = 0;
+        ex->GetNumberOfStreams(&streams);
+        for (DWORD i = 0; i < streams; i++) {
+            if (isMajor(ex.Get(), i, MFMediaType_Video)) {
+                const UINT64 rate = uint64Attribute(ex.Get(), i, MF_MT_FRAME_RATE);
+                const UINT32 num = static_cast<UINT32>(rate >> 32), den = static_cast<UINT32>(rate);
+                if (den) fps = static_cast<float>(num) / den;
+            } else if (isMajor(ex.Get(), i, MFMediaType_Audio)) {
+                channels = static_cast<int>(uint64Attribute(ex.Get(), i, MF_MT_AUDIO_NUM_CHANNELS));
+                sampleRate = static_cast<int>(uint64Attribute(ex.Get(), i, MF_MT_AUDIO_SAMPLES_PER_SECOND));
+            }
+        }
+    }
+    if (JNIEnv* e = env()) {
+        jstring m = mime.empty() ? nullptr : utf16(e, mime);
+        e->CallStaticVoidMethod(g_bridge, g_onReady, id, static_cast<jlong>(durationMs), static_cast<jint>(w),
+                                static_cast<jint>(h), static_cast<jboolean>(hasVideo), static_cast<jboolean>(hasAudio),
+                                m, static_cast<jlong>(bitrate), static_cast<jfloat>(fps), static_cast<jint>(channels),
+                                static_cast<jint>(sampleRate));
+        nucleus_jni_clear_exception(e);
+        if (m) e->DeleteLocalRef(m);
+    }
+}
+
+// ---- Frames ----------------------------------------------------------------------------------
+
+bool Session::ensureTexture(UINT w, UINT h, bool* changed) {
+    if (texture && w == texWidth && h == texHeight) return true;
+    texture.Reset();
+    keyedMutex.Reset();
+    D3D11_TEXTURE2D_DESC desc = {};
+    desc.Width = w;
+    desc.Height = h;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;  // what TextureView imports
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX;
+    if (FAILED(device->device->CreateTexture2D(&desc, nullptr, &texture))) return false;
+    if (FAILED(texture.As(&keyedMutex))) {
+        texture.Reset();
+        return false;
+    }
+    texWidth = w;
+    texHeight = h;
+    *changed = true;
+    return true;
+}
+
+void Session::renderLoop() {
+    // Paced by a high-resolution waitable timer: Sleep() rounds to the 15.6 ms tick, too coarse
+    // for 60 fps video.
+    const LARGE_INTEGER due = {{static_cast<DWORD>(-40'000), -1}};  // 4 ms, relative
+    while (running) {
+        bool newTexture = false, frame = false, seekLanded = false;
+        HANDLE shared = nullptr;
+        UINT w = 0, h = 0;
+        {
+            std::lock_guard<std::mutex> l(lock);
+            if (!running) break;
+            if (ready && engine) {
+                // A seek asked while another was in flight: the engine drops one issued mid-seek.
+                // Some sources (ASF) do not always answer a seek with SEEKED: once the engine is no
+                // longer seeking, the seek is over whatever it said.
+                if (seekPending && !engine->IsSeeking() && GetTickCount64() - seekIssuedAt > SEEK_SETTLE_MS) {
+                    seekPending = false;
+                    if (queuedSeekMs < 0) seekLanded = true;
+                }
+                const long long queued = queuedSeekMs.load();
+                if (queued >= 0 && !seekPending) {
+                    queuedSeekMs = -1;
+                    issueSeek(queued);
+                }
+                const double t = engine->GetCurrentTime();
+                if (std::isfinite(t)) {
+                    const long long now = static_cast<long long>(t * 1000.0);
+                    positionMs = now;
+                }
+                LONGLONG pts = 0;
+                if (engine->HasVideo() && engine->OnVideoStreamTick(&pts) == S_OK) {
+                    DWORD vw = 0, vh = 0;
+                    if (SUCCEEDED(engine->GetNativeVideoSize(&vw, &vh)) && vw && vh &&
+                        ensureTexture(vw, vh, &newTexture)) {
+                        if (keyedMutex->AcquireSync(0, 100) == S_OK) {
+                            const MFVideoNormalizedRect src = {0.f, 0.f, 1.f, 1.f};
+                            const RECT dst = {0, 0, static_cast<LONG>(vw), static_cast<LONG>(vh)};
+                            const MFARGB black = {0, 0, 0, 255};
+                            frame = SUCCEEDED(engine->TransferVideoFrame(texture.Get(), &src, &dst, &black));
+                            // pts is in 100 ns units; rounded up so the frame containing it is this one.
+                            if (frame && pts >= 0) presentedMs = (pts + 9'999) / 10'000;
+                            keyedMutex->ReleaseSync(0);
+                        }
+                        if (newTexture) {
+                            ComPtr<IDXGIResource> res;
+                            if (SUCCEEDED(texture.As(&res))) res->GetSharedHandle(&shared);
+                            w = vw;
+                            h = vh;
+                        }
+                    }
+                }
+            }
+        }
+        // Into the JVM outside the lock.
+        if (newTexture && shared && !released) {
+            if (JNIEnv* e = env()) {
+                e->CallStaticVoidMethod(g_bridge, g_onTexture, id,
+                                        static_cast<jlong>(reinterpret_cast<intptr_t>(shared)), static_cast<jint>(w),
+                                        static_cast<jint>(h));
+                nucleus_jni_clear_exception(e);
+            }
+        }
+        if (seekLanded && !released) event(EV_SEEKED, positionMs);
+        if (frame && !released) {
+            if (JNIEnv* e = env()) {
+                e->CallStaticVoidMethod(g_bridge, g_onFrame, id);
+                nucleus_jni_clear_exception(e);
+            }
+        }
+        if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
+            WaitForSingleObject(timer, 50);
+        } else {
+            Sleep(4);
+        }
+    }
+    g_vm->DetachCurrentThread();
+}
+
+// ---- Commands --------------------------------------------------------------------------------
+
+std::shared_ptr<Session> open(jlong id, const std::wstring& uri, std::wstring* failure, jint* kind) {
+    HRESULT hr = S_OK;
+    auto device = acquireDevice(&hr);
+    if (!device) {
+        *failure = L"No Direct3D 11 device (hr 0x" + std::to_wstring(static_cast<unsigned long>(hr)) + L")";
+        *kind = ERR_UNKNOWN;
+        return nullptr;
+    }
+    auto s = std::make_shared<Session>(id);
+    s->device = device;
+
+    ComPtr<IMFMediaEngineClassFactory> factory;
+    ComPtr<IMFAttributes> attrs;
+    Notify* notify = new Notify(s);
+    hr = CoCreateInstance(CLSID_MFMediaEngineClassFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory));
+    if (SUCCEEDED(hr)) hr = MFCreateAttributes(&attrs, 3);
+    if (SUCCEEDED(hr)) hr = attrs->SetUnknown(MF_MEDIA_ENGINE_DXGI_MANAGER, device->manager.Get());
+    if (SUCCEEDED(hr)) hr = attrs->SetUnknown(MF_MEDIA_ENGINE_CALLBACK, notify);
+    if (SUCCEEDED(hr)) hr = attrs->SetUINT32(MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, DXGI_FORMAT_R8G8B8A8_UNORM);
+    if (SUCCEEDED(hr)) hr = factory->CreateInstance(0, attrs.Get(), &s->engine);
+    notify->Release();
+    if (FAILED(hr)) {
+        wchar_t msg[96];
+        swprintf_s(msg, L"Cannot create the Media Foundation engine (hr 0x%08lX)", static_cast<unsigned long>(hr));
+        *failure = msg;
+        *kind = ERR_UNKNOWN;
+        return nullptr;
+    }
+    s->engine.As(&s->engineEx);
+    s->engine->SetAutoPlay(FALSE);
+    s->engine->SetLoop(FALSE);  // nSetLooping turns the native loop on
+    s->engine->SetPreload(MF_MEDIA_ENGINE_PRELOAD_AUTOMATIC);
+
+    {
+        std::lock_guard<std::mutex> l(g_registryLock);
+        g_sessions[id] = s;
+    }
+    s->timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    if (!s->timer) s->timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+    s->running = true;
+    s->render = std::thread([s] { s->renderLoop(); });
+
+    BSTR source = SysAllocString(uri.c_str());
+    {
+        std::lock_guard<std::mutex> l(s->lock);
+        hr = s->engine->SetSource(source);
+    }
+    SysFreeString(source);
+    TRACE("SetSource session=%lld hr=0x%08lX", static_cast<long long>(id), static_cast<unsigned long>(hr));
+    if (FAILED(hr)) {
+        wchar_t msg[96];
+        swprintf_s(msg, L"Cannot open the source (hr 0x%08lX)", static_cast<unsigned long>(hr));
+        s->error(classify(MF_MEDIA_ENGINE_ERR_SRC_NOT_SUPPORTED, hr), msg);
+    }
+    return s;
+}
+
+void release(jlong id) {
+    std::shared_ptr<Session> s;
+    {
+        std::lock_guard<std::mutex> l(g_registryLock);
+        auto it = g_sessions.find(id);
+        if (it == g_sessions.end()) return;
+        s = it->second;
+        g_sessions.erase(it);
+    }
+    s->released = true;
+    s->running = false;
+    if (s->render.joinable()) s->render.join();
+    {
+        std::lock_guard<std::mutex> l(s->lock);
+        if (s->engine) s->engine->Shutdown();
+        s->engineEx.Reset();
+        std::lock_guard<std::mutex> r(s->refLock);
+        s->engine.Reset();
+        s->keyedMutex.Reset();
+        s->texture.Reset();
+    }
+    if (s->timer) CloseHandle(s->timer);
+    s->timer = nullptr;
+}
+
+template <class F> void withEngine(jlong id, F f) {
+    if (auto s = find(id)) {
+        std::lock_guard<std::mutex> l(s->lock);
+        if (s->engine && !s->released) f(*s);
+    }
+}
+
+}  // namespace
+
+// ---- JNI entry points --------------------------------------------------------------------------
+
+extern "C" {
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
+    g_vm = vm;
+    JNIEnv* e = nullptr;
+    if (vm->GetEnv(reinterpret_cast<void**>(&e), JNI_VERSION_1_8) != JNI_OK) return JNI_ERR;
+    jclass cls = e->FindClass("dev/nucleusframework/mediaplayer/windows/WindowsMediaBridge");
+    if (!cls) return JNI_ERR;
+    g_bridge = static_cast<jclass>(e->NewGlobalRef(cls));
+    g_onReady = e->GetStaticMethodID(g_bridge, "onReady", "(JJIIZZLjava/lang/String;JFII)V");
+    g_onEvent = e->GetStaticMethodID(g_bridge, "onEvent", "(JIJ)V");
+    g_onError = e->GetStaticMethodID(g_bridge, "onError", "(JILjava/lang/String;)V");
+    g_onTexture = e->GetStaticMethodID(g_bridge, "onTexture", "(JJII)V");
+    g_onFrame = e->GetStaticMethodID(g_bridge, "onFrame", "(J)V");
+    if (!g_onReady || !g_onEvent || !g_onError || !g_onTexture || !g_onFrame) return JNI_ERR;
+    // Every thread that calls in without COM gets the implicit MTA: the JVM's threads, the
+    // engine's callbacks and our render threads all share it.
+    CO_MTA_USAGE_COOKIE cookie = nullptr;
+    CoIncrementMTAUsage(&cookie);
+    if (FAILED(MFStartup(MF_VERSION, MFSTARTUP_FULL))) return JNI_ERR;
+    return JNI_VERSION_1_8;
+}
+
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpen(
+    JNIEnv* e, jclass, jlong id, jstring uri) {
+    std::wstring failure;
+    jint kind = ERR_UNKNOWN;
+    auto s = open(id, fromJava(e, uri), &failure, &kind);
+    if (s) return JNI_TRUE;
+    jstring m = utf16(e, failure);
+    e->CallStaticVoidMethod(g_bridge, g_onError, id, kind, m);
+    nucleus_jni_clear_exception(e);
+    e->DeleteLocalRef(m);
+    return JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPlay(JNIEnv*, jclass, jlong id) {
+    withEngine(id, [](Session& s) {
+        TRACE("play session=%lld paused=%d ended=%d rate=%.2f", static_cast<long long>(s.id), s.engine->IsPaused(),
+              s.engine->IsEnded(), s.engine->GetPlaybackRate());
+        s.engine->Play();
+        s.playing = true;
+    });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPause(JNIEnv*, jclass, jlong id) {
+    withEngine(id, [](Session& s) {
+        TRACE("pause session=%lld", static_cast<long long>(s.id));
+        s.engine->Pause();
+        s.playing = false;
+    });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSeek(JNIEnv*, jclass, jlong id,
+                                                                                         jlong positionMs) {
+    withEngine(id, [positionMs](Session& s) {
+        TRACE("seek session=%lld to=%lld pending=%d", static_cast<long long>(s.id), static_cast<long long>(positionMs),
+              s.seekPending.load());
+        if (s.seekPending) {
+            s.queuedSeekMs = positionMs;  // the render thread issues it once the current one lands
+            s.positionMs = positionMs;
+        } else {
+            s.issueSeek(positionMs);
+        }
+    });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetVolume(JNIEnv*, jclass,
+                                                                                              jlong id, jfloat v) {
+    withEngine(id, [v](Session& s) { s.engine->SetVolume(v); });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetRate(JNIEnv*, jclass,
+                                                                                            jlong id, jfloat r) {
+    withEngine(id, [r](Session& s) {
+        TRACE("rate session=%lld rate=%.2f", static_cast<long long>(s.id), r);
+        s.engine->SetDefaultPlaybackRate(r);
+        s.engine->SetPlaybackRate(r);
+    });
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetLooping(JNIEnv*, jclass,
+                                                                                               jlong id, jboolean on) {
+    withEngine(id, [on](Session& s) {
+        s.looping = on == JNI_TRUE;
+        s.engine->SetLoop(on == JNI_TRUE);  // the engine wraps gaplessly
+    });
+}
+
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPosition(JNIEnv*, jclass,
+                                                                                              jlong id) {
+    // The render thread's cached value: a getter never waits on the engine.
+    auto s = find(id);
+    return s ? static_cast<jlong>(s->positionMs.load()) : 0;
+}
+
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nDisplayedFrame(JNIEnv*, jclass,
+                                                                                                    jlong id) {
+    auto s = find(id);
+    return s ? static_cast<jlong>(s->presentedMs.load()) : -1;
+}
+
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nRelease(JNIEnv*, jclass,
+                                                                                            jlong id) {
+    release(id);
+}
+
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nLiveSessions(JNIEnv*, jclass) {
+    std::lock_guard<std::mutex> l(g_registryLock);
+    return static_cast<jint>(g_sessions.size());
+}
+
+}  // extern "C"

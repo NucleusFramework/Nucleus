@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:SubtitleLoader.android.kt:10000</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$100</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$1000</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$1000.0</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$1000f</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$16</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$16f</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$2000</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$9</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState$9f</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState.&lt;no name provided&gt;$1000.0</ID>
+    <ID>MagicNumber:VideoPlayerState.android.kt:DefaultVideoPlayerState.&lt;no name provided&gt;$200</ID>
+    <ID>MagicNumber:VideoPlayerSurface.android.kt:1000f</ID>
+    <ID>MagicNumber:VideoPlayerSurface.android.kt:300</ID>
+    <ID>NestedBlockDepth:VideoPlayerState.android.kt:DefaultVideoPlayerState$private fun extractFormatMetadata</ID>
+    <ID>NestedBlockDepth:VideoPlayerSurface.android.kt:@OptIn(UnstableApi::class) private fun createPlayerViewWithSurfaceType: PlayerView</ID>
+    <ID>SwallowedException:VideoPlayerState.android.kt:e: IllegalStateException</ID>
+    <ID>TooGenericExceptionCaught:SubtitleLoader.android.kt:e2: Exception</ID>
+    <ID>TooGenericExceptionCaught:SubtitleLoader.android.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerState.android.kt:DefaultVideoPlayerState$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerState.android.kt:DefaultVideoPlayerState.&lt;no name provided&gt;$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerSurface.android.kt:e2: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerSurface.android.kt:e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

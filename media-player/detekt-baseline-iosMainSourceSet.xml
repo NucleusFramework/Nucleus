@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:VideoPlayerState.ios.kt:DefaultVideoPlayerState$!(userDragging || isLoading) &amp;&amp; durationSeconds &gt; 0 &amp;&amp; !currentSeconds.isNaN() &amp;&amp; !durationSeconds.isNaN()</ID>
+    <ID>MagicNumber:IosVideoCache.kt:IosVideoCache$1024</ID>
+    <ID>MagicNumber:IosVideoCache.kt:IosVideoCache$10L</ID>
+    <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$1000</ID>
+    <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$1000.0</ID>
+    <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$15.0</ID>
+    <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$16.0</ID>
+    <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$44100</ID>
+    <ID>MagicNumber:VideoPlayerState.ios.kt:DefaultVideoPlayerState$9.0</ID>
+    <ID>MagicNumber:VideoPlayerSurface.ios.kt:1000f</ID>
+    <ID>SwallowedException:SubtitleLoader.ios.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SubtitleLoader.ios.kt:e2: Exception</ID>
+    <ID>TooGenericExceptionCaught:SubtitleLoader.ios.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerState.ios.kt:DefaultVideoPlayerState$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

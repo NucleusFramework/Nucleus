@@ -1,0 +1,136 @@
+# media-player internals
+
+Imported from kdroidFilter/ComposeMediaPlayer (`master` at 5e3b90f, MIT, same author) as one **Kotlin Multiplatform** module, `media-player` (`nucleus.media-player`, package `dev.nucleusframework.mediaplayer`), then rebuilt so that every platform behaves the same and the desktop never copies a frame on the CPU.
+
+## Architecture: one player, one engine per platform
+
+`DefaultVideoPlayerState` (commonMain) **is** the player on every platform. It holds all of `VideoPlayerState`'s behaviour; a platform only supplies a `PlaybackEngine` that opens `PlaybackSession`s (`engine/PlaybackSession.kt`): a narrow command set (`play`, `pause`, `seekTo(ms)`, `setVolume`, `setRate`, `positionMs`, `release`) and raw events (`onReady(MediaInfo)`, `onBuffering`, `onSeekCompleted`, `onEnded`, `onPausedByEngine`, `onVideoSize`, `onError(kind)`). An engine keeps no player state of its own, clamps nothing and decides no policy (looping, end of media, what a stop is).
+
+| Platform | Engine | Video output |
+|---|---|---|
+| Windows | `IMFMediaEngine` in frame-server mode (`mediaplayer_windows.cpp`) | `TransferVideoFrame` into a shared keyed-mutex RGBA D3D11 texture, composited by window-runtime's `TextureView` (ANGLE import): **no CPU copy** |
+| macOS | AVFoundation (to port, see "Not done") | IOSurface through `TextureView` |
+| Linux | GStreamer (to port) | DMA-BUF through `TextureView` |
+| Android | Media3 `ExoPlayer`, one per session, on the main looper | `PlayerView` (TextureView or SurfaceView) |
+| iOS | `AVPlayer`, one per session, main queue | `AVPlayerLayer` |
+| Web (js, wasmJs) | an HTML `<video>` per session | the element behind the canvas, a hole cleared over it |
+
+Subtitles and the overlay are laid out once (`VideoSurfaceLayout`); only the video itself is platform code. Android and iOS add picture-in-picture on top (`AndroidVideoPlayerState`, `IosVideoPlayerState`).
+
+## Contract
+
+What every player does, whatever the platform. `PlayerContractTest` checks each rule on the common code with a scripted engine (all targets); `PlayerConformance` checks them against each real engine, with real media and the frames on screen. Where a rule says *exactly*, the check has no tolerance beyond a millisecond of float rounding or zero frames.
+
+- **Threads.** Every public call is safe from any thread. It updates what you read at once (`isPlaying` is `true` when `play()` returns with media loaded) and records the intent; a serialized context brings the engine to the intent (*reconcile*: pause, then the latest seek, then play). A storm of calls therefore costs a few engine calls and the last intent wins. Engine events are handled on the same context, in order. `onPlaybackEnded` / `onRestart` run on the main thread when there is one.
+- **Trace.** The discrete state (`hasMedia`, `isLoading`, `isPlaying`, `error`) and the end / restart events form a trace, emitted once per settled step of the serialized context, never a half-applied state. For the same scenario every platform produces the same trace (`DefaultVideoPlayerState.traceObserver`, `@InternalMediaPlayerApi`); buffering is left out of it, since it depends on I/O.
+- **Open.** `openUri` / `openFile` / `openAsset` set `isLoading = true`, `hasMedia = false`, `isPlaying = false`, position exactly 0, clear `error` and the metadata, and release the previous session before opening the next one. Events of a replaced session are ignored. When ready: `hasMedia = true`, `isLoading = false`, duration and metadata set, volume, rate and loop applied, then playback starts if the open asked for `PLAY` (or `play()` was called meanwhile). A paused open shows frame 0.
+- **Position.** `currentTime` / `duration` are seconds, `sliderPos` is `0..1000`. While playing, the position is read from the engine every 100 ms. It is not published while the user drags or while a seek is in flight, so the slider never jumps back. An unbounded stream has `duration = 0` and keeps the slider at 0; seeks are ignored there.
+- **Seek.** `seekTo(v)` clamps to `0..1000`, moves the slider at once, and shows **the frame whose interval contains the target** (not the next one, not a key frame). The position reads the target exactly, from the call on, and still does once the engine landed (engines land within a frame and say so differently). A seek completing while a newer one waits never moves the slider back. Paused, it stays paused.
+- **Pause.** Paused, the position is the start of the frame on screen (`PlaybackSession.displayedFrameMs`): position and picture name the same frame, exactly. It then never moves until `play()`.
+- **End.** Without `loop`: the player pauses, `isPlaying = false`, slider at 1000, position exactly the duration, the last frame stays on screen, `onPlaybackEnded` runs once; `play()` afterwards starts over. With `loop`: playback goes on, `onRestart` once per pass, never `onPlaybackEnded`. Engines that can loop gaplessly do it themselves and report each wrap (`loopsNatively`, `onLooped`); the others seek back to 0.
+- **Stop.** Pause and rewind to exactly 0; the media stays loaded and frame 0 is shown.
+- **Volume and rate.** Clamped (`0..1`, `MIN_PLAYBACK_SPEED..MAX_PLAYBACK_SPEED`), applied on every source, kept across opens.
+- **Pauses the player did not ask for** (audio focus, headphones, a call, an autoplay policy) set `isPlaying = false` and stay until `play()`.
+- **Buffering** shows as `isLoading` while the media is loaded; it does not pause.
+- **Errors.** `SourceError` for a missing, unreadable or unrecognised source and an HTTP error status; `NetworkError` when the connection itself fails; `CodecError` for a recognised container the platform cannot decode; `UnknownError` otherwise. When `error` becomes visible, `hasMedia`, `isLoading` and `isPlaying` are already `false`. An error releases the session; commands do nothing until the next open, which plays normally (a failure never poisons the player). `clearError()` clears it.
+- **Metadata.** Sizes are the displayed ones (a track stored landscape with "rotate 90" is portrait). A field the platform cannot report stays `null`; a reported field must be exact (no guessed sample rates).
+- **Surfaces.** A `VideoPlayerSurface` recomposed for the same state (a screen left and come back to, a list item recycled) shows the same frame and playback goes on.
+- **Dispose.** Idempotent; releases the session after the commands already queued; afterwards nothing runs, no callback fires, every call is a no-op.
+
+## Conformance: how the platforms are kept identical
+
+1. A behaviour is a rule above plus a scenario in `examples/media-player-conformance` (`PlayerConformance`), written once in common code against `VideoPlayerState` and a `ConformanceHost` (players shown on screen, the fixtures, a read-back of the displayed pixels, a remount).
+2. The fixtures (`media-player/fixtures/`, generated by `fixtures/generator/gen_fixtures.cpp` with Media Foundation and committed) number every frame: 11 bits plus an odd parity block, black and white, in the bottom quarter of the picture (an all-black capture never reads as a frame), above one colour per second. A capture therefore says which frame is on screen. Also: audio only, video only, portrait, a track rotated 90 degrees, WMV, a corrupt file.
+3. Each scenario checks, with the same expected values on every platform: the trace (`expectTrace`, exact), the positions (to the millisecond), the frame on screen (to the frame: 0 after a seek, a pause, a stop, at the end), and latencies against budgets (`metric`), which it reports.
+4. Each platform has a runner that executes the same list:
+   - desktop: `./gradlew :media-player:jvmTest --tests '*MediaPlayerDesktopSuite*' -PmediaE2e=true` (each scenario in its own JVM running a real `nucleusApplication`; the screen read back through `screen-capture`; a loopback HTTP server with ranges for the network scenarios);
+   - Android: `examples/media-player-android-conformance` (`PixelCopy` read-back, loopback HTTP server, players mixing audio so another app cannot pause them, results on logcat tag `MediaConformance`): `./gradlew :examples:media-player-android-conformance:installDebug`, then `adb shell am start -n dev.nucleusframework.mediaplayer.androidconformance/.ConformanceActivity [--es scenario <name>]`;
+   - web: `./gradlew :media-player:wasmJsBrowserTest -PmediaWebE2e=true` (Chrome headless through Karma; the frame read back through a canvas, i.e. what the browser decoded).
+5. A skipped check (no read-back, a field the platform does not report, no composition to remount in) is printed as `SKIP`, never counted as passed.
+6. A platform conforms when its runner is green. A new engine or a fix lands with its runner's output.
+
+The desktop runner adds the **torture** (`torture:<name>`): churn with leak counters (handles, GDI, threads, native sessions; measured after a warm-up, since Media Foundation grows its pools on first use), the API from 8 threads at once, seek and open storms, six players in one window each showing its own frame, release from inside callbacks, fullscreen storms, HTTP playback and a stalled HTTP source (release must not wait on the network), every file-URI shape with spaces and non-ASCII names, the JVM exiting with players alive, WMV, a blur over the surface, `ContentScale.Crop` clipping. Replay a seed with `-PmediaSeed=<seed>`, one scenario with `-PmediaScenario=torture:churn`.
+
+### Measured (1 December 2026)
+
+All 28 scenarios pass on each platform below (the 14 torture scenarios too on Windows). Windows 11 (desktop, Media Foundation), Chrome headless 158 on Windows (wasm), Samsung Galaxy A12 SM-A125F (Android 12, Helio P35: an entry-level 2021 phone). Milliseconds unless noted; p90 over the scenario's repetitions.
+
+| Measure | Windows | Web | Galaxy A12 | Budget |
+|---|---|---|---|---|
+| Open (local file, median) | 138 | 21 | 251 | 2 000 |
+| First frame after ready | 107 | 1 | 553 | 1 000 |
+| `play()` to moving, p90 | 111 | 116 | 529 | 1 000 |
+| `pause()` to still, p90 | 128 | 141 | 131 | 400 |
+| Paused seek to exact frame on screen, p90 | 49 | 25 | 424 | 1 500 |
+| Frame on screen vs paused position | 0 frames | 0 frames | 0 frames | 0 |
+| Clock drift over 5 s | 1 | 0 | 3 | 80 |
+| Rate 2x (measured ratio) | 1.993 | 2.000 | 1.997 | ±0.06 |
+| Picture still across a loop | 107 | 86 | 322 | 500 |
+| Position updates per second | 9 | 9 | 10 | ≥ 8 |
+| Error: missing file | 76 | 11 | 44 | 2 000 |
+| Error: corrupt file | 107 | 10 | 300 | 2 000 |
+| Error: HTTP 404 | 155 | 10 | 70 | 3 000 |
+| Error: connection refused | 16 369 | 11 | 3 103 | 25 000 |
+| Duration of `colors-6s.mp4` | 6 015 | 6 015 | 6 015 | 6 000..6 050 |
+
+Latency is hardware: the budgets are what the slowest supported device must meet, the numbers above are where each platform stands. Media Foundation retries a refused connection for about 15 s before reporting it.
+
+### ComposeMediaPlayer issues
+
+Checked against the original tracker (Windows, Android, web). "Scenario" means a conformance or torture scenario now fails if it comes back.
+
+| Issue | Problem | Now |
+|---|---|---|
+| #253 | After a video fails, no video plays anymore | `recover-after-error`, every platform |
+| #228 | Web: `currentTime` updated about once a second | `position-cadence` (one update per 100 ms), every platform |
+| #137, #203 | State lost when the surface is recomposed | `remount-keeps-playing` (desktop, Android; the web has no composition in its runner) |
+| #126 | Loop not smooth | Native gapless loops (Media Foundation, ExoPlayer `REPEAT_MODE_ONE`, `<video loop>`); `loop-restarts` measures the gap |
+| #202 | Rotation metadata ignored | `rotated-video`, every platform |
+| #254 | WMV does not play | `torture:wmv` (Windows; other platforms do not decode WMV) |
+| #151 | `blur()` over the player turns it white | `torture:blur` (desktop: the video is part of the Compose scene through `TextureView`) |
+| #49 | Content overflows its surface with `ContentScale` | `torture:content-scale-clip` |
+| #249, #159 | Native crash on Windows when a player is disposed | The engine was rewritten (registry ids, render thread joined before shutdown); `churn`, `dispose-from-callback`, `exit-live` |
+| #139, #138, #74 | Paused seek not shown, position not reaching the end, paused open | `seek-paused-frame-exact`, `end-stops-once`, `open-paused-shows-first-frame`, to the frame |
+| #251 | Web: Esc from fullscreen leaves `isFullscreen` stuck | No browser fullscreen API any more: fullscreen is the common `FullScreenLayout` (a dialog), whose dismissal by Esc (web) or Back (Android), like Esc on the desktop, sets `isFullscreen = false`: no second state to fall out of sync. Not driven by a key in the runners |
+| #269 | Windows: no audio with a 24-bit / 96 kHz output device | The custom WASAPI renderer is gone: the media engine's audio renderer converts to the device's mix format. Not testable automatically (needs that device format) |
+| #250 | `kotlinx-coroutines-test` at runtime | Not a dependency of the module |
+
+## Windows
+
+- **Sessions are registry ids**, never pointers; a call on a released id does nothing. `nLiveSessions()` is the leak oracle.
+- **One D3D11 device per process** (video support, multithread-protected, WARP when there is no hardware), shared with the engines through one `IMFDXGIDeviceManager`; a removed device is replaced for the next session.
+- **Frames**: a per-session render thread paced by a high-resolution waitable timer (4 ms; `Sleep` rounds to 15.6 ms) asks `OnVideoStreamTick`, and on a new frame `TransferVideoFrame`s it into an `R8G8B8A8` texture created with `D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX`, under `AcquireSync(0)`/`ReleaseSync(0)` (the protocol `TextureView` uses on its side). A new video size reallocates the texture and publishes a new `TextureViewSource`; every frame calls `markFrameAvailable`, which only redraws.
+- **Locks**: engine calls and the texture are under the session lock; `EventNotify` takes none (it reads through its own engine reference, `engineRef()`, so a release in flight cannot free the engine under it) and never commands the engine. Nothing calls into the JVM under a lock.
+- **Release** marks the session released, joins the render thread, then `Shutdown()`s the engine: nothing reaches the JVM after it returns.
+- **COM**: `CoIncrementMTAUsage` at load gives every thread that calls in the implicit MTA.
+- **Errors**: `NS_E_SERVER_NOT_FOUND` (0xC00D0035) is what the network source reports for a host that refuses or does not answer, after about 15 s of retries (`NetworkError`); `HTTP_E_STATUS_*` and missing files are `SourceError`.
+- **Seeks**: one in flight at a time. A seek asked meanwhile waits (only the latest) and the render thread issues it once the current one landed: Media Foundation drops a seek issued mid-seek, and ASF sources do not always answer with `SEEKED` (a seek the engine stopped working on 250 ms ago is over).
+- **Loops** are the engine's (`SetLoop`): it wraps by seeking to 0, so a `SEEKED` none of ours asked for while looping is a wrap (`onLooped`).
+- **Paused position**: the start of the frame last transferred (`OnVideoStreamTick`'s presentation time, rounded up to the millisecond).
+- `NUCLEUS_MEDIA_TRACE=1` prints every engine event and command on stderr.
+
+## Android
+
+- One `ExoPlayer` per session, on the main looper (commands posted there; the position cached by a 50 ms poll).
+- **Seek** lands on the frame containing the target: ExoPlayer shows the first frame at or after the position, so the session aims 1 ms before the start of that frame (from the track's frame rate).
+- **Paused position**: the frame handed to the surface (`VideoFrameMetadataListener`). A `TextureView` surface arriving while paused (first layout, a recomposed surface) gets the held frame back by a seek, aimed 1 ms early when ExoPlayer already sits there (a seek to its own position keeps the decoder's next frame). The `PlayerView` is created once the media is ready, so it is laid out at the video's aspect from the start: a `TextureView` resized after its first frame drops the picture.
+- Start as soon as 250 ms are buffered (ExoPlayer waits 2.5 s by default); HTTP 4xx is never retried.
+- Loops with `REPEAT_MODE_ONE`; a wrap is the `AUTO_TRANSITION` discontinuity.
+
+## Web
+
+- One `<video>` per session, behind the canvas. A `MediaError` 4 (the spec folds every failure before the metadata into it) is told apart with a `HEAD` fetch in `no-cors` mode: rejected is the network, answered is the source.
+- **Paused position**: `requestVideoFrameCallback`'s media time of the frame presented.
+- Loops with the element's `loop`; its wrap is a `seeked` none of ours asked for.
+
+## What changed from ComposeMediaPlayer
+
+- One implementation of the player instead of six (Windows 1400 lines, macOS 1465, Linux 905, Android 927, iOS 830, web 1100); the platform code is now its engine only.
+- Windows: the source-reader pipeline (CPU BGRA copies into Skia bitmaps, its own audio renderer, a separate HLS player) replaced by the media engine and `TextureView`.
+- Behaviours that differed and now follow the contract: `stop()` (Android dropped the media), volume applied only while playing (iOS), invented audio metadata (iOS reported 2 channels / 44.1 kHz for every file), loop by the engine with platform-specific restart timing, Android's silent player re-creation after a decoder error (now an error), Android's screen-lock pause, the web's CORS retry, desktop `DefaultVideoPlayerState` copying subtitle state once instead of delegating, `PreviewableVideoPlayerState` mixing milliseconds and seconds.
+- No AWT: the fullscreen player is a Nucleus `Window` in real fullscreen; logging is `java.util.logging` (`dev.nucleusframework.mediaplayer`) on the desktop.
+
+## Not done
+
+- macOS and Linux engines: the previous CPU-copy backends were removed with the per-OS states; `desktopEngine()` reports an error on those OSes until their sessions land (macOS: `AVPlayerItemVideoOutput` IOSurface frames GPU-blitted into a stable IOSurface for `TextureView`; Linux: GStreamer with DMA-BUF / VA-API output through `nucleusYuvDmaBufTextureSource`, CPU upload only for software decoders). Both must pass the desktop runner on their OS.
+- iOS sources are written but not compiled here (no macOS host); the conformance has no iOS runner yet.

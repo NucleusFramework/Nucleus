@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:VideoPlayerSurfaceImpl.kt:@Composable internal fun VideoPlayerEffects</ID>
+    <ID>LongMethod:VideoPlayerSurfaceImpl.kt:@Composable internal fun VideoPlayerEffects</ID>
+    <ID>MagicNumber:FullscreenManager.kt:FullscreenManager$500</ID>
+    <ID>MagicNumber:SubtitleLoader.web.kt:200</ID>
+    <ID>MagicNumber:SubtitleLoader.web.kt:299</ID>
+    <ID>MagicNumber:VideoPlayerState.web.kt:DefaultVideoPlayerState$16f</ID>
+    <ID>MagicNumber:VideoPlayerState.web.kt:DefaultVideoPlayerState$9f</ID>
+    <ID>MagicNumber:VideoPlayerSurfaceImpl.kt:0.5</ID>
+    <ID>MagicNumber:VideoPlayerSurfaceImpl.kt:1000</ID>
+    <ID>MagicNumber:VideoPlayerSurfaceImpl.kt:1000f</ID>
+    <ID>MagicNumber:VideoPlayerSurfaceImpl.kt:3</ID>
+    <ID>TooGenericExceptionCaught:SubtitleLoader.web.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerState.web.kt:DefaultVideoPlayerState$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerSurfaceImpl.kt:e: Exception</ID>
+    <ID>TooManyFunctions:VideoPlayerSurfaceImpl.kt:dev.nucleusframework.mediaplayer.VideoPlayerSurfaceImpl.kt</ID>
+    <ID>VariableNaming:VideoPlayerState.web.kt:DefaultVideoPlayerState$internal var _isLoading by mutableStateOf(false)</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,64 @@
+package dev.nucleusframework.mediaplayer.engine
+
+/** A scripted [PlaybackEngine]: tests drive each session's events by hand and read its command log. */
+internal class FakeEngine(
+    private val assets: Map<String, String> = emptyMap(),
+) : PlaybackEngine {
+    val sessions = mutableListOf<FakeSession>()
+    var throwOnOpen: Exception? = null
+    var cacheCleared = 0
+
+    val last: FakeSession get() = sessions.last()
+
+    override fun open(
+        uri: String,
+        listener: SessionListener,
+    ): PlaybackSession {
+        throwOnOpen?.let { throw it }
+        return FakeSession(uri, listener).also { sessions += it }
+    }
+
+    override fun assetUri(fileName: String): String? = assets[fileName]
+
+    override fun clearCache() {
+        cacheCleared++
+    }
+}
+
+internal class FakeSession(
+    val uri: String,
+    val listener: SessionListener,
+) : PlaybackSession {
+    val commands = mutableListOf<String>()
+    var released = false
+    override var positionMs: Long = 0L
+    override var displayedFrameMs: Long? = null
+    override var loopsNatively: Boolean = false
+
+    override fun setLooping(looping: Boolean) = record("looping:$looping")
+
+    private fun record(command: String) {
+        check(!released) { "$command after release" }
+        commands += command
+    }
+
+    override fun play() = record("play")
+
+    override fun pause() = record("pause")
+
+    override fun seekTo(positionMs: Long) = record("seek:$positionMs")
+
+    override fun setVolume(volume: Float) = record("volume:$volume")
+
+    override fun setRate(rate: Float) = record("rate:$rate")
+
+    override fun release() {
+        released = true
+    }
+
+    fun ready(
+        durationMs: Long = 10_000,
+        width: Int = 320,
+        height: Int = 240,
+    ) = listener.onReady(MediaInfo(durationMs = durationMs, width = width, height = height, mimeType = "video/avc"))
+}

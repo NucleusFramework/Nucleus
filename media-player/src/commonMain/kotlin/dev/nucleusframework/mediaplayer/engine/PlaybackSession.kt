@@ -1,0 +1,142 @@
+package dev.nucleusframework.mediaplayer.engine
+
+/**
+ * The platform's side of the media player: one session per opened source.
+ *
+ * Every semantic of `VideoPlayerState` lives in [BackendVideoPlayerState], once for
+ * all platforms (see `docs/internals/media-player.md`, "Contract"). A platform only
+ * turns these commands into its engine's calls and reports what the engine did through
+ * [SessionListener]: no state of its own beyond what the engine needs, no clamping, no
+ * end-of-media policy, no threading guarantees to its caller beyond the ones below.
+ *
+ * Threading: [BackendVideoPlayerState] calls a session from its own serialized
+ * context, one call at a time, never after [release]. A session may report events from
+ * any thread, at any time until [release] returns; events reported later are dropped.
+ */
+internal interface PlaybackSession {
+    /** Starts or resumes playback. The engine reports nothing back; [positionMs] moves. */
+    fun play()
+
+    /** Pauses playback. */
+    fun pause()
+
+    /**
+     * Seeks to [positionMs] (already clamped to the duration) and shows the frame whose
+     * presentation interval contains it, not the next one; answered by
+     * [SessionListener.onSeekCompleted].
+     */
+    fun seekTo(positionMs: Long)
+
+    /** Output gain, `0..1`, already clamped. */
+    fun setVolume(volume: Float)
+
+    /** Playback rate, already clamped to the supported range. */
+    fun setRate(rate: Float)
+
+    /**
+     * Whether the engine loops on its own, gaplessly, when told to ([setLooping]); it then reports
+     * each wrap with [SessionListener.onLooped] and never [SessionListener.onEnded] while looping.
+     * Otherwise the player loops by seeking back to 0 at the end.
+     */
+    val loopsNatively: Boolean get() = false
+
+    /** Loop at the end of the media (only called when [loopsNatively]). */
+    fun setLooping(looping: Boolean) = Unit
+
+    /** Current position in milliseconds. Cheap, callable at any rate (a cached value or an engine getter). */
+    val positionMs: Long
+
+    /**
+     * Start time of the frame on screen, rounded up to the millisecond (so the frame containing
+     * it is that frame), or null when the engine cannot tell. While paused the player reports
+     * this as its position: the position and the picture then name the same frame.
+     */
+    val displayedFrameMs: Long? get() = null
+
+    /**
+     * What the platform's `VideoPlayerSurface` renders (a `TextureView` source on the desktop,
+     * the engine's own view on mobile and the web), or null for none. Read on the serialized
+     * context after [PlaybackEngine.open] returns; the session may update what it points to.
+     */
+    val videoOutput: Any? get() = null
+
+    /** Frees every engine resource. Idempotent; the session reports nothing after it returns. */
+    fun release()
+}
+
+/** What the media turned out to be, reported once by [SessionListener.onReady]. */
+internal data class MediaInfo(
+    /** Duration in milliseconds; 0 when unknown or unbounded (live streams). */
+    val durationMs: Long,
+    val width: Int = 0,
+    val height: Int = 0,
+    val hasVideo: Boolean = width > 0 && height > 0,
+    val hasAudio: Boolean = true,
+    val title: String? = null,
+    val mimeType: String? = null,
+    val bitrate: Long? = null,
+    val frameRate: Float? = null,
+    val audioChannels: Int? = null,
+    val audioSampleRate: Int? = null,
+)
+
+/** Categories every engine maps its failures to; mirrors `VideoPlayerError`. */
+internal enum class SessionErrorKind { Source, Network, Codec, Unknown }
+
+/** Events a [PlaybackSession] reports. Any thread; order per session is preserved. */
+internal interface SessionListener {
+    /** The source is open and playable; reported once, before any other event but [onError]. */
+    fun onReady(info: MediaInfo)
+
+    /** The engine stalls for data (`true`) or resumed (`false`). */
+    fun onBuffering(buffering: Boolean)
+
+    /**
+     * A [PlaybackSession.seekTo] finished; [positionMs] is where it landed. An engine may answer a
+     * burst of seeks with a single completion for the last one; one completion ends them all.
+     */
+    fun onSeekCompleted(positionMs: Long)
+
+    /** Playback reached the end of the media (never while a native loop is on). */
+    fun onEnded()
+
+    /** A native loop wrapped back to the start (see [PlaybackSession.loopsNatively]). */
+    fun onLooped()
+
+    /**
+     * The engine paused on its own: audio focus lost, headphones unplugged, a phone call. Not
+     * reported for a [PlaybackSession.pause] or for the end of the media.
+     */
+    fun onPausedByEngine()
+
+    /** The video size changed after [onReady] (adaptive streams, rotation). */
+    fun onVideoSize(
+        width: Int,
+        height: Int,
+    )
+
+    /** A failure, before or after [onReady]. The session is unusable afterwards. */
+    fun onError(
+        kind: SessionErrorKind,
+        message: String,
+    )
+}
+
+/** Opens sessions; one per platform. See [dev.nucleusframework.mediaplayer.VideoPlayerState]. */
+internal interface PlaybackEngine {
+    /**
+     * Starts opening [uri] (a URL, a file path, or a `file:` URI) and returns its session at once.
+     * The outcome arrives on [listener]: [SessionListener.onReady] or [SessionListener.onError].
+     * Must not throw: a source that cannot even be attempted is reported through [listener].
+     */
+    fun open(
+        uri: String,
+        listener: SessionListener,
+    ): PlaybackSession
+
+    /** The URI [VideoPlayerState.openAsset] opens for a bundled [fileName], or null when unsupported. */
+    fun assetUri(fileName: String): String? = null
+
+    /** Empties the platform's media cache, where it has one. */
+    fun clearCache() = Unit
+}

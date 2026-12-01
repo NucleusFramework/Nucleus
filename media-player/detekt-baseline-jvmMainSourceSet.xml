@@ -1,0 +1,121 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:MacVideoPlayerState.kt:MacVideoPlayerState$_isPlaying &amp;&amp; !_userDragging &amp;&amp; !isSeeking.get() &amp;&amp; !seekInFlight.get() &amp;&amp; MacNativeBridge.nConsumeDidPlayToEnd(ptr)</ID>
+    <ID>ComplexCondition:MacVideoPlayerState.kt:MacVideoPlayerState$_isPlaying &amp;&amp; !_userDragging &amp;&amp; !isSeeking.get() &amp;&amp; !seekInFlight.get() &amp;&amp; _duration &gt; 0.0</ID>
+    <ID>CyclomaticComplexMethod:MacVideoPlayerState.kt:MacVideoPlayerState$private fun openUriInternal</ID>
+    <ID>CyclomaticComplexMethod:MacVideoPlayerState.kt:MacVideoPlayerState$private fun processOneFrame: ProduceOutcome</ID>
+    <ID>CyclomaticComplexMethod:MacVideoPlayerState.kt:MacVideoPlayerState$private suspend fun consumeFrames</ID>
+    <ID>CyclomaticComplexMethod:MacVideoPlayerState.kt:MacVideoPlayerState$private suspend fun produceFrames</ID>
+    <ID>CyclomaticComplexMethod:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$private fun openUriInternal</ID>
+    <ID>CyclomaticComplexMethod:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$private fun processOneFrame: ProduceOutcome</ID>
+    <ID>CyclomaticComplexMethod:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$private suspend fun consumeFrames</ID>
+    <ID>CyclomaticComplexMethod:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$private suspend fun produceFrames</ID>
+    <ID>LargeClass:LinuxVideoPlayerState.kt:LinuxVideoPlayerState : VideoPlayerState</ID>
+    <ID>LargeClass:MacVideoPlayerState.kt:MacVideoPlayerState : VideoPlayerState</ID>
+    <ID>LargeClass:WindowsVideoPlayerState.kt:WindowsVideoPlayerState : VideoPlayerState</ID>
+    <ID>LongMethod:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$private fun openUriInternal</ID>
+    <ID>LoopWithTooManyJumpStatements:MacVideoPlayerState.kt:MacVideoPlayerState$while</ID>
+    <ID>LoopWithTooManyJumpStatements:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$while</ID>
+    <ID>MagicNumber:LinuxFrameUtils.kt:4</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$0.3</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$0.5</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$10</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$1000</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$1000.0f</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$1000f</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$120</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$16f</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$200L</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$250</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$300</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$33L</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$4L</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$50</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$500L</ID>
+    <ID>MagicNumber:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$9f</ID>
+    <ID>MagicNumber:LinuxVideoPlayerSurface.jvm.kt:1000f</ID>
+    <ID>MagicNumber:MacFrameUtils.kt:200</ID>
+    <ID>MagicNumber:MacFrameUtils.kt:31</ID>
+    <ID>MagicNumber:MacFrameUtils.kt:4</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$0.001f</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$100</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$1000</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$1000.0</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$1000f</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$10_000</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$120</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$16</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$16L</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$16f</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$1_000_000.0</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$200</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$250</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$3</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$4</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$40</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$5</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$50</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$500</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$50L</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$8</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$8L</ID>
+    <ID>MagicNumber:MacVideoPlayerState.kt:MacVideoPlayerState$9f</ID>
+    <ID>MagicNumber:MacVideoPlayerSurface.kt:1000f</ID>
+    <ID>MagicNumber:SubtitleLoader.jvm.kt:10000</ID>
+    <ID>MagicNumber:WindowsFrameUtils.kt:200</ID>
+    <ID>MagicNumber:WindowsFrameUtils.kt:31</ID>
+    <ID>MagicNumber:WindowsFrameUtils.kt:4</ID>
+    <ID>MagicNumber:WindowsNativeBridge.kt:WindowsNativeBridge$256</ID>
+    <ID>MagicNumber:WindowsNativeBridge.kt:WindowsNativeBridge$4</ID>
+    <ID>MagicNumber:WindowsNativeBridge.kt:WindowsNativeBridge$64</ID>
+    <ID>MagicNumber:WindowsNativeBridge.kt:WindowsNativeBridge$9</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$10</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$100</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$1000</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$1000.0</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$10000000</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$10000000.0</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$1000f</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$10_000</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$120</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$16</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$16L</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$16f</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$200</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$3</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$30</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$4</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$40</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$5</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$50</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$500</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$500_000_000L</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$50L</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$8</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$8L</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$9f</ID>
+    <ID>MagicNumber:WindowsVideoPlayerState.kt:WindowsVideoPlayerState.Companion$16</ID>
+    <ID>MagicNumber:WindowsVideoPlayerSurface.kt:1000f</ID>
+    <ID>NestedBlockDepth:MacVideoPlayerState.kt:MacVideoPlayerState$private suspend fun consumeFrames</ID>
+    <ID>NestedBlockDepth:MacVideoPlayerState.kt:MacVideoPlayerState$private suspend fun produceFrames</ID>
+    <ID>NestedBlockDepth:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$override fun dispose</ID>
+    <ID>NestedBlockDepth:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$private suspend fun consumeFrames</ID>
+    <ID>RethrowCaughtException:MacVideoPlayerState.kt:MacVideoPlayerState$throw e</ID>
+    <ID>RethrowCaughtException:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$throw e</ID>
+    <ID>ReturnCount:MacVideoPlayerState.kt:MacVideoPlayerState$private fun processOneFrame: ProduceOutcome</ID>
+    <ID>SwallowedException:MacVideoPlayerState.kt:MacVideoPlayerState$e: CancellationException</ID>
+    <ID>SwallowedException:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$e: CancellationException</ID>
+    <ID>TooGenericExceptionCaught:LinuxVideoPlayerState.kt:LinuxVideoPlayerState$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MacVideoPlayerState.kt:MacVideoPlayerState$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SubtitleLoader.jvm.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WindowsVideoPlayerState.kt:WindowsVideoPlayerState$e: Exception</ID>
+    <ID>TooManyFunctions:LinuxNativeBridge.kt:LinuxNativeBridge</ID>
+    <ID>TooManyFunctions:LinuxVideoPlayerState.kt:LinuxVideoPlayerState : VideoPlayerState</ID>
+    <ID>TooManyFunctions:MacNativeBridge.kt:MacNativeBridge</ID>
+    <ID>TooManyFunctions:MacVideoPlayerState.kt:MacVideoPlayerState : VideoPlayerState</ID>
+    <ID>TooManyFunctions:WindowsNativeBridge.kt:WindowsNativeBridge</ID>
+    <ID>TooManyFunctions:WindowsVideoPlayerState.kt:WindowsVideoPlayerState : VideoPlayerState</ID>
+  </CurrentIssues>
+</SmellBaseline>

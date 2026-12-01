@@ -1,0 +1,148 @@
+package dev.nucleusframework.mediaplayer.windows
+
+import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.mediaplayer.util.TaggedLogger
+import java.util.concurrent.ConcurrentHashMap
+
+private val logger = TaggedLogger("WindowsMediaBridge")
+
+/**
+ * JNI bridge to `nucleus_mediaplayer.dll` (IMFMediaEngine, see `mediaplayer_windows.cpp`).
+ * Sessions are ids allocated here; the native side calls back through the static methods,
+ * from Media Foundation's worker threads and from each session's render thread.
+ */
+@Suppress("TooManyFunctions") // one per native entry point and callback
+internal object WindowsMediaBridge {
+    const val EV_BUFFERING_ON = 1
+    const val EV_BUFFERING_OFF = 2
+    const val EV_SEEKED = 3
+    const val EV_ENDED = 4
+    const val EV_VIDEO_SIZE = 5
+    const val EV_LOOPED = 6
+
+    val isLoaded: Boolean =
+        try {
+            NativeLibraryLoader.load("nucleus_mediaplayer", WindowsMediaBridge::class.java)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Throwable,
+        ) {
+            logger.e { "cannot load nucleus_mediaplayer: $e" }
+            false
+        }
+
+    private val sessions = ConcurrentHashMap<Long, WindowsPlaybackSession>()
+    private var nextId = 1L
+
+    @Synchronized
+    fun register(session: (Long) -> WindowsPlaybackSession): WindowsPlaybackSession {
+        val id = nextId++
+        return session(id).also { sessions[id] = it }
+    }
+
+    fun unregister(id: Long) {
+        sessions.remove(id)
+    }
+
+    @JvmStatic external fun nOpen(
+        id: Long,
+        uri: String,
+    ): Boolean
+
+    @JvmStatic external fun nPlay(id: Long)
+
+    @JvmStatic external fun nPause(id: Long)
+
+    @JvmStatic external fun nSeek(
+        id: Long,
+        positionMs: Long,
+    )
+
+    @JvmStatic external fun nSetVolume(
+        id: Long,
+        volume: Float,
+    )
+
+    @JvmStatic external fun nSetRate(
+        id: Long,
+        rate: Float,
+    )
+
+    @JvmStatic external fun nSetLooping(
+        id: Long,
+        looping: Boolean,
+    )
+
+    @JvmStatic external fun nPosition(id: Long): Long
+
+    /** Start of the frame last presented, in ms rounded up, or -1. */
+    @JvmStatic external fun nDisplayedFrame(id: Long): Long
+
+    @JvmStatic external fun nRelease(id: Long)
+
+    /** Sessions the native side still holds; the torture's leak oracle. */
+    @JvmStatic external fun nLiveSessions(): Int
+
+    // ---- Called from native code ----
+
+    @JvmStatic
+    @Suppress("LongParameterList")
+    fun onReady(
+        id: Long,
+        durationMs: Long,
+        width: Int,
+        height: Int,
+        hasVideo: Boolean,
+        hasAudio: Boolean,
+        mimeType: String?,
+        bitrate: Long,
+        frameRate: Float,
+        audioChannels: Int,
+        audioSampleRate: Int,
+    ) {
+        sessions[id]?.onReady(
+            durationMs,
+            width,
+            height,
+            hasVideo,
+            hasAudio,
+            mimeType,
+            bitrate,
+            frameRate,
+            audioChannels,
+            audioSampleRate,
+        )
+    }
+
+    @JvmStatic
+    fun onEvent(
+        id: Long,
+        type: Int,
+        value: Long,
+    ) {
+        sessions[id]?.onEvent(type, value)
+    }
+
+    @JvmStatic
+    fun onError(
+        id: Long,
+        kind: Int,
+        message: String,
+    ) {
+        sessions[id]?.onError(kind, message)
+    }
+
+    @JvmStatic
+    fun onTexture(
+        id: Long,
+        sharedHandle: Long,
+        width: Int,
+        height: Int,
+    ) {
+        sessions[id]?.onTexture(sharedHandle, width, height)
+    }
+
+    @JvmStatic
+    fun onFrame(id: Long) {
+        sessions[id]?.onFrame()
+    }
+}

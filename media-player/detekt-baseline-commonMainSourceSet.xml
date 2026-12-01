@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:VideoPlayerState.kt:PreviewableVideoPlayerState${}</ID>
+    <ID>LoopWithTooManyJumpStatements:SrtParser.kt:SrtParser$while</ID>
+    <ID>MagicNumber:CacheConfig.kt:CacheConfig$100L</ID>
+    <ID>MagicNumber:CacheConfig.kt:CacheConfig$1024L</ID>
+    <ID>MagicNumber:SrtParser.kt:SrtParser$1000</ID>
+    <ID>MagicNumber:SrtParser.kt:SrtParser$3</ID>
+    <ID>MagicNumber:SrtParser.kt:SrtParser$3600</ID>
+    <ID>MagicNumber:SrtParser.kt:SrtParser$4</ID>
+    <ID>MagicNumber:SrtParser.kt:SrtParser$60</ID>
+    <ID>MagicNumber:SubtitleDisplay.kt:16</ID>
+    <ID>MagicNumber:TimeUtils.kt:1000</ID>
+    <ID>MagicNumber:TimeUtils.kt:1_000_000_000.0</ID>
+    <ID>MagicNumber:TimeUtils.kt:3</ID>
+    <ID>MagicNumber:TimeUtils.kt:3600</ID>
+    <ID>MagicNumber:TimeUtils.kt:60</ID>
+    <ID>MagicNumber:WebVttParser.kt:WebVttParser$1000</ID>
+    <ID>MagicNumber:WebVttParser.kt:WebVttParser$3</ID>
+    <ID>MagicNumber:WebVttParser.kt:WebVttParser$3600</ID>
+    <ID>MagicNumber:WebVttParser.kt:WebVttParser$4</ID>
+    <ID>MagicNumber:WebVttParser.kt:WebVttParser$60</ID>
+    <ID>MaxLineLength:WebVttParser.kt:WebVttParser$"(\\d{2}:\\d{2}:\\d{2}\\.\\d{3}|\\d{2}:\\d{2}\\.\\d{3}) --&gt; (\\d{2}:\\d{2}:\\d{2}\\.\\d{3}|\\d{2}:\\d{2}\\.\\d{3})"</ID>
+    <ID>NestedBlockDepth:SrtParser.kt:SrtParser$public fun parse: SubtitleCueList</ID>
+    <ID>SwallowedException:ComposeSubtitleLayer.kt:e: Exception</ID>
+    <ID>SwallowedException:SrtParser.kt:SrtParser$e: Exception</ID>
+    <ID>SwallowedException:WebVttParser.kt:WebVttParser$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ComposeSubtitleLayer.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SrtParser.kt:SrtParser$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WebVttParser.kt:WebVttParser$e: Exception</ID>
+    <ID>TooManyFunctions:VideoPlayerState.kt:VideoPlayerState</ID>
+    <ID>UnusedParameter:ComposeSubtitleLayer.kt:durationMs: Long</ID>
+  </CurrentIssues>
+</SmellBaseline>
