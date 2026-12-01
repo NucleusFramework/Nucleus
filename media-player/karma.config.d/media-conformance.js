@@ -8,6 +8,8 @@ if (fixtures) {
     const backslash = String.fromCharCode(92);
     const unix = fixtures.split(backslash).join('/');
     config.files.push({ pattern: unix + '/*.*', included: false, served: true, watched: false, nocache: true });
+    // Smooth Streaming: a manifest and fragments without extensions, in a tree.
+    config.files.push({ pattern: unix + '/*.ism/**', included: false, served: true, watched: false, nocache: true });
     config.proxies = Object.assign(config.proxies || {}, { '/fixtures/': '/absolute' + unix + '/' });
 }
 config.customLaunchers = Object.assign(config.customLaunchers || {}, {

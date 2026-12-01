@@ -774,12 +774,189 @@ static void writeTracksHls(const std::wstring& dir) {
     writeText(dir + L"\\hls-tracks.m3u8", master);
 }
 
+// The codecs value of an H.264 rendition's init segment ("avc1.PPCCLL", from its avcC).
+static std::string avcCodecOf(const std::vector<BYTE>& d) {
+    const BYTE* found = std::search(d.data(), d.data() + d.size(), "avcC", "avcC" + 4);
+    if (found == d.data() + d.size()) fail("no avcC");
+    char c[32];
+    snprintf(c, sizeof c, "avc1.%02x%02x%02x", found[5], found[6], found[7]);
+    return c;
+}
+
+// One DASH Representation over a rendition written by writeRendition (`<prefix>-init.mp4`,
+// `<prefix>-<n>.m4s`), segment [missing] replaced by a file that does not exist.
+static std::string dashRepresentation(const std::string& prefix, const std::string& attributes, int timescale,
+                                      int missing = -1) {
+    std::string r = "      <Representation id=\"" + prefix + "\" " + attributes + ">\n";
+    r += "        <SegmentList timescale=\"" + std::to_string(timescale) + "\" duration=\"" +
+         std::to_string(timescale * HLS_SEGMENT_SECONDS) + "\">\n";
+    r += "          <Initialization sourceURL=\"" + prefix + "-init.mp4\"/>\n";
+    for (int n = 0; n < 6 / HLS_SEGMENT_SECONDS; n++) {
+        r += "          <SegmentURL media=\"" + prefix + (n == missing ? std::string("-gone") : "-" + std::to_string(n)) +
+             ".m4s\"/>\n";
+    }
+    return r + "        </SegmentList>\n      </Representation>\n";
+}
+
+// The DASH fixtures, over the tracks fixture's renditions (DASH players want video and audio
+// apart): `dash.mpd` (the 320x240 numbered frames and the English tone, as `hls.m3u8`),
+// `dash-tracks.mpd` (both variants, both languages, the English subtitles as one WebVTT file:
+// `trk-sub-en.vtt`) and `dash-broken.mpd` (its second video segment does not exist).
+static void writeDash(const std::wstring& dir) {
+    const std::string v240 = avcCodecOf(readFile(dir + L"\\trk-v240-init.mp4"));
+    const std::string v480 = avcCodecOf(readFile(dir + L"\\trk-v480-init.mp4"));
+    std::string vtt = "WEBVTT\n\n";
+    for (int sec = 0; sec < 6; sec++) {
+        char cue[96];
+        snprintf(cue, sizeof cue, "00:00:%02d.100 --> 00:00:%02d.900\nen %d\n\n", sec, sec, sec);
+        vtt += cue;
+    }
+    writeText(dir + L"\\trk-sub-en.vtt", vtt);
+    const std::string head =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\" profiles=\"urn:mpeg:dash:profile:isoff-live:2011\" "
+        "type=\"static\" mediaPresentationDuration=\"PT6S\" minBufferTime=\"PT2S\">\n"
+        "  <Period id=\"0\" start=\"PT0S\">\n";
+    const std::string tail = "  </Period>\n</MPD>\n";
+    const std::string video = "    <AdaptationSet id=\"0\" contentType=\"video\" mimeType=\"video/mp4\" "
+                              "segmentAlignment=\"true\" startWithSAP=\"1\" frameRate=\"" + std::to_string(FPS) + "\">\n";
+    const auto v240Rep = [&](int missing) {
+        return dashRepresentation("trk-v240", "codecs=\"" + v240 + "\" width=\"320\" height=\"240\" bandwidth=\"600000\"",
+                                  30000, missing);
+    };
+    const auto audio = [&](int id, const std::string& lang, const std::string& prefix) {
+        return "    <AdaptationSet id=\"" + std::to_string(id) + "\" contentType=\"audio\" mimeType=\"audio/mp4\" lang=\"" +
+               lang + "\" segmentAlignment=\"true\" startWithSAP=\"1\">\n" +
+               "      <Role schemeIdUri=\"urn:mpeg:dash:role:2011\" value=\"" + (id == 1 ? "main" : "alternate") +
+               "\"/>\n" +
+               dashRepresentation(prefix, "codecs=\"mp4a.40.2\" audioSamplingRate=\"48000\" bandwidth=\"128000\"", 48000) +
+               "    </AdaptationSet>\n";
+    };
+    writeText(dir + L"\\dash.mpd", head + video + v240Rep(-1) + "    </AdaptationSet>\n" + audio(1, "en", "trk-a-en") + tail);
+    writeText(dir + L"\\dash-broken.mpd",
+              head + video + v240Rep(1) + "    </AdaptationSet>\n" + audio(1, "en", "trk-a-en") + tail);
+    writeText(dir + L"\\dash-tracks.mpd",
+              head + video + v240Rep(-1) +
+                  dashRepresentation("trk-v480", "codecs=\"" + v480 + "\" width=\"640\" height=\"480\" bandwidth=\"1500000\"",
+                                     30000) +
+                  "    </AdaptationSet>\n" + audio(1, "en", "trk-a-en") + audio(2, "fr", "trk-a-fr") +
+                  "    <AdaptationSet id=\"3\" contentType=\"text\" mimeType=\"text/vtt\" lang=\"en\">\n"
+                  "      <Representation id=\"trk-sub-en\" bandwidth=\"256\"><BaseURL>trk-sub-en.vtt</BaseURL></Representation>\n"
+                  "    </AdaptationSet>\n" +
+                  tail);
+}
+
+static std::string hexOf(const BYTE* p, size_t n) {
+    std::string out;
+    char b[3];
+    for (size_t i = 0; i < n; i++) {
+        snprintf(b, sizeof b, "%02X", p[i]);
+        out += b;
+    }
+    return out;
+}
+
+// Smooth Streaming's CodecPrivateData of an H.264 init segment: its SPS and PPS in Annex B.
+static std::string avcPrivateDataOf(const std::vector<BYTE>& d) {
+    const BYTE* c = std::search(d.data(), d.data() + d.size(), "avcC", "avcC" + 4);
+    if (c == d.data() + d.size()) fail("no avcC");
+    const BYTE* p = c + 4 + 5;  // version, profile, compatibility, level, NAL length size
+    std::string out;
+    for (int set = 0; set < 2; set++) {
+        int count = set == 0 ? (*p++ & 0x1F) : *p++;
+        for (int i = 0; i < count; i++) {
+            const size_t len = (size_t)(p[0] << 8 | p[1]);
+            p += 2;
+            out += "00000001" + hexOf(p, len);
+            p += len;
+        }
+    }
+    return out;
+}
+
+// The AudioSpecificConfig of an AAC init segment (its esds DecoderSpecificInfo), as hex.
+static std::string aacPrivateDataOf(const std::vector<BYTE>& d) {
+    const BYTE* e = std::search(d.data(), d.data() + d.size(), "esds", "esds" + 4);
+    if (e == d.data() + d.size()) fail("no esds");
+    for (const BYTE* p = e + 8; p + 2 < d.data() + d.size(); p++) {
+        if (*p != 0x05) continue;  // DecoderSpecificInfo tag
+        const BYTE* q = p + 1;
+        size_t len = 0;
+        for (int i = 0; i < 4; i++) {
+            len = len << 7 | (*q & 0x7F);
+            if (!(*q++ & 0x80)) break;
+        }
+        if (len >= 2 && len <= 5) return hexOf(q, len);
+    }
+    fail("no AudioSpecificConfig");
+    return {};
+}
+
+// The Smooth Streaming fixture, `smooth.ism/Manifest`: the tracks fixture's 320x240 numbered frames
+// and English tone, their segments copied to `QualityLevels(<bitrate>)/Fragments(<type>=<start>)`
+// (Smooth Streaming fragments are moof + mdat, the init built by the player from the manifest), and
+// `smooth-broken.ism/Manifest`, whose second video fragment does not exist.
+static void writeSmooth(const std::wstring& dir) {
+    const std::string video = avcPrivateDataOf(readFile(dir + L"\\trk-v240-init.mp4"));
+    const std::vector<BYTE> audioInit = readFile(dir + L"\\trk-a-en-init.mp4");
+    const std::string audio = aacPrivateDataOf(audioInit);
+    const int asc = std::stoi(audio.substr(0, 4), nullptr, 16);
+    const int channels = (asc >> 3) & 0x0F;
+    const int parts = 6 / HLS_SEGMENT_SECONDS;
+    for (const wchar_t* name : {L"smooth.ism", L"smooth-broken.ism"}) {
+        const bool broken = std::wstring(name) == L"smooth-broken.ism";
+        const std::wstring root = dir + L"\\" + name;
+        CreateDirectoryW(root.c_str(), nullptr);
+        CreateDirectoryW((root + L"\\QualityLevels(600000)").c_str(), nullptr);
+        CreateDirectoryW((root + L"\\QualityLevels(128000)").c_str(), nullptr);
+        for (int n = 0; n < parts; n++) {
+            if (!(broken && n == 1)) {
+                writeBytes(root + L"\\QualityLevels(600000)\\Fragments(video=" + std::to_wstring(n * 30000 * HLS_SEGMENT_SECONDS) + L")",
+                           readFile(dir + L"\\trk-v240-" + std::to_wstring(n) + L".m4s"));
+            }
+            writeBytes(root + L"\\QualityLevels(128000)\\Fragments(audio=" + std::to_wstring(n * 48000 * HLS_SEGMENT_SECONDS) + L")",
+                       readFile(dir + L"\\trk-a-en-" + std::to_wstring(n) + L".m4s"));
+        }
+        std::string chunksV, chunksA;
+        for (int n = 0; n < parts; n++) {
+            chunksV += "    <c t=\"" + std::to_string(n * 30000 * HLS_SEGMENT_SECONDS) + "\" d=\"" + std::to_string(30000 * HLS_SEGMENT_SECONDS) + "\"/>\n";
+            chunksA += "    <c t=\"" + std::to_string(n * 48000 * HLS_SEGMENT_SECONDS) + "\" d=\"" + std::to_string(48000 * HLS_SEGMENT_SECONDS) + "\"/>\n";
+        }
+        const std::string manifest =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<SmoothStreamingMedia MajorVersion=\"2\" MinorVersion=\"0\" TimeScale=\"10000000\" Duration=\"60000000\">\n"
+            "  <StreamIndex Type=\"video\" Name=\"video\" Chunks=\"3\" QualityLevels=\"1\" TimeScale=\"30000\" "
+            "MaxWidth=\"320\" MaxHeight=\"240\" DisplayWidth=\"320\" DisplayHeight=\"240\" "
+            "Url=\"QualityLevels({bitrate})/Fragments(video={start time})\">\n"
+            "    <QualityLevel Index=\"0\" Bitrate=\"600000\" FourCC=\"H264\" MaxWidth=\"320\" MaxHeight=\"240\" "
+            "CodecPrivateData=\"" + video + "\"/>\n" + chunksV +
+            "  </StreamIndex>\n"
+            "  <StreamIndex Type=\"audio\" Name=\"audio\" Language=\"en\" Chunks=\"3\" QualityLevels=\"1\" TimeScale=\"48000\" "
+            "Url=\"QualityLevels({bitrate})/Fragments(audio={start time})\">\n"
+            "    <QualityLevel Index=\"0\" Bitrate=\"128000\" FourCC=\"AACL\" SamplingRate=\"48000\" Channels=\"" +
+            std::to_string(channels) + "\" BitsPerSample=\"16\" PacketSize=\"4\" AudioTag=\"255\" CodecPrivateData=\"" + audio + "\"/>\n" +
+            chunksA +
+            "  </StreamIndex>\n"
+            "</SmoothStreamingMedia>\n";
+        writeText(root + L"\\Manifest", manifest);
+    }
+}
+
 int wmain(int argc, wchar_t** argv) {
     std::wstring dir = argc > 1 ? argv[1] : L".";
     CHECK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     CHECK(MFStartup(MF_VERSION));
+    if (argc > 2 && std::wstring(argv[2]) == L"dash") {
+        writeDash(dir);
+        writeSmooth(dir);
+        MFShutdown();
+        CoUninitialize();
+        return 0;
+    }
     if (argc > 2 && std::wstring(argv[2]) == L"tracks") {
         writeTracksHls(dir);
+        writeDash(dir);
+        writeSmooth(dir);
         MFShutdown();
         CoUninitialize();
         return 0;
@@ -811,6 +988,8 @@ int wmain(int argc, wchar_t** argv) {
     writeAudioFormats(dir);
     writeHls(dir);
     writeTracksHls(dir);
+    writeDash(dir);
+    writeSmooth(dir);
 
     // Not a media file at all, under a media extension.
     std::wstring corrupt = dir + L"\\corrupt.mp4";

@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.androidconformance
 
+import android.net.Uri
 import dev.nucleusframework.mediaplayer.conformance.AUTH_HEADER
 import dev.nucleusframework.mediaplayer.conformance.AUTH_PREFIX
 import dev.nucleusframework.mediaplayer.conformance.AUTH_TOKEN
@@ -42,6 +43,7 @@ internal class FixtureHttpServer(
                 .split(' ')
                 .getOrNull(1)
                 ?.trimStart('/')
+                ?.let(Uri::decode)
                 .orEmpty()
         // /auth/<fixture>: served only with the conformance header (the headers-* scenarios).
         val name = path.removePrefix(AUTH_PREFIX)

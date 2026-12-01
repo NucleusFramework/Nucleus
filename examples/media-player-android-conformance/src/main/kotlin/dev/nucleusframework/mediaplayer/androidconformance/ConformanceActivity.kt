@@ -142,9 +142,7 @@ class ConformanceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fixtures = File(filesDir, "fixtures").apply { mkdirs() }
-        assets.list("")?.filter(::isFixture)?.forEach { name ->
-            assets.open(name).use { input -> File(fixtures, name).outputStream().use { input.copyTo(it) } }
-        }
+        assets.list("")?.filter(::isFixture)?.forEach { copyAsset(it, fixtures) }
         server = FixtureHttpServer(fixtures)
         setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF808080))) {
@@ -204,5 +202,19 @@ class ConformanceActivity : ComponentActivity() {
 
         // One row: a landscape phone is about 360 dp tall, a second row would be off screen.
         const val MAX_SLOTS = 3
+    }
+}
+
+/** Copies the asset [name] (a file, or a directory such as a Smooth Streaming `.ism`) into [to]. */
+private fun ComponentActivity.copyAsset(
+    name: String,
+    to: File,
+) {
+    val children = assets.list(name).orEmpty()
+    if (children.isEmpty()) {
+        val target = File(to, name).apply { parentFile?.mkdirs() }
+        assets.open(name).use { input -> target.outputStream().use { input.copyTo(it) } }
+    } else {
+        children.forEach { copyAsset("$name/$it", to) }
     }
 }

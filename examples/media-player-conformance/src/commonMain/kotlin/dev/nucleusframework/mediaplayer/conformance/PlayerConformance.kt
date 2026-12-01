@@ -71,7 +71,9 @@ object PlayerConformance {
             Scenario("position-cadence") { positionCadence() }, // #228
             Scenario("remount-keeps-playing") { remountKeepsPlaying() }, // #137, #203
             Scenario("rotated-video") { rotatedVideo() }, // #202
-        ) + audioScenarios + hlsScenarios + playlistScenarios + trackScenarios + headerScenarios + sessionScenarios
+        ) + audioScenarios + hlsScenarios + dashScenarios + smoothScenarios + playlistScenarios + trackScenarios +
+            headerScenarios +
+            sessionScenarios
 }
 
 /** One scenario's run: its checks, traces, metrics and players (released at the end). */

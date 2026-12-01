@@ -59,6 +59,39 @@ public interface WebStream {
     public fun clearTrackSelection(type: TrackType) {}
 }
 
+/**
+ * Tracks as a streaming player's JavaScript writes them: one per line, fields split by a tab:
+ * `<v|a|t>:<index>`, label, language, width, height, bitrate, selected (`1`).
+ */
+@InternalMediaPlayerApi
+public fun decodeStreamTracks(encoded: String): List<MediaTrack> =
+    encoded.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+        val f = line.split('\t')
+        if (f.size < TRACK_FIELDS) return@mapNotNull null
+        MediaTrack(
+            id = f[0],
+            type =
+                when (f[0].substringBefore(':')) {
+                    "v" -> TrackType.VIDEO
+                    "a" -> TrackType.AUDIO
+                    else -> TrackType.TEXT
+                },
+            label = f[1].ifEmpty { null },
+            language = f[2].ifEmpty { null },
+            width = f[3].toIntOrNull() ?: 0,
+            height = f[4].toIntOrNull() ?: 0,
+            bitrate = f[5].toIntOrNull() ?: 0,
+            selected = f[6] == "1",
+        )
+    }
+
+/** Cues as a streaming player's JavaScript writes them: their texts split by U+0001. */
+@InternalMediaPlayerApi
+public fun decodeStreamCues(encoded: String): List<String> =
+    if (encoded.isEmpty()) emptyList() else encoded.split('\u0001')
+
+private const val TRACK_FIELDS = 7
+
 /** The streaming players the modules on the classpath registered. */
 @InternalMediaPlayerApi
 public object WebStreaming {

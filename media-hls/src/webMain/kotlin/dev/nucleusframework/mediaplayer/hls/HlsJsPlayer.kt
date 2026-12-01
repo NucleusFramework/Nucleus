@@ -2,12 +2,13 @@
 
 package dev.nucleusframework.mediaplayer.hls
 
-import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.web.WebStream
 import dev.nucleusframework.mediaplayer.web.WebStreamEvents
 import dev.nucleusframework.mediaplayer.web.WebStreamingPlayer
+import dev.nucleusframework.mediaplayer.web.decodeStreamCues
+import dev.nucleusframework.mediaplayer.web.decodeStreamTracks
 import org.w3c.dom.HTMLVideoElement
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
@@ -51,10 +52,8 @@ private class HlsJsStream(
                     else -> events.onUnsupported()
                 }
             },
-            onTracks = { encoded -> if (!released) events.onTracks(decodeTracks(encoded)) },
-            onCues = { encoded ->
-                if (!released) events.onCues(if (encoded.isEmpty()) emptyList() else encoded.split(CUE_SEPARATOR))
-            },
+            onTracks = { encoded -> if (!released) events.onTracks(decodeStreamTracks(encoded)) },
+            onCues = { encoded -> if (!released) events.onCues(decodeStreamCues(encoded)) },
             onFatal = { kind, status, details ->
                 if (!released) {
                     val message = "HLS $details${if (status > 0) " (HTTP $status)" else ""}"
@@ -98,32 +97,6 @@ private class HlsJsStream(
         )
     }
 }
-
-private const val TRACK_FIELDS = 8
-
-private const val CUE_SEPARATOR = "\u0001"
-
-/** Tracks as the JavaScript of [loadHls] writes them: one per line, fields split by a tab. */
-private fun decodeTracks(encoded: String): List<MediaTrack> =
-    encoded.lines().filter { it.isNotBlank() }.mapNotNull { line ->
-        val f = line.split('\t')
-        if (f.size < TRACK_FIELDS) return@mapNotNull null
-        MediaTrack(
-            id = f[0],
-            type =
-                when (f[0].substringBefore(':')) {
-                    "v" -> TrackType.VIDEO
-                    "a" -> TrackType.AUDIO
-                    else -> TrackType.TEXT
-                },
-            label = f[1].ifEmpty { null },
-            language = f[2].ifEmpty { null },
-            width = f[3].toIntOrNull() ?: 0,
-            height = f[4].toIntOrNull() ?: 0,
-            bitrate = f[5].toIntOrNull() ?: 0,
-            selected = f[6] == "1",
-        )
-    }
 
 /**
  * Plays track [index] of [kind] (v: a level, -1 adaptive; a: an audio track, -1 the default one;

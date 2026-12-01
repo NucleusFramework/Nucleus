@@ -1,0 +1,261 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
+package dev.nucleusframework.mediaplayer.dash
+
+import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.VideoPlayerError
+import dev.nucleusframework.mediaplayer.web.WebStream
+import dev.nucleusframework.mediaplayer.web.WebStreamEvents
+import dev.nucleusframework.mediaplayer.web.WebStreamingPlayer
+import dev.nucleusframework.mediaplayer.web.decodeStreamCues
+import dev.nucleusframework.mediaplayer.web.decodeStreamTracks
+import org.w3c.dom.HTMLVideoElement
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.JsAny
+import kotlin.js.js
+
+/**
+ * MPEG-DASH through dash.js over MSE (no browser plays an `.mpd` itself). dash.js is imported on
+ * the first `.mpd` only.
+ */
+internal object DashJsPlayer : WebStreamingPlayer {
+    override fun handles(uri: String): Boolean =
+        uri.substringBefore('#').substringBefore('?').endsWith(".mpd", ignoreCase = true)
+
+    override fun attach(
+        video: HTMLVideoElement,
+        uri: String,
+        headers: Map<String, String>,
+        events: WebStreamEvents,
+    ): WebStream = attachDashJs(video, uri, headers, events, smoothStreaming = false)
+}
+
+/**
+ * Plays [uri] in [video] through dash.js, with its Microsoft Smooth Streaming plugin when
+ * [smoothStreaming] (`media-smoothstreaming` plays Smooth Streaming this way).
+ */
+@InternalMediaPlayerApi
+public fun attachDashJs(
+    video: HTMLVideoElement,
+    uri: String,
+    headers: Map<String, String>,
+    events: WebStreamEvents,
+    smoothStreaming: Boolean,
+): WebStream = DashJsStream(video, uri, headers, events, smoothStreaming)
+
+private class DashJsStream(
+    video: HTMLVideoElement,
+    uri: String,
+    headers: Map<String, String>,
+    events: WebStreamEvents,
+    smoothStreaming: Boolean,
+) : WebStream {
+    private var released = false
+    private var player: JsAny? = null
+
+    init {
+        loadDash(
+            video,
+            uri,
+            headers.entries.joinToString("\n") { "${it.key}\t${it.value}" },
+            smoothStreaming,
+            onAttached = { instance ->
+                when {
+                    released -> instance?.let(::resetDash)
+                    instance != null -> player = instance
+                    else -> events.onUnsupported()
+                }
+            },
+            onTracks = { encoded -> if (!released) events.onTracks(decodeStreamTracks(encoded)) },
+            onCues = { encoded -> if (!released) events.onCues(decodeStreamCues(encoded)) },
+            onFatal = { kind, status, details ->
+                if (!released) {
+                    val format = if (smoothStreaming) "Smooth Streaming" else "DASH"
+                    val message = "$format $details${if (status > 0) " (HTTP $status)" else ""}"
+                    events.onError(
+                        when (kind) {
+                            KIND_SOURCE -> VideoPlayerError.SourceError(message)
+                            KIND_NETWORK -> VideoPlayerError.NetworkError(message)
+                            KIND_CODEC -> VideoPlayerError.CodecError(message)
+                            else -> VideoPlayerError.UnknownError(message)
+                        },
+                    )
+                }
+            },
+        )
+    }
+
+    override fun release() {
+        if (released) return
+        released = true
+        player?.let(::resetDash)
+        player = null
+    }
+
+    // A track id is "<v|a|t>:<index>": a video representation, an audio track, a text track.
+    override fun selectTrack(id: String) {
+        val instance = player ?: return
+        val index = id.substringAfter(':').toIntOrNull() ?: return
+        selectDashTrack(instance, id.substringBefore(':'), index)
+    }
+
+    override fun clearTrackSelection(type: TrackType) {
+        val instance = player ?: return
+        selectDashTrack(
+            instance,
+            when (type) {
+                TrackType.VIDEO -> "v"
+                TrackType.AUDIO -> "a"
+                TrackType.TEXT -> "t"
+            },
+            -1,
+        )
+    }
+}
+
+/**
+ * Plays track [index] of [kind] (v: a video representation, -1 adaptive; a: an audio track, -1
+ * the main one; t: a text track, -1 none).
+ */
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun selectDashTrack(
+    player: JsAny,
+    kind: String,
+    index: Int,
+): Unit =
+    js(
+        """(function () {
+            if (kind === 'v') {
+                player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: index < 0 } } } });
+                if (index >= 0) player.setRepresentationForTypeByIndex('video', index, true);
+            } else if (kind === 'a') {
+                var tracks = player.getTracksFor('audio');
+                var t = index >= 0 ? tracks[index] : (tracks.find(function (x) {
+                    return (x.roles || []).some(function (r) { return (r.value || r) === 'main'; });
+                }) || tracks[0]);
+                if (t) player.setCurrentTrack(t);
+            } else {
+                player.enableText(index >= 0);
+                if (index >= 0) player.setTextTrack(index);
+            }
+            if (player.__nucleusTracks) player.__nucleusTracks();
+            if (player.__nucleusCues) player.__nucleusCues();
+        })()""",
+    )
+
+private const val KIND_SOURCE = 1
+private const val KIND_NETWORK = 2
+private const val KIND_CODEC = 3
+
+/**
+ * Loads dash.js (on first use, its MSS plugin first when [mss]: the player finds it on the
+ * global `dashjs` object at `initialize`) and plays [url] in [video] through it, handing the player to
+ * [onAttached]; null when the browser has no MSE or dash.js cannot load. Any HTTP 4xx answer, or
+ * an error dash.js gives up on, goes to [onFatal]: an HTTP error status or an unusable manifest
+ * means the source (1), no answer the network (2), media the browser cannot append or decode the
+ * codec (3), anything else unknown (4).
+ */
+@Suppress("UnusedParameter", "LongParameterList") // read by the JavaScript body
+private fun loadDash(
+    video: HTMLVideoElement,
+    url: String,
+    headers: String,
+    mss: Boolean,
+    onAttached: (JsAny?) -> Unit,
+    onTracks: (String) -> Unit,
+    onCues: (String) -> Unit,
+    onFatal: (Int, Int, String) -> Unit,
+): Unit =
+    js(
+        """(mss ? import('dashjs/mss') : Promise.resolve(null)).then(function () {
+            return import('dashjs');
+        }).then(function (m) {
+            var dashjs = m.default || m;
+            if (!dashjs.supportsMediaSource()) { onAttached(null); return; }
+            var extra = [];
+            headers.split('\n').forEach(function (line) {
+                var i = line.indexOf('\t');
+                if (i > 0) extra.push([line.substring(0, i), line.substring(i + 1)]);
+            });
+            var player = dashjs.MediaPlayer().create();
+            var failed = false;
+            var fail = function (kind, status, details) {
+                if (failed) return;
+                failed = true;
+                setTimeout(function () { player.reset(); }, 0);
+                onFatal(kind, status, details);
+            };
+            // Subtitles are loaded but not drawn by the browser (the element is not in the page):
+            // their cues go to Compose. Off until one is selected, as everywhere.
+            player.updateSettings({ streaming: { text: { defaultEnabled: false } } });
+            // The request headers (one "name<TAB>value" per line) on every request: manifest, segments.
+            player.addRequestInterceptor(function (request) {
+                request.headers = request.headers || {};
+                extra.forEach(function (h) { request.headers[h[0]] = h[1]; });
+                return Promise.resolve(request);
+            });
+            // An HTTP 4xx is final, as on every other engine: dash.js would retry it.
+            player.addResponseInterceptor(function (response) {
+                var status = response && response.status;
+                if (status >= 400 && status < 500) fail(1, status, 'HTTP ' + (response.request && response.request.url));
+                return Promise.resolve(response);
+            });
+            var E = dashjs.MediaPlayer.events;
+            // Tracks, one per line: id, label, language, width, height, bitrate, selected.
+            player.__nucleusTracks = function () {
+                var lines = [];
+                try {
+                    var current = player.getCurrentRepresentationForType('video');
+                    (player.getRepresentationsByType('video') || []).forEach(function (r, i) {
+                        lines.push(['v:' + i, r.id || '', '', r.width || 0, r.height || 0, r.bandwidth || 0,
+                            current && current.id === r.id ? 1 : 0].join('\t'));
+                    });
+                    var audio = player.getCurrentTrackFor('audio');
+                    (player.getTracksFor('audio') || []).forEach(function (t, i) {
+                        var label = t.labels && t.labels.length ? (t.labels[0].text || t.labels[0]) : '';
+                        lines.push(['a:' + i, label, t.lang || '', 0, 0, 0, audio && audio.id === t.id && audio.index === t.index ? 1 : 0].join('\t'));
+                    });
+                    var text = player.getCurrentTextTrackIndex();
+                    (player.getTracksFor('text') || []).forEach(function (t, i) {
+                        var label = t.labels && t.labels.length ? (t.labels[0].text || t.labels[0]) : '';
+                        lines.push(['t:' + i, label, t.lang || '', 0, 0, 0, i === text ? 1 : 0].join('\t'));
+                    });
+                } catch (e) { return; }
+                onTracks(lines.join('\n'));
+            };
+            // The active cues of the selected text track, from the TextTrack dash.js made for it.
+            player.__nucleusCues = function () {
+                var texts = [];
+                if (player.getCurrentTextTrackIndex() >= 0) {
+                    for (var i = 0; i < video.textTracks.length; i++) {
+                        var tt = video.textTracks[i];
+                        if (tt.mode === 'disabled') continue;
+                        var active = tt.activeCues;
+                        if (!active || tt.kind === 'metadata') continue;
+                        for (var j = 0; j < active.length; j++) if (active[j].text) texts.push(active[j].text);
+                    }
+                }
+                onCues(texts.join('\u0001'));
+            };
+            [E.STREAM_INITIALIZED, E.QUALITY_CHANGE_RENDERED, E.TRACK_CHANGE_RENDERED, E.TEXT_TRACKS_ADDED]
+                .forEach(function (e) { if (e) player.on(e, player.__nucleusTracks); });
+            [E.CUE_ENTER, E.CUE_EXIT].forEach(function (e) { if (e) player.on(e, player.__nucleusCues); });
+            ['timeupdate', 'seeked'].forEach(function (e) { video.addEventListener(e, player.__nucleusCues); });
+            player.on(E.ERROR, function (e) {
+                var code = e && e.error && typeof e.error.code === 'number' ? e.error.code : 0;
+                var details = (e && e.error && e.error.message) || String(code);
+                // Downloads given up on (manifest 25, content 27, initialization 28): no answer.
+                // Parsing failed (10), no streams (32): the source. MSE refused the media (35, append 22).
+                var kind = code === 25 || code === 27 || code === 28 ? 2
+                    : code === 10 || code === 32 ? 1
+                    : code === 35 || code === 22 ? 3 : 4;
+                fail(kind, 0, details);
+            });
+            player.initialize(video, url, false);
+            onAttached(player);
+        }, function () { onAttached(null); })""",
+    )
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun resetDash(player: JsAny): Unit = js("player.reset()")

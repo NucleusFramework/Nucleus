@@ -161,9 +161,11 @@ fun fixtureMimeType(name: String): String =
         "m3u8" -> "application/vnd.apple.mpegurl"
         "m4s" -> "video/iso.segment"
         "vtt" -> "text/vtt"
+        "mpd" -> "application/dash+xml"
         else -> "video/mp4"
     }
 
 /** Whether [name] (a file of `media-player/fixtures/`) is a media fixture a runner must serve. */
 fun isFixture(name: String): Boolean =
-    name.substringAfterLast('.').lowercase() in setOf("mp4", "m4a", "mp3", "flac", "wav", "wmv", "m3u8", "m4s", "vtt")
+    name.substringAfterLast('.').lowercase() in
+        setOf("mp4", "m4a", "mp3", "flac", "wav", "wmv", "m3u8", "m4s", "vtt", "mpd", "ism")

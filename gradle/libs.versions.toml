@@ -17,6 +17,7 @@ filekit = "0.17.1"
 media3 = "1.10.1"
 # hls.js (npm), the web engine's HLS player where the browser has MSE.
 hlsjs = "1.7.4"
+dashjs = "5.3.0"
 androidxActivity = "1.13.0"
 androidxCore = "1.18.0"
 androidContextProvider = "1.0.1"
@@ -132,6 +133,8 @@ media3-datasource = { module = "androidx.media3:media3-datasource", version.ref 
 media3-database = { module = "androidx.media3:media3-database", version.ref = "media3" }
 media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
+media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
+media3-exoplayer-smoothstreaming = { module = "androidx.media3:media3-exoplayer-smoothstreaming", version.ref = "media3" }
 media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }

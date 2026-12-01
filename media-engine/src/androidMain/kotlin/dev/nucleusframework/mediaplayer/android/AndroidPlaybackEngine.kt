@@ -155,14 +155,15 @@ internal class AndroidPlaybackSession(
                 )
             }
             val p = builder.build()
-            // An audio player: the video renderer is off, the picture never decoded.
-            if (audioOnly) {
-                p.trackSelectionParameters =
-                    p.trackSelectionParameters
-                        .buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-                        .build()
-            }
+            p.trackSelectionParameters =
+                p.trackSelectionParameters
+                    .buildUpon()
+                    // The stream's default audio plays, as on every platform: not the one in the
+                    // device's languages ExoPlayer would prefer.
+                    .setPreferredAudioLanguages()
+                    // An audio player: the video renderer is off, the picture never decoded.
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, audioOnly)
+                    .build()
             // The frame handed to the surface, for the paused position (see PlaybackSession.displayedFrameMs).
             p.setVideoFrameMetadataListener { presentationTimeUs, _, format, _ ->
                 presentedMs = (presentationTimeUs + US_PER_MS - 1) / US_PER_MS

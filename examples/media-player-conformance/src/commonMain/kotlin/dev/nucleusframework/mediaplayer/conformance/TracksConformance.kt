@@ -13,21 +13,24 @@ import kotlinx.coroutines.delay
  */
 internal val trackScenarios: List<PlayerConformance.Scenario> =
     listOf(
-        PlayerConformance.Scenario("tracks-list") { tracksList() },
-        PlayerConformance.Scenario("tracks-video-variant") { tracksVideoVariant() },
-        PlayerConformance.Scenario("tracks-audio-language") { tracksAudioLanguage() },
-        PlayerConformance.Scenario("tracks-subtitles") { tracksSubtitles() },
+        PlayerConformance.Scenario("tracks-list") { tracksList(TRACKS) },
+        PlayerConformance.Scenario("tracks-video-variant") { tracksVideoVariant(TRACKS) },
+        PlayerConformance.Scenario("tracks-audio-language") { tracksAudioLanguage(TRACKS) },
+        PlayerConformance.Scenario("tracks-subtitles") { tracksSubtitles(TRACKS) },
     )
 
 private const val TRACKS = "hls-tracks.m3u8"
 private const val TRACK_TIMEOUT_MS = 8_000L
 
-private suspend fun Conformance.openedTracks(initial: InitialPlayerState = InitialPlayerState.PLAY): VideoPlayerState? {
-    val uri = host.httpFixtureUri(TRACKS) ?: return null.also { skip("no HTTP server") }
+private suspend fun Conformance.openedTracks(
+    manifest: String,
+    initial: InitialPlayerState = InitialPlayerState.PLAY,
+): VideoPlayerState? {
+    val uri = host.httpFixtureUri(manifest) ?: return null.also { skip("no HTTP server") }
     val p = player()
     p.openUri(uri, initial)
-    awaitTrue(OPEN_TIMEOUT_MS, "$TRACKS opens (error=${p.error})") { p.hasMedia || p.error != null }
-    check(p.error == null) { "$TRACKS failed to open: ${p.error}" }
+    awaitTrue(OPEN_TIMEOUT_MS, "$manifest opens (error=${p.error})") { p.hasMedia || p.error != null }
+    check(p.error == null) { "$manifest failed to open: ${p.error}" }
     awaitTrue(TRACK_TIMEOUT_MS, "tracks are reported (${p.tracks})") {
         p.tracks.count { it.type == TrackType.AUDIO } >= 2 &&
             (host.noEmbeddedSubtitles || p.tracks.any { it.type == TrackType.TEXT })
@@ -43,8 +46,13 @@ private fun VideoPlayerState.of(type: TrackType): List<MediaTrack> = tracks.filt
  */
 private val ConformanceHost.hidesVideoVariants: Boolean get() = platform == "windows"
 
-private suspend fun Conformance.tracksList() {
-    val p = openedTracks() ?: return
+/**
+ * The tracks of [manifest]: two video variants (320x240, 640x480, the same numbered frames), two
+ * audio languages (en, fr) and English subtitles whose cue at second s reads "en s" from s + 0.1
+ * to s + 0.9.
+ */
+internal suspend fun Conformance.tracksList(manifest: String) {
+    val p = openedTracks(manifest) ?: return
     val video = p.of(TrackType.VIDEO)
     val audio = p.of(TrackType.AUDIO)
     val text = p.of(TrackType.TEXT)
@@ -69,9 +77,9 @@ private suspend fun Conformance.tracksList() {
     check(p.cues.isEmpty()) { "no cues without subtitles: ${p.cues}" }
 }
 
-private suspend fun Conformance.tracksVideoVariant() {
+internal suspend fun Conformance.tracksVideoVariant(manifest: String) {
     if (host.hidesVideoVariants) return skip("DEVIATION Media Foundation chooses the variant itself")
-    val p = openedTracks() ?: return
+    val p = openedTracks(manifest) ?: return
     val large = p.of(TrackType.VIDEO).single { it.height == 480 }
     p.selectTrack(large)
     val ms = awaitTrue(TRACK_TIMEOUT_MS, "the 640x480 variant plays (${p.videoSize()})") { p.metadata.width == 640 }
@@ -91,9 +99,9 @@ private fun VideoPlayerState.videoSize(): String = "${metadata.width}x${metadata
  */
 private val ConformanceHost.ignoresAudioRenditions: Boolean get() = platform == "windows"
 
-private suspend fun Conformance.tracksAudioLanguage() {
+internal suspend fun Conformance.tracksAudioLanguage(manifest: String) {
     if (host.ignoresAudioRenditions) return skip("DEVIATION Media Foundation keeps the default audio rendition")
-    val p = openedTracks() ?: return
+    val p = openedTracks(manifest) ?: return
     val french = p.of(TrackType.AUDIO).first { it.language?.startsWith("fr") == true }
     p.selectTrack(french)
     awaitTrue(TRACK_TIMEOUT_MS, "French is reported selected (${p.of(TrackType.AUDIO)})") {
@@ -110,9 +118,9 @@ private suspend fun Conformance.tracksAudioLanguage() {
  */
 private val ConformanceHost.noEmbeddedSubtitles: Boolean get() = platform == "windows"
 
-private suspend fun Conformance.tracksSubtitles() {
+internal suspend fun Conformance.tracksSubtitles(manifest: String) {
     if (host.noEmbeddedSubtitles) return skip("DEVIATION no subtitles carried by the stream on Windows")
-    val p = openedTracks(InitialPlayerState.PAUSE) ?: return
+    val p = openedTracks(manifest, InitialPlayerState.PAUSE) ?: return
     val english = p.of(TrackType.TEXT).first { it.language?.startsWith("en") == true }
     p.selectTrack(english)
     awaitTrue(TRACK_TIMEOUT_MS, "the subtitles are reported selected") { p.of(TrackType.TEXT).any { it.selected } }

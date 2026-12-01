@@ -12,13 +12,13 @@ import kotlinx.coroutines.delay
  */
 internal val hlsScenarios: List<PlayerConformance.Scenario> =
     listOf(
-        PlayerConformance.Scenario("hls-open-plays") { hlsOpenPlays() },
-        PlayerConformance.Scenario("hls-seek-frame-exact") { hlsSeekFrameExact() },
-        PlayerConformance.Scenario("hls-end-stops-once") { hlsEndStopsOnce() },
+        PlayerConformance.Scenario("hls-open-plays") { streamOpenPlays(VOD) },
+        PlayerConformance.Scenario("hls-seek-frame-exact") { streamSeekFrameExact(VOD) },
+        PlayerConformance.Scenario("hls-end-stops-once") { streamEndStopsOnce(VOD) },
         PlayerConformance.Scenario("hls-loop") { hlsLoop() },
         PlayerConformance.Scenario("hls-live") { hlsLive() },
-        PlayerConformance.Scenario("hls-playlist-404") { hlsPlaylistMissing() },
-        PlayerConformance.Scenario("hls-segment-404") { hlsSegmentMissing() },
+        PlayerConformance.Scenario("hls-playlist-404") { streamManifestMissing("missing.m3u8") },
+        PlayerConformance.Scenario("hls-segment-404") { streamSegmentMissing(BROKEN, host.skipsMissingSegments) },
     )
 
 // The master playlist (FRAME-RATE, CODECS) over the ended media playlist, as streams are published.
@@ -28,7 +28,8 @@ private const val BROKEN = "hls-broken.m3u8"
 private const val HLS_DURATION_S = 6.0
 private const val HLS_DURATION_MAX_S = 6.05
 
-private suspend fun Conformance.openedHls(
+/** Opens the manifest [playlist] (HLS, DASH, …) over HTTP. */
+internal suspend fun Conformance.openedStream(
     playlist: String,
     initial: InitialPlayerState = InitialPlayerState.PLAY,
 ): VideoPlayerState? {
@@ -42,25 +43,29 @@ private suspend fun Conformance.openedHls(
     return p
 }
 
-private suspend fun Conformance.hlsOpenPlays() {
-    val p = openedHls(VOD) ?: return
+/** [manifest]: `colors-6s.mp4`'s 320x240 numbered frames as three 2 s segments. */
+internal suspend fun Conformance.streamOpenPlays(manifest: String) {
+    val p = openedStream(manifest) ?: return
     check(p.isPlaying) { "plays after an open with PLAY" }
     val firstFrame = awaitTrue(FRAME_TIMEOUT_MS, "a frame is shown") { frame(p) != null || !hasReadBack }
     if (hasReadBack) metric("first-frame-after-ready", firstFrame, FIRST_FRAME_BUDGET_MS)
     metric("play-start", expectAdvancing(p, "playback"), PLAY_BUDGET_MS)
     check(p.metadata.width == 320 && p.metadata.height == 240) { "size ${p.metadata.width}x${p.metadata.height}" }
     metrics += "duration=${(p.duration * 1000).toLong()}ms"
-    check(p.duration in HLS_DURATION_S..HLS_DURATION_MAX_S) { "duration ${p.duration}, the playlist says 6 s" }
+    check(p.duration in HLS_DURATION_S..HLS_DURATION_MAX_S) { "duration ${p.duration}, the manifest says 6 s" }
     // Across a segment boundary (2 s) without a stall.
     awaitTrue(END_TIMEOUT_MS, "plays into the second segment") { p.currentTime > 2.5 }
     expectTrace(p, "loading", "playing")
 }
 
-private suspend fun Conformance.hlsSeekFrameExact() {
-    val p = openedHls(VOD, InitialPlayerState.PAUSE) ?: return
+/** [targets]: inside a later segment, between key frames, back to the first one, on a boundary. */
+internal suspend fun Conformance.streamSeekFrameExact(
+    manifest: String,
+    targets: List<Double> = listOf(3.5, 5.1, 0.7, 2.0, 4.0333),
+) {
+    val p = openedStream(manifest, InitialPlayerState.PAUSE) ?: return
     expectFrame(p, 0, "first frame")
-    // Inside a later segment, between key frames, back to the first one, and on a boundary.
-    for (target in listOf(3.5, 5.1, 0.7, 2.0, 4.0333)) {
+    for (target in targets) {
         p.seekTo(sliderFor(p, target))
         check(exactly(p.currentTime, target)) { "seekTo($target) reports ${ms(p.currentTime)} at once" }
         val ms = expectFrame(p, frameAt(target), "frame of ${ms(target)}")
@@ -71,8 +76,8 @@ private suspend fun Conformance.hlsSeekFrameExact() {
     expectTrace(p, "loading", "paused")
 }
 
-private suspend fun Conformance.hlsEndStopsOnce() {
-    val p = openedHls(VOD) ?: return
+internal suspend fun Conformance.streamEndStopsOnce(manifest: String) {
+    val p = openedStream(manifest) ?: return
     var ended = 0
     p.onPlaybackEnded = { ended++ }
     expectAdvancing(p, "playback")
@@ -87,7 +92,7 @@ private suspend fun Conformance.hlsEndStopsOnce() {
 }
 
 private suspend fun Conformance.hlsLoop() {
-    val p = openedHls(VOD) ?: return
+    val p = openedStream(VOD) ?: return
     p.loop = true
     var ended = 0
     var restarts = 0
@@ -104,7 +109,7 @@ private suspend fun Conformance.hlsLoop() {
 }
 
 private suspend fun Conformance.hlsLive() {
-    val p = openedHls(LIVE) ?: return
+    val p = openedStream(LIVE) ?: return
     val playback = (p as? dev.nucleusframework.mediaplayer.DefaultVideoPlayerState)?.playback
     check(p.duration == 0.0) { "a live stream has no duration, got ${ms(p.duration)}" }
     check(p.isPlaying) { "plays after an open with PLAY" }
@@ -147,8 +152,8 @@ private const val TRACK_WINDOW_TIMEOUT_MS = 8_000L
 private const val MIN_WINDOW_MS = 3_000L
 private const val DVR_OFFSET_MS = 1_200L
 
-private suspend fun Conformance.hlsPlaylistMissing() {
-    val uri = host.httpFixtureUri("missing.m3u8") ?: return skip("no HTTP server")
+internal suspend fun Conformance.streamManifestMissing(manifest: String) {
+    val uri = host.httpFixtureUri(manifest) ?: return skip("no HTTP server")
     val p = player()
     p.openUri(uri)
     metric(
@@ -165,23 +170,29 @@ private suspend fun Conformance.hlsPlaylistMissing() {
 }
 
 /**
- * Media Foundation's HLS source fetches segments with its own HTTP stack and reports nothing when
- * one fails: it plays over the gap to the end. The one deviation from the contract on HLS; see
+ * Media Foundation's HLS and DASH sources fetch segments with their own HTTP stack and report nothing when
+ * one fails: it plays over the gap to the end. The one deviation from the contract there; see
  * `docs/internals/media-player.md`.
  */
-private val ConformanceHost.skipsMissingSegments: Boolean get() = platform == "windows"
+internal val ConformanceHost.skipsMissingSegments: Boolean get() = platform == "windows"
 
-private suspend fun Conformance.hlsSegmentMissing() {
-    // The second segment of hls-broken.m3u8 does not exist. When the player fetches it depends on
-    // how far it buffers ahead: during playback (Android) or before the first frame (the browser).
-    val uri = host.httpFixtureUri(BROKEN) ?: return skip("no HTTP server")
+/**
+ * The second segment of [manifest] does not exist. When the player fetches it depends on how far
+ * it buffers ahead: during playback (Android) or before the first frame (the browser).
+ * [skipsMissing]: the platform plays over the gap (a deviation).
+ */
+internal suspend fun Conformance.streamSegmentMissing(
+    manifest: String,
+    skipsMissing: Boolean,
+) {
+    val uri = host.httpFixtureUri(manifest) ?: return skip("no HTTP server")
     val p = player()
     var ended = 0
     p.onPlaybackEnded = { ended++ }
     p.openUri(uri)
     awaitTrue(ERROR_TIMEOUT_MS, "a missing segment reports an error") { p.error != null || ended > 0 }
-    if (host.skipsMissingSegments) {
-        notes += "DEVIATION Media Foundation plays over a missing HLS segment without an error"
+    if (skipsMissing) {
+        notes += "DEVIATION Media Foundation plays over a missing segment without an error"
         check(p.error == null && ended == 1) { "Windows: plays over the gap to the end, error=${p.error} ended=$ended" }
         return
     }
