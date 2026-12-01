@@ -239,6 +239,10 @@ internal class WebPlaybackSession(
         fastSeeks = mode == SeekMode.CLOSEST_SYNC && hasFastSeek(videoOutput)
     }
 
+    override fun setPreservesPitch(preserves: Boolean) {
+        if (!released) setPreservesPitch(videoOutput, preserves)
+    }
+
     override fun selectTrack(id: String) {
         if (!released) stream?.selectTrack(id)
     }
@@ -405,3 +409,9 @@ private fun bufferedAhead(video: HTMLVideoElement): Double =
             return 0;
         })()""",
     )
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun setPreservesPitch(
+    element: HTMLVideoElement,
+    preserves: Boolean,
+): Unit = js("element.preservesPitch = preserves")

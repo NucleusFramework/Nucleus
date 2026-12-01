@@ -88,6 +88,8 @@ public class MediaPlaybackState internal constructor(
     private var appliedVolume = UNSET
     private var appliedRate = UNSET
     private var appliedSeekMode: SeekMode? = null
+    private var appliedPreservesPitch: Boolean? = null
+    private var appliedSkipSilence: Boolean? = null
     private var appliedLooping = false
 
     /** Written on the serialized context, read by [seekTo] to turn a slider value into a time. */
@@ -340,6 +342,33 @@ public class MediaPlaybackState internal constructor(
         set(value) {
             val clamped = value.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
             speedState = clamped
+            requestReconcile()
+        }
+
+    private var preservesPitchState by mutableStateOf(true)
+
+    /**
+     * Whether a [playbackSpeed] other than 1 keeps the pitch (the default: voices stay natural) or
+     * shifts it with the speed, as a tape would. Kept across opens. Media Foundation has no
+     * setting: it keeps its own behaviour.
+     */
+    public var preservesPitch: Boolean
+        get() = preservesPitchState
+        set(value) {
+            preservesPitchState = value
+            requestReconcile()
+        }
+
+    private var skipSilenceState by mutableStateOf(false)
+
+    /**
+     * Whether silent passages are skipped (podcasts, lectures): the position jumps over them.
+     * Off by default, kept across opens. ExoPlayer only; elsewhere it is ignored.
+     */
+    public var skipSilence: Boolean
+        get() = skipSilenceState
+        set(value) {
+            skipSilenceState = value
             requestReconcile()
         }
 
@@ -611,6 +640,8 @@ public class MediaPlaybackState internal constructor(
         appliedVolume = UNSET
         appliedRate = UNSET
         appliedSeekMode = null
+        appliedPreservesPitch = null
+        appliedSkipSilence = null
         appliedLooping = false
         engineDurationMs = 0L
         liveWindow = null
@@ -738,6 +769,16 @@ public class MediaPlaybackState internal constructor(
         if (appliedRate != rate) {
             s.setRate(rate)
             appliedRate = rate
+        }
+        val pitch = preservesPitchState
+        if (appliedPreservesPitch != pitch) {
+            s.setPreservesPitch(pitch)
+            appliedPreservesPitch = pitch
+        }
+        val skip = skipSilenceState
+        if (appliedSkipSilence != skip) {
+            s.setSkipSilence(skip)
+            appliedSkipSilence = skip
         }
         val mode = seekModeState
         if (appliedSeekMode != mode) {

@@ -272,7 +272,8 @@ static void writeBytes(const std::wstring& path, const std::vector<BYTE>& bytes)
 }
 
 // A canonical 16-bit PCM RIFF/WAVE file, written by hand: no encoder, no container quirks.
-static void writeWav(const std::wstring& path, int seconds) {
+// The tone for [seconds], silent from second [silenceFrom] to [silenceTo] when given.
+static void writeWav(const std::wstring& path, int seconds, int silenceFrom = -1, int silenceTo = -1) {
     const UINT32 frames = SAMPLE_RATE * seconds;
     const UINT32 dataBytes = frames * CHANNELS * 2;
     std::vector<BYTE> out;
@@ -284,7 +285,8 @@ static void writeWav(const std::wstring& path, int seconds) {
     u32(SAMPLE_RATE * CHANNELS * 2); u16(CHANNELS * 2); u16(16);
     tag("data"); u32(dataBytes);
     for (UINT32 i = 0; i < frames; i++) {
-        int16_t v = toneSample(i);
+        const bool silent = silenceFrom >= 0 && i >= (UINT32)silenceFrom * SAMPLE_RATE && i < (UINT32)silenceTo * SAMPLE_RATE;
+        int16_t v = silent ? 0 : toneSample(i);
         for (UINT32 ch = 0; ch < CHANNELS; ch++) u16((UINT16)v);
     }
     writeBytes(path, out);
@@ -357,6 +359,8 @@ static void writeAudioFormats(const std::wstring& dir) {
     writeFile({dir + L"\\tone-4s.mp3", 0, 0, 4, true, 0, 0, false, MFAudioFormat_MP3});
     writeFlac(dir + L"\\tone-4s.flac", 4);
     writeWav(dir + L"\\tone-4s.wav", 4);
+    // One second of tone, six of silence, one of tone: what skipping silences skips.
+    writeWav(dir + L"\\silence-gap-8s.wav", 8, 1, 7);
 }
 
 // ---- HLS: a fragmented MP4 cut into an init segment, media segments and playlists ----

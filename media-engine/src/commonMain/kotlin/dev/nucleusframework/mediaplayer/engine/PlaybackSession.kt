@@ -48,6 +48,15 @@ internal interface PlaybackSession {
     /** Playback rate, already clamped to the supported range. */
     fun setRate(rate: Float)
 
+    /** Whether a rate other than 1 keeps the pitch (time-stretched) or shifts it with the speed. */
+    fun setPreservesPitch(preserves: Boolean) {}
+
+    /** Whether silent passages are skipped; engines that cannot ignore it ([skipsSilence] false). */
+    fun setSkipSilence(skip: Boolean) {}
+
+    /** Whether [setSkipSilence] skips silent passages. */
+    val skipsSilence: Boolean get() = false
+
     /**
      * Whether the engine loops on its own, gaplessly, when told to ([setLooping]); it then reports
      * each wrap with [SessionListener.onLooped] and never [SessionListener.onEnded] while looping.

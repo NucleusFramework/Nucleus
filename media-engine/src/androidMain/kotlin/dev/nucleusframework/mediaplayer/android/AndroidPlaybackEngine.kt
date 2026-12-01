@@ -460,7 +460,24 @@ internal class AndroidPlaybackSession(
 
     override fun setVolume(volume: Float) = onMain { player?.volume = volume }
 
-    override fun setRate(rate: Float) = onMain { player?.playbackParameters = PlaybackParameters(rate) }
+    override fun setRate(rate: Float) =
+        onMain {
+            this.rate = rate
+            player?.playbackParameters = PlaybackParameters(rate, if (preservesPitch) 1f else rate)
+        }
+
+    private var rate = 1f
+    private var preservesPitch = true
+
+    override fun setPreservesPitch(preserves: Boolean) =
+        onMain {
+            preservesPitch = preserves
+            player?.playbackParameters = PlaybackParameters(rate, if (preserves) 1f else rate)
+        }
+
+    override val skipsSilence: Boolean get() = true
+
+    override fun setSkipSilence(skip: Boolean) = onMain { player?.skipSilenceEnabled = skip }
 
     override val loopsNatively: Boolean get() = true
 
