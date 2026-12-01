@@ -368,7 +368,9 @@ public class MediaPlaybackState internal constructor(
         val v = value.coerceIn(0f, SLIDER_MAX)
         sliderPos = v
         currentTime = duration * v / SLIDER_MAX
-        pendingSeek = (engineDurationMs * v / SLIDER_MAX).toLong()
+        // In Double and rounded: a Float product truncated falls a millisecond short of a frame
+        // start (60 000 ms × 8.333333 / 1000 → 499, not 500).
+        pendingSeek = (engineDurationMs * v.toDouble() / SLIDER_MAX).roundToLong()
         requestReconcile()
     }
 

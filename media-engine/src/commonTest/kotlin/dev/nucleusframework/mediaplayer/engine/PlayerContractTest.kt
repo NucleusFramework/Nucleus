@@ -282,6 +282,15 @@ class PlayerContractTest {
         }
 
     @Test
+    fun aSliderSeekLandsOnTheNearestMillisecond() =
+        contract { player, engine ->
+            val s = openReady(player, engine, durationMs = 60_000)
+            player.seekTo((0.5 / 60.0 * 1000).toFloat()) // a Float product truncated gives 499
+            runCurrent()
+            assertEquals("seek:500", s.commands.last(), "the start of frame 15 at 30 fps, not frame 14")
+        }
+
+    @Test
     fun seekIsClampedAndIgnoredWithoutMedia() =
         contract { player, engine ->
             player.seekTo(300f)
