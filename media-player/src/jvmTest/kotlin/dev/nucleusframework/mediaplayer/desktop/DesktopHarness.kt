@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberWindowState
 import com.sun.jna.Native
@@ -126,10 +127,9 @@ internal class DesktopHarness(
     override suspend fun displayedVideo(player: VideoPlayerState): DisplayedVideo? {
         val slot = withContext(Dispatchers.Main) { slots.firstOrNull { it.player === player } } ?: return null
         val b = slot.bounds ?: return null
-        val (x, y) = toScreen(b.left.toInt(), b.top.toInt()) ?: return null
-        val w = b.width.toInt()
-        val h = b.height.toInt()
-        return withContext(Dispatchers.IO) { capture(x, y, w, h) }?.let { image ->
+        return withContext(Dispatchers.IO) {
+            captureClient(b.left.toInt(), b.top.toInt(), b.width.toInt(), b.height.toInt())
+        }?.let { image ->
             fittedVideo(image.width, image.height, player.aspectRatio) { px, py -> image.pixelAt(px, py) }
         }
     }
@@ -144,17 +144,60 @@ internal class DesktopHarness(
                 b.right + 4 to b.center.y,
             )
         return points.mapNotNull { (x, y) ->
-            val (sx, sy) = toScreen(x.toInt(), y.toInt()) ?: return@mapNotNull null
-            withContext(Dispatchers.IO) { capture(sx, sy, 1, 1) }?.pixelAt(0, 0)?.and(0xFFFFFF)
+            withContext(Dispatchers.IO) { captureClient(x.toInt(), y.toInt(), 1, 1) }?.pixelAt(0, 0)?.and(0xFFFFFF)
         }
     }
 
-    /** Window client pixels to screen pixels. */
+    /** The root composable's size in pixels, to place the content inside a window capture (macOS). */
+    @Volatile private var rootSize: IntSize? = null
+
+    @Volatile private var captureWindowId = 0L
+
+    /**
+     * A region of the window's content, in Compose pixels: read from the screen on Windows, from a
+     * capture of the window itself on macOS (its own pixels, whatever covers it; no screen
+     * recording permission for one's own windows).
+     */
+    private fun captureClient(
+        x: Int,
+        y: Int,
+        w: Int,
+        h: Int,
+    ): ScreenImage? =
+        when (Platform.Current) {
+            Platform.Windows -> toScreen(x, y)?.let { (sx, sy) -> capture(sx, sy, w, h) }
+            Platform.MacOS -> {
+                val id =
+                    captureWindowId.takeIf { it != 0L }
+                        ?: ScreenCapture
+                            .windows()
+                            .firstOrNull { it.pid == ProcessHandle.current().pid() && it.title == WINDOW_TITLE }
+                            ?.id
+                            ?.also { captureWindowId = it }
+                val root = rootSize
+                if (id == null || root == null) {
+                    null
+                } else {
+                    val image = ScreenCapture.captureWindow(id)
+                    // The content sits at the bottom of the window, under the title bar if any.
+                    val left = (image.width - root.width) / 2
+                    val top = image.height - root.height
+                    val region = CaptureRegion(left + x, top + y, w, h)
+                    if (region.x < 0 || region.y < 0 || region.x + w > image.width || region.y + h > image.height) {
+                        null
+                    } else {
+                        image.crop(region)
+                    }
+                }
+            }
+            else -> null
+        }
+
+    /** Window client pixels to screen pixels (Windows). */
     private fun toScreen(
         x: Int,
         y: Int,
     ): Pair<Int, Int>? {
-        if (Platform.Current != Platform.Windows) return null
         val p = Win32.Point()
         p.x = x
         p.y = y
@@ -202,12 +245,16 @@ internal class DesktopHarness(
             exit = ::exitApplication
             Window(
                 onCloseRequest = ::exitApplication,
-                title = "Media player harness",
+                title = WINDOW_TITLE,
                 state = rememberWindowState(size = DpSize(1080.dp, 820.dp)),
                 alwaysOnTop = true,
             ) {
                 LocalTaoWindow.current?.let { window.set(it.nativeHandle) }
-                Box(Modifier.fillMaxSize().background(Color(0xFF808080))) {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFF808080)).onGloballyPositioned {
+                        rootSize = it.size
+                    },
+                ) {
                     for (slot in slots) {
                         key(slot, slot.generation) {
                             Box(
@@ -236,6 +283,7 @@ internal class DesktopHarness(
     private companion object {
         const val COLUMNS = 3
         const val MAX_SLOTS = 9
+        const val WINDOW_TITLE = "Media player harness"
     }
 }
 

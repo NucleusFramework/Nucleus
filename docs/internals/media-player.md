@@ -9,7 +9,7 @@ Imported from kdroidFilter/ComposeMediaPlayer (`master` at 5e3b90f, MIT, same au
 | Platform | Engine | Video output |
 |---|---|---|
 | Windows | `IMFMediaEngine` in frame-server mode (`mediaplayer_windows.cpp`) | `TransferVideoFrame` into a shared keyed-mutex RGBA D3D11 texture, composited by window-runtime's `TextureView` (ANGLE import): **no CPU copy** |
-| macOS | AVFoundation (to port, see "Not done") | IOSurface through `TextureView` |
+| macOS | `AVPlayer` + `AVPlayerItemVideoOutput`, one per session, on its own serial queue (`nucleus_mediaplayer_macos.m`) | each frame drawn by Metal (rotation applied) into one IOSurface per session, composited by `TextureView`: **no CPU copy** |
 | Linux | GStreamer (to port) | DMA-BUF through `TextureView` |
 | Android | Media3 `ExoPlayer`, one per session, on the main looper | `PlayerView` (TextureView or SurfaceView) |
 | iOS | `AVPlayer`, one per session, main queue | `AVPlayerLayer` |
@@ -53,25 +53,25 @@ The desktop runner adds the **torture** (`torture:<name>`): churn with leak coun
 
 ### Measured (1 December 2026)
 
-All 28 scenarios pass on each platform below (the 14 torture scenarios too on Windows). Windows 11 (desktop, Media Foundation), Chrome headless 158 on Windows (wasm), Samsung Galaxy A12 SM-A125F (Android 12, Helio P35: an entry-level 2021 phone). Milliseconds unless noted; p90 over the scenario's repetitions.
+All 28 scenarios pass on each platform below (the 14 torture scenarios too on Windows and macOS). Windows 11 (desktop, Media Foundation), macOS 27.2 on an Apple M4 (desktop, AVFoundation + Metal), the iOS 26.2 simulator (iPhone 17 Pro; read back from the decoder), Chrome headless 158 on Windows (wasm), Samsung Galaxy A12 SM-A125F (Android 12, Helio P35: an entry-level 2021 phone). Milliseconds unless noted; p90 over the scenario's repetitions.
 
-| Measure | Windows | Web | Galaxy A12 | Budget |
-|---|---|---|---|---|
-| Open (local file, median) | 138 | 21 | 251 | 2 000 |
-| First frame after ready | 107 | 1 | 553 | 1 000 |
-| `play()` to moving, p90 | 111 | 116 | 529 | 1 000 |
-| `pause()` to still, p90 | 128 | 141 | 131 | 400 |
-| Paused seek to exact frame on screen, p90 | 49 | 25 | 424 | 1 500 |
-| Frame on screen vs paused position | 0 frames | 0 frames | 0 frames | 0 |
-| Clock drift over 5 s | 1 | 0 | 3 | 80 |
-| Rate 2x (measured ratio) | 1.993 | 2.000 | 1.997 | ±0.06 |
-| Picture still across a loop | 107 | 86 | 322 | 500 |
-| Position updates per second | 9 | 9 | 10 | ≥ 8 |
-| Error: missing file | 76 | 11 | 44 | 2 000 |
-| Error: corrupt file | 107 | 10 | 300 | 2 000 |
-| Error: HTTP 404 | 155 | 10 | 70 | 3 000 |
-| Error: connection refused | 16 369 | 11 | 3 103 | 25 000 |
-| Duration of `colors-6s.mp4` | 6 015 | 6 015 | 6 015 | 6 000..6 050 |
+| Measure | Windows | macOS | iOS simulator | Web | Galaxy A12 | Budget |
+|---|---|---|---|---|---|---|
+| Open (local file, median) | 138 | 134 | 25 | 21 | 251 | 2 000 |
+| First frame after ready | 107 | 158 | 36 | 1 | 553 | 1 000 |
+| `play()` to moving, p90 | 111 | 198 | 197 | 116 | 529 | 1 000 |
+| `pause()` to still, p90 | 128 | 133 | 126 | 141 | 131 | 400 |
+| Paused seek to exact frame on screen, p90 | 49 | 78 | 82 | 25 | 424 | 1 500 |
+| Frame on screen vs paused position | 0 frames | 0 frames | 0 frames | 0 frames | 0 frames | 0 |
+| Clock drift over 5 s | 1 | 4 | 46 | 0 | 3 | 80 |
+| Rate 2x (measured ratio) | 1.993 | 1.999 | 1.999 | 2.000 | 1.997 | ±0.06 |
+| Picture still across a loop | 107 | 112 | 135 | 86 | 322 | 500 |
+| Position updates per second | 9 | 10 | 10 | 9 | 10 | ≥ 8 |
+| Error: missing file | 76 | 37 | 12 | 11 | 44 | 2 000 |
+| Error: corrupt file | 107 | 72 | 25 | 10 | 300 | 2 000 |
+| Error: HTTP 404 | 155 | 84 | 60 | 10 | 70 | 3 000 |
+| Error: connection refused | 16 369 | 98 | 12 | 11 | 3 103 | 25 000 |
+| Duration of `colors-6s.mp4` | 6 015 | 6 015 | 6 000 | 6 015 | 6 015 | 6 000..6 050 |
 
 Latency is hardware: the budgets are what the slowest supported device must meet, the numbers above are where each platform stands. Media Foundation retries a refused connection for about 15 s before reporting it.
 
@@ -109,6 +109,27 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - **Paused position**: the start of the frame last transferred (`OnVideoStreamTick`'s presentation time, rounded up to the millisecond).
 - `NUCLEUS_MEDIA_TRACE=1` prints every engine event and command on stderr.
 
+## macOS
+
+- **Sessions are registry ids**, as on Windows; `nLiveSessions()` is the leak oracle.
+- **One serial dispatch queue per session** runs every AVFoundation call, every event and every frame. KVO, notifications and seek completions only hop onto it. `release()` marks the session released on that queue, synchronously (`dispatch_sync`): nothing reaches the JVM after it returns. Callbacks attach GCD threads as daemons once, detached by a `pthread` key destructor.
+- **Frames**: the queue polls the `AVPlayerItemVideoOutput` every 4 ms (`itemTimeForHostTime(CACurrentMediaTime())`); a new BGRA, IOSurface-backed pixel buffer goes through `CVMetalTextureCache` and one Metal draw into the session's own IOSurface, waited for before `onFrame` (`TextureView` copies the surface when it draws, so it must hold a whole frame by then). A new size allocates a new IOSurface and publishes a new `nucleusIOSurfaceTextureSource` (which retains it; the native side drops its own reference).
+- **Rotation**: `AVPlayerItemVideoOutput` hands frames as stored, `AVPlayerLayer` would turn them. The draw applies the inverse of the track's `preferredTransform` (quarter turns and mirrors) in the fragment shader, so `TextureView` gets the displayed picture and the displayed size.
+- **Seeks** are zero-tolerance (`toleranceBefore` = `toleranceAfter` = 0): the frame containing the target. AVPlayer cancels a seek still running when another starts (`finished = NO`); only the latest one is answered.
+- **Paused position**: the presentation time of the frame last drawn (`itemTimeForDisplay`), rounded up to the millisecond.
+- **Loops** are native: `actionAtItemEnd = None` while looping, the end notification seeks back to 0 on the queue and reports `onLooped`.
+- **Precise timing** (`AVURLAssetPreferPreciseDurationAndTimingKey`, the `duration` key loaded before `onReady`): exact durations and seeks on every container. Depending on the OS version AVFoundation leaves out the AAC encoder's priming samples (2112, 44 ms at 48 kHz): `colors-6s.mp4` lasts 6.015 s on macOS 27 like on every other engine, but 6.000 s on iOS 26.2 (its audio then ends at 5.972 s, the video's 6.000 s wins), and `audio-only-3s.m4a` may read 2.964 s instead of 3.008 s (the scenario accepts both).
+- **Errors**: a missing file is checked before AVFoundation sees it (it would report an unspecific `AVErrorUnknown`). Otherwise the first error of the `NSUnderlyingErrorKey` chain that says what it is: `NSURLErrorDomain` (404 is `NSURLErrorFileDoesNotExist`, -1100; "cannot connect" and other transport failures are `NetworkError`), `AVFoundationErrorDomain` (`AVErrorFileFailedToParse` -11829 and `AVErrorFileFormatNotRecognized` are `SourceError`, the decoder ones `CodecError`), CoreMedia's HTTP statuses (-12930..-12949). AVFoundation streams HTTP with byte ranges only: a server that ignores `Range` fails with `AVErrorOperationInterrupted` (-11850).
+- **Metadata**: audio channels and sample rate from the track's `AudioStreamBasicDescription` (exact), the frame rate from `nominalFrameRate`, the MIME type from the file extension (`UTType`).
+- `NUCLEUS_MEDIA_TRACE=1` prints every engine event on stderr.
+
+## iOS
+
+- One `AVPlayer` per session, every call and event on the main queue (`AVPlayerLayer` lives there). Same precise timing, zero-tolerance seeks, native loop, error classification and audio metadata as macOS.
+- **Paused position**: `AVPlayerLayer` shows the frame containing the player's time; its start comes from the video track's `minFrameDuration` (exact at constant frame rates).
+- **Conformance runner**: `examples/media-player-ios-conformance`, a bare UIKit app (Kotlin/Native executable, no Xcode project) hosting real `VideoPlayerSurface`s in Compose, run on the booted simulator by `scripts/ios-media-player-conformance.sh [scenario] [udid]`. It reads the fixtures in place (a simulator app sees the Mac's file system) and gets its 404 from a server on the Mac's loopback. The video of an `AVPlayerLayer` is not in a snapshot of the app's own views, so the frame is read back from the decoder: an `AVPlayerItemVideoOutput` attached through `createInstrumentedVideoPlayerState` (`@InternalMediaPlayerApi`) **before the item's player exists** (one added to an item already playing under an `AVPlayerLayer` stops its clock), turned through the track's rotation as the layer shows it. A `kCVPixelBuffer…Key` constant is a `CFStringRef` in Kotlin/Native: a Kotlin map keyed by it is not bridged and the attributes are silently dropped; key by the string value.
+- A test process without an app (`iosSimulatorArm64Test`) is no host for AVPlayer: after the first player every item fails with `AVErrorUnknown` / -12746. Hence the app.
+
 ## Android
 
 - One `ExoPlayer` per session, on the main looper (commands posted there; the position cached by a 50 ms poll).
@@ -132,5 +153,5 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 
 ## Not done
 
-- macOS and Linux engines: the previous CPU-copy backends were removed with the per-OS states; `desktopEngine()` reports an error on those OSes until their sessions land (macOS: `AVPlayerItemVideoOutput` IOSurface frames GPU-blitted into a stable IOSurface for `TextureView`; Linux: GStreamer with DMA-BUF / VA-API output through `nucleusYuvDmaBufTextureSource`, CPU upload only for software decoders). Both must pass the desktop runner on their OS.
-- iOS sources are written but not compiled here (no macOS host); the conformance has no iOS runner yet.
+- Linux engine: the previous CPU-copy backend was removed with the per-OS states; `desktopEngine()` reports an error there until its session lands (GStreamer with DMA-BUF / VA-API output through `nucleusYuvDmaBufTextureSource`, CPU upload only for software decoders). It must pass the desktop runner.
+- iOS runs on the simulator only so far; no device run.

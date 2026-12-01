@@ -471,7 +471,7 @@ private suspend fun Conformance.audioOnly() {
         "no video size, got ${p.metadata.width}x${p.metadata.height}"
     }
     check(p.aspectRatio == 16f / 9f) { "default aspect ratio, got ${p.aspectRatio}" }
-    check(p.duration in 3.0..AUDIO_DURATION_MAX_S) { "duration ${p.duration}" }
+    check(p.duration in AUDIO_DURATION_MIN_S..AUDIO_DURATION_MAX_S) { "duration ${p.duration}" }
     var ended = 0
     p.onPlaybackEnded = { ended++ }
     awaitTrue(END_TIMEOUT_MS, "audio ends") { ended > 0 }
@@ -735,6 +735,10 @@ private const val RATE_WINDOW_MS = 4_000L
 private const val RATE_TOLERANCE = 0.06
 private const val DRIFT_WINDOW_MS = 5_000L
 private const val DURATION_MAX_S = 6.05
+
+// AVFoundation leaves out the AAC encoder's priming samples (2112, 44 ms at 48 kHz): 2.964 s
+// where Media Foundation, ExoPlayer and the browsers count 3.008 s.
+private const val AUDIO_DURATION_MIN_S = 2.95
 private const val AUDIO_DURATION_MAX_S = 3.1
 private const val SEEK_STORM = 15
 private const val PLAY_PAUSE_CYCLES = 8

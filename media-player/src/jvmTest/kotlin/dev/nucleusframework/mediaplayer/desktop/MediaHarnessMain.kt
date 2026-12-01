@@ -12,6 +12,7 @@ import dev.nucleusframework.mediaplayer.conformance.Conformance
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
 import dev.nucleusframework.mediaplayer.conformance.frameAt
 import dev.nucleusframework.mediaplayer.conformance.frameIndex
+import dev.nucleusframework.mediaplayer.macos.MacMediaBridge
 import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -119,12 +120,10 @@ private class Torture(
     }
 
     private fun liveSessions(): Int =
-        if (Platform.Current ==
-            Platform.Windows
-        ) {
-            WindowsMediaBridge.nLiveSessions()
-        } else {
-            0
+        when (Platform.Current) {
+            Platform.Windows -> WindowsMediaBridge.nLiveSessions()
+            Platform.MacOS -> MacMediaBridge.nLiveSessions()
+            else -> 0
         }
 
     // -- Scenarios --
@@ -381,8 +380,18 @@ private class Torture(
         dir.deleteRecursively()
     }
 
-    /** Windows Media plays on Windows (ComposeMediaPlayer#254), frame-exact like MP4. */
+    /**
+     * Windows Media plays on Windows (ComposeMediaPlayer#254), frame-exact like MP4. AVFoundation
+     * has no WMV decoder: there it must fail as a format it does not know, and nothing else.
+     */
     private suspend fun wmv() {
+        if (Platform.Current != Platform.Windows) {
+            val p = open("colors-2s.wmv", InitialPlayerState.PAUSE)
+            check(!p.hasMedia && p.error != null, "a WMV is refused with an error (${p.error})")
+            println("NOTE SKIP WMV playback (Windows only), refused with ${p.error}")
+            h.release(p)
+            return
+        }
         val p = open("colors-2s.wmv", InitialPlayerState.PAUSE)
         check(p.hasMedia && p.error == null, "a WMV opens (${p.error})")
         check(
@@ -474,6 +483,9 @@ private data class Resources(
 
         fun snapshot(): Resources {
             val threads = Thread.getAllStackTraces().size
+            // macOS: open file descriptors stand for the handles (IOSurfaces and Mach ports are not
+            // counted there; the native session counter is).
+            if (Platform.Current == Platform.MacOS) return Resources(File("/dev/fd").list()?.size ?: 0, 0, threads)
             if (Platform.Current != Platform.Windows) return Resources(0, 0, threads)
             val proc = k32.GetCurrentProcess()
             val count = IntByReference()

@@ -1,11 +1,8 @@
-# Keep the desktop JNI bridges: their natives are registered by name from
-# JNI_OnLoad, and the Windows / macOS / Linux backends call back into them.
--keep class dev.nucleusframework.mediaplayer.windows.WindowsNativeBridge {
+# Keep the desktop JNI bridges: JNI_OnLoad looks them up by name, binds their
+# natives by name, and the Windows / macOS backends call back into them.
+-keep class dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge {
     *;
 }
--keep class dev.nucleusframework.mediaplayer.mac.MacNativeBridge {
-    *;
-}
--keep class dev.nucleusframework.mediaplayer.linux.LinuxNativeBridge {
+-keep class dev.nucleusframework.mediaplayer.macos.MacMediaBridge {
     *;
 }

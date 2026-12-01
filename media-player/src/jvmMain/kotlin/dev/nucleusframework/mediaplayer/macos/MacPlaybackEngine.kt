@@ -1,0 +1,63 @@
+package dev.nucleusframework.mediaplayer.macos
+
+import dev.nucleusframework.mediaplayer.desktop.FailedSession
+import dev.nucleusframework.mediaplayer.desktop.NativePlaybackSession
+import dev.nucleusframework.mediaplayer.desktop.toEngineUri
+import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
+import dev.nucleusframework.mediaplayer.engine.PlaybackSession
+import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
+import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.window.tao.nucleusIOSurfaceTextureSource
+
+/** macOS: AVPlayer, each frame drawn by Metal into an IOSurface that `TextureView` imports. */
+internal object MacPlaybackEngine : PlaybackEngine {
+    override fun open(
+        uri: String,
+        listener: SessionListener,
+    ): PlaybackSession {
+        if (!MacMediaBridge.isLoaded) {
+            return FailedSession.also {
+                listener.onError(SessionErrorKind.Unknown, "nucleus_mediaplayer is not available")
+            }
+        }
+        val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener) }
+        MacMediaBridge.nOpen(session.id, toEngineUri(uri))
+        return session
+    }
+}
+
+internal class MacPlaybackSession(
+    id: Long,
+    listener: SessionListener,
+) : NativePlaybackSession(id, listener) {
+    override fun play() = MacMediaBridge.nPlay(id)
+
+    override fun pause() = MacMediaBridge.nPause(id)
+
+    override fun seekTo(positionMs: Long) = MacMediaBridge.nSeek(id, positionMs)
+
+    override fun setVolume(volume: Float) = MacMediaBridge.nSetVolume(id, volume)
+
+    override fun setRate(rate: Float) = MacMediaBridge.nSetRate(id, rate)
+
+    override val loopsNatively: Boolean get() = true
+
+    override fun setLooping(looping: Boolean) = MacMediaBridge.nSetLooping(id, looping)
+
+    override val positionMs: Long get() = MacMediaBridge.nPosition(id)
+
+    override val displayedFrameMs: Long? get() = MacMediaBridge.nDisplayedFrame(id).takeIf { it >= 0 }
+
+    override fun releaseNative() {
+        // Synchronous on the session's queue: nothing is reported once it returns.
+        MacMediaBridge.nRelease(id)
+        MacMediaBridge.unregister(id)
+    }
+
+    // The source retains the surface itself, so the native side may drop it on a reallocation.
+    fun onTexture(
+        ioSurface: Long,
+        width: Int,
+        height: Int,
+    ) = publishSource { nucleusIOSurfaceTextureSource(ioSurface, width, height) }
+}

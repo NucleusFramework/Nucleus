@@ -13,13 +13,6 @@ private val logger = TaggedLogger("WindowsMediaBridge")
  */
 @Suppress("TooManyFunctions") // one per native entry point and callback
 internal object WindowsMediaBridge {
-    const val EV_BUFFERING_ON = 1
-    const val EV_BUFFERING_OFF = 2
-    const val EV_SEEKED = 3
-    const val EV_ENDED = 4
-    const val EV_VIDEO_SIZE = 5
-    const val EV_LOOPED = 6
-
     val isLoaded: Boolean =
         try {
             NativeLibraryLoader.load("nucleus_mediaplayer", WindowsMediaBridge::class.java)

@@ -1,59 +1,53 @@
 #!/bin/bash
+# Compiles nucleus_mediaplayer_macos.m (AVFoundation + Metal) into per-architecture dylibs
+# (arm64 + x86_64).
+#
+# Prerequisites: Xcode command-line tools (clang).
+# Usage: ./build.sh
+
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SRC="$SCRIPT_DIR/nucleus_mediaplayer_macos.m"
+NATIVE_COMMON="$SCRIPT_DIR/../../../../../native-common"
 OUTPUT_DIR="${NATIVE_LIBS_OUTPUT_DIR:-$SCRIPT_DIR/../../resources/nucleus/native}"
+OUT_DIR_ARM64="$OUTPUT_DIR/darwin-aarch64"
+OUT_DIR_X64="$OUTPUT_DIR/darwin-x64"
 
-SWIFT_SOURCE="$SCRIPT_DIR/NativeVideoPlayer.swift"
-JNI_BRIDGE="$SCRIPT_DIR/jni_bridge.c"
-
-echo "=== Building macOS nucleus_mediaplayer (AVFoundation) ==="
-echo "Output dir: $OUTPUT_DIR"
-
-# Resolve JDK include paths (required to compile jni_bridge.c)
-JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null || echo '')}"
-if [ -z "$JAVA_HOME" ]; then
-    echo "ERROR: JAVA_HOME is not set and could not be detected automatically."
+if [ -z "${JAVA_HOME:-}" ]; then
+    JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null || true)
+fi
+if [ -z "${JAVA_HOME:-}" ] || [ ! -d "$JAVA_HOME/include" ]; then
+    echo "ERROR: JNI headers not found (set JAVA_HOME)." >&2
     exit 1
 fi
-JNI_INCLUDES="-I${JAVA_HOME}/include -I${JAVA_HOME}/include/darwin"
 
-# Output directories
-ARM64_DIR="$OUTPUT_DIR/darwin-aarch64"
-X64_DIR="$OUTPUT_DIR/darwin-x64"
+mkdir -p "$OUT_DIR_ARM64" "$OUT_DIR_X64"
 
-mkdir -p "$ARM64_DIR" "$X64_DIR"
+COMMON_FLAGS=(
+    -dynamiclib
+    -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" -I"$NATIVE_COMMON"
+    -framework Foundation
+    -framework AVFoundation
+    -framework CoreMedia
+    -framework CoreVideo
+    -framework IOSurface
+    -framework Metal
+    -framework QuartzCore
+    -framework UniformTypeIdentifiers
+    -mmacosx-version-min=11.0
+    -fobjc-arc
+    -O2
+    -fvisibility=default
+    -Wall
+    -Wno-unused-parameter
+    -Wl,-dead_strip
+)
 
-build_arch() {
-    local ARCH="$1"
-    local TARGET="${ARCH}-apple-macosx14.0"
-    local OUTPUT_DIR="$2"
-    local BRIDGE_OBJ="/tmp/jni_bridge_${ARCH}.o"
+clang -arch arm64 "${COMMON_FLAGS[@]}" -o "$OUT_DIR_ARM64/libnucleus_mediaplayer.dylib" "$SRC"
+strip -x "$OUT_DIR_ARM64/libnucleus_mediaplayer.dylib"
+clang -arch x86_64 "${COMMON_FLAGS[@]}" -o "$OUT_DIR_X64/libnucleus_mediaplayer.dylib" "$SRC"
+strip -x "$OUT_DIR_X64/libnucleus_mediaplayer.dylib"
 
-    echo "=== Compiling JNI bridge for ${ARCH} ==="
-    clang -c -arch "$ARCH" -target "$TARGET" \
-        $JNI_INCLUDES \
-        "$JNI_BRIDGE" -o "$BRIDGE_OBJ"
-
-    echo "=== Building NativeVideoPlayer dylib for ${ARCH} ==="
-    swiftc -emit-library -emit-module -module-name NativeVideoPlayer \
-        -target "$TARGET" \
-        -o "$OUTPUT_DIR/libnucleus_mediaplayer.dylib" \
-        "$SWIFT_SOURCE" \
-        "$BRIDGE_OBJ" \
-        -O -whole-module-optimization
-
-    # Clean up Swift build artifacts
-    rm -f "$OUTPUT_DIR"/NativeVideoPlayer.abi.json \
-          "$OUTPUT_DIR"/NativeVideoPlayer.swiftdoc \
-          "$OUTPUT_DIR"/NativeVideoPlayer.swiftmodule \
-          "$OUTPUT_DIR"/NativeVideoPlayer.swiftsourceinfo
-    rm -f "$BRIDGE_OBJ"
-}
-
-build_arch "arm64"   "$ARM64_DIR"
-build_arch "x86_64"  "$X64_DIR"
-
-echo "=== Build completed ==="
-echo "arm64:  $ARM64_DIR/libnucleus_mediaplayer.dylib"
-echo "x86_64: $X64_DIR/libnucleus_mediaplayer.dylib"
+echo "Built per-architecture dylibs:"
+ls -lh "$OUT_DIR_ARM64/libnucleus_mediaplayer.dylib" "$OUT_DIR_X64/libnucleus_mediaplayer.dylib"
