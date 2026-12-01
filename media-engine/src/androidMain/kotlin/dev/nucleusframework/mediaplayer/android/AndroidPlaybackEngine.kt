@@ -209,9 +209,22 @@ internal class AndroidPlaybackSession(
                 cachedPosition = newPosition.positionMs
                 listener.onSeekCompleted(newPosition.positionMs)
             } else if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                // REPEAT_MODE_ONE wrapped, gaplessly.
                 cachedPosition = newPosition.positionMs
-                listener.onLooped()
+                if (newPosition.mediaItemIndex == oldPosition.mediaItemIndex) {
+                    // REPEAT_MODE_ONE wrapped, gaplessly.
+                    listener.onLooped()
+                } else {
+                    // The queued item started, gaplessly: the played one is dropped from the list.
+                    val p = player ?: return
+                    heldFrameMs = 0L
+                    listener.onItemTransition(info(p))
+                    main.post {
+                        player?.takeIf { it.currentMediaItemIndex > 0 }?.removeMediaItems(
+                            0,
+                            p.currentMediaItemIndex,
+                        )
+                    }
+                }
             }
         }
 
@@ -350,6 +363,22 @@ internal class AndroidPlaybackSession(
     override fun setRate(rate: Float) = onMain { player?.playbackParameters = PlaybackParameters(rate) }
 
     override val loopsNatively: Boolean get() = true
+
+    override val queuesNext: Boolean get() = true
+
+    override fun queueNext(uri: String) =
+        onMain {
+            val p = player ?: return@onMain
+            clearQueued(p)
+            p.addMediaItem(MediaItem.fromUri(uri))
+        }
+
+    override fun clearNext() = onMain { player?.let(::clearQueued) }
+
+    private fun clearQueued(p: ExoPlayer) {
+        val after = p.currentMediaItemIndex + 1
+        if (p.mediaItemCount > after) p.removeMediaItems(after, p.mediaItemCount)
+    }
 
     override fun setLooping(looping: Boolean) =
         onMain { player?.repeatMode = if (looping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }

@@ -43,6 +43,20 @@ internal interface PlaybackSession {
     /** Loop at the end of the media (only called when [loopsNatively]). */
     fun setLooping(looping: Boolean) = Unit
 
+    /**
+     * Whether the engine can continue into a next source inside this session, gaplessly
+     * ([queueNext]): it then reports [SessionListener.onItemTransition] instead of
+     * [SessionListener.onEnded]. Otherwise the player prepares the next source in a session of its
+     * own and swaps it in at the end.
+     */
+    val queuesNext: Boolean get() = false
+
+    /** Plays [uri] after the current source, in this session (only called when [queuesNext]). */
+    fun queueNext(uri: String) = Unit
+
+    /** Forgets the source [queueNext] queued, if it has not started. */
+    fun clearNext() = Unit
+
     /** Current position in milliseconds. Cheap, callable at any rate (a cached value or an engine getter). */
     val positionMs: Long
 
@@ -99,6 +113,9 @@ internal interface SessionListener {
 
     /** Playback reached the end of the media (never while a native loop is on). */
     fun onEnded()
+
+    /** The source [PlaybackSession.queueNext] queued started, described by [info]. */
+    fun onItemTransition(info: MediaInfo)
 
     /** A native loop wrapped back to the start (see [PlaybackSession.loopsNatively]). */
     fun onLooped()

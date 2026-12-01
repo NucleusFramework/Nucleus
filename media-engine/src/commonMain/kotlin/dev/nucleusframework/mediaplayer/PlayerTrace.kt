@@ -25,4 +25,9 @@ public sealed interface PlayerTrace {
 
     /** A loop restarted the media ([MediaPlaybackState.onRestart]). */
     public data object Restarted : PlayerTrace
+
+    /** The playlist moved on to item [index] at the end of the previous one. */
+    public data class ItemChanged(
+        val index: Int,
+    ) : PlayerTrace
 }

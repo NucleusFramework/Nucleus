@@ -9,7 +9,9 @@ import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
+import dev.nucleusframework.mediaplayer.RepeatMode
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.createMediaPlaybackState
 
@@ -109,6 +111,51 @@ public class AudioPlayer(
         playback.openUri(url, InitialPlayerState.PLAY)
         playback.loop = loop
     }
+
+    /** The items [play] (playlist form) gave; one item after [play] with a URL. */
+    public val playlist: List<MediaItem> get() = playback.playlist
+
+    /** Index in [playlist] of the item playing, or -1. */
+    public val currentIndex: Int get() = playback.currentIndex
+
+    /** What happens at the end of an item. */
+    public var repeatMode: RepeatMode
+        get() = playback.repeatMode
+        set(value) {
+            playback.repeatMode = value
+        }
+
+    /** Plays the playlist in a random order, each item once per pass. */
+    public var shuffle: Boolean
+        get() = playback.shuffle
+        set(value) {
+            playback.shuffle = value
+        }
+
+    /** Called with [currentIndex] when another item starts, on the main thread when there is one. */
+    public var onItemChanged: ((Int) -> Unit)?
+        get() = playback.onItemChanged
+        set(value) {
+            playback.onItemChanged = value
+        }
+
+    /**
+     * Plays [items] from [startIndex], each after the previous one, prepared ahead for a
+     * near-gapless switch.
+     */
+    public fun play(
+        items: List<MediaItem>,
+        startIndex: Int = 0,
+    ): Unit = playback.setPlaylist(items, startIndex, InitialPlayerState.PLAY)
+
+    /** Goes to the next item. */
+    public fun next(): Unit = playback.next()
+
+    /** Goes back to the previous item in its first seconds, to the start of the current one after. */
+    public fun previous(): Unit = playback.previous()
+
+    /** Opens the item at [index] of the playlist. */
+    public fun skipTo(index: Int): Unit = playback.skipTo(index)
 
     /** Resumes playback (from the start once the end was reached). */
     public fun play(): Unit = playback.play()

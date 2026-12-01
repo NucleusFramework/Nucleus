@@ -34,6 +34,11 @@ internal class FakeSession(
     override var positionMs: Long = 0L
     override var displayedFrameMs: Long? = null
     override var loopsNatively: Boolean = false
+    override var queuesNext: Boolean = false
+
+    override fun queueNext(uri: String) = record("queue:$uri")
+
+    override fun clearNext() = record("clearNext")
 
     override fun setLooping(looping: Boolean) = record("looping:$looping")
 

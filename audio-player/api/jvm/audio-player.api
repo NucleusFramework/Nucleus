@@ -7,25 +7,38 @@ public final class dev/nucleusframework/mediaplayer/audio/AudioPlayer {
 	public final fun currentPlayerState ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
 	public final fun currentPosition ()Ljava/lang/Long;
 	public final fun currentVolume ()F
+	public final fun getCurrentIndex ()I
 	public final fun getDurationMs ()J
 	public final fun getError ()Ldev/nucleusframework/mediaplayer/VideoPlayerError;
 	public final fun getLoop ()Z
+	public final fun getOnItemChanged ()Lkotlin/jvm/functions/Function1;
 	public final fun getPlayback ()Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
+	public final fun getPlaylist ()Ljava/util/List;
 	public final fun getPositionMs ()J
 	public final fun getRate ()F
+	public final fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public final fun getShuffle ()Z
 	public final fun getState ()Ldev/nucleusframework/mediaplayer/audio/AudioPlayerState;
 	public final fun getVolume ()F
 	public final fun isPlaying ()Z
+	public final fun next ()V
 	public final fun pause ()V
 	public final fun play ()V
 	public final fun play (Ljava/lang/String;Z)V
+	public final fun play (Ljava/util/List;I)V
 	public static synthetic fun play$default (Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;Ljava/lang/String;ZILjava/lang/Object;)V
+	public static synthetic fun play$default (Ldev/nucleusframework/mediaplayer/audio/AudioPlayer;Ljava/util/List;IILjava/lang/Object;)V
+	public final fun previous ()V
 	public final fun release ()V
 	public final fun seekTo (J)V
 	public final fun setLoop (Z)V
 	public final fun setOnErrorListener (Ldev/nucleusframework/mediaplayer/audio/ErrorListener;)V
+	public final fun setOnItemChanged (Lkotlin/jvm/functions/Function1;)V
 	public final fun setRate (F)V
+	public final fun setRepeatMode (Ldev/nucleusframework/mediaplayer/RepeatMode;)V
+	public final fun setShuffle (Z)V
 	public final fun setVolume (F)V
+	public final fun skipTo (I)V
 	public final fun stop ()V
 }
 

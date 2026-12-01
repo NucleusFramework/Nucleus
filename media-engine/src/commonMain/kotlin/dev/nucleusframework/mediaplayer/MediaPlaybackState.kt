@@ -57,6 +57,9 @@ private const val UNSET = -1f
  */
 @OptIn(InternalMediaPlayerApi::class)
 @Stable
+// The one state machine every rule of the contract lives in: splitting it would scatter the rules
+// that must see each other's state on the same serialized context.
+@Suppress("LargeClass", "TooManyFunctions")
 public class MediaPlaybackState internal constructor(
     private val engine: PlaybackEngine,
     serial: CoroutineDispatcher = defaultSerialDispatcher(),
@@ -105,6 +108,38 @@ public class MediaPlaybackState internal constructor(
      */
     private var pauseSettleTicks = 0
     private var ticker: Job? = null
+
+    /**
+     * The next item, opened paused ahead of the end of the current one so the switch is near
+     * gapless ([PRELOAD_MS]); swapped in at the end, dropped when the next item changes.
+     */
+    private var prepared: Prepared? = null
+
+    private class Prepared(
+        val index: Int,
+        val session: PlaybackSession,
+        /** Queued in the current session ([PlaybackSession.queuesNext]) rather than a session of its own. */
+        val queued: Boolean = false,
+        var info: MediaInfo? = null,
+    )
+
+    // ---- Playlist: written by the public calls, applied on the serialized context ----
+    private val queue = PlayOrder()
+    private val items: List<MediaItem> get() = queue.items
+    private var index: Int
+        get() = queue.index
+        set(value) {
+            queue.index = value
+        }
+
+    /**
+     * Bumped by every open a public call asks for, on the caller's thread: from then on the events
+     * of the sessions opened before are ignored, even those already queued behind the request.
+     */
+    @Volatile private var openRequest = 0
+
+    /** The last [openRequest] the serialized context took up. */
+    private var servedRequest = 0
 
     // ---- Observable state ----
     private var hasMediaState by mutableStateOf(false)
@@ -161,7 +196,14 @@ public class MediaPlaybackState internal constructor(
      */
     private fun flushTrace() {
         val observer = traceObserver ?: return
-        val state = PlayerTrace.State(hasMediaState, isLoadingState, isPlayingState, errorState)
+        // An open asked for on another thread and not taken up yet is loading, whatever of its
+        // reset this thread already sees: the trace never shows a half-applied open.
+        val state =
+            if (servedRequest != openRequest) {
+                PlayerTrace.State(hasMedia = false, isLoading = true, isPlaying = false, error = null)
+            } else {
+                PlayerTrace.State(hasMediaState, isLoadingState, isPlayingState, errorState)
+            }
         if (state != lastTraced) {
             lastTraced = state
             observer(state)
@@ -198,13 +240,62 @@ public class MediaPlaybackState internal constructor(
 
     public var sliderPos: Float by mutableStateOf(0f)
     public var userDragging: Boolean by mutableStateOf(false)
-    private var loopState by mutableStateOf(false)
-    public var loop: Boolean
-        get() = loopState
+    private var repeatState by mutableStateOf(RepeatMode.OFF)
+
+    /** What happens at the end of an item; [RepeatMode.ONE] is [loop]. */
+    public var repeatMode: RepeatMode
+        get() = repeatState
         set(value) {
-            loopState = value
+            repeatState = value
+            post { dropPrepared() }
             requestReconcile()
         }
+
+    /** Whether the current item starts over at its end (`repeatMode == RepeatMode.ONE`). */
+    public var loop: Boolean
+        get() = repeatState == RepeatMode.ONE
+        set(value) {
+            repeatMode =
+                if (value) {
+                    RepeatMode.ONE
+                } else if (repeatState == RepeatMode.ONE) {
+                    RepeatMode.OFF
+                } else {
+                    repeatState
+                }
+        }
+
+    private val loopState: Boolean get() = repeatState == RepeatMode.ONE
+
+    /** The items [setPlaylist] gave; one item after [openUri]. */
+    public var playlist: List<MediaItem> by mutableStateOf(emptyList())
+        private set
+
+    /** Index in [playlist] of the item playing, or -1 with no playlist. */
+    public var currentIndex: Int by mutableStateOf(-1)
+        private set
+
+    private var shuffleState by mutableStateOf(false)
+
+    /**
+     * Plays the playlist in a random order, each item once per pass, starting from the current
+     * one. Turning it off goes back to the playlist's order from the current item.
+     */
+    public var shuffle: Boolean
+        get() = shuffleState
+        set(value) {
+            if (shuffleState == value) return
+            shuffleState = value
+            queue.reorder(value)
+            post { dropPrepared() }
+        }
+
+    /** Whether [next] has an item to go to. */
+    public val hasNext: Boolean get() = nextIndex(currentIndex) >= 0
+
+    /** Called with [currentIndex] when another item of the playlist starts, on the main thread when there is one. */
+    @Volatile
+    public var onItemChanged: ((Int) -> Unit)? = null
 
     private var volumeState by mutableStateOf(1f)
     public var volume: Float
@@ -250,11 +341,25 @@ public class MediaPlaybackState internal constructor(
         uri: String,
         initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
     ) {
-        if (disposed) return
-        resetForOpen()
+        setPlaylist(listOf(MediaItem(uri)), 0, initializeplayerState)
+    }
+
+    /**
+     * Replaces the playlist with [items] and opens the one at [startIndex], playing at once or
+     * paused at its start. Each item then follows the previous one at its end (see [repeatMode],
+     * [shuffle]); the next one is prepared ahead, so the switch is near gapless.
+     */
+    public fun setPlaylist(
+        items: List<MediaItem>,
+        startIndex: Int = 0,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        if (disposed || items.isEmpty()) return
+        val start = startIndex.coerceIn(0, items.lastIndex)
+        queue.set(items, start, shuffleState)
+        playlist = items
         wantPlaying = initializeplayerState == InitialPlayerState.PLAY
-        pendingSeek = NO_SEEK
-        post { openOnSerial(uri) }
+        openIndex(start)
     }
 
     /** Opens a local file picked with FileKit. */
@@ -279,6 +384,48 @@ public class MediaPlaybackState internal constructor(
                 ?: throw UnsupportedOperationException("openAsset is not supported on this platform")
         openUri(uri, initializeplayerState)
     }
+
+    /** Goes to the next item ([shuffle] and [repeatMode] apply); nothing when there is none. */
+    public fun next() {
+        if (disposed) return
+        val next = nextIndex(index)
+        if (next >= 0) openIndex(next)
+    }
+
+    /**
+     * Goes back to the previous item within the first [PREVIOUS_RESTARTS_AFTER_MS] of the current
+     * one, and to the start of the current one after that (or when it is the first).
+     */
+    public fun previous() {
+        if (disposed || index < 0) return
+        val previous = previousIndex(index)
+        if (previous < 0 || positionMs > PREVIOUS_RESTARTS_AFTER_MS) seekToMillis(0) else openIndex(previous)
+    }
+
+    /** Opens the item at [index] of the playlist, keeping playing or paused as it was. */
+    public fun skipTo(index: Int) {
+        if (disposed || index !in items.indices) return
+        openIndex(index)
+    }
+
+    private fun openIndex(target: Int) {
+        val item = items[target]
+        index = target
+        currentIndex = target
+        openRequest++
+        resetForOpen()
+        pendingSeek = NO_SEEK
+        val request = openRequest
+        post {
+            servedRequest = request
+            dropPrepared()
+            openOnSerial(item.uri)
+        }
+    }
+
+    private fun nextIndex(from: Int): Int = queue.next(from, repeatState)
+
+    private fun previousIndex(from: Int): Int = queue.previous(from, repeatState)
 
     private fun resetForOpen() {
         error = null
@@ -309,6 +456,71 @@ public class MediaPlaybackState internal constructor(
         listener.session = session
         videoOutput = session?.videoOutput
         ticker = scope.launch { tick() }
+    }
+
+    private fun dropPrepared() {
+        val p = prepared ?: return
+        prepared = null
+        if (p.queued) p.session.clearNext() else p.session.release()
+    }
+
+    /** Opens the next item paused, ahead of the end of the current one. */
+    private fun prepareNext() {
+        // Looping the item: it is its own next one.
+        if (loopState || prepared != null) return
+        val next = nextIndex(index)
+        if (next < 0 || next == index) return
+        val current = session ?: return
+        if (current.queuesNext) {
+            // The engine continues into it by itself, gaplessly.
+            current.queueNext(items[next].uri)
+            prepared = Prepared(next, current, queued = true)
+            return
+        }
+        val listener = Listener()
+        val session =
+            try {
+                engine.open(items[next].uri, listener)
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                logger.w { "preparing item $next threw: $e" }
+                return
+            }
+        listener.session = session
+        prepared = Prepared(next, session)
+    }
+
+    /**
+     * Moves to item [next] at the end of the current one: swaps the prepared session in when it is
+     * that item (ready already: no loading state in between), opens it otherwise.
+     */
+    private fun advanceTo(next: Int) {
+        val p = prepared?.takeIf { it.index == next && !it.queued }
+        if (p == null) dropPrepared() else prepared = null
+        closeSession()
+        index = next
+        currentIndex = next
+        sliderPos = 0f
+        currentTime = 0.0
+        wantPlaying = true
+        if (p == null) {
+            resetForOpen()
+            openOnSerial(items[next].uri)
+        } else {
+            session = p.session
+            videoOutput = p.session.videoOutput
+            ticker = scope.launch { tick() }
+            val info = p.info
+            if (info != null) {
+                metadata.clear()
+                ready(info)
+            } else {
+                resetForOpen()
+            }
+        }
+        traceEvent(PlayerTrace.ItemChanged(next))
+        onItemChanged?.let { cb -> callbackScope.launch { cb(next) } }
     }
 
     private fun closeSession() {
@@ -486,6 +698,7 @@ public class MediaPlaybackState internal constructor(
         // Released on the serialized context, after the commands already queued: none of
         // them can reach a released session, and no event is handled afterwards.
         scope.launch {
+            dropPrepared()
             closeSession()
             scope.cancel()
         }
@@ -498,14 +711,33 @@ public class MediaPlaybackState internal constructor(
         // behind that assignment on the serialized context, so they still match.
         var session: PlaybackSession? = null
 
+        /** The open this listener's session belongs to; a newer one silences it. */
+        private val generation = openRequest
+
+        private fun isCurrentOpen(): Boolean = generation == openRequest && session != null
+
         private fun current(block: () -> Unit) {
             if (disposed) return
             post {
-                if (session != null && session === this@MediaPlaybackState.session) block()
+                if (isCurrentOpen() && session === this@MediaPlaybackState.session) block()
             }
         }
 
-        override fun onReady(info: MediaInfo) = current { ready(info) }
+        /** The prepared next item: only its readiness and its failure matter until it plays. */
+        private fun preparedOne(block: (Prepared) -> Unit) {
+            if (disposed) return
+            post {
+                val p = prepared
+                if (isCurrentOpen() && p != null && !p.queued && p.session === session) block(p)
+            }
+        }
+
+        override fun onItemTransition(info: MediaInfo) = current { itemTransition(info) }
+
+        override fun onReady(info: MediaInfo) {
+            preparedOne { it.info = info }
+            current { ready(info) }
+        }
 
         override fun onBuffering(buffering: Boolean) = current { if (ready) isLoading = buffering }
 
@@ -540,12 +772,43 @@ public class MediaPlaybackState internal constructor(
         override fun onError(
             kind: SessionErrorKind,
             message: String,
-        ) = current { fail(kind, message) }
+        ) {
+            // A next item that fails while prepared is opened again when it is its turn, and
+            // reports its error then.
+            preparedOne { dropPrepared() }
+            current { fail(kind, message) }
+        }
     }
 
     private fun ready(info: MediaInfo) {
         if (ready) return
         ready = true
+        applyInfo(info)
+        // Applied before hasMedia is published: a reader on another thread that sees the media
+        // ready sees its playing state with it (an open with PLAY is playing at once).
+        reconcile()
+        isLoading = false
+        hasMedia = true
+    }
+
+    /** The engine moved on to the item it had queued, in the same session: no loading in between. */
+    private fun itemTransition(info: MediaInfo) {
+        val next = prepared?.takeIf { it.queued }?.index ?: nextIndex(index)
+        prepared = null
+        if (next < 0) return
+        index = next
+        currentIndex = next
+        ended = false
+        seekHoldTicks = 0
+        pauseSettleTicks = 0
+        metadata.clear()
+        applyInfo(info)
+        publishPosition(0L)
+        traceEvent(PlayerTrace.ItemChanged(next))
+        onItemChanged?.let { cb -> callbackScope.launch { cb(next) } }
+    }
+
+    private fun applyInfo(info: MediaInfo) {
         engineDurationMs = info.durationMs.coerceAtLeast(0L)
         duration = engineDurationMs / MILLIS
         metadata.apply {
@@ -558,11 +821,6 @@ public class MediaPlaybackState internal constructor(
             audioSampleRate = info.audioSampleRate
         }
         videoSize(info.width, info.height)
-        // Applied before hasMedia is published: a reader on another thread that sees the media
-        // ready sees its playing state with it (an open with PLAY is playing at once).
-        reconcile()
-        isLoading = false
-        hasMedia = true
     }
 
     private fun videoSize(
@@ -586,7 +844,12 @@ public class MediaPlaybackState internal constructor(
 
     private fun ended() {
         if (!ready || ended) return
-        if (loopState) {
+        val next = if (loopState) -1 else nextIndex(index)
+        if (next >= 0 && next != index) {
+            advanceTo(next)
+            return
+        }
+        if (loopState || next == index) {
             seekOnSerial(0L)
             session?.play()
             sliderPos = 0f
@@ -640,7 +903,11 @@ public class MediaPlaybackState internal constructor(
             when {
                 seekHoldTicks > 0 -> seekHoldTicks--
                 !ready || ended || userDragging -> Unit
-                appliedPlaying -> publishPosition(s.positionMs)
+                appliedPlaying -> {
+                    val position = s.positionMs
+                    publishPosition(position)
+                    if (engineDurationMs > 0 && engineDurationMs - position <= PRELOAD_MS) prepareNext()
+                }
                 pauseSettleTicks > 0 -> {
                     pauseSettleTicks--
                     // Paused, the position is the frame on screen: they must name the same frame.
@@ -666,6 +933,12 @@ public class MediaPlaybackState internal constructor(
         }
     }
 }
+
+/** How long before the end of an item the next one is opened, for a near-gapless switch. */
+internal const val PRELOAD_MS: Long = 3_000L
+
+/** [MediaPlaybackState.previous] goes to the previous item within this much of the current one. */
+public const val PREVIOUS_RESTARTS_AFTER_MS: Long = 3_000L
 
 /** Slowest supported [MediaPlaybackState.playbackSpeed]. */
 public const val MIN_PLAYBACK_SPEED: Float = 0.25f

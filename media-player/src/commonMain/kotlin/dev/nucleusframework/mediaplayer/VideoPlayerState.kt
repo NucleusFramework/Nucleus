@@ -153,6 +153,52 @@ public interface VideoPlayerState {
     /** Enters or leaves fullscreen playback. */
     public fun toggleFullscreen()
 
+    // Playlist
+
+    /** The items [setPlaylist] gave; one item after [openUri]. */
+    public val playlist: List<MediaItem> get() = emptyList()
+
+    /** Index in [playlist] of the item playing, or -1. */
+    public val currentIndex: Int get() = -1
+
+    /** What happens at the end of an item; [RepeatMode.ONE] is [loop]. */
+    public var repeatMode: RepeatMode
+        get() = if (loop) RepeatMode.ONE else RepeatMode.OFF
+        set(value) {
+            loop = value == RepeatMode.ONE
+        }
+
+    /** Plays the playlist in a random order, each item once per pass. */
+    public var shuffle: Boolean
+        get() = false
+        set(value) {}
+
+    /** Called with [currentIndex] when another item of the playlist starts. */
+    public var onItemChanged: ((Int) -> Unit)?
+        get() = null
+        set(value) {}
+
+    /**
+     * Replaces the playlist with [items] and opens the one at [startIndex]; each item then
+     * follows the previous one at its end, prepared ahead for a near-gapless switch.
+     */
+    public fun setPlaylist(
+        items: List<MediaItem>,
+        startIndex: Int = 0,
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        items.getOrNull(startIndex)?.let { openUri(it.uri, initializeplayerState) }
+    }
+
+    /** Goes to the next item ([shuffle] and [repeatMode] apply). */
+    public fun next() {}
+
+    /** Goes back to the previous item in its first seconds, to the start of the current one after. */
+    public fun previous() {}
+
+    /** Opens the item at [index] of the playlist. */
+    public fun skipTo(index: Int) {}
+
     // Functions to manage media sources
 
     /**

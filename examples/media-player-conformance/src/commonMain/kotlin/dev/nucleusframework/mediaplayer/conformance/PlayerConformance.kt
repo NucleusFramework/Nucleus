@@ -71,7 +71,7 @@ object PlayerConformance {
             Scenario("position-cadence") { positionCadence() }, // #228
             Scenario("remount-keeps-playing") { remountKeepsPlaying() }, // #137, #203
             Scenario("rotated-video") { rotatedVideo() }, // #202
-        ) + audioScenarios + hlsScenarios
+        ) + audioScenarios + hlsScenarios + playlistScenarios
 }
 
 /** One scenario's run: its checks, traces, metrics and players (released at the end). */
@@ -149,6 +149,7 @@ class Conformance(
                         }
                     PlayerTrace.Ended -> "ended"
                     PlayerTrace.Restarted -> "restart"
+                    is PlayerTrace.ItemChanged -> "item:${entry.index}"
                 }
             if (entry is PlayerTrace.State) {
                 if (token != trace.state) {

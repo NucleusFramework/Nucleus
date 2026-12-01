@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -126,7 +127,8 @@ class VideoPlayerStateTest {
 
         runBlocking {
             playerState.openUri("non_existent_file.mp4")
-            delay(500)
+            // A cold engine (first open of the JVM, a busy machine) takes longer than a warm one.
+            withTimeoutOrNull(5_000) { while (playerState.error == null) delay(20) }
         }
 
         assertNotNull(playerState.error)

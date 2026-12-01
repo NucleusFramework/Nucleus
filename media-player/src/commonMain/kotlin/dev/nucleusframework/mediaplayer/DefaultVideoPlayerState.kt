@@ -81,6 +81,39 @@ public open class DefaultVideoPlayerState internal constructor(
             playback.onRestart = value
         }
 
+    final override val playlist: List<MediaItem> get() = playback.playlist
+    final override val currentIndex: Int get() = playback.currentIndex
+
+    override var repeatMode: RepeatMode
+        get() = playback.repeatMode
+        set(value) {
+            playback.repeatMode = value
+        }
+
+    override var shuffle: Boolean
+        get() = playback.shuffle
+        set(value) {
+            playback.shuffle = value
+        }
+
+    override var onItemChanged: ((Int) -> Unit)?
+        get() = playback.onItemChanged
+        set(value) {
+            playback.onItemChanged = value
+        }
+
+    override fun setPlaylist(
+        items: List<MediaItem>,
+        startIndex: Int,
+        initializeplayerState: InitialPlayerState,
+    ): Unit = playback.setPlaylist(items, startIndex, initializeplayerState)
+
+    override fun next(): Unit = playback.next()
+
+    override fun previous(): Unit = playback.previous()
+
+    override fun skipTo(index: Int): Unit = playback.skipTo(index)
+
     override var isFullscreen: Boolean by mutableStateOf(false)
 
     override fun toggleFullscreen() {
