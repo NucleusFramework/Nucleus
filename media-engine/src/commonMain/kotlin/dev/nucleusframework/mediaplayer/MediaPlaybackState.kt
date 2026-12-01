@@ -87,6 +87,7 @@ public class MediaPlaybackState internal constructor(
     private var appliedPlaying = false
     private var appliedVolume = UNSET
     private var appliedRate = UNSET
+    private var appliedSeekMode: SeekMode? = null
     private var appliedLooping = false
 
     /** Written on the serialized context, read by [seekTo] to turn a slider value into a time. */
@@ -342,6 +343,21 @@ public class MediaPlaybackState internal constructor(
             requestReconcile()
         }
 
+    private var seekModeState by mutableStateOf(SeekMode.EXACT)
+
+    /**
+     * How seeks land: [SeekMode.EXACT] (the frame containing the target, the default) or
+     * [SeekMode.CLOSEST_SYNC] (the closest key frame: faster, the position then moves to it once
+     * the seek landed). Kept across opens. Where the engine has no key-frame seek (Chrome), seeks
+     * stay exact.
+     */
+    public var seekMode: SeekMode
+        get() = seekModeState
+        set(value) {
+            seekModeState = value
+            requestReconcile()
+        }
+
     public val positionText: String get() = formatTime(currentTime)
     public val durationText: String get() = formatTime(duration)
 
@@ -588,6 +604,7 @@ public class MediaPlaybackState internal constructor(
         appliedPlaying = false
         appliedVolume = UNSET
         appliedRate = UNSET
+        appliedSeekMode = null
         appliedLooping = false
         engineDurationMs = 0L
         liveWindow = null
@@ -716,6 +733,11 @@ public class MediaPlaybackState internal constructor(
             s.setRate(rate)
             appliedRate = rate
         }
+        val mode = seekModeState
+        if (appliedSeekMode != mode) {
+            s.setSeekMode(mode)
+            appliedSeekMode = mode
+        }
         val looping = loopState
         if (s.loopsNatively && appliedLooping != looping) {
             s.setLooping(looping)
@@ -835,7 +857,9 @@ public class MediaPlaybackState internal constructor(
                 // would move the slider back to a target the user already left.
                 if (pendingSeek != NO_SEEK) return@current
                 seekHoldTicks = 0
-                if (!userDragging) publishPosition(seekTargetMs)
+                // A key-frame seek lands where the key frame is: that is the position.
+                val keyFrame = appliedSeekMode == SeekMode.CLOSEST_SYNC && session?.seeksToKeyFrames == true
+                if (!userDragging) publishPosition(if (keyFrame) positionMs else seekTargetMs)
             }
 
         override fun onEnded() = current { ended() }

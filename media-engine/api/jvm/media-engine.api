@@ -97,6 +97,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getPositionMs ()J
 	public final fun getPositionText ()Ljava/lang/String;
 	public final fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public final fun getSeekMode ()Ldev/nucleusframework/mediaplayer/SeekMode;
 	public final fun getSeekableEndMs ()J
 	public final fun getSeekableStartMs ()J
 	public final fun getShuffle ()Z
@@ -138,6 +139,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun setPlaylist (Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static synthetic fun setPlaylist$default (Ldev/nucleusframework/mediaplayer/MediaPlaybackState;Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public final fun setRepeatMode (Ldev/nucleusframework/mediaplayer/RepeatMode;)V
+	public final fun setSeekMode (Ldev/nucleusframework/mediaplayer/SeekMode;)V
 	public final fun setShuffle (Z)V
 	public final fun setSliderPos (F)V
 	public final fun setTraceObserver (Lkotlin/jvm/functions/Function1;)V
@@ -241,6 +243,14 @@ public final class dev/nucleusframework/mediaplayer/RepeatMode : java/lang/Enum 
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/RepeatMode;
 	public static fun values ()[Ldev/nucleusframework/mediaplayer/RepeatMode;
+}
+
+public final class dev/nucleusframework/mediaplayer/SeekMode : java/lang/Enum {
+	public static final field CLOSEST_SYNC Ldev/nucleusframework/mediaplayer/SeekMode;
+	public static final field EXACT Ldev/nucleusframework/mediaplayer/SeekMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/SeekMode;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/SeekMode;
 }
 
 public final class dev/nucleusframework/mediaplayer/TrackType : java/lang/Enum {

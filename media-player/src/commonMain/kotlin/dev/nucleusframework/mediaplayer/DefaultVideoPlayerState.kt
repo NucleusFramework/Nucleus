@@ -69,6 +69,12 @@ public open class DefaultVideoPlayerState internal constructor(
             playback.playbackSpeed = value
         }
 
+    override var seekMode: SeekMode
+        get() = playback.seekMode
+        set(value) {
+            playback.seekMode = value
+        }
+
     override var onPlaybackEnded: (() -> Unit)?
         get() = playback.onPlaybackEnded
         set(value) {

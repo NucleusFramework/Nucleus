@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.web
 
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
@@ -225,7 +226,16 @@ internal class WebPlaybackSession(
     override fun seekTo(positionMs: Long) {
         if (released) return
         ownSeeks++
-        videoOutput.currentTime = positionMs / MILLIS
+        if (fastSeeks) fastSeek(videoOutput, positionMs / MILLIS) else videoOutput.currentTime = positionMs / MILLIS
+    }
+
+    private var fastSeeks = false
+
+    // HTMLMediaElement.fastSeek: Firefox and Safari. Chrome has none and seeks exactly.
+    override val seeksToKeyFrames: Boolean get() = hasFastSeek(videoOutput)
+
+    override fun setSeekMode(mode: SeekMode) {
+        fastSeeks = mode == SeekMode.CLOSEST_SYNC && hasFastSeek(videoOutput)
     }
 
     override fun selectTrack(id: String) {
@@ -353,3 +363,12 @@ private fun probeReachable(
         """fetch(url, { method: 'HEAD', mode: 'no-cors', cache: 'no-store' })
             .then(function () { onResult(true); }, function () { onResult(false); })""",
     )
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun hasFastSeek(element: HTMLVideoElement): Boolean = js("typeof element.fastSeek === 'function'")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun fastSeek(
+    element: HTMLVideoElement,
+    seconds: Double,
+): Unit = js("element.fastSeek(seconds)")

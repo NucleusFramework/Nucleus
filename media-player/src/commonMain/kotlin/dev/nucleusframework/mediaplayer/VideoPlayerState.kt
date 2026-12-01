@@ -53,6 +53,15 @@ public interface VideoPlayerState {
     public var playbackSpeed: Float
 
     /**
+     * How seeks land: [SeekMode.EXACT] (the frame containing the target, the default) or
+     * [SeekMode.CLOSEST_SYNC] (the closest key frame, faster: for scrubbing).
+     */
+    @Suppress("UNUSED_PARAMETER") // the default: an implementation without seek modes seeks exactly
+    public var seekMode: SeekMode
+        get() = SeekMode.EXACT
+        set(value) {}
+
+    /**
      * Callback invoked when playback reaches the end of the media.
      * Only called when [loop] is false. May be invoked from a background thread.
      */

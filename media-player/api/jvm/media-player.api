@@ -32,6 +32,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public final fun getPlaylist ()Ljava/util/List;
 	public final fun getPositionText ()Ljava/lang/String;
 	public fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public fun getSeekMode ()Ldev/nucleusframework/mediaplayer/SeekMode;
 	public final fun getSeekableEndMs ()J
 	public final fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
@@ -74,6 +75,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun setPlaybackSpeed (F)V
 	public fun setPlaylist (Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun setRepeatMode (Ldev/nucleusframework/mediaplayer/RepeatMode;)V
+	public fun setSeekMode (Ldev/nucleusframework/mediaplayer/SeekMode;)V
 	public fun setShuffle (Z)V
 	public fun setSliderPos (F)V
 	public fun setSubtitleBackgroundColor-8_81llA (J)V
@@ -145,6 +147,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getPlaylist ()Ljava/util/List;
 	public fun getPositionText ()Ljava/lang/String;
 	public fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public fun getSeekMode ()Ldev/nucleusframework/mediaplayer/SeekMode;
 	public fun getSeekableEndMs ()J
 	public fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
@@ -188,6 +191,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun setPlaybackSpeed (F)V
 	public fun setPlaylist (Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun setRepeatMode (Ldev/nucleusframework/mediaplayer/RepeatMode;)V
+	public fun setSeekMode (Ldev/nucleusframework/mediaplayer/SeekMode;)V
 	public fun setShuffle (Z)V
 	public fun setSliderPos (F)V
 	public fun setSubtitleBackgroundColor-8_81llA (J)V
@@ -246,6 +250,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun getPlaylist ()Ljava/util/List;
 	public abstract fun getPositionText ()Ljava/lang/String;
 	public fun getRepeatMode ()Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public fun getSeekMode ()Ldev/nucleusframework/mediaplayer/SeekMode;
 	public fun getSeekableEndMs ()J
 	public fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
@@ -293,6 +298,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun setPlaylist (Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static synthetic fun setPlaylist$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public fun setRepeatMode (Ldev/nucleusframework/mediaplayer/RepeatMode;)V
+	public fun setSeekMode (Ldev/nucleusframework/mediaplayer/SeekMode;)V
 	public fun setShuffle (Z)V
 	public abstract fun setSliderPos (F)V
 	public abstract fun setSubtitleBackgroundColor-8_81llA (J)V
@@ -319,6 +325,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun getOnItemChanged (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Lkotlin/jvm/functions/Function1;
 	public static fun getPlaylist (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun getRepeatMode (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/RepeatMode;
+	public static fun getSeekMode (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/SeekMode;
 	public static fun getSeekableEndMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
 	public static fun getSeekableStartMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
 	public static fun getShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
@@ -345,6 +352,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun setPlaylist (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static synthetic fun setPlaylist$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static fun setRepeatMode (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ldev/nucleusframework/mediaplayer/RepeatMode;)V
+	public static fun setSeekMode (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ldev/nucleusframework/mediaplayer/SeekMode;)V
 	public static fun setShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Z)V
 	public static fun skipTo (Ldev/nucleusframework/mediaplayer/VideoPlayerState;I)V
 }

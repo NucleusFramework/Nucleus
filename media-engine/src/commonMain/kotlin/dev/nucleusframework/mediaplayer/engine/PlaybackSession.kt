@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.engine
 
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
 
 /**
@@ -16,6 +17,7 @@ import dev.nucleusframework.mediaplayer.TrackType
  * context, one call at a time, never after [release]. A session may report events from
  * any thread, at any time until [release] returns; events reported later are dropped.
  */
+@Suppress("TooManyFunctions") // the engine SPI: one call per capability, most with a default
 internal interface PlaybackSession {
     /** Starts or resumes playback. The engine reports nothing back; [positionMs] moves. */
     fun play()
@@ -29,6 +31,15 @@ internal interface PlaybackSession {
      * [SessionListener.onSeekCompleted].
      */
     fun seekTo(positionMs: Long)
+
+    /**
+     * How the next seeks land. An engine without key-frame seeks keeps seeking exactly; it then
+     * says so with [seeksToKeyFrames] false.
+     */
+    fun setSeekMode(mode: SeekMode) {}
+
+    /** Whether [setSeekMode] with [SeekMode.CLOSEST_SYNC] lands seeks on key frames. */
+    val seeksToKeyFrames: Boolean get() = false
 
     /** Output gain, `0..1`, already clamped. */
     fun setVolume(volume: Float)

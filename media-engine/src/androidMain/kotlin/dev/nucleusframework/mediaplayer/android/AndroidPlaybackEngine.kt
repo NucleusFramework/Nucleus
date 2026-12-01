@@ -25,6 +25,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
@@ -33,6 +34,7 @@ import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoCache
 import dev.nucleusframework.mediaplayer.buildCachingDataSourceFactory
@@ -400,8 +402,26 @@ internal class AndroidPlaybackSession(
     override fun seekTo(positionMs: Long) =
         onMain {
             cachedPosition = positionMs
-            if (player?.playWhenReady == false) heldFrameMs = positionMs
-            player?.seekTo(frameAlignedTarget(positionMs))
+            if (seekMode == SeekMode.CLOSEST_SYNC) {
+                // The key frame's position comes back with DISCONTINUITY_REASON_SEEK_ADJUSTMENT.
+                heldFrameMs = -1
+                player?.seekTo(positionMs)
+            } else {
+                if (player?.playWhenReady == false) heldFrameMs = positionMs
+                player?.seekTo(frameAlignedTarget(positionMs))
+            }
+        }
+
+    @Volatile private var seekMode = SeekMode.EXACT
+
+    override val seeksToKeyFrames: Boolean get() = true
+
+    override fun setSeekMode(mode: SeekMode) =
+        onMain {
+            seekMode = mode
+            player?.setSeekParameters(
+                if (mode == SeekMode.CLOSEST_SYNC) SeekParameters.CLOSEST_SYNC else SeekParameters.EXACT,
+            )
         }
 
     /**
