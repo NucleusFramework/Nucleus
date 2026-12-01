@@ -382,6 +382,9 @@ private val GENERATED_ARTIFACTS =
         "**/*.so",
         "**/*.dylib",
         "**/build_log.txt",
+        // WebView2 SDK fetched by webview's build.bat (nuget.exe + the NuGet package).
+        "**/nuget.exe",
+        "**/packages/**",
         "**/.cargo-ok",
         "**/.cargo_vcs_info.json",
     )

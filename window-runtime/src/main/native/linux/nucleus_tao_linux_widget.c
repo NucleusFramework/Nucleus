@@ -133,6 +133,23 @@ typedef void      *(*PFN_gdk_display_get_default_seat)(void *display);
 typedef void      *(*PFN_gdk_seat_get_pointer)(void *seat);
 typedef void      *(*PFN_gdk_window_get_device_position)(
     void *window, void *device, int *x, int *y, unsigned int *mask);
+typedef GtkWidget *(*PFN_gtk_window_new)(int type);
+typedef void       (*PFN_gtk_widget_realize)(GtkWidget *widget);
+typedef void       (*PFN_gtk_window_move)(GtkWindow *window, int x, int y);
+typedef void       (*PFN_gtk_window_resize)(GtkWindow *window, int width, int height);
+typedef gulong     (*PFN_gdk_x11_display_get_type)(void);
+typedef unsigned long (*PFN_gdk_x11_window_get_xid)(void *window);
+typedef void       (*PFN_gdk_x11_window_set_frame_sync_enabled)(void *window, gboolean enabled);
+typedef void      *(*PFN_gdk_x11_display_get_xdisplay)(void *display);
+typedef int        (*PFN_XRaiseWindow)(void *xdisplay, unsigned long xid);
+typedef int        (*PFN_XReparentWindow)(void *xdisplay, unsigned long xid, unsigned long parent, int x, int y);
+typedef int        (*PFN_XSetInputFocus)(void *xdisplay, unsigned long xid, int revert_to, unsigned long time);
+typedef int        (*PFN_XFlush)(void *xdisplay);
+typedef int        (*PFN_XSync)(void *xdisplay, int discard);
+typedef void      *(*PFN_gdk_display_open)(const char *name);
+typedef const char *(*PFN_gdk_display_get_name)(void *display);
+typedef void      *(*PFN_gdk_display_get_default_screen)(void *display);
+typedef void       (*PFN_gtk_window_set_screen)(GtkWindow *window, void *screen);
 
 /* GtkAlign enum — `GTK_ALIGN_FILL` = 0 (GTK 3), `GTK_ALIGN_START` = 1.
  * We use START on the dummy main child so it doesn't request expansion. */
@@ -187,6 +204,24 @@ static struct {
     PFN_gdk_display_get_default_seat gdk_display_get_default_seat;
     PFN_gdk_seat_get_pointer      gdk_seat_get_pointer;
     PFN_gdk_window_get_device_position gdk_window_get_device_position;
+    /* Optional: X11 embeds in windows of their own, above the EGL child window (#72). */
+    PFN_gtk_window_new            gtk_window_new;
+    PFN_gtk_widget_realize        gtk_widget_realize;
+    PFN_gtk_window_move           gtk_window_move;
+    PFN_gtk_window_resize         gtk_window_resize;
+    PFN_gdk_x11_display_get_type  gdk_x11_display_get_type;
+    PFN_gdk_x11_window_get_xid    gdk_x11_window_get_xid;
+    PFN_gdk_x11_window_set_frame_sync_enabled gdk_x11_window_set_frame_sync_enabled;
+    PFN_gdk_x11_display_get_xdisplay gdk_x11_display_get_xdisplay;
+    PFN_XRaiseWindow              XRaiseWindow;
+    PFN_XReparentWindow           XReparentWindow;
+    PFN_XSetInputFocus            XSetInputFocus;
+    PFN_XFlush                    XFlush;
+    PFN_XSync                     XSync;
+    PFN_gdk_display_open          gdk_display_open;
+    PFN_gdk_display_get_name      gdk_display_get_name;
+    PFN_gdk_display_get_default_screen gdk_display_get_default_screen;
+    PFN_gtk_window_set_screen     gtk_window_set_screen;
 } g;
 
 static void *load_first(const char *const *names) {
@@ -259,7 +294,31 @@ static int ensure_gtk_loaded(void) {
         g.gdk_display_get_default_seat = (PFN_gdk_display_get_default_seat) dlsym(libgdk, "gdk_display_get_default_seat");
         g.gdk_seat_get_pointer    = (PFN_gdk_seat_get_pointer)        dlsym(libgdk, "gdk_seat_get_pointer");
         g.gdk_window_get_device_position = (PFN_gdk_window_get_device_position) dlsym(libgdk, "gdk_window_get_device_position");
+        /* Absent from a GDK built without its X11 backend. */
+        g.gdk_x11_display_get_type = (PFN_gdk_x11_display_get_type)   dlsym(libgdk, "gdk_x11_display_get_type");
+        g.gdk_x11_window_get_xid  = (PFN_gdk_x11_window_get_xid)      dlsym(libgdk, "gdk_x11_window_get_xid");
+        g.gdk_x11_window_set_frame_sync_enabled =
+            (PFN_gdk_x11_window_set_frame_sync_enabled) dlsym(libgdk, "gdk_x11_window_set_frame_sync_enabled");
+        g.gdk_x11_display_get_xdisplay = (PFN_gdk_x11_display_get_xdisplay) dlsym(libgdk, "gdk_x11_display_get_xdisplay");
+        g.gdk_display_open        = (PFN_gdk_display_open)            dlsym(libgdk, "gdk_display_open");
+        g.gdk_display_get_name    = (PFN_gdk_display_get_name)        dlsym(libgdk, "gdk_display_get_name");
+        g.gdk_display_get_default_screen = (PFN_gdk_display_get_default_screen) dlsym(libgdk, "gdk_display_get_default_screen");
+        /* libX11 is already mapped whenever GDK's X11 backend is in use. */
+        const char *x11_libs[] = { "libX11.so.6", "libX11.so", NULL };
+        void *libx11 = load_first(x11_libs);
+        if (libx11 != NULL) {
+            g.XRaiseWindow        = (PFN_XRaiseWindow)                dlsym(libx11, "XRaiseWindow");
+            g.XReparentWindow     = (PFN_XReparentWindow)             dlsym(libx11, "XReparentWindow");
+            g.XSetInputFocus      = (PFN_XSetInputFocus)              dlsym(libx11, "XSetInputFocus");
+            g.XFlush              = (PFN_XFlush)                      dlsym(libx11, "XFlush");
+            g.XSync               = (PFN_XSync)                       dlsym(libx11, "XSync");
+        }
     }
+    g.gtk_window_new              = (PFN_gtk_window_new)              dlsym(libgtk, "gtk_window_new");
+    g.gtk_window_set_screen       = (PFN_gtk_window_set_screen)       dlsym(libgtk, "gtk_window_set_screen");
+    g.gtk_widget_realize          = (PFN_gtk_widget_realize)          dlsym(libgtk, "gtk_widget_realize");
+    g.gtk_window_move             = (PFN_gtk_window_move)             dlsym(libgtk, "gtk_window_move");
+    g.gtk_window_resize           = (PFN_gtk_window_resize)           dlsym(libgtk, "gtk_window_resize");
     g.gtk_window_get_focus        = (PFN_gtk_window_get_focus)        dlsym(libgtk, "gtk_window_get_focus");
     g.gtk_container_check_resize  = (PFN_gtk_container_check_resize)  dlsym(libgtk, "gtk_container_check_resize");
     g.gtk_widget_queue_draw       = (PFN_gtk_widget_queue_draw)       dlsym(libgtk, "gtk_widget_queue_draw");
@@ -411,6 +470,11 @@ static gboolean on_get_child_position(GtkWidget *overlay, GtkWidget *child,
     (void) overlay; (void) user_data;
     if (allocation == NULL) return GTK_FALSE;
     widget_rect_t *r = (widget_rect_t *) g.g_object_get_data(child, NUCLEUS_RECT_KEY);
+    if (r == NULL) {
+        /* X11: the holder of an embed that lives in a window of its own takes its rect. */
+        void *embed = g.g_object_get_data(child, "nucleus_tao_x11_embed");
+        if (embed != NULL) r = (widget_rect_t *) g.g_object_get_data(embed, NUCLEUS_RECT_KEY);
+    }
     if (r == NULL || !r->valid) {
         allocation->x = -1;
         allocation->y = -1;
@@ -593,7 +657,190 @@ static void relayout_overlay_now(GtkWidget *overlay) {
     egl_restore(&saved);
 }
 
+/* ── X11: each embed in a window of its own (#72, see mount_x11) ──── */
+
+static const char NUCLEUS_X11_HOLDER_KEY[] = "nucleus_tao_x11_holder"; /* embed -> holder */
+static const char NUCLEUS_X11_EMBED_KEY[]  = "nucleus_tao_x11_embed";  /* holder -> embed */
+static const char NUCLEUS_X11_POPUP_KEY[]  = "nucleus_tao_x11_popup";  /* embed -> popup */
+static const char NUCLEUS_X11_HOOKED_KEY[] = "nucleus_tao_x11_hooked"; /* toplevel */
+
+#define X11_REVERT_TO_PARENT 2
+#define X11_CURRENT_TIME 0
+
+static int x11_embedding_available(void) {
+    return g.gtk_window_new != NULL && g.gtk_widget_realize != NULL && g.gtk_window_move != NULL &&
+           g.gtk_window_resize != NULL && g.gdk_x11_display_get_type != NULL &&
+           g.gdk_x11_window_get_xid != NULL && g.gdk_x11_display_get_xdisplay != NULL &&
+           g.gdk_x11_window_set_frame_sync_enabled != NULL &&
+           g.XRaiseWindow != NULL && g.XReparentWindow != NULL && g.XSetInputFocus != NULL &&
+           g.XFlush != NULL && g.XSync != NULL && g.gdk_display_open != NULL && g.gdk_display_get_name != NULL &&
+           g.gdk_display_get_default_screen != NULL && g.gtk_window_set_screen != NULL &&
+           g.gtk_widget_get_window != NULL && g.gdk_window_get_display != NULL;
+}
+
+/* The X display of [widget]'s toplevel when it is on GDK's X11 backend, else NULL. */
+static void *x11_display_of(GtkWidget *widget) {
+    if (!x11_embedding_available()) return NULL;
+    void *window = g.gtk_widget_get_window(g.gtk_widget_get_toplevel(widget));
+    void *display = window != NULL ? g.gdk_window_get_display(window) : NULL;
+    if (display == NULL || !g.g_type_check_instance_is_a(display, g.gdk_x11_display_get_type())) return NULL;
+    return display;
+}
+
+static unsigned long xid_of(GtkWidget *widget) {
+    void *window = g.gtk_widget_get_window(widget);
+    return window != NULL ? g.gdk_x11_window_get_xid(window) : 0;
+}
+
+/* The overlay an embed sits in: its own parent, or its holder's on X11. */
+static GtkWidget *embed_overlay(GtkWidget *widget) {
+    GtkWidget *holder = (GtkWidget *) g.g_object_get_data(widget, NUCLEUS_X11_HOLDER_KEY);
+    return g.gtk_widget_get_parent(holder != NULL ? holder : widget);
+}
+
+/* Places the embed's window over its holder, which the overlay lays out at the Compose rect. */
+static void place_x11_popup(GtkWidget *holder, void *allocation, void *data) {
+    (void) allocation; (void) data;
+    GtkWidget *embed = (GtkWidget *) g.g_object_get_data(holder, NUCLEUS_X11_EMBED_KEY);
+    GtkWidget *popup = embed != NULL ? (GtkWidget *) g.g_object_get_data(embed, NUCLEUS_X11_POPUP_KEY) : NULL;
+    widget_rect_t *r = embed != NULL ? (widget_rect_t *) g.g_object_get_data(embed, NUCLEUS_RECT_KEY) : NULL;
+    if (popup == NULL || r == NULL || !r->valid) return;
+    int x = 0, y = 0;
+    if (!g.gtk_widget_translate_coordinates(holder, g.gtk_widget_get_toplevel(holder), 0, 0, &x, &y)) return;
+    g.gtk_window_move((GtkWindow *) popup, x, y);
+    g.gtk_window_resize((GtkWindow *) popup, r->w > 0 ? r->w : 1, r->h > 0 ? r->h : 1);
+}
+
+/*
+ * A press on an embed gives its window the keyboard, inside the app: the host stays active.
+ * Connected on the embed itself, which runs before its own handler: WebKit takes the press, so
+ * it never reaches the popup.
+ */
+static gboolean on_x11_embed_press(GtkWidget *embed, void *event, void *data) {
+    (void) event; (void) data;
+    GtkWidget *popup = (GtkWidget *) g.g_object_get_data(embed, NUCLEUS_X11_POPUP_KEY);
+    if (popup == NULL || g.gtk_widget_get_window(popup) == NULL) return GTK_FALSE;
+    void *display = g.gdk_window_get_display(g.gtk_widget_get_window(popup));
+    g.XSetInputFocus(g.gdk_x11_display_get_xdisplay(display), xid_of(popup), X11_REVERT_TO_PARENT, X11_CURRENT_TIME);
+    return GTK_FALSE;
+}
+
+/* A press on the host (Compose) takes the keyboard back from an embed's window. */
+static gboolean on_x11_host_press(GtkWidget *toplevel, void *event, void *data) {
+    (void) event; (void) data;
+    void *display = g.gdk_window_get_display(g.gtk_widget_get_window(toplevel));
+    g.XSetInputFocus(g.gdk_x11_display_get_xdisplay(display), xid_of(toplevel), X11_REVERT_TO_PARENT, X11_CURRENT_TIME);
+    return GTK_FALSE;
+}
+
+/*
+ * X11 (#72). Compose renders into a child X window of the toplevel, above everything GTK draws
+ * into the toplevel itself (nucleus_tao_egl.c, nativeAttachX11), and the toplevel is not double
+ * buffered there. An embed in the toplevel's widget tree drew under the EGL window and showed
+ * black: no alpha there to punch a hole through, as on Wayland. Making its GdkWindow native
+ * and raising it above the EGL window was not enough: GTK draws such a child in the toplevel's
+ * own paint, which never reached the child's X window (it stayed black, even under a plain
+ * cairo fill).
+ *
+ * So on X11 the embed lives in a GTK popup window of its own (no window manager), which GTK
+ * paints like any toplevel, and its X window is reparented into the host's, above the EGL
+ * window: X stacks it over Compose and routes the pointer over it to the embed directly. An
+ * empty holder takes the embed's place in the overlay, so the rect bookkeeping and the layout
+ * stay as they are; the popup follows the holder's allocation. A press in the popup gives it
+ * the X input focus (same client: the host stays the active window), a press on the host takes
+ * it back. Later embeds are mapped last, on top, as in the composition.
+ *
+ * The popups live on a second GDK connection to the same X server. On the host's own
+ * connection the popup would be a GDK toplevel nested in another one: the host's EnterNotify
+ * back from it carries detail Inferior, GDK never took the host for the window under the
+ * pointer again, and dropped every motion until the next press (Compose lost its hover after
+ * the pointer had been over an embed, and the first click after one went away landed where the
+ * pointer had been). To the host's connection the popup is a subwindow it does not know, the
+ * case GDK handles for foreign children (window manager frames).
+ */
+static void *x11_embed_display(void *host_display) {
+    static void *opened = NULL;
+    if (opened == NULL) opened = g.gdk_display_open(g.gdk_display_get_name(host_display));
+    return opened;
+}
+
+static void mount_x11(GtkWidget *overlay, GtkWidget *widget, void *display) {
+    GtkWidget *holder = (GtkWidget *) g.g_object_get_data(widget, NUCLEUS_X11_HOLDER_KEY);
+    if (holder != NULL && g.gtk_widget_get_parent(holder) == overlay) return;
+    holder = g.gtk_event_box_new();
+    g.gtk_event_box_set_visible_window(holder, GTK_FALSE);
+    g.gtk_widget_set_size_request(holder, 0, 0);
+    g.g_object_set_data(holder, NUCLEUS_X11_EMBED_KEY, widget);
+    g.g_object_set_data(widget, NUCLEUS_X11_HOLDER_KEY, holder);
+
+    void *embed_display = x11_embed_display(display);
+    GtkWidget *popup = g.gtk_window_new(1 /* GTK_WINDOW_POPUP */);
+    if (embed_display != NULL) g.gtk_window_set_screen((GtkWindow *) popup, g.gdk_display_get_default_screen(embed_display));
+    g.g_object_set_data(widget, NUCLEUS_X11_POPUP_KEY, popup);
+    GtkWidget *parent = g.gtk_widget_get_parent(widget);
+    if (parent != NULL) g.gtk_container_remove((GtkContainer *) parent, widget);
+    g.gtk_widget_set_size_request(widget, 0, 0);
+    g.gtk_container_add((GtkContainer *) popup, widget);
+    g.gtk_widget_show(widget);
+    if (g.g_object_get_data(widget, NUCLEUS_X11_HOOKED_KEY) == NULL) {
+        /* Once per embed: it may be mounted again after a detach, and keeps its handlers. */
+        g.g_object_set_data(widget, NUCLEUS_X11_HOOKED_KEY, (void *) 1);
+        g.g_signal_connect_data(widget, "button-press-event", (void (*)(void)) on_x11_embed_press, NULL, NULL, 0);
+    }
+    g.gtk_widget_realize(popup);
+    /* GDK paces a toplevel's paints on the compositor's _NET_WM_FRAME_DRAWN. Once reparented the
+     * popup is no toplevel to the compositor, which never answers: the frame clock froze after
+     * the first paint, the window's empty background, and the page never showed. */
+    g.gdk_x11_window_set_frame_sync_enabled(g.gtk_widget_get_window(popup), GTK_FALSE);
+
+    GtkWidget *toplevel = g.gtk_widget_get_toplevel(overlay);
+    void *xdisplay = g.gdk_x11_display_get_xdisplay(display);
+    void *embed_xdisplay = g.gdk_x11_display_get_xdisplay(g.gdk_window_get_display(g.gtk_widget_get_window(popup)));
+    /* Two connections: the window must exist before the host's names it, and be reparented
+     * before the embed's maps it. */
+    g.XSync(embed_xdisplay, 0);
+    g.XReparentWindow(xdisplay, xid_of(popup), xid_of(toplevel), 0, 0);
+    g.XSync(xdisplay, 0);
+    if (g.g_object_get_data(toplevel, NUCLEUS_X11_HOOKED_KEY) == NULL) {
+        g.g_object_set_data(toplevel, NUCLEUS_X11_HOOKED_KEY, (void *) 1);
+        g.g_signal_connect_data(toplevel, "button-press-event", (void (*)(void)) on_x11_host_press, NULL, NULL, 0);
+    }
+
+    g.g_signal_connect_data(holder, "size-allocate", (void (*)(void)) place_x11_popup, NULL, NULL, 1 /* AFTER */);
+    g.gtk_overlay_add_overlay((GtkOverlay *) overlay, holder);
+    g.gtk_widget_show(holder);
+    relayout_overlay_now(overlay);
+    place_x11_popup(holder, NULL, NULL);
+    g.gtk_widget_show(popup);
+    g.XRaiseWindow(embed_xdisplay, xid_of(popup));
+    g.XFlush(embed_xdisplay);
+}
+
+/* Undoes mount_x11: the embed leaves its popup (still alive: its owner holds it), both go. */
+static int unmount_x11(GtkWidget *widget) {
+    GtkWidget *holder = (GtkWidget *) g.g_object_get_data(widget, NUCLEUS_X11_HOLDER_KEY);
+    if (holder == NULL) return 0;
+    GtkWidget *popup = (GtkWidget *) g.g_object_get_data(widget, NUCLEUS_X11_POPUP_KEY);
+    g.g_object_set_data(widget, NUCLEUS_X11_HOLDER_KEY, NULL);
+    g.g_object_set_data(widget, NUCLEUS_X11_POPUP_KEY, NULL);
+    g.g_object_set_data(holder, NUCLEUS_X11_EMBED_KEY, NULL);
+    if (popup != NULL) {
+        if (g.gtk_widget_get_parent(widget) == popup) g.gtk_container_remove((GtkContainer *) popup, widget);
+        g.gtk_widget_destroy(popup);
+    }
+    GtkWidget *overlay = g.gtk_widget_get_parent(holder);
+    if (overlay != NULL) g.gtk_container_remove((GtkContainer *) overlay, holder);
+    return 1;
+}
+
 static void mount_on_overlay(GtkWidget *overlay, GtkWidget *widget) {
+    void *x11 = x11_display_of(overlay);
+    if (x11 != NULL) {
+        egl_snapshot_t saved = egl_save();
+        mount_x11(overlay, widget, x11);
+        egl_restore(&saved);
+        return;
+    }
     GtkWidget *parent = g.gtk_widget_get_parent(widget);
     if (parent == overlay) return;
     egl_snapshot_t saved = egl_save();
@@ -680,14 +927,14 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDetach
     if (widget_ptr == 0) return;
 
     GtkWidget *widget = (GtkWidget *) (uintptr_t) widget_ptr;
-    GtkWidget *parent = g.gtk_widget_get_parent(widget);
-    if (parent != NULL) {
-        /* Teardown of the embed's GL can also swap the thread's EGL
-         * context (see the EGL context guard above). */
-        egl_snapshot_t saved = egl_save();
-        g.gtk_container_remove((GtkContainer *) parent, widget);
-        egl_restore(&saved);
+    /* Teardown of the embed's GL can also swap the thread's EGL context
+     * (see the EGL context guard above). */
+    egl_snapshot_t saved = egl_save();
+    if (!unmount_x11(widget)) {
+        GtkWidget *parent = g.gtk_widget_get_parent(widget);
+        if (parent != NULL) g.gtk_container_remove((GtkContainer *) parent, widget);
     }
+    egl_restore(&saved);
 }
 
 EXPORT void JNICALL
@@ -722,7 +969,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeSetFra
     rect->h = h_logical;
     rect->valid = 1;
 
-    GtkWidget *parent = g.gtk_widget_get_parent(widget);
+    GtkWidget *parent = embed_overlay(widget);
     if (parent == NULL) {
         /* First real rect: mount now, so the widget realises directly
          * at its final size (see mount_on_overlay). The add itself
@@ -737,6 +984,10 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeSetFra
      * rect — now, not at the next frame-clock tick (see
      * relayout_overlay_now). */
     relayout_overlay_now(parent);
+    /* X11: the embed's own window follows its holder (a move alone may
+     * not re-allocate the holder). */
+    GtkWidget *holder = (GtkWidget *) g.g_object_get_data(widget, NUCLEUS_X11_HOLDER_KEY);
+    if (holder != NULL) place_x11_popup(holder, NULL, NULL);
 }
 
 /* Clears the GTK window's focused widget. The Compose overlay slot

@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:WebViewDesktop.kt:@Composable public actual fun ActualWebView</ID>
+    <ID>LongMethod:WebViewDesktop.kt:@Composable public actual fun ActualWebView</ID>
+    <ID>MagicNumber:LinuxWebKitNativeWebView.kt:LinuxWebKitNativeWebView$0xFF</ID>
+    <ID>MagicNumber:LinuxWebKitNativeWebView.kt:LinuxWebKitNativeWebView$16</ID>
+    <ID>MagicNumber:LinuxWebKitNativeWebView.kt:LinuxWebKitNativeWebView$24</ID>
+    <ID>MagicNumber:LinuxWebKitNativeWebView.kt:LinuxWebKitNativeWebView$255f</ID>
+    <ID>MagicNumber:LinuxWebKitNativeWebView.kt:LinuxWebKitNativeWebView$8</ID>
+    <ID>MagicNumber:MacOsWebKitNativeWebView.kt:MacOsWebKitNativeWebView$0xFF</ID>
+    <ID>MagicNumber:MacOsWebKitNativeWebView.kt:MacOsWebKitNativeWebView$16</ID>
+    <ID>MagicNumber:MacOsWebKitNativeWebView.kt:MacOsWebKitNativeWebView$24</ID>
+    <ID>MagicNumber:MacOsWebKitNativeWebView.kt:MacOsWebKitNativeWebView$255f</ID>
+    <ID>MagicNumber:MacOsWebKitNativeWebView.kt:MacOsWebKitNativeWebView$8</ID>
+    <ID>MagicNumber:WebViewDesktop.kt:0.02f</ID>
+    <ID>MagicNumber:WebViewDesktop.kt:0.1f</ID>
+    <ID>MagicNumber:WebViewDesktop.kt:0.9f</ID>
+    <ID>MatchingDeclarationName:NativeWebView.desktop.kt:NativeWebView</ID>
+    <ID>MatchingDeclarationName:WebViewDesktop.kt:WebViewFactoryParam</ID>
+    <ID>TooManyFunctions:WebKitLinuxBridge.kt:WebKitLinuxBridge</ID>
+    <ID>TooManyFunctions:WebKitMacOsBridge.kt:WebKitMacOsBridge</ID>
+  </CurrentIssues>
+</SmellBaseline>

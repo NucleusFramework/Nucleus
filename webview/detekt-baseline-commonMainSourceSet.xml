@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:WebViewNavigator.kt:3</ID>
+    <ID>MaxLineLength:Cookie.kt:Cookie$// The domain must match the domain of the JavaScript origin. Setting cookies to foreign domains will be silently ignored.</ID>
+    <ID>TooManyFunctions:IWebView.kt:IWebView</ID>
+  </CurrentIssues>
+</SmellBaseline>

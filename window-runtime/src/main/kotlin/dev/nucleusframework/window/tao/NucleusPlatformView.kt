@@ -94,12 +94,12 @@ public sealed interface NucleusPlatformView {
      * Compose surface composites on top with alpha; transparency in
      * the embedded rect lets the GTK widget show through.
      *
-     * **Wayland only.** On the X11 backend (`NUCLEUS_TAO_LINUX_RENDERER=x11`,
-     * or an actual X session) the show-through cannot work: the surface's
-     * opaque-region carve-out is a Wayland protocol concept, and X11 never
-     * blends a child window's alpha against its parent — the embedded
-     * widget renders (and keeps running) behind the GL surface, but the
-     * punched rect shows the desktop instead of the widget.
+     * On the X11 backend (`NUCLEUS_TAO_LINUX_RENDERER=x11`, or an actual X
+     * session) there is no show-through: X11 never blends a child window's
+     * alpha against its parent. The widget lives in an X window of its own
+     * there, stacked above the GL surface at the layout slot: it covers any
+     * Compose content drawn over that rect, and takes the pointer over it
+     * directly.
      */
     public interface GtkWidget : NucleusPlatformView {
         /**

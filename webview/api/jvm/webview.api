@@ -1,0 +1,625 @@
+public final class dev/nucleusframework/webview/cookie/Cookie {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ZLdev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ZLdev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/Long;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Long;
+	public final fun component6 ()Z
+	public final fun component7 ()Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+	public final fun component8 ()Ljava/lang/Boolean;
+	public final fun component9 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ZLdev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Long;)Ldev/nucleusframework/webview/cookie/Cookie;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/cookie/Cookie;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ZLdev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Long;ILjava/lang/Object;)Ldev/nucleusframework/webview/cookie/Cookie;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDomain ()Ljava/lang/String;
+	public final fun getExpiresDate ()Ljava/lang/Long;
+	public final fun getMaxAge ()Ljava/lang/Long;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getSameSite ()Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isHttpOnly ()Ljava/lang/Boolean;
+	public final fun isSecure ()Ljava/lang/Boolean;
+	public final fun isSessionOnly ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy : java/lang/Enum {
+	public static final field LAX Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+	public static final field NONE Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+	public static final field STRICT Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+	public static fun values ()[Ldev/nucleusframework/webview/cookie/Cookie$HTTPCookieSameSitePolicy;
+}
+
+public abstract interface class dev/nucleusframework/webview/cookie/CookieManager {
+	public abstract fun getCookies (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun removeAllCookies (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun removeCookies (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun setCookie (Ljava/lang/String;Ldev/nucleusframework/webview/cookie/Cookie;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/webview/cookie/Cookie_desktopKt {
+	public static final fun WebViewCookieManager ()Ldev/nucleusframework/webview/cookie/CookieManager;
+	public static final fun getCookieExpirationDate (J)Ljava/lang/String;
+}
+
+public abstract interface class dev/nucleusframework/webview/jsbridge/IJsMessageHandler {
+	public fun canHandle (Ljava/lang/String;)Z
+	public abstract fun handle (Ldev/nucleusframework/webview/jsbridge/JsMessage;Ldev/nucleusframework/webview/web/WebViewNavigator;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun methodName ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/jsbridge/IJsMessageHandler$DefaultImpls {
+	public static fun canHandle (Ldev/nucleusframework/webview/jsbridge/IJsMessageHandler;Ljava/lang/String;)Z
+}
+
+public final class dev/nucleusframework/webview/jsbridge/JsMessage {
+	public static final field $stable I
+	public static final field Companion Ldev/nucleusframework/webview/jsbridge/JsMessage$Companion;
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/webview/jsbridge/JsMessage;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/jsbridge/JsMessage;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/webview/jsbridge/JsMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCallbackId ()I
+	public final fun getMethodName ()Ljava/lang/String;
+	public final fun getParams ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/webview/jsbridge/JsMessage$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/webview/jsbridge/JsMessage$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/webview/jsbridge/JsMessage;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/webview/jsbridge/JsMessage;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/webview/jsbridge/JsMessage$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public class dev/nucleusframework/webview/jsbridge/WebViewJsBridge {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/webview/web/WebViewNavigator;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/nucleusframework/webview/web/WebViewNavigator;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear ()V
+	public final fun dispatch (Ldev/nucleusframework/webview/jsbridge/JsMessage;)V
+	public final fun getJsBridgeName ()Ljava/lang/String;
+	public final fun getNavigator ()Ldev/nucleusframework/webview/web/WebViewNavigator;
+	public final fun getWebView ()Ldev/nucleusframework/webview/web/IWebView;
+	public final fun register (Ldev/nucleusframework/webview/jsbridge/IJsMessageHandler;)V
+	public final fun setWebView (Ldev/nucleusframework/webview/web/IWebView;)V
+	public final fun unregister (Ldev/nucleusframework/webview/jsbridge/IJsMessageHandler;)V
+}
+
+public final class dev/nucleusframework/webview/jsbridge/WebViewJsBridgeKt {
+	public static final fun rememberWebViewJsBridge (Ldev/nucleusframework/webview/web/WebViewNavigator;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/webview/jsbridge/WebViewJsBridge;
+}
+
+public abstract interface class dev/nucleusframework/webview/request/RequestInterceptor {
+	public abstract fun onInterceptUrlRequest (Ldev/nucleusframework/webview/request/WebRequest;Ldev/nucleusframework/webview/web/WebViewNavigator;)Ldev/nucleusframework/webview/request/WebRequestInterceptResult;
+}
+
+public final class dev/nucleusframework/webview/request/WebRequest {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;ZZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;ZZLjava/lang/String;)Ldev/nucleusframework/webview/request/WebRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/request/WebRequest;Ljava/lang/String;Ljava/util/Map;ZZLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/webview/request/WebRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getMethod ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isForMainFrame ()Z
+	public final fun isRedirect ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/nucleusframework/webview/request/WebRequestInterceptResult {
+}
+
+public final class dev/nucleusframework/webview/request/WebRequestInterceptResult$Allow : dev/nucleusframework/webview/request/WebRequestInterceptResult {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/webview/request/WebRequestInterceptResult$Allow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/request/WebRequestInterceptResult$Modify : dev/nucleusframework/webview/request/WebRequestInterceptResult {
+	public static final field $stable I
+	public fun <init> (Ldev/nucleusframework/webview/request/WebRequest;)V
+	public final fun getRequest ()Ldev/nucleusframework/webview/request/WebRequest;
+}
+
+public final class dev/nucleusframework/webview/request/WebRequestInterceptResult$Reject : dev/nucleusframework/webview/request/WebRequestInterceptResult {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/webview/request/WebRequestInterceptResult$Reject;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/nucleusframework/webview/setting/PlatformWebSettings {
+	public static final field $stable I
+}
+
+public final class dev/nucleusframework/webview/setting/PlatformWebSettings$AndroidWebSettings : dev/nucleusframework/webview/setting/PlatformWebSettings {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZIZZ)V
+	public synthetic fun <init> (ZIZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZIZZ)Ldev/nucleusframework/webview/setting/PlatformWebSettings$AndroidWebSettings;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/setting/PlatformWebSettings$AndroidWebSettings;ZIZZILjava/lang/Object;)Ldev/nucleusframework/webview/setting/PlatformWebSettings$AndroidWebSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowFileAccess ()Z
+	public final fun getDomStorageEnabled ()Z
+	public final fun getTextZoom ()I
+	public final fun getUseWideViewPort ()Z
+	public fun hashCode ()I
+	public final fun setAllowFileAccess (Z)V
+	public final fun setDomStorageEnabled (Z)V
+	public final fun setTextZoom (I)V
+	public final fun setUseWideViewPort (Z)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/setting/PlatformWebSettings$DesktopWebSettings : dev/nucleusframework/webview/setting/PlatformWebSettings {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;ZZZZZZ)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;ZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;ZZZZZZ)Ldev/nucleusframework/webview/setting/PlatformWebSettings$DesktopWebSettings;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/setting/PlatformWebSettings$DesktopWebSettings;ZLjava/lang/String;Ljava/lang/String;ZZZZZZILjava/lang/Object;)Ldev/nucleusframework/webview/setting/PlatformWebSettings$DesktopWebSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoplayWithoutUserInteraction ()Z
+	public final fun getDataDirectory ()Ljava/lang/String;
+	public final fun getEnableClipboard ()Z
+	public final fun getEnableDevtools ()Z
+	public final fun getEnableNavigationGestures ()Z
+	public final fun getFocused ()Z
+	public final fun getIncognito ()Z
+	public final fun getInitScript ()Ljava/lang/String;
+	public final fun getTransparent ()Z
+	public fun hashCode ()I
+	public final fun setAutoplayWithoutUserInteraction (Z)V
+	public final fun setDataDirectory (Ljava/lang/String;)V
+	public final fun setEnableClipboard (Z)V
+	public final fun setEnableDevtools (Z)V
+	public final fun setEnableNavigationGestures (Z)V
+	public final fun setFocused (Z)V
+	public final fun setIncognito (Z)V
+	public final fun setInitScript (Ljava/lang/String;)V
+	public final fun setTransparent (Z)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings : dev/nucleusframework/webview/setting/PlatformWebSettings {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (ZLandroidx/compose/ui/graphics/Color;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZLandroidx/compose/ui/graphics/Color;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
+	public final fun component3 ()Z
+	public final fun copy-bi-UJ9A (ZLandroidx/compose/ui/graphics/Color;Z)Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;
+	public static synthetic fun copy-bi-UJ9A$default (Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;ZLandroidx/compose/ui/graphics/Color;ZILjava/lang/Object;)Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackgroundColor-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
+	public final fun getOpaque ()Z
+	public fun hashCode ()I
+	public final fun isInspectable ()Z
+	public final fun setBackgroundColor-Y2TPw74 (Landroidx/compose/ui/graphics/Color;)V
+	public final fun setInspectable (Z)V
+	public final fun setOpaque (Z)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/setting/PlatformWebSettings$WasmJSWebSettings : dev/nucleusframework/webview/setting/PlatformWebSettings {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/Color;ZZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/Color;ZZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy-iRkQZW0 (Landroidx/compose/ui/graphics/Color;ZZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/webview/setting/PlatformWebSettings$WasmJSWebSettings;
+	public static synthetic fun copy-iRkQZW0$default (Ldev/nucleusframework/webview/setting/PlatformWebSettings$WasmJSWebSettings;Landroidx/compose/ui/graphics/Color;ZZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/webview/setting/PlatformWebSettings$WasmJSWebSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowFullscreen ()Z
+	public final fun getBackgroundColor-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
+	public final fun getBorderStyle ()Ljava/lang/String;
+	public final fun getCustomContainerStyle ()Ljava/lang/String;
+	public final fun getEnableSandbox ()Z
+	public final fun getSandboxPermissions ()Ljava/lang/String;
+	public final fun getShowBorder ()Z
+	public fun hashCode ()I
+	public final fun setAllowFullscreen (Z)V
+	public final fun setBackgroundColor-Y2TPw74 (Landroidx/compose/ui/graphics/Color;)V
+	public final fun setBorderStyle (Ljava/lang/String;)V
+	public final fun setCustomContainerStyle (Ljava/lang/String;)V
+	public final fun setEnableSandbox (Z)V
+	public final fun setSandboxPermissions (Ljava/lang/String;)V
+	public final fun setShowBorder (Z)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/setting/WebSettings {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getAllowFileAccessFromFileURLs ()Z
+	public final fun getAllowUniversalAccessFromFileURLs ()Z
+	public final fun getAndroidWebSettings ()Ldev/nucleusframework/webview/setting/PlatformWebSettings$AndroidWebSettings;
+	public final fun getBackgroundColor-0d7_KjU ()J
+	public final fun getCustomUserAgentString ()Ljava/lang/String;
+	public final fun getDesktopWebSettings ()Ldev/nucleusframework/webview/setting/PlatformWebSettings$DesktopWebSettings;
+	public final fun getIOSWebSettings ()Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;
+	public final fun getLogSeverity ()Ldev/nucleusframework/webview/util/KLogSeverity;
+	public final fun getSupportZoom ()Z
+	public final fun getWasmJSWebSettings ()Ldev/nucleusframework/webview/setting/PlatformWebSettings$WasmJSWebSettings;
+	public final fun getZoomLevel ()D
+	public final fun isJavaScriptEnabled ()Z
+	public final fun setAllowFileAccessFromFileURLs (Z)V
+	public final fun setAllowUniversalAccessFromFileURLs (Z)V
+	public final fun setBackgroundColor-8_81llA (J)V
+	public final fun setCustomUserAgentString (Ljava/lang/String;)V
+	public final fun setJavaScriptEnabled (Z)V
+	public final fun setLogSeverity (Ldev/nucleusframework/webview/util/KLogSeverity;)V
+	public final fun setSupportZoom (Z)V
+	public final fun setZoomLevel (D)V
+}
+
+public final class dev/nucleusframework/webview/util/ExtensionKt {
+	public static final fun isZero (Lkotlin/Pair;)Z
+	public static final fun notZero (Lkotlin/Pair;)Z
+}
+
+public final class dev/nucleusframework/webview/util/KLogSeverity : java/lang/Enum {
+	public static final field Assert Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static final field Debug Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static final field Error Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static final field Info Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static final field None Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static final field Verbose Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static final field Warn Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/webview/util/KLogSeverity;
+	public static fun values ()[Ldev/nucleusframework/webview/util/KLogSeverity;
+}
+
+public abstract interface class dev/nucleusframework/webview/util/KLogger {
+	public static final field Companion Ldev/nucleusframework/webview/util/KLogger$Companion;
+	public fun d (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun d$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public fun e (Ljava/lang/Throwable;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun e$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/Throwable;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public fun i (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun i$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public abstract fun log (Ldev/nucleusframework/webview/util/KLogSeverity;Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/functions/Function0;)V
+	public abstract fun setMinSeverity (Ldev/nucleusframework/webview/util/KLogSeverity;)V
+	public fun w (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun w$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
+public final class dev/nucleusframework/webview/util/KLogger$Companion : dev/nucleusframework/webview/util/KLogger {
+	public final fun addLogger (Ldev/nucleusframework/webview/util/KLogger;)V
+	public fun d (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun e (Ljava/lang/Throwable;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun i (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun log (Ldev/nucleusframework/webview/util/KLogSeverity;Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/functions/Function0;)V
+	public final fun removeLogger (Ldev/nucleusframework/webview/util/KLogger;)V
+	public fun setMinSeverity (Ldev/nucleusframework/webview/util/KLogSeverity;)V
+	public fun w (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/nucleusframework/webview/util/KLogger$DefaultImpls {
+	public static fun d (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun d$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static fun e (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/Throwable;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun e$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/Throwable;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static fun i (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun i$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static fun w (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun w$default (Ldev/nucleusframework/webview/util/KLogger;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
+public final class dev/nucleusframework/webview/web/ComposableSingletons$WebViewDesktopKt {
+	public static final field INSTANCE Ldev/nucleusframework/webview/web/ComposableSingletons$WebViewDesktopKt;
+	public fun <init> ()V
+	public final fun getLambda$672343416$Nucleus_webview ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class dev/nucleusframework/webview/web/ComposableSingletons$WebViewKt {
+	public static final field INSTANCE Ldev/nucleusframework/webview/web/ComposableSingletons$WebViewKt;
+	public fun <init> ()V
+	public final fun getLambda$-586467169$Nucleus_webview ()Lkotlin/jvm/functions/Function2;
+}
+
+public abstract interface class dev/nucleusframework/webview/web/IWebView {
+	public abstract fun canGoBack ()Z
+	public abstract fun canGoForward ()Z
+	public abstract fun captureScreenshotOrNull (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun evaluateJavaScript (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun evaluateJavaScript$default (Ldev/nucleusframework/webview/web/IWebView;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public abstract fun getNativeWebView ()Ldev/nucleusframework/webview/web/NativeWebView;
+	public abstract fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	public abstract fun getWebViewJsBridge ()Ldev/nucleusframework/webview/jsbridge/WebViewJsBridge;
+	public abstract fun goBack ()V
+	public abstract fun goForward ()V
+	public abstract fun initJsBridge (Ldev/nucleusframework/webview/jsbridge/WebViewJsBridge;)V
+	public fun initWebView ()V
+	public fun injectJsBridge ()V
+	public fun loadContent (Ldev/nucleusframework/webview/web/WebContent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun loadHtml (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadHtml$default (Ldev/nucleusframework/webview/web/IWebView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun loadHtmlFile (Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun loadUrl (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun loadUrl$default (Ldev/nucleusframework/webview/web/IWebView;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public fun printToStringOrNull (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun reload ()V
+	public abstract fun stopLoading ()V
+}
+
+public final class dev/nucleusframework/webview/web/IWebView$DefaultImpls {
+	public static synthetic fun evaluateJavaScript$default (Ldev/nucleusframework/webview/web/IWebView;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static fun initWebView (Ldev/nucleusframework/webview/web/IWebView;)V
+	public static fun injectJsBridge (Ldev/nucleusframework/webview/web/IWebView;)V
+	public static fun loadContent (Ldev/nucleusframework/webview/web/IWebView;Ldev/nucleusframework/webview/web/WebContent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadHtml$default (Ldev/nucleusframework/webview/web/IWebView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun loadUrl$default (Ldev/nucleusframework/webview/web/IWebView;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public static fun printToStringOrNull (Ldev/nucleusframework/webview/web/IWebView;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract class dev/nucleusframework/webview/web/LoadingState {
+	public static final field $stable I
+}
+
+public final class dev/nucleusframework/webview/web/LoadingState$Finished : dev/nucleusframework/webview/web/LoadingState {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/webview/web/LoadingState$Finished;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/LoadingState$Initializing : dev/nucleusframework/webview/web/LoadingState {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/webview/web/LoadingState$Initializing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/LoadingState$Loading : dev/nucleusframework/webview/web/LoadingState {
+	public static final field $stable I
+	public fun <init> (F)V
+	public final fun component1 ()F
+	public final fun copy (F)Ldev/nucleusframework/webview/web/LoadingState$Loading;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/web/LoadingState$Loading;FILjava/lang/Object;)Ldev/nucleusframework/webview/web/LoadingState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProgress ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class dev/nucleusframework/webview/web/NativeWebView {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun addNavigateListener (Lkotlin/jvm/functions/Function1;)V
+	public fun canGoBack ()Z
+	public fun canGoForward ()Z
+	public fun captureScreenshotNative ()[B
+	public fun closeDevTools ()V
+	public fun destroy ()V
+	public fun drainIpcMessages ()Ljava/util/List;
+	public fun evaluateJavaScript (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun evaluateJavaScript$default (Ldev/nucleusframework/webview/web/NativeWebView;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public fun focus ()V
+	public fun getCurrentUrl ()Ljava/lang/String;
+	public fun getTitle ()Ljava/lang/String;
+	public fun goBack ()V
+	public fun goForward ()V
+	public fun isLoading ()Z
+	public fun isReady ()Z
+	public fun loadHtml (Ljava/lang/String;)V
+	public fun loadUrl (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun loadUrl$default (Ldev/nucleusframework/webview/web/NativeWebView;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public fun openDevTools ()V
+	public fun reload ()V
+	public fun removeNavigateListener (Lkotlin/jvm/functions/Function1;)V
+	public fun stopLoading ()V
+}
+
+public abstract class dev/nucleusframework/webview/web/WebContent {
+	public static final field $stable I
+}
+
+public final class dev/nucleusframework/webview/web/WebContent$Data : dev/nucleusframework/webview/web/WebContent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/webview/web/WebContent$Data;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/web/WebContent$Data;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/webview/web/WebContent$Data;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getData ()Ljava/lang/String;
+	public final fun getEncoding ()Ljava/lang/String;
+	public final fun getHistoryUrl ()Ljava/lang/String;
+	public final fun getMimeType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/WebContent$File : dev/nucleusframework/webview/web/WebContent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/nucleusframework/webview/web/WebViewFileReadType;
+	public final fun copy (Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;)Ldev/nucleusframework/webview/web/WebContent$File;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/web/WebContent$File;Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;ILjava/lang/Object;)Ldev/nucleusframework/webview/web/WebContent$File;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getReadType ()Ldev/nucleusframework/webview/web/WebViewFileReadType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/WebContent$NavigatorOnly : dev/nucleusframework/webview/web/WebContent {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/webview/web/WebContent$NavigatorOnly;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/WebContent$Url : dev/nucleusframework/webview/web/WebContent {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Ldev/nucleusframework/webview/web/WebContent$Url;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/web/WebContent$Url;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/nucleusframework/webview/web/WebContent$Url;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdditionalHttpHeaders ()Ljava/util/Map;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewDesktopKt {
+	public static final fun ActualWebView (Ldev/nucleusframework/webview/web/WebViewState;Landroidx/compose/ui/Modifier;Ldev/nucleusframework/webview/web/WebViewNavigator;Ldev/nucleusframework/webview/jsbridge/WebViewJsBridge;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun captureImageBitmapOrNull (Ldev/nucleusframework/webview/web/IWebView;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun defaultWebViewFactory (Ldev/nucleusframework/webview/web/WebViewFactoryParam;)Ldev/nucleusframework/webview/web/NativeWebView;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewError {
+	public static final field $stable I
+	public fun <init> (ILjava/lang/String;Z)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (ILjava/lang/String;Z)Ldev/nucleusframework/webview/web/WebViewError;
+	public static synthetic fun copy$default (Ldev/nucleusframework/webview/web/WebViewError;ILjava/lang/String;ZILjava/lang/Object;)Ldev/nucleusframework/webview/web/WebViewError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()I
+	public final fun getDescription ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isFromMainFrame ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewFactoryParam {
+	public static final field $stable I
+	public fun <init> (Ldev/nucleusframework/webview/web/WebViewState;Ljava/lang/String;JLjava/lang/String;)V
+	public synthetic fun <init> (Ldev/nucleusframework/webview/web/WebViewState;Ljava/lang/String;JLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFileContent ()Ljava/lang/String;
+	public final fun getJsBridgeName ()Ljava/lang/String;
+	public final fun getParentHwnd ()J
+	public final fun getState ()Ldev/nucleusframework/webview/web/WebViewState;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewFileReadType : java/lang/Enum {
+	public static final field ASSET_RESOURCES Ldev/nucleusframework/webview/web/WebViewFileReadType;
+	public static final field COMPOSE_RESOURCE_FILES Ldev/nucleusframework/webview/web/WebViewFileReadType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/webview/web/WebViewFileReadType;
+	public static fun values ()[Ldev/nucleusframework/webview/web/WebViewFileReadType;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewKt {
+	public static final fun WebView (Ldev/nucleusframework/webview/web/WebViewState;Landroidx/compose/ui/Modifier;Ldev/nucleusframework/webview/web/WebViewNavigator;Ldev/nucleusframework/webview/jsbridge/WebViewJsBridge;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalWebViewFactory ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewNavigator {
+	public static final field $stable I
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Ldev/nucleusframework/webview/request/RequestInterceptor;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Ldev/nucleusframework/webview/request/RequestInterceptor;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun evaluateJavaScript (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun evaluateJavaScript$default (Ldev/nucleusframework/webview/web/WebViewNavigator;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun getCanGoBack ()Z
+	public final fun getCanGoForward ()Z
+	public final fun getCoroutineScope ()Lkotlinx/coroutines/CoroutineScope;
+	public final fun getRequestInterceptor ()Ldev/nucleusframework/webview/request/RequestInterceptor;
+	public final fun loadHtml (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun loadHtml$default (Ldev/nucleusframework/webview/web/WebViewNavigator;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun loadHtmlFile (Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;)V
+	public static synthetic fun loadHtmlFile$default (Ldev/nucleusframework/webview/web/WebViewNavigator;Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;ILjava/lang/Object;)V
+	public final fun loadUrl (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun loadUrl$default (Ldev/nucleusframework/webview/web/WebViewNavigator;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun navigateBack ()V
+	public final fun navigateForward ()V
+	public final fun reload ()V
+	public final fun stopLoading ()V
+}
+
+public final class dev/nucleusframework/webview/web/WebViewNavigatorKt {
+	public static final fun rememberWebViewNavigator (Lkotlinx/coroutines/CoroutineScope;Ldev/nucleusframework/webview/request/RequestInterceptor;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/webview/web/WebViewNavigator;
+}
+
+public final class dev/nucleusframework/webview/web/WebViewState {
+	public static final field $stable I
+	public fun <init> (Ldev/nucleusframework/webview/web/WebContent;)V
+	public final fun getContent ()Ldev/nucleusframework/webview/web/WebContent;
+	public final fun getCookieManager ()Ldev/nucleusframework/webview/cookie/CookieManager;
+	public final fun getErrorsForCurrentRequest ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
+	public final fun getLastLoadedUrl ()Ljava/lang/String;
+	public final fun getLoadingState ()Ldev/nucleusframework/webview/web/LoadingState;
+	public final fun getPageTitle ()Ljava/lang/String;
+	public final fun getWebSettings ()Ldev/nucleusframework/webview/setting/WebSettings;
+	public final fun getWebView ()Ldev/nucleusframework/webview/web/IWebView;
+	public final fun isLoading ()Z
+	public final fun setContent (Ldev/nucleusframework/webview/web/WebContent;)V
+}
+
+public final class dev/nucleusframework/webview/web/WebViewStateKt {
+	public static final fun rememberWebViewState (Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/webview/web/WebViewState;
+	public static final fun rememberWebViewStateWithHTMLData (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/webview/web/WebViewState;
+	public static final fun rememberWebViewStateWithHTMLFile (Ljava/lang/String;Ldev/nucleusframework/webview/web/WebViewFileReadType;Landroidx/compose/runtime/Composer;I)Ldev/nucleusframework/webview/web/WebViewState;
+}
+
