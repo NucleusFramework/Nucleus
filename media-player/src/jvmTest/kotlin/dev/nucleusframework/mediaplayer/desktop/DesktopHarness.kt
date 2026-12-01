@@ -83,6 +83,8 @@ internal class DesktopHarness(
 
     fun httpUri(fixture: String): String = "${http.baseUrl}/$fixture"
 
+    override fun httpFixtureUri(fixture: String): String = httpUri(fixture)
+
     /** Makes the fixture server stop sending after [bytes] per response (`Long.MAX_VALUE` = never). */
     fun httpStall(bytes: Long) {
         http.stallAfterBytes = bytes

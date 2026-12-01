@@ -25,15 +25,16 @@ cp "$DEMO/build/bin/iosSimulatorArm64/debugExecutable/media-player-ios-conforman
 codesign -s - --force "$APP" >/dev/null 2>&1
 xcrun simctl install "$UDID" "$APP"
 
-# Any answer but a file is fine for the 404: python's server has no byte ranges, so nothing else
-# could be played from it anyway.
+# The fixtures over HTTP, for the 404 and the HLS scenarios (HLS fetches whole segments: python's
+# server has no byte ranges, so nothing else is played from it).
 PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$(mktemp -d)" >/dev/null 2>&1 &
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ROOT/media-player/fixtures" >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 
 SIMCTL_CHILD_NUCLEUS_MEDIA_FIXTURES="$ROOT/media-player/fixtures" \
 SIMCTL_CHILD_NUCLEUS_MEDIA_NOT_FOUND="http://127.0.0.1:$PORT/missing/not-here.mp4" \
+SIMCTL_CHILD_NUCLEUS_MEDIA_HTTP="http://127.0.0.1:$PORT" \
 SIMCTL_CHILD_NUCLEUS_MEDIA_SCENARIO="$SCENARIO" \
     xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE_ID" > "$LOG" 2>&1 &
 APP_PID=$!

@@ -76,6 +76,9 @@ internal class AndroidPlaybackSession(
 
     @Volatile private var frameRate = 0f
 
+    /** The previous frame handed to the surface (µs), to learn an unknown frame rate from playback. */
+    private var lastPresentedUs = -1L
+
     /** While paused, the frame (its start, in ms) the player shows; -1 while playing. */
     private var heldFrameMs = 0L
     private var hasSurface = false
@@ -127,7 +130,17 @@ internal class AndroidPlaybackSession(
             // The frame handed to the surface, for the paused position (see PlaybackSession.displayedFrameMs).
             p.setVideoFrameMetadataListener { presentationTimeUs, _, format, _ ->
                 presentedMs = (presentationTimeUs + US_PER_MS - 1) / US_PER_MS
-                if (format.frameRate > 0f) frameRate = format.frameRate
+                if (format.frameRate > 0f) {
+                    frameRate = format.frameRate
+                } else {
+                    // fMP4 (HLS without FRAME-RATE, DASH) carries no frame rate: the shortest step
+                    // between two frames shown tells it (a seek only ever skips more than one).
+                    val delta = presentationTimeUs - lastPresentedUs
+                    if (lastPresentedUs >= 0 && delta in 1..MAX_FRAME_INTERVAL_US && US_PER_S / delta > frameRate) {
+                        frameRate = US_PER_S / delta
+                    }
+                }
+                lastPresentedUs = presentationTimeUs
             }
             if (DEBUG_EVENTS) {
                 p.addAnalyticsListener(
@@ -273,7 +286,8 @@ internal class AndroidPlaybackSession(
             height = displayedHeight(p.videoSize)
         }
         return MediaInfo(
-            durationMs = p.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L,
+            // A live stream is unbounded: its window's duration is no duration (contract: 0).
+            durationMs = p.duration.takeIf { it != C.TIME_UNSET && it > 0 && !p.isCurrentMediaItemLive } ?: 0L,
             width = if (hasVideo) width else 0,
             height = if (hasVideo) height else 0,
             hasVideo = hasVideo,
@@ -430,6 +444,8 @@ private fun displayedHeight(v: VideoSize): Int = if (v.unappliedRotationDegrees 
 private const val US_PER_MS = 1_000L
 private const val MS_PER_S = 1_000.0
 private const val FRAME_EPSILON = 1e-6
+private const val US_PER_S = 1_000_000f
+private const val MAX_FRAME_INTERVAL_US = 100_000L
 private const val HALF_TURN = 180
 private const val HTTP_CLIENT_ERROR_FIRST = 400
 private const val HTTP_CLIENT_ERROR_LAST = 499

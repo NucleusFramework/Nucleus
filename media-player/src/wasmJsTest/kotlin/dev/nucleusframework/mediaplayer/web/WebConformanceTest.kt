@@ -37,6 +37,9 @@ class WebConformanceTest {
 
             override val refusedUri: String = "http://127.0.0.1:1/colors-6s.mp4"
 
+            // Karma serves the fixtures over HTTP already.
+            override fun httpFixtureUri(fixture: String): String = fixtureUri(fixture)
+
             override suspend fun createPlayer(): VideoPlayerState = createVideoPlayerState()
 
             // No composition here: the element lives in the session, not in a surface.

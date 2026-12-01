@@ -524,6 +524,10 @@ class PlayerContractTest {
             assertEquals(0f, player.sliderPos)
             assertEquals(42.0, player.currentTime)
             player.seekTo(500f)
+            player.seekToMillis(10_000)
+            // Ignored at once too: neither the slider nor the position moves.
+            assertEquals(0f, player.sliderPos)
+            assertEquals(42.0, player.currentTime)
             runCurrent()
             assertFalse(s.commands.any { it.startsWith("seek") })
         }

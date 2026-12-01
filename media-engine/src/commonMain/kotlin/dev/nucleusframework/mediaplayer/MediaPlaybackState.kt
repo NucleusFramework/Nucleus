@@ -364,7 +364,8 @@ public class MediaPlaybackState internal constructor(
 
     /** Seeks to [value], a slider position between 0 and 1000 (the whole duration). */
     public fun seekTo(value: Float) {
-        if (disposed || !hasMedia) return
+        // An unbounded stream (live) cannot seek: nothing moves, not even the slider.
+        if (disposed || !hasMedia || engineDurationMs <= 0L) return
         val v = value.coerceIn(0f, SLIDER_MAX)
         sliderPos = v
         currentTime = duration * v / SLIDER_MAX
@@ -376,7 +377,7 @@ public class MediaPlaybackState internal constructor(
 
     /** Seeks to [positionMs], clamped to the duration. */
     public fun seekToMillis(positionMs: Long) {
-        if (disposed || !hasMedia) return
+        if (disposed || !hasMedia || engineDurationMs <= 0L) return
         val total = engineDurationMs
         val target = positionMs.coerceIn(0L, total.coerceAtLeast(0L))
         currentTime = target / MILLIS

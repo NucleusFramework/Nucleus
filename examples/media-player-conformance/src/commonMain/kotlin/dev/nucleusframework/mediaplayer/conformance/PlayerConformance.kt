@@ -71,7 +71,7 @@ object PlayerConformance {
             Scenario("position-cadence") { positionCadence() }, // #228
             Scenario("remount-keeps-playing") { remountKeepsPlaying() }, // #137, #203
             Scenario("rotated-video") { rotatedVideo() }, // #202
-        ) + audioScenarios
+        ) + audioScenarios + hlsScenarios
 }
 
 /** One scenario's run: its checks, traces, metrics and players (released at the end). */
@@ -261,12 +261,12 @@ fun frameAt(seconds: Double): Int = floor(seconds * FIXTURE_FPS + 1e-6).toInt()
 
 internal fun ms(seconds: Double): String = "${(seconds * 1000).toLong()}ms"
 
-private fun exactly(
+internal fun exactly(
     a: Double,
     b: Double,
 ): Boolean = abs(a - b) <= MS_TOLERANCE_S
 
-private fun sliderFor(
+internal fun sliderFor(
     p: VideoPlayerState,
     seconds: Double,
 ): Float = (seconds / p.duration * 1000).toFloat()
@@ -745,7 +745,7 @@ private const val MS_TOLERANCE_S = 0.0015 // slider float rounding: one millisec
 internal const val OPEN_TIMEOUT_MS = 15_000L
 internal const val ERROR_TIMEOUT_MS = 30_000L
 internal const val SEEK_TIMEOUT_MS = 5_000L
-private const val FRAME_TIMEOUT_MS = 4_000L
+internal const val FRAME_TIMEOUT_MS = 4_000L
 internal const val END_TIMEOUT_MS = 10_000L
 internal const val ADVANCE_TIMEOUT_MS = 5_000L
 internal const val PAUSE_TIMEOUT_MS = 3_000L
@@ -769,7 +769,7 @@ private const val CADENCE_WINDOW_MS = 2_000L
 // Budgets: what the slowest supported hardware (an entry-level 2021 phone) must meet. Measured
 // values per platform are in the docs; a regression shows there before it breaks a budget.
 internal const val OPEN_BUDGET_MS = 2_000L
-private const val FIRST_FRAME_BUDGET_MS = 1_000L
+internal const val FIRST_FRAME_BUDGET_MS = 1_000L
 internal const val PLAY_BUDGET_MS = 1_000L
 internal const val PAUSE_BUDGET_MS = 400L
 internal const val SEEK_BUDGET_MS = 1_500L

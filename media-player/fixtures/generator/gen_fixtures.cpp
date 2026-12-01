@@ -13,6 +13,10 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <mferror.h>
+#include <algorithm>
+#include <functional>
+#include <cstring>
+#include <map>
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
@@ -89,7 +93,15 @@ struct Spec {
     int rotation = 0;     // display rotation written in the track (MF_MT_VIDEO_ROTATION), degrees
     bool wmv = false;     // ASF / WMV3 instead of MP4 / H.264
     GUID audioFormat = MFAudioFormat_AAC; // or MFAudioFormat_MP3 (audio only)
+    bool fragmented = false; // fragmented MP4 (re-muxed into an HLS segment)
+    int firstSecond = 0;     // the fixture second this file starts at: frame numbers, colours and tone go on from there
 };
+
+// HLS: segments of 2 s, each starting on a key frame.
+static const int HLS_SEGMENT_SECONDS = 2;
+
+// CODECAPI_AVEncVideoForceKeyFrame, declared here rather than through initguid.h.
+
 
 // The tone every fixture carries: 440 Hz at a quarter of full scale, the same on every channel.
 static int16_t toneSample(long long index) {
@@ -132,8 +144,9 @@ static IMFMediaType* pickAudioType(const GUID& format) {
 static void writeFile(const Spec& s) {
     Com<IMFSinkWriter> writer;
     Com<IMFAttributes> attrs;
-    CHECK(MFCreateAttributes(&attrs, 1));
+    CHECK(MFCreateAttributes(&attrs, 2));
     CHECK(attrs->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, FALSE));
+    if (s.fragmented) CHECK(attrs->SetGUID(MF_TRANSCODE_CONTAINERTYPE, MFTranscodeContainerType_FMPEG4));
     DeleteFileW(s.path.c_str());
     CHECK(MFCreateSinkWriterFromURL(s.path.c_str(), nullptr, attrs, &writer));
 
@@ -205,13 +218,14 @@ static void writeFile(const Spec& s) {
         LONGLONG audioTime = c < chunks ? c * 1'000'000LL : LLONG_MAX;
         if (videoTime <= audioTime) {
             const DWORD bytes = s.width * s.height * 4;
-            uint32_t rgb = SEGMENTS[(s.colourOffset + f / (int)FPS) % SEGMENT_COUNT];
+            const int frame = f + s.firstSecond * (int)FPS;
+            uint32_t rgb = SEGMENTS[(s.colourOffset + frame / (int)FPS) % SEGMENT_COUNT];
             Com<IMFMediaBuffer> buf;
             CHECK(MFCreateMemoryBuffer(bytes, &buf));
             BYTE* data = nullptr;
             CHECK(buf->Lock(&data, nullptr, nullptr));
             uint32_t* px = reinterpret_cast<uint32_t*>(data);
-            paintFrame(px, s.width, s.height, rgb, f);
+            paintFrame(px, s.width, s.height, rgb, frame);
             CHECK(buf->Unlock());
             CHECK(buf->SetCurrentLength(bytes));
             Com<IMFSample> sample;
@@ -230,7 +244,7 @@ static void writeFile(const Spec& s) {
             CHECK(buf->Lock(&data, nullptr, nullptr));
             int16_t* pcm = reinterpret_cast<int16_t*>(data);
             for (UINT32 i = 0; i < chunk; i++) {
-                int16_t v = toneSample((long long)c * chunk + i);
+                int16_t v = toneSample(((long long)s.firstSecond * 10 + c) * chunk + i);
                 for (UINT32 ch = 0; ch < CHANNELS; ch++) pcm[i * CHANNELS + ch] = v;
             }
             CHECK(buf->Unlock());
@@ -344,10 +358,309 @@ static void writeAudioFormats(const std::wstring& dir) {
     writeWav(dir + L"\\tone-4s.wav", 4);
 }
 
+// ---- HLS: a fragmented MP4 cut into an init segment, media segments and playlists ----
+
+static uint32_t rd32(const std::vector<BYTE>& d, size_t at) {
+    return (uint32_t)d[at] << 24 | (uint32_t)d[at + 1] << 16 | (uint32_t)d[at + 2] << 8 | d[at + 3];
+}
+
+static uint64_t rd64(const std::vector<BYTE>& d, size_t at) { return (uint64_t)rd32(d, at) << 32 | rd32(d, at + 4); }
+
+struct Box {
+    size_t start, size, body; // body: the first byte after the header
+    std::string type;
+};
+
+// The boxes directly inside [from, to).
+static std::vector<Box> boxes(const std::vector<BYTE>& d, size_t from, size_t to) {
+    std::vector<Box> out;
+    for (size_t at = from; at + 8 <= to;) {
+        uint64_t size = rd32(d, at);
+        size_t header = 8;
+        if (size == 1) {
+            size = rd64(d, at + 8);
+            header = 16;
+        } else if (size == 0) {
+            size = to - at;
+        }
+        out.push_back({at, (size_t)size, at + header, std::string((const char*)&d[at + 4], 4)});
+        at += (size_t)size;
+    }
+    return out;
+}
+
+static const Box* child(const std::vector<Box>& in, const char* type) {
+    for (const auto& b : in)
+        if (b.type == type) return &b;
+    return nullptr;
+}
+
+static std::vector<BYTE> readFile(const std::wstring& path) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) {
+        fwprintf(stderr, L"cannot read %ls\n", path.c_str());
+        exit(1);
+    }
+    LARGE_INTEGER size;
+    GetFileSizeEx(h, &size);
+    std::vector<BYTE> d((size_t)size.QuadPart);
+    DWORD read = 0;
+    ReadFile(h, d.data(), (DWORD)d.size(), &read, nullptr);
+    CloseHandle(h);
+    return d;
+}
+
+static void writeText(const std::wstring& path, const std::string& text) {
+    writeBytes(path, std::vector<BYTE>(text.begin(), text.end()));
+}
+
+static void fail(const char* why) {
+    fprintf(stderr, "%s\n", why);
+    exit(1);
+}
+
+struct Sample {
+    uint64_t decode; // decode time, in the track's timescale
+    uint32_t duration, size, flags;
+    int32_t cto;
+    size_t pos; // in the source file
+};
+
+struct Track {
+    uint32_t id = 0, scale = 0;
+    bool video = false;
+    std::vector<Sample> samples;
+};
+
+static void put32(std::vector<BYTE>& o, uint32_t v) {
+    for (int i = 3; i >= 0; i--) o.push_back((BYTE)(v >> (8 * i)));
+}
+
+static void put64(std::vector<BYTE>& o, uint64_t v) {
+    put32(o, (uint32_t)(v >> 32));
+    put32(o, (uint32_t)v);
+}
+
+static void putBox(std::vector<BYTE>& o, const char* type, const std::vector<BYTE>& body) {
+    put32(o, (uint32_t)(8 + body.size()));
+    o.insert(o.end(), type, type + 4);
+    o.insert(o.end(), body.begin(), body.end());
+}
+
+// Every sample of a fragmented MP4 written by Media Foundation (fragments of a third of a second,
+// absolute data offsets, no `tfdt`), by track, with decode times from 0.
+static std::map<uint32_t, Track> readSamples(const std::vector<BYTE>& d) {
+    const auto top = boxes(d, 0, d.size());
+    const Box* moov = child(top, "moov");
+    if (!moov) fail("no moov");
+    std::map<uint32_t, Track> tracks;
+    for (const auto& trak : boxes(d, moov->body, moov->start + moov->size)) {
+        if (trak.type != "trak") continue;
+        auto tb = boxes(d, trak.body, trak.start + trak.size);
+        const Box* tkhd = child(tb, "tkhd");
+        const Box* mdia = child(tb, "mdia");
+        if (!tkhd || !mdia) continue;
+        Track t;
+        t.id = rd32(d, tkhd->body + (d[tkhd->body] == 1 ? 20 : 12));
+        auto mb = boxes(d, mdia->body, mdia->start + mdia->size);
+        const Box* mdhd = child(mb, "mdhd");
+        const Box* hdlr = child(mb, "hdlr");
+        if (!mdhd || !hdlr) continue;
+        t.scale = rd32(d, mdhd->body + (d[mdhd->body] == 1 ? 20 : 12));
+        t.video = std::string((const char*)&d[hdlr->body + 8], 4) == "vide";
+        tracks[t.id] = t;
+    }
+    for (const auto& b : top) {
+        if (b.type != "moof") continue;
+        for (const auto& traf : boxes(d, b.body, b.start + b.size)) {
+            if (traf.type != "traf") continue;
+            auto fb = boxes(d, traf.body, traf.start + traf.size);
+            const Box* tfhd = child(fb, "tfhd");
+            if (!tfhd) fail("traf without tfhd");
+            const uint32_t hf = rd32(d, tfhd->body) & 0xFFFFFF;
+            Track& t = tracks.at(rd32(d, tfhd->body + 4));
+            size_t at = tfhd->body + 8;
+            uint64_t base = b.start; // default-base-is-moof
+            if (hf & 0x1) { base = rd64(d, at); at += 8; }
+            if (hf & 0x2) at += 4;
+            uint32_t defDuration = 0, defSize = 0, defFlags = 0;
+            if (hf & 0x8) { defDuration = rd32(d, at); at += 4; }
+            if (hf & 0x10) { defSize = rd32(d, at); at += 4; }
+            if (hf & 0x20) { defFlags = rd32(d, at); at += 4; }
+            uint64_t pos = base;
+            for (const auto& run : fb) {
+                if (run.type != "trun") continue;
+                const uint32_t rf = rd32(d, run.body) & 0xFFFFFF;
+                const uint32_t count = rd32(d, run.body + 4);
+                size_t p = run.body + 8;
+                if (rf & 0x1) { pos = base + (int32_t)rd32(d, p); p += 4; }
+                const bool hasFirst = (rf & 0x4) != 0;
+                uint32_t firstFlags = defFlags;
+                if (hasFirst) { firstFlags = rd32(d, p); p += 4; }
+                for (uint32_t i = 0; i < count; i++) {
+                    Sample s{};
+                    s.duration = defDuration;
+                    s.size = defSize;
+                    s.flags = (i == 0 && hasFirst) ? firstFlags : defFlags;
+                    if (rf & 0x100) { s.duration = rd32(d, p); p += 4; }
+                    if (rf & 0x200) { s.size = rd32(d, p); p += 4; }
+                    if (rf & 0x400) { s.flags = rd32(d, p); p += 4; }
+                    if (rf & 0x800) { s.cto = (int32_t)rd32(d, p); p += 4; }
+                    s.decode = t.samples.empty() ? 0 : t.samples.back().decode + t.samples.back().duration;
+                    s.pos = (size_t)pos;
+                    pos += s.size;
+                    t.samples.push_back(s);
+                }
+            }
+        }
+    }
+    return tracks;
+}
+
+// The sample description of each track (avcC, esds): every part must have the same, or one init
+// segment cannot describe them all.
+static std::vector<BYTE> sampleDescriptions(const std::vector<BYTE>& d) {
+    std::vector<BYTE> out;
+    std::vector<const char*> path = {"moov", "trak", "mdia", "minf", "stbl", "stsd"};
+    std::function<void(size_t, size_t, size_t)> walk = [&](size_t from, size_t to, size_t depth) {
+        for (const auto& b : boxes(d, from, to)) {
+            if (b.type != path[depth]) continue;
+            if (depth + 1 == path.size()) out.insert(out.end(), d.begin() + b.start, d.begin() + b.start + b.size);
+            else walk(b.body, b.start + b.size, depth + 1);
+        }
+    };
+    walk(0, d.size(), 0);
+    return out;
+}
+
+// One HLS media segment: one moof (a `tfdt` per track, default-base-is-moof) and one mdat.
+static std::vector<BYTE> segmentOf(const std::vector<BYTE>& d, const std::map<uint32_t, Track>& tracks,
+                                   uint32_t sequence, double offsetSeconds) {
+    auto buildMoof = [&](const std::vector<uint32_t>& offsets) {
+        std::vector<BYTE> mfhd;
+        put32(mfhd, 0);
+        put32(mfhd, sequence);
+        std::vector<BYTE> moofBody;
+        putBox(moofBody, "mfhd", mfhd);
+        size_t k = 0;
+        for (const auto& [id, t] : tracks) {
+            std::vector<BYTE> tfhd, tfdt, trun, traf;
+            put32(tfhd, 0x020000); // default-base-is-moof
+            put32(tfhd, t.id);
+            put32(tfdt, 0x01000000); // version 1
+            put64(tfdt, (uint64_t)(offsetSeconds * t.scale + 0.5));
+            put32(trun, 0x01000F01); // version 1 (signed cto): offset, duration, size, flags, cto
+            put32(trun, (uint32_t)t.samples.size());
+            put32(trun, offsets[k++]);
+            for (const Sample& s : t.samples) {
+                put32(trun, s.duration);
+                put32(trun, s.size);
+                put32(trun, s.flags);
+                put32(trun, (uint32_t)s.cto);
+            }
+            putBox(traf, "tfhd", tfhd);
+            putBox(traf, "tfdt", tfdt);
+            putBox(traf, "trun", trun);
+            putBox(moofBody, "traf", traf);
+        }
+        std::vector<BYTE> moof;
+        putBox(moof, "moof", moofBody);
+        return moof;
+    };
+    const size_t moofSize = buildMoof(std::vector<uint32_t>(tracks.size(), 0)).size();
+    std::vector<uint32_t> offsets;
+    std::vector<BYTE> mdatBody;
+    for (const auto& [id, t] : tracks) {
+        offsets.push_back((uint32_t)(moofSize + 8 + mdatBody.size()));
+        for (const Sample& s : t.samples) mdatBody.insert(mdatBody.end(), d.begin() + s.pos, d.begin() + s.pos + s.size);
+    }
+    std::vector<BYTE> segment = buildMoof(offsets);
+    putBox(segment, "mdat", mdatBody);
+    return segment;
+}
+
+// The HLS fixture: colors-6s.mp4's picture and sound (the same numbered frames), as three 2 s fMP4
+// segments. Each segment is its own encode, so it starts on a key frame wherever the encoder would
+// put its others (it ignores a GOP size, and a forced key frame lands on whatever frame it is
+// encoding); `hls-init.mp4` is the first encode's ftyp + moov. Three streams, each a master
+// playlist (as streams are published: browsers want its CODECS, and FRAME-RATE is how a player
+// learns the frame rate of fMP4 segments, whose init segment has no sample table) over a media
+// playlist: `hls.m3u8` (ended), `hls-live.m3u8` (the same segments without an end: a live stream
+// to the players) and `hls-broken.m3u8` (its second segment does not exist).
+static void writeHls(const std::wstring& dir) {
+    const int seconds = 6;
+    const int parts = seconds / HLS_SEGMENT_SECONDS;
+    std::string list;
+    std::vector<BYTE> descriptions;
+    BYTE avc[3] = {};
+    for (int n = 0; n < parts; n++) {
+        std::wstring tmp = dir + L"\\hls-part.tmp.mp4";
+        Spec s{tmp, 320, 240, HLS_SEGMENT_SECONDS, true, 0};
+        s.fragmented = true;
+        s.firstSecond = n * HLS_SEGMENT_SECONDS;
+        writeFile(s);
+        const std::vector<BYTE> d = readFile(tmp);
+        DeleteFileW(tmp.c_str());
+        if (n == 0) {
+            const auto top = boxes(d, 0, d.size());
+            const Box* ftyp = child(top, "ftyp");
+            const Box* moov = child(top, "moov");
+            if (!ftyp || !moov) fail("no ftyp / moov");
+            std::vector<BYTE> init(d.begin() + ftyp->start, d.begin() + ftyp->start + ftyp->size);
+            init.insert(init.end(), d.begin() + moov->start, d.begin() + moov->start + moov->size);
+            writeBytes(dir + L"\\hls-init.mp4", init);
+            descriptions = sampleDescriptions(d);
+            // avcC: version, then profile, constraint flags and level (the CODECS attribute).
+            const BYTE* found = std::search(d.data(), d.data() + d.size(), "avcC", "avcC" + 4);
+            if (found == d.data() + d.size()) fail("no avcC");
+            memcpy(avc, found + 5, 3);
+        } else if (sampleDescriptions(d) != descriptions) {
+            fail("the encodes describe their streams differently: one init segment cannot serve them all");
+        }
+        auto tracks = readSamples(d);
+        for (const auto& [id, t] : tracks) {
+            if (t.video && (t.samples.empty() || (t.samples[0].flags & 0x10000))) fail("a part does not start on a key frame");
+        }
+        char file[32];
+        snprintf(file, sizeof file, "hls-%d.m4s", n);
+        writeBytes(dir + L"\\" + std::wstring(file, file + strlen(file)),
+                   segmentOf(d, tracks, (uint32_t)n + 1, (double)n * HLS_SEGMENT_SECONDS));
+        char line[64];
+        snprintf(line, sizeof line, "#EXTINF:%d.000,\n%s\n", HLS_SEGMENT_SECONDS, file);
+        list += line;
+    }
+    char head[256];
+    snprintf(head, sizeof head,
+             "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:%d\n#EXT-X-MEDIA-SEQUENCE:0\n"
+             "#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-MAP:URI=\"hls-init.mp4\"\n",
+             HLS_SEGMENT_SECONDS);
+    auto stream = [&](const char* master, const char* media, const std::string& body) {
+        writeText(dir + L"\\" + std::wstring(media, media + strlen(media)), std::string(head) + body);
+        char text[384];
+        snprintf(text, sizeof text,
+                 "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n"
+                 "#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=320x240,FRAME-RATE=%u.000,"
+                 "CODECS=\"avc1.%02x%02x%02x,mp4a.40.2\"\n%s\n",
+                 FPS, avc[0], avc[1], avc[2], media);
+        writeText(dir + L"\\" + std::wstring(master, master + strlen(master)), text);
+    };
+    stream("hls.m3u8", "hls-media-vod.m3u8", "#EXT-X-PLAYLIST-TYPE:VOD\n" + list + "#EXT-X-ENDLIST\n");
+    stream("hls-live.m3u8", "hls-media-live.m3u8", list);
+    std::string broken = list;
+    broken.replace(broken.find("hls-1.m4s"), 9, "hls-gone.m4s");
+    stream("hls-broken.m3u8", "hls-media-broken.m3u8", "#EXT-X-PLAYLIST-TYPE:VOD\n" + broken + "#EXT-X-ENDLIST\n");
+}
+
 int wmain(int argc, wchar_t** argv) {
     std::wstring dir = argc > 1 ? argv[1] : L".";
     CHECK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     CHECK(MFStartup(MF_VERSION));
+    if (argc > 2 && std::wstring(argv[2]) == L"hls") {
+        writeHls(dir);
+        MFShutdown();
+        CoUninitialize();
+        return 0;
+    }
     if (argc > 2 && std::wstring(argv[2]) == L"audio") {
         writeAudioFormats(dir);
         MFShutdown();
@@ -367,6 +680,7 @@ int wmain(int argc, wchar_t** argv) {
     };
     for (const auto& s : specs) writeFile(s);
     writeAudioFormats(dir);
+    writeHls(dir);
 
     // Not a media file at all, under a media extension.
     std::wstring corrupt = dir + L"\\corrupt.mp4";

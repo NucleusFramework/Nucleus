@@ -75,6 +75,8 @@ class ConformanceActivity : ComponentActivity() {
 
             override val refusedUri: String = "http://127.0.0.1:1/colors-6s.mp4"
 
+            override fun httpFixtureUri(fixture: String): String = "${server.baseUrl}/$fixture"
+
             override suspend fun createPlayer(): VideoPlayerState =
                 withContext(Dispatchers.Main) {
                     // Mixing: another app's audio must not pause the players under test (no audio focus).

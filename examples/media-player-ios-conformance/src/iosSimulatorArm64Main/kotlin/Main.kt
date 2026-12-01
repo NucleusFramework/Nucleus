@@ -175,6 +175,9 @@ private class Runner {
 
             override val refusedUri: String = "http://127.0.0.1:1/colors-6s.mp4"
 
+            override fun httpFixtureUri(fixture: String): String? =
+                (env["NUCLEUS_MEDIA_HTTP"] as? String)?.let { "$it/$fixture" }
+
             override suspend fun createPlayer(): VideoPlayerState {
                 val slot =
                     withContext(Dispatchers.Main) {

@@ -44,6 +44,7 @@ What every player does, whatever the platform. `PlayerContractTest` checks each 
 - **Metadata.** Sizes are the displayed ones (a track stored landscape with "rotate 90" is portrait). A field the platform cannot report stays `null`; a reported field must be exact (no guessed sample rates).
 - **Surfaces.** A `VideoPlayerSurface` recomposed for the same state (a screen left and come back to, a list item recycled) shows the same frame and playback goes on.
 - **Dispose.** Idempotent; releases the session after the commands already queued; afterwards nothing runs, no callback fires, every call is a no-op.
+- **HLS.** An `.m3u8` follows every rule above: exact positions, the frame containing a seek target on screen whatever segment it is in, one end, loops, errors (a missing playlist and a missing segment are `SourceError`: an HTTP 4xx is never retried). A playlist with no end (live) is an unbounded stream: duration 0, slider at 0, seeks ignored. When the error of a missing segment comes depends on how far the engine buffers ahead (during playback on Android, at open in the browser), not what it is. **Deviation**: on Windows, Media Foundation's HLS source fetches segments with its own HTTP stack and reports nothing when one fails; it plays over the gap to the end (`hls-segment-404` checks exactly that there and says `DEVIATION`).
 
 ## Conformance: how the platforms are kept identical
 
@@ -91,6 +92,15 @@ The 11 `audio-*` scenarios (`AudioPlayer`) pass on Windows, the Galaxy A12 and C
 | Position still across a loop | 126 | 117 | 309 | 500 |
 | Rate 2x (measured ratio) | 2.004 | 1.999 | 2.007 | ±0.06 |
 | Error: missing file / HTTP 404 / refused | 62 / 142 / 16 371 | 11 / 10 / 11 | 69 / 69 / 3 108 | 2 000 / 3 000 / 25 000 |
+
+The 7 `hls-*` scenarios pass on Windows (one `DEVIATION`, see the contract), the Galaxy A12 and Chrome headless (through hls.js):
+
+| Measure (HLS) | Windows | Web | Galaxy A12 | Budget |
+|---|---|---|---|---|
+| Open (master playlist) | 185 | 42 | 382 | 2 000 |
+| Paused seek to exact frame, worst of five | 43 | 15 | 300 | 1 500 |
+| Duration (playlist: 6 000) | 6 005 | 6 005 | 6 000 | 6 000..6 050 |
+| Error: missing playlist | 138 | 11 | 58 | 3 000 |
 
 The MP3's duration is the one difference: Chrome leaves the encoder's padding out (the file has no LAME gapless header), Media Foundation and ExoPlayer count it. The web reports no sample rate or channel count (no API for it), so those checks are skipped there.
 
@@ -157,13 +167,22 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - **Seek** lands on the frame containing the target: ExoPlayer shows the first frame at or after the position, so the session aims 1 ms before the start of that frame (from the track's frame rate).
 - **Paused position**: the frame handed to the surface (`VideoFrameMetadataListener`). A `TextureView` surface arriving while paused (first layout, a recomposed surface) gets the held frame back by a seek, aimed 1 ms early when ExoPlayer already sits there (a seek to its own position keeps the decoder's next frame). The `PlayerView` is created once the media is ready, so it is laid out at the video's aspect from the start: a `TextureView` resized after its first frame drops the picture.
 - Start as soon as 250 ms are buffered (ExoPlayer waits 2.5 s by default); HTTP 4xx is never retried.
+- HLS through `media3-exoplayer-hls`; a live item reports duration 0 (ExoPlayer gives the live window's).
 - Loops with `REPEAT_MODE_ONE`; a wrap is the `AUTO_TRANSITION` discontinuity.
+
+## HLS
+
+- Fixture: `hls.m3u8`, `colors-6s.mp4`'s numbered frames and tone as three 2 s fMP4 segments (`hls-0.m4s`… with `hls-init.mp4`), plus `hls-live.m3u8` (the same segments, no end) and `hls-broken.m3u8` (its second segment missing). Each is a master playlist over a media playlist, as streams are published: browsers want its `CODECS`, and `FRAME-RATE` is how ExoPlayer learns the frame rate of fMP4 segments (their init segment has no sample table), without which a seek cannot be aligned to the frame. The Android engine also learns the frame rate from the frames it shows, for streams without the attribute (a paused seek before any playback is then not frame-aligned).
+- The generator encodes each segment on its own, so each starts on a key frame: Media Foundation's H.264 encoder ignores a GOP size and a forced key frame lands on whatever frame it is still encoding. Its fragmented MP4 (fragments of a third of a second, absolute data offsets, no `tfdt`) is re-muxed by hand into one `moof` (with `tfdt`) and one `mdat` per segment.
+- Served over HTTP by every runner (`ConformanceHost.httpFixtureUri`): the desktop and Android fixture servers, Karma on the web, the iOS script's server on the Mac.
+- Engines: Media Foundation's own HLS source; ExoPlayer with `media3-exoplayer-hls` (`isCurrentMediaItemLive` → duration 0); AVPlayer natively; on the web hls.js over MSE wherever the browser has MSE (the same in every browser: Chrome's native HLS has no usable live support, Firefox has none), native HLS elsewhere. hls.js is an npm dependency of the web targets (`hlsjs` in the version catalog), imported on the first `.m3u8` only.
 
 ## Web
 
 - One `<video>` per session, behind the canvas. A `MediaError` 4 (the spec folds every failure before the metadata into it) is told apart with a `HEAD` fetch in `no-cors` mode: rejected is the network, answered is the source.
 - **Paused position**: `requestVideoFrameCallback`'s media time of the frame presented.
 - Loops with the element's `loop`; its wrap is a `seeked` none of ours asked for.
+- HLS through hls.js (see HLS): `liveDurationInfinity` so a live stream's duration is Infinity as natively, and an HTTP 4xx ends playback at once (hls.js would retry a missing segment for minutes, switching back to the same single variant).
 
 ## What changed from ComposeMediaPlayer
 
