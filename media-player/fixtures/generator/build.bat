@@ -1,6 +1,6 @@
 @echo off
 REM Builds gen_fixtures.exe and regenerates media-player/fixtures/ (`build.bat audio`: only the
-REM audio-format fixtures; `hls`, `tracks`, `dash` likewise). Windows only (Media Foundation).
+REM audio-format fixtures; `hls`, `id3`, `tracks`, `dash` likewise). Windows only (Media Foundation).
 setlocal
 set "SCRIPT_DIR=%~dp0"
 for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -products * -property installationPath`) do set "VS=%%i"

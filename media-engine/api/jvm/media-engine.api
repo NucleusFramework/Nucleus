@@ -300,6 +300,10 @@ public final class dev/nucleusframework/mediaplayer/TimedMetadata {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/mediaplayer/TimedMetadataKt {
+	public static final field ID3_SCHEME Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/mediaplayer/TrackType : java/lang/Enum {
 	public static final field AUDIO Ldev/nucleusframework/mediaplayer/TrackType;
 	public static final field TEXT Ldev/nucleusframework/mediaplayer/TrackType;

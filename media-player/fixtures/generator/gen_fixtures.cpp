@@ -955,6 +955,76 @@ static void writeSmooth(const std::wstring& dir) {
     }
 }
 
+// An ID3v2.4 tag holding one TXXX frame: [description] = [value], UTF-8.
+static std::vector<BYTE> id3Txxx(const std::string& description, const std::string& value) {
+    std::vector<BYTE> body = {0x03};  // UTF-8
+    body.insert(body.end(), description.begin(), description.end());
+    body.push_back(0);
+    body.insert(body.end(), value.begin(), value.end());
+    auto syncsafe = [](std::vector<BYTE>& out, uint32_t v) {
+        for (int shift = 21; shift >= 0; shift -= 7) out.push_back((BYTE)((v >> shift) & 0x7F));
+    };
+    std::vector<BYTE> frame = {'T', 'X', 'X', 'X'};
+    syncsafe(frame, (uint32_t)body.size());
+    frame.push_back(0);
+    frame.push_back(0);
+    frame.insert(frame.end(), body.begin(), body.end());
+    std::vector<BYTE> tag = {'I', 'D', '3', 4, 0, 0};
+    syncsafe(tag, (uint32_t)frame.size());
+    tag.insert(tag.end(), frame.begin(), frame.end());
+    return tag;
+}
+
+// A version 1 `emsg` box: [message] at [timeMs] for [durationMs], scheme [scheme] (timescale 1000).
+static std::vector<BYTE> emsgBox(const std::string& scheme, uint32_t timeMs, uint32_t durationMs, uint32_t id,
+                                 const std::vector<BYTE>& message) {
+    std::vector<BYTE> body = {1, 0, 0, 0};
+    auto u32 = [&](uint32_t v) { for (int i = 3; i >= 0; i--) body.push_back((BYTE)(v >> (8 * i))); };
+    u32(1000);
+    u32(0);
+    u32(timeMs);  // presentation_time, 64 bits
+    u32(durationMs);
+    u32(id);
+    body.insert(body.end(), scheme.begin(), scheme.end());
+    body.push_back(0);
+    body.push_back(0);  // value: empty
+    body.insert(body.end(), message.begin(), message.end());
+    std::vector<BYTE> box;
+    const uint32_t size = (uint32_t)body.size() + 8;
+    for (int i = 3; i >= 0; i--) box.push_back((BYTE)(size >> (8 * i)));
+    box.insert(box.end(), {'e', 'm', 's', 'g'});
+    box.insert(box.end(), body.begin(), body.end());
+    return box;
+}
+
+// Timed ID3 in HLS, `hls-id3.m3u8`: `hls.m3u8` whose segments start with an `emsg` box carrying an
+// ID3 TXXX frame (the scheme ExoPlayer and hls.js read): "nucleus" = "one" at 1 s, "two" at 2.5 s,
+// "three" at 4 s, 500 ms each. The moof offsets are relative to the moof: prepending is enough.
+static void writeHlsId3(const std::wstring& dir) {
+    const char* values[] = {"one", "two", "three"};
+    const uint32_t times[] = {1000, 2500, 4000};
+    for (int n = 0; n < 3; n++) {
+        std::vector<BYTE> segment = emsgBox("https://aomedia.org/emsg/ID3", times[n], 500, (uint32_t)n + 1,
+                                            id3Txxx("nucleus", values[n]));
+        const std::vector<BYTE> media = readFile(dir + L"\\hls-" + std::to_wstring(n) + L".m4s");
+        segment.insert(segment.end(), media.begin(), media.end());
+        writeBytes(dir + L"\\hls-id3-" + std::to_wstring(n) + L".m4s", segment);
+    }
+    auto text = [&](const wchar_t* name) {
+        const std::vector<BYTE> d = readFile(dir + L"\\" + name);
+        return std::string(d.begin(), d.end());
+    };
+    std::string media = text(L"hls-media-vod.m3u8");
+    for (int n = 0; n < 3; n++) {
+        const std::string from = "hls-" + std::to_string(n) + ".m4s";
+        media.replace(media.find(from), from.size(), "hls-id3-" + std::to_string(n) + ".m4s");
+    }
+    writeText(dir + L"\\hls-media-id3.m3u8", media);
+    std::string master = text(L"hls.m3u8");
+    master.replace(master.find("hls-media-vod.m3u8"), 18, "hls-media-id3.m3u8");
+    writeText(dir + L"\\hls-id3.m3u8", master);
+}
+
 int wmain(int argc, wchar_t** argv) {
     std::wstring dir = argc > 1 ? argv[1] : L".";
     CHECK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
@@ -976,6 +1046,13 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (argc > 2 && std::wstring(argv[2]) == L"hls") {
         writeHls(dir);
+        writeHlsId3(dir);
+        MFShutdown();
+        CoUninitialize();
+        return 0;
+    }
+    if (argc > 2 && std::wstring(argv[2]) == L"id3") {
+        writeHlsId3(dir);
         MFShutdown();
         CoUninitialize();
         return 0;
@@ -1000,6 +1077,7 @@ int wmain(int argc, wchar_t** argv) {
     for (const auto& s : specs) writeFile(s);
     writeAudioFormats(dir);
     writeHls(dir);
+    writeHlsId3(dir);
     writeTracksHls(dir);
     writeDash(dir);
     writeSmooth(dir);

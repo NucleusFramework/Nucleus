@@ -32,8 +32,11 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.metadata.emsg.EventMessage
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
+import androidx.media3.extractor.metadata.id3.UrlLinkFrame
 import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.CacheConfig
+import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.MediaTrack
@@ -292,20 +295,43 @@ internal class AndroidPlaybackSession(
             }
         }
 
-        // A DASH EventStream event (or an emsg box): delivered by ExoPlayer at its time.
+        // A DASH EventStream event, or an ID3 text frame (HLS: timed ID3, emsg-wrapped in fMP4):
+        // delivered by ExoPlayer at its time.
         override fun onMetadata(metadata: Metadata) {
+            val now = player?.currentPosition ?: cachedPosition
             for (i in 0 until metadata.length()) {
-                val entry = metadata.get(i) as? EventMessage ?: continue
-                listener.onTimedMetadata(
-                    TimedMetadata(
-                        schemeIdUri = entry.schemeIdUri,
-                        value = entry.value,
-                        id = entry.id.toString(),
-                        data = entry.messageData.decodeToString(),
-                        presentationTimeMs = player?.currentPosition ?: cachedPosition,
-                        durationMs = entry.durationMs.takeIf { it != C.TIME_UNSET } ?: 0L,
-                    ),
-                )
+                val event =
+                    when (val entry = metadata.get(i)) {
+                        is EventMessage ->
+                            TimedMetadata(
+                                schemeIdUri = entry.schemeIdUri,
+                                value = entry.value,
+                                id = entry.id.toString(),
+                                data = entry.messageData.decodeToString(),
+                                presentationTimeMs = now,
+                                durationMs = entry.durationMs.takeIf { it != C.TIME_UNSET } ?: 0L,
+                            )
+                        is TextInformationFrame ->
+                            TimedMetadata(
+                                ID3_SCHEME,
+                                entry.id,
+                                entry.description.orEmpty(),
+                                entry.values.joinToString("\n"),
+                                now,
+                                0L,
+                            )
+                        is UrlLinkFrame ->
+                            TimedMetadata(
+                                ID3_SCHEME,
+                                entry.id,
+                                entry.description.orEmpty(),
+                                entry.url,
+                                now,
+                                0L,
+                            )
+                        else -> null
+                    } ?: continue
+                listener.onTimedMetadata(event)
             }
         }
 
