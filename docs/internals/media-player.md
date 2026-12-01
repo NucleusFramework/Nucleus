@@ -81,7 +81,7 @@ All 28 video scenarios pass on each platform below (the 14 torture scenarios too
 | Error: connection refused | 16 369 | 98 | 12 | 11 | 3 103 | 25 000 |
 | Duration of `colors-6s.mp4` | 6 015 | 6 015 | 6 000 | 6 015 | 6 015 | 6 000..6 050 |
 
-The 12 `audio-*` scenarios (`AudioPlayer`) pass on Windows, the Galaxy A12 and Chrome headless (macOS and iOS: not run yet):
+The 11 `audio-*` scenarios (`AudioPlayer`) pass on Windows, the Galaxy A12 and Chrome headless (macOS and iOS: not run yet):
 
 | Measure (audio) | Windows | Web | Galaxy A12 | Budget |
 |---|---|---|---|---|
