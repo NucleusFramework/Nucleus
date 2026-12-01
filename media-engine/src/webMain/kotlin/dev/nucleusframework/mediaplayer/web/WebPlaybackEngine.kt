@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.web
 
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
@@ -264,6 +265,19 @@ internal class WebPlaybackSession(
 
     override val positionMs: Long get() = if (released) 0L else (videoOutput.currentTime * MILLIS).toLong()
 
+    // The element's own counts (getVideoPlaybackQuality; an <audio> has none) and buffered ranges.
+    override val stats: PlaybackStats
+        get() {
+            if (released) return PlaybackStats()
+            val total = if (audioOnly) 0.0 else totalVideoFrames(videoOutput)
+            val dropped = if (audioOnly) 0.0 else droppedVideoFrames(videoOutput)
+            return PlaybackStats(
+                renderedFrames = (total - dropped).toLong().coerceAtLeast(0),
+                droppedFrames = dropped.toLong(),
+                bufferedAheadMs = (bufferedAhead(videoOutput) * MILLIS).toLong(),
+            )
+        }
+
     override val seekableMs: LongRange?
         get() {
             if (released) return null
@@ -372,3 +386,22 @@ private fun fastSeek(
     element: HTMLVideoElement,
     seconds: Double,
 ): Unit = js("element.fastSeek(seconds)")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun totalVideoFrames(video: HTMLVideoElement): Double =
+    js("video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality().totalVideoFrames : 0")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun droppedVideoFrames(video: HTMLVideoElement): Double =
+    js("video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality().droppedVideoFrames : 0")
+
+/** Seconds buffered past the position, in the buffered range that holds it. */
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun bufferedAhead(video: HTMLVideoElement): Double =
+    js(
+        """(function () {
+            var t = video.currentTime, b = video.buffered;
+            for (var i = 0; i < b.length; i++) if (b.start(i) <= t + 0.001 && t <= b.end(i)) return b.end(i) - t;
+            return 0;
+        })()""",
+    )

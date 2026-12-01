@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.engine
 
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
 
@@ -95,6 +96,9 @@ internal interface PlaybackSession {
      * this as its position: the position and the picture then name the same frame.
      */
     val displayedFrameMs: Long? get() = null
+
+    /** Frames shown and dropped, and media buffered ahead, since the session opened. Cheap. */
+    val stats: PlaybackStats get() = PlaybackStats()
 
     /**
      * What the platform's `VideoPlayerSurface` renders (a `TextureView` source on the desktop,

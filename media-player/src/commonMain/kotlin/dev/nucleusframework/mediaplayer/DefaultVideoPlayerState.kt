@@ -69,6 +69,8 @@ public open class DefaultVideoPlayerState internal constructor(
             playback.playbackSpeed = value
         }
 
+    override val stats: PlaybackStats get() = playback.stats
+
     override var seekMode: SeekMode
         get() = playback.seekMode
         set(value) {

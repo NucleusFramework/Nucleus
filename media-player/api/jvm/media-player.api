@@ -37,6 +37,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public final fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
 	public fun getSliderPos ()F
+	public fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
 	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public fun getSubtitlesEnabled ()Z
@@ -152,6 +153,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
 	public fun getSliderPos ()F
+	public fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
 	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public fun getSubtitlesEnabled ()Z
@@ -255,6 +257,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun getSeekableStartMs ()J
 	public fun getShuffle ()Z
 	public abstract fun getSliderPos ()F
+	public fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public abstract fun getSubtitleBackgroundColor-0d7_KjU ()J
 	public abstract fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public abstract fun getSubtitlesEnabled ()Z
@@ -329,6 +332,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun getSeekableEndMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
 	public static fun getSeekableStartMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
 	public static fun getShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
+	public static fun getStats (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public static fun getTracks (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun isLive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z

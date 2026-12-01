@@ -378,6 +378,12 @@ public class MediaPlaybackState internal constructor(
     public var isLive: Boolean by mutableStateOf(false)
         private set
 
+    /**
+     * Frames shown and dropped, and media buffered ahead, since the media opened: a snapshot, read
+     * from the engine at each call (not a Compose state; poll it). Zero without media.
+     */
+    public val stats: PlaybackStats get() = session?.stats ?: PlaybackStats()
+
     /** Start of a live stream's seekable window (its DVR window), in ms; 0 otherwise. */
     public var seekableStartMs: Long by mutableStateOf(0L)
         private set

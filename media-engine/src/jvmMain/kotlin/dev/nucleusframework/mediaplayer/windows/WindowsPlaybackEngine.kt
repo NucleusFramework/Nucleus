@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.windows
 
+import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
@@ -67,6 +68,12 @@ internal class WindowsPlaybackSession(
         )
 
     override val positionMs: Long get() = WindowsMediaBridge.nPosition(id)
+
+    override val stats: PlaybackStats
+        get() {
+            val s = WindowsMediaBridge.nStats(id) ?: return PlaybackStats()
+            return PlaybackStats(renderedFrames = s[0], droppedFrames = s[1], bufferedAheadMs = s[2])
+        }
 
     override val seekableMs: LongRange?
         get() {

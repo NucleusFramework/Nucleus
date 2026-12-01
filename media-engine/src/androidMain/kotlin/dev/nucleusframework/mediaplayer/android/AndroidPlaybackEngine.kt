@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
@@ -34,6 +35,7 @@ import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoCache
@@ -86,6 +88,13 @@ internal class AndroidPlaybackSession(
     @Volatile private var released = false
 
     @Volatile private var cachedPosition = 0L
+
+    // Written by the playback thread (frames) and the main thread (drops, buffer), read anywhere.
+    @Volatile private var renderedFrames = 0L
+
+    @Volatile private var droppedFrames = 0L
+
+    @Volatile private var bufferedAheadMs = 0L
 
     /** A live item's seekable window (0 to its duration, in positions), refreshed with the position. */
     @Volatile private var cachedWindow: LongRange? = null
@@ -168,6 +177,7 @@ internal class AndroidPlaybackSession(
                     .build()
             // The frame handed to the surface, for the paused position (see PlaybackSession.displayedFrameMs).
             p.setVideoFrameMetadataListener { presentationTimeUs, _, format, _ ->
+                renderedFrames++
                 presentedMs = (presentationTimeUs + US_PER_MS - 1) / US_PER_MS
                 if (format.frameRate > 0f) {
                     frameRate = format.frameRate
@@ -187,6 +197,17 @@ internal class AndroidPlaybackSession(
                         .EventLogger("NucleusMedia"),
                 )
             }
+            p.addAnalyticsListener(
+                object : AnalyticsListener {
+                    override fun onDroppedVideoFrames(
+                        eventTime: AnalyticsListener.EventTime,
+                        droppedFrames: Int,
+                        elapsedMs: Long,
+                    ) {
+                        this@AndroidPlaybackSession.droppedFrames += droppedFrames
+                    }
+                },
+            )
             p.repeatMode = Player.REPEAT_MODE_OFF // looping is common code
             p.addListener(Events())
             p.setMediaItem(MediaItem.fromUri(uri))
@@ -369,6 +390,7 @@ internal class AndroidPlaybackSession(
         if (released) return
         player?.let {
             cachedPosition = it.currentPosition
+            bufferedAheadMs = it.totalBufferedDuration
             cachedWindow =
                 if (it.isCurrentMediaItemLive && it.isCurrentMediaItemSeekable) {
                     val window = it.currentTimeline.getWindow(it.currentMediaItemIndex, Timeline.Window())
@@ -490,6 +512,8 @@ internal class AndroidPlaybackSession(
         onMain { player?.repeatMode = if (looping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
 
     override val positionMs: Long get() = cachedPosition
+
+    override val stats: PlaybackStats get() = PlaybackStats(renderedFrames, droppedFrames, bufferedAheadMs)
 
     override val seekableMs: LongRange? get() = cachedWindow
 

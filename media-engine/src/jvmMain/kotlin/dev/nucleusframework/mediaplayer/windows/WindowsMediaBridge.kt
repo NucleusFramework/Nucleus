@@ -69,6 +69,9 @@ internal object WindowsMediaBridge {
 
     @JvmStatic external fun nPosition(id: Long): Long
 
+    /** Frames transferred, frames the engine dropped, ms buffered past the position; null when released. */
+    @JvmStatic external fun nStats(id: Long): LongArray?
+
     /** Start of the frame last presented, in ms rounded up, or -1. */
     @JvmStatic external fun nDisplayedFrame(id: Long): Long
 

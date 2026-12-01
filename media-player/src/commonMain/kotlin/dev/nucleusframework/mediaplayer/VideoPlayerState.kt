@@ -52,6 +52,9 @@ public interface VideoPlayerState {
     public var loop: Boolean
     public var playbackSpeed: Float
 
+    /** Frames shown and dropped, and media buffered ahead, since the media opened (a snapshot: poll it). */
+    public val stats: PlaybackStats get() = PlaybackStats()
+
     /**
      * How seeks land: [SeekMode.EXACT] (the frame containing the target, the default) or
      * [SeekMode.CLOSEST_SYNC] (the closest key frame, faster: for scrubbing).

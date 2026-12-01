@@ -191,6 +191,7 @@ struct Session : std::enable_shared_from_this<Session> {
     std::atomic<bool> playing{false};
     std::atomic<long long> positionMs{0};
     std::atomic<long long> presentedMs{-1};  // start of the frame last transferred, rounded up
+    std::atomic<long long> framesShown{0};    // frames transferred since the session opened
     std::atomic<bool> looping{false};
     std::atomic<bool> seekPending{false};      // one of ours is in flight, until its SEEKED
     std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
@@ -589,6 +590,7 @@ void Session::renderLoop() {
                             frame = SUCCEEDED(engine->TransferVideoFrame(texture.Get(), &src, &dst, &black));
                             // pts is in 100 ns units; rounded up so the frame containing it is this one.
                             if (frame && pts >= 0) presentedMs = (pts + 9'999) / 10'000;
+                            if (frame) framesShown++;
                             keyedMutex->ReleaseSync(0);
                         }
                         if (newTexture) {
@@ -857,6 +859,42 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMed
                                                                                                  jlong id) {
     auto s = find(id);
     return s ? static_cast<jlong>(s->seekableEnd.load()) : -1;
+}
+
+JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nStats(JNIEnv* e, jclass,
+                                                                                                jlong id) {
+    auto s = find(id);
+    if (!s) return nullptr;
+    jlong out[3] = {s->framesShown.load(), 0, 0};
+    {
+        std::lock_guard<std::mutex> l(s->lock);
+        if (s->engine && s->ready) {
+            if (s->engineEx) {
+                PROPVARIANT v;
+                PropVariantInit(&v);
+                if (SUCCEEDED(s->engineEx->GetStatistics(MF_MEDIA_ENGINE_STATISTIC_FRAMES_DROPPED, &v))) {
+                    if (v.vt == VT_UI4) out[1] = v.ulVal;
+                    else if (v.vt == VT_UI8) out[1] = static_cast<jlong>(v.uhVal.QuadPart);
+                }
+                PropVariantClear(&v);
+            }
+            // The buffered range holding the position: how far it reaches past it.
+            const double now = s->engine->GetCurrentTime();
+            ComPtr<IMFMediaTimeRange> ranges;
+            if (std::isfinite(now) && SUCCEEDED(s->engine->GetBuffered(&ranges)) && ranges) {
+                for (DWORD i = 0; i < ranges->GetLength(); i++) {
+                    double a = 0, b = 0;
+                    if (SUCCEEDED(ranges->GetStart(i, &a)) && SUCCEEDED(ranges->GetEnd(i, &b)) && a <= now + 0.001 &&
+                        now <= b) {
+                        out[2] = static_cast<jlong>((b - now) * 1000.0);
+                    }
+                }
+            }
+        }
+    }
+    jlongArray arr = e->NewLongArray(3);
+    if (arr) e->SetLongArrayRegion(arr, 0, 3, out);
+    return arr;
 }
 
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nDisplayedFrame(JNIEnv*, jclass,
