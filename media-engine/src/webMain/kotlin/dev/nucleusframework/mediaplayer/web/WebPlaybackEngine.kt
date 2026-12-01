@@ -3,6 +3,7 @@ package dev.nucleusframework.mediaplayer.web
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
+import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
@@ -139,6 +140,10 @@ internal class WebPlaybackSession(
 
                         override fun onCues(cues: List<String>) {
                             if (!released) listener.onCues(cues)
+                        }
+
+                        override fun onTimedMetadata(metadata: TimedMetadata) {
+                            if (!released) listener.onTimedMetadata(metadata)
                         }
                     },
                 )

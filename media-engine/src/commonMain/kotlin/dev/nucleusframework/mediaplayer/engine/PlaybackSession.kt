@@ -3,6 +3,7 @@ package dev.nucleusframework.mediaplayer.engine
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
+import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 
 /**
@@ -140,6 +141,7 @@ internal data class MediaInfo(
 internal enum class SessionErrorKind { Source, Network, Codec, Unknown }
 
 /** Events a [PlaybackSession] reports. Any thread; order per session is preserved. */
+@Suppress("TooManyFunctions") // one per engine event, the newest with a default
 internal interface SessionListener {
     /** The source is open and playable; reported once, before any other event but [onError]. */
     fun onReady(info: MediaInfo)
@@ -164,6 +166,9 @@ internal interface SessionListener {
 
     /** The text of the selected subtitle track showing now; empty between cues. */
     fun onCues(cues: List<String>)
+
+    /** Playback reached a timed metadata event of the stream. */
+    fun onTimedMetadata(metadata: TimedMetadata) {}
 
     /** A native loop wrapped back to the start (see [PlaybackSession.loopsNatively]). */
     fun onLooped()

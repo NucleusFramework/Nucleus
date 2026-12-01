@@ -69,6 +69,12 @@ internal object WindowsMediaBridge {
 
     @JvmStatic external fun nPosition(id: Long): Long
 
+    /** The frame containing [positionMs] of [uri]: width, height, then ARGB pixels; null when unreadable. */
+    @JvmStatic external fun nThumbnail(
+        uri: String,
+        positionMs: Long,
+    ): IntArray?
+
     /** Frames transferred, frames the engine dropped, ms buffered past the position; null when released. */
     @JvmStatic external fun nStats(id: Long): LongArray?
 

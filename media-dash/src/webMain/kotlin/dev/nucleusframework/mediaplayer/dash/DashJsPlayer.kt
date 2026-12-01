@@ -3,6 +3,7 @@
 package dev.nucleusframework.mediaplayer.dash
 
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.web.WebStream
@@ -69,6 +70,13 @@ private class DashJsStream(
             },
             onTracks = { encoded -> if (!released) events.onTracks(decodeStreamTracks(encoded)) },
             onCues = { encoded -> if (!released) events.onCues(decodeStreamCues(encoded)) },
+            onEvent = { scheme, value, id, data, timeMs, durationMs ->
+                if (!released) {
+                    events.onTimedMetadata(
+                        TimedMetadata(scheme, value, id, data, timeMs.toLong(), durationMs.toLong()),
+                    )
+                }
+            },
             onFatal = { kind, status, details ->
                 if (!released) {
                     val format = if (smoothStreaming) "Smooth Streaming" else "DASH"
@@ -156,7 +164,7 @@ private const val KIND_CODEC = 3
  * means the source (1), no answer the network (2), media the browser cannot append or decode the
  * codec (3), anything else unknown (4).
  */
-@Suppress("UnusedParameter", "LongParameterList") // read by the JavaScript body
+@Suppress("UnusedParameter", "LongParameterList", "LongMethod") // read by the JavaScript body, which is long
 private fun loadDash(
     video: HTMLVideoElement,
     url: String,
@@ -165,6 +173,7 @@ private fun loadDash(
     onAttached: (JsAny?) -> Unit,
     onTracks: (String) -> Unit,
     onCues: (String) -> Unit,
+    onEvent: (String, String, String, String, Double, Double) -> Unit,
     onFatal: (Int, Int, String) -> Unit,
 ): Unit =
     js(
@@ -242,6 +251,33 @@ private fun loadDash(
                 .forEach(function (e) { if (e) player.on(e, player.__nucleusTracks); });
             [E.CUE_ENTER, E.CUE_EXIT].forEach(function (e) { if (e) player.on(e, player.__nucleusCues); });
             ['timeupdate', 'seeked'].forEach(function (e) { video.addEventListener(e, player.__nucleusCues); });
+            // Timed metadata: dash.js dispatches an EventStream's events by scheme, so each scheme
+            // of the manifest gets a handler, called when playback reaches the event.
+            var schemes = {};
+            var onEventReached = function (e) {
+                var ev = e.event || {};
+                var stream = ev.eventStream || {};
+                var data = ev.messageData;
+                if (data && typeof data !== 'string') { try { data = new TextDecoder().decode(data); } catch (x) { data = ''; } }
+                onEvent(String(stream.schemeIdUri || e.type || ''), String(stream.value || ev.value || ''),
+                    ev.id == null ? '' : String(ev.id), String(data || ''),
+                    Math.round((ev.calculatedPresentationTime || 0) * 1000), Math.round((ev.duration || 0) * 1000));
+            };
+            player.on(E.MANIFEST_LOADED, function (e) {
+                var periods = (e.data && (e.data.Period || e.data.Period_asArray)) || [];
+                if (!Array.isArray(periods)) periods = [periods];
+                periods.forEach(function (p) {
+                    var streams = p.EventStream || p.EventStream_asArray || [];
+                    if (!Array.isArray(streams)) streams = [streams];
+                    streams.forEach(function (s) {
+                        var uri = s.schemeIdUri;
+                        if (uri && !schemes[uri]) {
+                            schemes[uri] = true;
+                            player.on(uri, onEventReached, null, { mode: dashjs.MediaPlayer.events.EVENT_MODE_ON_START || 'eventModeOnStart' });
+                        }
+                    });
+                });
+            });
             player.on(E.ERROR, function (e) {
                 var code = e && e.error && typeof e.error.code === 'number' ? e.error.code : 0;
                 var details = (e && e.error && e.error.message) || String(code);

@@ -92,6 +92,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getOnItemChanged ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnPlaybackEnded ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnRestart ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnTimedMetadata ()Lkotlin/jvm/functions/Function1;
 	public final fun getPlaybackSpeed ()F
 	public final fun getPlaylist ()Ljava/util/List;
 	public final fun getPositionMs ()J
@@ -138,6 +139,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun setOnItemChanged (Lkotlin/jvm/functions/Function1;)V
 	public final fun setOnPlaybackEnded (Lkotlin/jvm/functions/Function0;)V
 	public final fun setOnRestart (Lkotlin/jvm/functions/Function0;)V
+	public final fun setOnTimedMetadata (Lkotlin/jvm/functions/Function1;)V
 	public final fun setPlaybackSpeed (F)V
 	public final fun setPlaylist (Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static synthetic fun setPlaylist$default (Ldev/nucleusframework/mediaplayer/MediaPlaybackState;Ljava/util/List;ILdev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
@@ -274,6 +276,28 @@ public final class dev/nucleusframework/mediaplayer/SeekMode : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/SeekMode;
 	public static fun values ()[Ldev/nucleusframework/mediaplayer/SeekMode;
+}
+
+public final class dev/nucleusframework/mediaplayer/TimedMetadata {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJ)Ldev/nucleusframework/mediaplayer/TimedMetadata;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/TimedMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/TimedMetadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/String;
+	public final fun getDurationMs ()J
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPresentationTimeMs ()J
+	public final fun getSchemeIdUri ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/mediaplayer/TrackType : java/lang/Enum {
@@ -413,6 +437,19 @@ public final class dev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$I
 	public fun getWidth ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/desktop/VideoFramePixels {
+	public static final field $stable I
+	public fun <init> (II[I)V
+	public final fun getArgb ()[I
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+}
+
+public final class dev/nucleusframework/mediaplayer/desktop/VideoFramePixelsKt {
+	public static final fun decodeVideoFrame (Ljava/lang/String;JLjava/util/Map;)Ldev/nucleusframework/mediaplayer/desktop/VideoFramePixels;
+	public static synthetic fun decodeVideoFrame$default (Ljava/lang/String;JLjava/util/Map;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/desktop/VideoFramePixels;
 }
 
 public final class dev/nucleusframework/mediaplayer/util/LoggerKt {

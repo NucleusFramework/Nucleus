@@ -16,6 +16,7 @@
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfmediaengine.h>
+#include <mfreadwrite.h>
 #include <mferror.h>
 #include <wrl/client.h>
 #include <jni.h>
@@ -30,6 +31,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "../../../../../native-common/nucleus_jni.h"
 
@@ -895,6 +897,84 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
     jlongArray arr = e->NewLongArray(3);
     if (arr) e->SetLongArrayRegion(arr, 0, 3, out);
     return arr;
+}
+
+// The frame containing [positionMs] of [uri], decoded by a Source Reader of its own (no engine,
+// no texture): [width, height, ARGB pixels...], or null when it cannot be read.
+JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nThumbnail(JNIEnv* e, jclass,
+                                                                                                  jstring juri,
+                                                                                                  jlong positionMs) {
+    const std::wstring uri = fromJava(e, juri);
+    ComPtr<IMFAttributes> attrs;
+    if (FAILED(MFCreateAttributes(&attrs, 1))) return nullptr;
+    attrs->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE);  // any decoder output to RGB32
+    ComPtr<IMFSourceReader> reader;
+    if (FAILED(MFCreateSourceReaderFromURL(uri.c_str(), attrs.Get(), &reader))) return nullptr;
+    const DWORD video = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
+    reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE);
+    if (FAILED(reader->SetStreamSelection(video, TRUE))) return nullptr;
+    ComPtr<IMFMediaType> wanted;
+    if (FAILED(MFCreateMediaType(&wanted))) return nullptr;
+    wanted->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+    wanted->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+    if (FAILED(reader->SetCurrentMediaType(video, nullptr, wanted.Get()))) return nullptr;
+    ComPtr<IMFMediaType> actual;
+    if (FAILED(reader->GetCurrentMediaType(video, &actual))) return nullptr;
+    UINT32 w = 0, h = 0;
+    if (FAILED(MFGetAttributeSize(actual.Get(), MF_MT_FRAME_SIZE, &w, &h)) || !w || !h) return nullptr;
+    LONG stride = 0;
+    UINT32 storedStride = 0;
+    if (SUCCEEDED(actual->GetUINT32(MF_MT_DEFAULT_STRIDE, &storedStride))) {
+        stride = static_cast<LONG>(static_cast<INT32>(storedStride));
+    } else if (FAILED(MFGetStrideForBitmapInfoHeader(MFVideoFormat_RGB32.Data1, w, &stride))) {
+        stride = static_cast<LONG>(w * 4);
+    }
+    // 100 ns units. The frame containing the target is the last one starting at or before it.
+    const LONGLONG target = static_cast<LONGLONG>(positionMs) * 10'000;
+    PROPVARIANT at;
+    PropVariantInit(&at);
+    at.vt = VT_I8;
+    at.hVal.QuadPart = target;
+    reader->SetCurrentPosition(GUID_NULL, at);
+    ComPtr<IMFSample> best;
+    for (int i = 0; i < 1000; i++) {
+        DWORD flags = 0;
+        LONGLONG ts = 0;
+        ComPtr<IMFSample> sample;
+        if (FAILED(reader->ReadSample(video, 0, nullptr, &flags, &ts, &sample))) break;
+        if (sample) {
+            if (ts > target) {
+                if (!best) best = sample;
+                break;
+            }
+            best = sample;
+        }
+        if (flags & MF_SOURCE_READERF_ENDOFSTREAM) break;
+    }
+    if (!best) return nullptr;
+    ComPtr<IMFMediaBuffer> buffer;
+    if (FAILED(best->ConvertToContiguousBuffer(&buffer))) return nullptr;
+    BYTE* data = nullptr;
+    DWORD length = 0;
+    if (FAILED(buffer->Lock(&data, nullptr, &length))) return nullptr;
+    const LONG rowBytes = static_cast<LONG>(w) * 4;
+    const LONG absStride = stride < 0 ? -stride : stride;
+    jintArray out = nullptr;
+    if (static_cast<LONGLONG>(absStride) * h <= length && absStride >= rowBytes) {
+        std::vector<jint> pixels(2 + static_cast<size_t>(w) * h);
+        pixels[0] = static_cast<jint>(w);
+        pixels[1] = static_cast<jint>(h);
+        for (UINT32 y = 0; y < h; y++) {
+            // A negative stride is a bottom-up image: its first row in memory is the last one.
+            const BYTE* row = data + static_cast<size_t>(stride < 0 ? (h - 1 - y) : y) * absStride;
+            const DWORD* px = reinterpret_cast<const DWORD*>(row);
+            for (UINT32 x = 0; x < w; x++) pixels[2 + static_cast<size_t>(y) * w + x] = static_cast<jint>(0xFF000000u | (px[x] & 0xFFFFFFu));
+        }
+        out = e->NewIntArray(static_cast<jsize>(pixels.size()));
+        if (out) e->SetIntArrayRegion(out, 0, static_cast<jsize>(pixels.size()), pixels.data());
+    }
+    buffer->Unlock();
+    return out;
 }
 
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nDisplayedFrame(JNIEnv*, jclass,

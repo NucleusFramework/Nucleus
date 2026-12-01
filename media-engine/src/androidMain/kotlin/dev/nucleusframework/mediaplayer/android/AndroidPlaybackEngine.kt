@@ -10,6 +10,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -30,6 +31,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.extractor.metadata.emsg.EventMessage
 import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
@@ -37,6 +39,7 @@ import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
+import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoCache
 import dev.nucleusframework.mediaplayer.buildCachingDataSourceFactory
@@ -286,6 +289,23 @@ internal class AndroidPlaybackSession(
                         )
                     }
                 }
+            }
+        }
+
+        // A DASH EventStream event (or an emsg box): delivered by ExoPlayer at its time.
+        override fun onMetadata(metadata: Metadata) {
+            for (i in 0 until metadata.length()) {
+                val entry = metadata.get(i) as? EventMessage ?: continue
+                listener.onTimedMetadata(
+                    TimedMetadata(
+                        schemeIdUri = entry.schemeIdUri,
+                        value = entry.value,
+                        id = entry.id.toString(),
+                        data = entry.messageData.decodeToString(),
+                        presentationTimeMs = player?.currentPosition ?: cachedPosition,
+                        durationMs = entry.durationMs.takeIf { it != C.TIME_UNSET } ?: 0L,
+                    ),
+                )
             }
         }
 

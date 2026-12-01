@@ -374,6 +374,15 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerSurfaceKt {
 	public static final fun VideoPlayerSurface (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/nucleusframework/mediaplayer/VideoThumbnailKt {
+	public static final field DEFAULT_THUMBNAIL_SIZE I
+}
+
+public final class dev/nucleusframework/mediaplayer/VideoThumbnail_jvmKt {
+	public static final fun loadVideoThumbnail (Ljava/lang/String;JILjava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadVideoThumbnail$default (Ljava/lang/String;JILjava/util/Map;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class dev/nucleusframework/mediaplayer/subtitle/ComposeSubtitleLayerKt {
 	public static final fun ComposeSubtitleLayer-88mDfTA (JJZLdev/nucleusframework/mediaplayer/SubtitleTrack;ZLandroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;JLandroidx/compose/runtime/Composer;II)V
 }

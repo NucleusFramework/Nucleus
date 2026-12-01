@@ -327,6 +327,13 @@ public class MediaPlaybackState internal constructor(
     @Volatile
     public var onItemChanged: ((Int) -> Unit)? = null
 
+    /**
+     * Called when playback reaches a timed metadata event of the stream (a DASH `EventStream`
+     * event; ExoPlayer and dash.js deliver them, Media Foundation does not). On the main thread
+     * when there is one.
+     */
+    public var onTimedMetadata: ((TimedMetadata) -> Unit)? = null
+
     private var volumeState by mutableStateOf(1f)
     public var volume: Float
         get() = volumeState
@@ -888,6 +895,9 @@ public class MediaPlaybackState internal constructor(
         override fun onTracks(tracks: List<MediaTrack>) = current { this@MediaPlaybackState.tracks = tracks }
 
         override fun onCues(cues: List<String>) = current { this@MediaPlaybackState.cues = cues }
+
+        override fun onTimedMetadata(metadata: TimedMetadata) =
+            current { onTimedMetadata?.let { cb -> callbackScope.launch { cb(metadata) } } }
 
         override fun onReady(info: MediaInfo) {
             preparedOne { it.info = info }

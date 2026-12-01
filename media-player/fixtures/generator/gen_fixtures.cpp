@@ -837,6 +837,15 @@ static void writeDash(const std::wstring& dir) {
                "    </AdaptationSet>\n";
     };
     writeText(dir + L"\\dash.mpd", head + video + v240Rep(-1) + "    </AdaptationSet>\n" + audio(1, "en", "trk-a-en") + tail);
+    // Timed metadata: three markers, at 1 s, 2.5 s and 4 s, reading "one", "two", "three".
+    const std::string events =
+        "    <EventStream schemeIdUri=\"urn:nucleus:conformance\" value=\"marker\" timescale=\"1000\">\n"
+        "      <Event presentationTime=\"1000\" duration=\"500\" id=\"1\">one</Event>\n"
+        "      <Event presentationTime=\"2500\" duration=\"500\" id=\"2\">two</Event>\n"
+        "      <Event presentationTime=\"4000\" duration=\"500\" id=\"3\">three</Event>\n"
+        "    </EventStream>\n";
+    writeText(dir + L"\\dash-events.mpd",
+              head + events + video + v240Rep(-1) + "    </AdaptationSet>\n" + audio(1, "en", "trk-a-en") + tail);
     writeText(dir + L"\\dash-broken.mpd",
               head + video + v240Rep(1) + "    </AdaptationSet>\n" + audio(1, "en", "trk-a-en") + tail);
     writeText(dir + L"\\dash-tracks.mpd",

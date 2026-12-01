@@ -83,6 +83,8 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
+            // ImageBitmap (loadVideoThumbnail) and Modifier are in the public API.
+            api(libs.compose.ui)
             implementation(libs.coroutines.core)
             api(project(":media-engine"))
         }

@@ -1,0 +1,33 @@
+package dev.nucleusframework.mediaplayer.desktop
+
+import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
+
+/** One decoded video frame: [width] × [height] ARGB pixels, row by row. */
+@InternalMediaPlayerApi
+public class VideoFramePixels(
+    public val width: Int,
+    public val height: Int,
+    public val argb: IntArray,
+)
+
+/**
+ * The frame of [uri] containing [positionMs], decoded on the calling thread (blocking: call it off
+ * the main thread), with [headers] on its HTTP requests; null when it cannot be read or the
+ * platform has no frame decoder of ours (Windows only so far).
+ */
+@InternalMediaPlayerApi
+public fun decodeVideoFrame(
+    uri: String,
+    positionMs: Long,
+    headers: Map<String, String> = emptyMap(),
+): VideoFramePixels? {
+    // The same library name holds the macOS engine, which has no frame decoder of ours.
+    if (!System.getProperty("os.name").orEmpty().startsWith("Windows") || !WindowsMediaBridge.isLoaded) return null
+    val out = WindowsMediaBridge.nThumbnail(toEngineUri(HeaderProxy.uriFor(uri, headers)), positionMs) ?: return null
+    if (out.size < 2) return null
+    val w = out[0]
+    val h = out[1]
+    if (w <= 0 || h <= 0 || out.size != 2 + w * h) return null
+    return VideoFramePixels(w, h, out.copyOfRange(2, out.size))
+}

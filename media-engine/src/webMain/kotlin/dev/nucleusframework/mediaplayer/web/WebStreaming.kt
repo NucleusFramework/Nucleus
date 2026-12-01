@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer.web
 
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import org.w3c.dom.HTMLVideoElement
@@ -44,6 +45,9 @@ public interface WebStreamEvents {
 
     /** The text of the selected subtitle track showing now. */
     public fun onCues(cues: List<String>) {}
+
+    /** Playback reached a timed metadata event of the stream. */
+    public fun onTimedMetadata(metadata: TimedMetadata) {}
 }
 
 /** One stream a [WebStreamingPlayer] plays; released with its session. */
