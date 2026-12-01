@@ -308,3 +308,7 @@ public final class dev/nucleusframework/mediaplayer/util/TaggedLogger {
 	public final fun w (Lkotlin/jvm/functions/Function0;)V
 }
 
+public final class dev/nucleusframework/mediaplayer/util/UriKt {
+	public static final fun getUri (Lio/github/vinceglb/filekit/PlatformFile;)Ljava/lang/String;
+}
+

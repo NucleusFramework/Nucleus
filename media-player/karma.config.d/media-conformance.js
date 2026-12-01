@@ -15,5 +15,7 @@ config.customLaunchers = Object.assign(config.customLaunchers || {}, {
 });
 config.browsers = ['ChromeHeadlessMedia'];
 config.client = config.client || {};
+// A scenario name prefix (-PmediaScenario), read by WebConformanceTest.
+config.client.mediaScenario = process.env.NUCLEUS_MEDIA_SCENARIO || '';
 config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 900000 });
 config.browserNoActivityTimeout = 900000;

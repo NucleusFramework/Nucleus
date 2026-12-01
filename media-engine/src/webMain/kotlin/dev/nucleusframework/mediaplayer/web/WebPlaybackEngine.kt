@@ -10,7 +10,10 @@ import kotlinx.browser.window
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
 
-/** Web: one HTML `<video>` element per session; `VideoPlayerSurface` hosts it behind the canvas. */
+/**
+ * Web: one HTML `<video>` element per session, never added to the page: `VideoPlayerSurface`
+ * copies its frames into a WebGL texture that Compose draws (`media-player`).
+ */
 internal object WebPlaybackEngine : PlaybackEngine {
     override fun open(
         uri: String,
@@ -30,18 +33,12 @@ internal class WebPlaybackSession(
             preload = "auto"
             setAttribute("playsinline", "")
             setAttribute("webkit-playsinline", "")
-            style.width = "100%"
-            style.height = "100%"
-            style.backgroundColor = "black"
-            style.display = "block"
-            style.setProperty("pointer-events", "none")
         }
 
     private var released = false
 
     /** The hls.js instance playing an HLS source through MSE, or null (native playback). */
     private var hls: JsAny? = null
-    private var presentedMs = -1L
     private var ownSeeks = 0
     private var ready = false
     private var buffering = false
@@ -99,13 +96,6 @@ internal class WebPlaybackSession(
                         }
                     }
                 else -> listener.onError(SessionErrorKind.Unknown, "MediaError ${videoOutput.error?.code}")
-            }
-        }
-        // The frame the browser presents, for the paused position (PlaybackSession.displayedFrameMs).
-        watchPresentedFrames(videoOutput) { mediaTime ->
-            if (!released) {
-                presentedMs =
-                    kotlin.math.ceil(mediaTime * MILLIS).toLong()
             }
         }
         if (isHls(uri)) {
@@ -217,7 +207,9 @@ internal class WebPlaybackSession(
 
     override val positionMs: Long get() = if (released) 0L else (videoOutput.currentTime * MILLIS).toLong()
 
-    override val displayedFrameMs: Long? get() = presentedMs.takeIf { it >= 0 }
+    // No displayedFrameMs: requestVideoFrameCallback never fires for an element outside the page.
+    // Paused, the element's currentTime is the target of the last seek or where it stopped, inside
+    // the frame it shows: the position names the same frame.
 
     override fun release() {
         if (released) return
@@ -230,7 +222,6 @@ internal class WebPlaybackSession(
         // Detaching the source is what makes the browser drop the connection and the decoder.
         videoOutput.removeAttribute("src")
         videoOutput.load()
-        videoOutput.remove()
     }
 
     private companion object {
@@ -307,21 +298,4 @@ private fun probeReachable(
     js(
         """fetch(url, { method: 'HEAD', mode: 'no-cors', cache: 'no-store' })
             .then(function () { onResult(true); }, function () { onResult(false); })""",
-    )
-
-/**
- * Calls [onFrame] with the media time of every frame [video] presents, through
- * `requestVideoFrameCallback` where the browser has it (Chromium, Safari, Firefox 132+).
- */
-@Suppress("UnusedParameter") // read by the JavaScript body
-private fun watchPresentedFrames(
-    video: HTMLVideoElement,
-    onFrame: (Double) -> Unit,
-): Unit =
-    js(
-        """(function () {
-            if (!video.requestVideoFrameCallback) return;
-            var loop = function (now, meta) { onFrame(meta.mediaTime); video.requestVideoFrameCallback(loop); };
-            video.requestVideoFrameCallback(loop);
-        })()""",
     )

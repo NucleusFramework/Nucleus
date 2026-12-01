@@ -71,8 +71,12 @@ kotlin {
                         .dir("fixtures")
                         .asFile.absolutePath,
                 )
+                environment("NUCLEUS_MEDIA_SCENARIO", providers.gradleProperty("mediaScenario").orNull ?: "")
             }
         }
+        // The runner composes real surfaces: the test bundle must carry Skiko's runtime, which
+        // only an executable gets.
+        if (webE2e) binaries.executable()
     }
 
     sourceSets {

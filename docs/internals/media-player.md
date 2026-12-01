@@ -21,7 +21,7 @@ Imported from kdroidFilter/ComposeMediaPlayer (`master` at 5e3b90f, MIT, same au
 | Linux | GStreamer (to port) | DMA-BUF through `TextureView` |
 | Android | Media3 `ExoPlayer`, one per session, on the main looper | `PlayerView` (TextureView or SurfaceView) |
 | iOS | `AVPlayer`, one per session, main queue | `AVPlayerLayer` |
-| Web (js, wasmJs) | an HTML `<video>` per session | the element behind the canvas, a hole cleared over it |
+| Web (js, wasmJs) | an HTML `<video>` per session, never in the page | each frame copied into a WebGL texture shared with Compose (`rememberWebGLRenderTarget`, Compose 1.13) and drawn by Compose: **no CPU copy** |
 
 Subtitles and the overlay are laid out once (`VideoSurfaceLayout`); only the video itself is platform code. Android and iOS add picture-in-picture on top (`AndroidVideoPlayerState`, `IosVideoPlayerState`).
 
@@ -54,7 +54,7 @@ What every player does, whatever the platform. `PlayerContractTest` checks each 
 4. Each platform has a runner that executes the same list:
    - desktop: `./gradlew :media-player:jvmTest --tests '*MediaPlayerDesktopSuite*' -PmediaE2e=true` (each scenario in its own JVM running a real `nucleusApplication`; the screen read back through `screen-capture`; a loopback HTTP server with ranges for the network scenarios);
    - Android: `examples/media-player-android-conformance` (`PixelCopy` read-back, loopback HTTP server, players mixing audio so another app cannot pause them, results on logcat tag `MediaConformance`): `./gradlew :examples:media-player-android-conformance:installDebug`, then `adb shell am start -n dev.nucleusframework.mediaplayer.androidconformance/.ConformanceActivity [--es scenario <name>]`;
-   - web: `./gradlew :media-player:wasmJsBrowserTest -PmediaWebE2e=true` (Chrome headless through Karma; the frame read back through a canvas, i.e. what the browser decoded).
+   - web: `./gradlew :media-player:wasmJsBrowserTest -PmediaWebE2e=true [-PmediaScenario=<prefix>]` (Chrome headless through Karma; real `VideoPlayerSurface`s in a `ComposeViewport`, read back from Compose's own canvas, so the frame checked is the one the page shows, where it shows it).
 5. A skipped check (no read-back, a field the platform does not report, no composition to remount in) is printed as `SKIP`, never counted as passed.
 6. A platform conforms when its runner is green. A new engine or a fix lands with its runner's output.
 
@@ -179,8 +179,11 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 
 ## Web
 
-- One `<video>` per session, behind the canvas. A `MediaError` 4 (the spec folds every failure before the metadata into it) is told apart with a `HEAD` fetch in `no-cors` mode: rejected is the network, answered is the source.
-- **Paused position**: `requestVideoFrameCallback`'s media time of the frame presented.
+- One `<video>` per session, never added to the page. `VideoPlayerSurface` (`media-player`) draws it in Compose's canvas: a `WebGLRenderTarget` of the video's pixel size, each frame copied into its texture with `texSubImage2D` (flipped to the framebuffer's rows; a GPU copy), drawn with `Image(target.painter, contentScale = …)`. The video is therefore ordinary Compose content: `ContentScale`, clipping, transforms, the subtitles and the overlay compose with it, with no z-index, no hole cut in the canvas and no element to position (what ComposeMediaPlayer did with `WebElementView`, deprecated, at `z-index: -1`). Compose 1.13 or later.
+- Frames are copied on every Compose frame while playing, and for a few frames after `loadeddata` / `seeked` / `resize` / `play` while paused; nothing runs while paused and idle. `requestVideoFrameCallback` cannot pace it: it never fires for an element outside the page, nor for one hidden under the canvas (measured: 0 and 2 callbacks per second of video).
+- **Fullscreen** is the browser's (`requestFullscreen` on the page, the fullscreen layout filling it); leaving it with Esc or the browser's UI turns `isFullscreen` off (ComposeMediaPlayer#251). Only a fullscreen the player entered is left. Not driven by a runner (it needs a user gesture).
+- A `MediaError` 4 (the spec folds every failure before the metadata into it) is told apart with a `HEAD` fetch in `no-cors` mode: rejected is the network, answered is the source.
+- **Paused position**: the element's `currentTime`, inside the frame it shows (no `displayedFrameMs`: see above).
 - Loops with the element's `loop`; its wrap is a `seeked` none of ours asked for.
 - HLS through hls.js (see HLS): `liveDurationInfinity` so a live stream's duration is Infinity as natively, and an HTTP 4xx ends playback at once (hls.js would retry a missing segment for minutes, switching back to the same single variant).
 
@@ -190,6 +193,7 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - Windows: the source-reader pipeline (CPU BGRA copies into Skia bitmaps, its own audio renderer, a separate HLS player) replaced by the media engine and `TextureView`.
 - Behaviours that differed and now follow the contract: `stop()` (Android dropped the media), volume applied only while playing (iOS), invented audio metadata (iOS reported 2 channels / 44.1 kHz for every file), loop by the engine with platform-specific restart timing, Android's silent player re-creation after a decoder error (now an error), Android's screen-lock pause, the web's CORS retry, desktop `DefaultVideoPlayerState` copying subtitle state once instead of delegating, `PreviewableVideoPlayerState` mixing milliseconds and seconds.
 - No AWT: the fullscreen player is a Nucleus `Window` in real fullscreen; logging is `java.util.logging` (`dev.nucleusframework.mediaplayer`) on the desktop.
+- API: one `VideoPlayerState` everywhere, so the per-OS desktop states (`WindowsVideoPlayerState`, `MacVideoPlayerState`, `LinuxVideoPlayerState`) and `openFullscreenWindow` / `openFullscreenView` / `FullscreenManager` are gone (fullscreen is `isFullscreen` on every platform), as is the web's `Modifier.videoRatioClip` (no hole to cut). `PlatformFile.getUri()` (now in `media-engine`) and Android's `AutoPipEffect` stay public. The logging switches are `allowMediaPlayerLogging` / `mediaPlayerLoggingLevel`.
 
 ## Not done
 

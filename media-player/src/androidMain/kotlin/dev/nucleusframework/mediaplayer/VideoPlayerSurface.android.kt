@@ -141,8 +141,13 @@ private fun createPlayerView(
     return LayoutInflater.from(context).inflate(layout, null) as PlayerView
 }
 
+/**
+ * Enters picture-in-picture when the activity pauses (the user leaves the app) while
+ * [VideoPlayerState.isPipEnabled] is on. [VideoPlayerSurface] applies it already; call it yourself
+ * only around a surface of your own.
+ */
 @Composable
-internal fun AutoPipEffect(playerState: VideoPlayerState) {
+public fun AutoPipEffect(playerState: VideoPlayerState) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
