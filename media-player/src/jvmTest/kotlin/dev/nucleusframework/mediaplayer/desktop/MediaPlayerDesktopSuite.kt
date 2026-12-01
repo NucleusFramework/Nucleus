@@ -41,6 +41,8 @@ class MediaPlayerDesktopSuite(
             ProcessBuilder(
                 File(File(System.getProperty("java.home"), "bin"), exe).path,
                 "-Dnucleus.mediaplayer.fixtures=${System.getProperty("nucleus.mediaplayer.fixtures")}",
+                // MediaDownloads stores into the build directory, not the user's data.
+                "-Dnucleus.media.downloadsDir=${java.io.File("build/media-downloads").absolutePath}",
                 "-cp",
                 System.getProperty("java.class.path"),
                 "dev.nucleusframework.mediaplayer.desktop.MediaHarnessMainKt",

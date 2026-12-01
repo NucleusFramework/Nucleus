@@ -39,6 +39,7 @@ import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
+import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
@@ -151,7 +152,13 @@ internal class AndroidPlaybackSession(
                             true,
                         ).setDefaultRequestProperties(headers),
                 )
-            if (cacheConfig.enabled) {
+            // A stored URI (MediaDownloads) plays from the downloads, network or not.
+            val stored = MediaDownloads.storedSourceFactory(uri, upstream)
+            if (stored != null) {
+                builder.setMediaSourceFactory(
+                    DefaultMediaSourceFactory(stored).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
+                )
+            } else if (cacheConfig.enabled) {
                 builder.setMediaSourceFactory(
                     DefaultMediaSourceFactory(
                         buildCachingDataSourceFactory(context, cacheConfig.maxCacheSizeBytes, upstream),
@@ -166,7 +173,7 @@ internal class AndroidPlaybackSession(
                     .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, START_BUFFER_MS, REBUFFER_MS)
                     .build(),
             )
-            if (!cacheConfig.enabled) {
+            if (stored == null && !cacheConfig.enabled) {
                 builder.setMediaSourceFactory(
                     DefaultMediaSourceFactory(upstream).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
                 )

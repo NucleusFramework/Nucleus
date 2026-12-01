@@ -24,7 +24,10 @@ public fun decodeVideoFrame(
 ): VideoFramePixels? {
     // The same library name holds the macOS engine, which has no frame decoder of ours.
     if (!System.getProperty("os.name").orEmpty().startsWith("Windows") || !WindowsMediaBridge.isLoaded) return null
-    val out = WindowsMediaBridge.nThumbnail(toEngineUri(HeaderProxy.uriFor(uri, headers)), positionMs) ?: return null
+    val source =
+        dev.nucleusframework.mediaplayer.MediaDownloads
+            .storedUri(uri) ?: HeaderProxy.uriFor(uri, headers)
+    val out = WindowsMediaBridge.nThumbnail(toEngineUri(source), positionMs) ?: return null
     if (out.size < 2) return null
     val w = out[0]
     val h = out[1]

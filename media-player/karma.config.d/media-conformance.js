@@ -20,6 +20,16 @@ config.browsers = ['ChromeHeadlessMedia'];
 config.plugins = (config.plugins || ['karma-*']).concat([{
     'middleware:nucleusAuth': ['factory', function () {
         return function (req, res, next) {
+            // /fixtures/__offline/on|off: every fixture answered 503 while on (offline scenarios).
+            if (req.url.startsWith('/fixtures/__offline/')) {
+                global.nucleusOffline = req.url.endsWith('/on');
+                res.statusCode = 204;
+                return res.end();
+            }
+            if (global.nucleusOffline && req.url.startsWith('/fixtures/')) {
+                res.statusCode = 503;
+                return res.end();
+            }
             const prefix = '/fixtures/auth/';
             if (!req.url.startsWith(prefix)) return next();
             if (req.headers['x-nucleus-token'] !== 'conformance') {

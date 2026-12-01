@@ -85,6 +85,11 @@ internal class DesktopHarness(
 
     override fun httpFixtureUri(fixture: String): String = httpUri(fixture)
 
+    override suspend fun setServerOffline(offline: Boolean): Boolean {
+        http.offline = offline
+        return true
+    }
+
     override val checksHeaders: Boolean get() = true
 
     /** Makes the fixture server stop sending after [bytes] per response (`Long.MAX_VALUE` = never). */

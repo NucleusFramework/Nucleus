@@ -71,7 +71,8 @@ object PlayerConformance {
             Scenario("position-cadence") { positionCadence() }, // #228
             Scenario("remount-keeps-playing") { remountKeepsPlaying() }, // #137, #203
             Scenario("rotated-video") { rotatedVideo() }, // #202
-        ) + audioScenarios + audioEffectScenarios + timedMetadataScenarios + thumbnailScenarios + seekModeScenarios +
+        ) + audioScenarios + audioEffectScenarios + timedMetadataScenarios + thumbnailScenarios + offlineScenarios +
+            seekModeScenarios +
             statsScenarios +
             hlsScenarios +
             dashScenarios +

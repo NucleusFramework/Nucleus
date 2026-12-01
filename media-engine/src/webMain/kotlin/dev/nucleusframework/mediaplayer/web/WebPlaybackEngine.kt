@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
@@ -11,8 +12,13 @@ import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.isStored
+import dev.nucleusframework.mediaplayer.revokeObjectUrl
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
 
@@ -44,6 +50,11 @@ internal class WebPlaybackSession(
     headers: Map<String, String> = emptyMap(),
     private val audioOnly: Boolean = false,
 ) : PlaybackSession {
+    private val storedScope = CoroutineScope(Dispatchers.Default)
+
+    // The object URLs of a stored media's copy, revoked with the session.
+    private val objectUrls = mutableListOf<String>()
+
     // An audio player's element is an <audio>: it plays a video file's sound without decoding
     // its picture. Only the members both share are used on it (videoWidth reads 0 through
     // [pictureWidth] / [pictureHeight]).
@@ -116,18 +127,49 @@ internal class WebPlaybackSession(
                 else -> listener.onError(SessionErrorKind.Unknown, "MediaError ${videoOutput.error?.code}")
             }
         }
-        val streaming = WebStreaming.playerFor(uri)
+        if (MediaDownloads.isStored(uri)) {
+            // A stored media plays from object URLs of its stored copy, network or not.
+            storedScope.launch {
+                val url = MediaDownloads.storedSource(uri) { objectUrls += it }
+                when {
+                    released -> Unit
+                    url != null -> attachSource(url, uri, emptyMap())
+                    else -> attachSource(uri, uri, headers)
+                }
+                if (released) releaseObjectUrls()
+            }
+        } else {
+            attachSource(uri, uri, headers)
+        }
+    }
+
+    private fun releaseObjectUrls() {
+        objectUrls.forEach(::revokeObjectUrl)
+        objectUrls.clear()
+    }
+
+    /**
+     * Plays [source]: through the streaming module of [formatUri]'s format when there is one (a
+     * stored stream's object URL has no extension: [formatUri] is the URI it was stored from), with
+     * [headers] fetched first for a plain file, or natively.
+     */
+    private fun attachSource(
+        source: String,
+        formatUri: String,
+        headers: Map<String, String>,
+    ) {
+        val streaming = WebStreaming.playerFor(formatUri)
         if (streaming != null) {
             // A format played through MSE by its own module (media-hls, ...), the same in every
             // browser; the element itself only when the browser cannot run it.
             stream =
                 streaming.attach(
                     videoOutput,
-                    uri,
+                    source,
                     headers,
                     object : WebStreamEvents {
                         override fun onUnsupported() {
-                            if (!released) attachNatively(uri)
+                            if (!released) attachNatively(source)
                         }
 
                         override fun onError(error: VideoPlayerError) {
@@ -149,7 +191,10 @@ internal class WebPlaybackSession(
                 )
         } else if (headers.isNotEmpty()) {
             // An element sends no headers of ours: the file is fetched with them, then played.
-            fetchWithHeaders(uri, headers.entries.joinToString("\n") { "${it.key}\t${it.value}" }) { blobUrl, status ->
+            fetchWithHeaders(
+                source,
+                headers.entries.joinToString("\n") { "${it.key}\t${it.value}" },
+            ) { blobUrl, status ->
                 when {
                     released -> blobUrl?.let(::revokeBlobUrl)
                     blobUrl != null -> {
@@ -161,7 +206,7 @@ internal class WebPlaybackSession(
                 }
             }
         } else {
-            attachNatively(uri)
+            attachNatively(source)
         }
     }
 
@@ -309,6 +354,7 @@ internal class WebPlaybackSession(
         stream = null
         blobUrl?.let(::revokeBlobUrl)
         blobUrl = null
+        releaseObjectUrls()
         // Detaching the source is what makes the browser drop the connection and the decoder.
         videoOutput.removeAttribute("src")
         videoOutput.load()

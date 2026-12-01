@@ -20,11 +20,18 @@ internal class FixtureServer(
 ) : AutoCloseable {
     @Volatile var stallAfterBytes: Long = Long.MAX_VALUE
 
+    /** Every request answered 503 while true (the offline scenarios). */
+    @Volatile var offline: Boolean = false
+
     private val server: HttpServer =
         HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0).apply {
             executor = Executors.newCachedThreadPool { r -> Thread(r, "fixture-http").apply { isDaemon = true } }
             createContext("/") { ex ->
                 ex.use {
+                    if (offline) {
+                        ex.sendResponseHeaders(UNAVAILABLE, -1)
+                        return@use
+                    }
                     val path = ex.requestURI.path.trimStart('/')
                     // /auth/<fixture>: served only with the conformance header (headers-* scenarios).
                     if (path.startsWith(AUTH_PREFIX) && ex.requestHeaders.getFirst(AUTH_HEADER) != AUTH_TOKEN) {
@@ -83,5 +90,6 @@ internal class FixtureServer(
 
     private companion object {
         const val STALL_MS = 60_000L
+        const val UNAVAILABLE = 503
     }
 }

@@ -29,12 +29,14 @@ import dev.nucleusframework.mediaplayer.session.SessionCommand
 import kotlinx.browser.document
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.khronos.webgl.get
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
+import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.fail
@@ -104,6 +106,10 @@ class WebConformanceTest {
 
             // Karma serves the fixtures over HTTP already.
             override fun httpFixtureUri(fixture: String): String = fixtureUri(fixture)
+
+            // The karma middleware's switch (karma.config.d/media-conformance.js).
+            override suspend fun setServerOffline(offline: Boolean): Boolean =
+                suspendCancellableCoroutine { c -> switchOffline(if (offline) "on" else "off") { c.resume(true) } }
 
             // karma.config.d/media-conformance.js: a middleware guards /fixtures/auth/.
             override val checksHeaders: Boolean get() = true
@@ -259,3 +265,9 @@ private fun findCanvas(root: HTMLElement): HTMLCanvasElement? =
 private const val SLOT_WIDTH_DP = 240
 private const val SLOT_HEIGHT_DP = 180
 private const val REMOUNT_SETTLE_MS = 300L
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun switchOffline(
+    state: String,
+    done: () -> Unit,
+): Unit = js("fetch('/fixtures/__offline/' + state).then(function () { done(); }, function () { done(); })")

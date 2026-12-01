@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.windows
 
+import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
@@ -31,7 +32,13 @@ internal class WindowsPlaybackEngine(
             }
         }
         val session = WindowsMediaBridge.register { id -> WindowsPlaybackSession(id, listener, videoSink) }
-        WindowsMediaBridge.nOpen(session.id, toEngineUri(HeaderProxy.uriFor(uri, headers)), videoSink == null)
+        WindowsMediaBridge.nOpen(
+            session.id,
+            toEngineUri(
+                MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers),
+            ),
+            videoSink == null,
+        )
         return session
     }
 }

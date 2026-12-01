@@ -69,7 +69,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.compose.runtime)
-            implementation(libs.coroutines.core)
+            // MediaDownloads.downloads is a StateFlow.
+            api(libs.coroutines.core)
             api(libs.filekit.core)
         }
         commonTest.dependencies {

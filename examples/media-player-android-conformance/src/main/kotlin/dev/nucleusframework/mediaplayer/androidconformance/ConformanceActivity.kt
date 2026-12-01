@@ -79,6 +79,11 @@ class ConformanceActivity : ComponentActivity() {
 
             override fun httpFixtureUri(fixture: String): String = "${server.baseUrl}/$fixture"
 
+            override suspend fun setServerOffline(offline: Boolean): Boolean {
+                server.offline = offline
+                return true
+            }
+
             override val checksHeaders: Boolean get() = true
 
             // A Media3 MediaController connected to the app's session service, as the

@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.macos
 
+import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
 import dev.nucleusframework.mediaplayer.desktop.HeaderProxy
@@ -26,7 +27,7 @@ internal class MacPlaybackEngine(
             }
         }
         val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener, videoSink) }
-        MacMediaBridge.nOpen(session.id, toEngineUri(HeaderProxy.uriFor(uri, headers)))
+        MacMediaBridge.nOpen(session.id, toEngineUri(MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers)))
         return session
     }
 }

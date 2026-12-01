@@ -18,6 +18,9 @@ internal class FixtureHttpServer(
     private val socket = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
     val baseUrl: String = "http://127.0.0.1:${socket.localPort}"
 
+    /** Every request answered 503 while true (the offline scenarios). */
+    @Volatile var offline: Boolean = false
+
     init {
         thread(isDaemon = true, name = "fixture-http") {
             while (!socket.isClosed) {
@@ -30,6 +33,12 @@ internal class FixtureHttpServer(
     private fun serve(client: Socket) {
         val reader = client.getInputStream().bufferedReader()
         val request = reader.readLine() ?: return
+        if (offline) {
+            client.getOutputStream().write(
+                "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(),
+            )
+            return
+        }
         var range: String? = null
         var token: String? = null
         while (true) {

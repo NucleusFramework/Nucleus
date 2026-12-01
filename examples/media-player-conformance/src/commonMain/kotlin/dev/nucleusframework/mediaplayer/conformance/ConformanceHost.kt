@@ -24,6 +24,12 @@ interface ConformanceHost {
     /** [fixture] over HTTP (HLS needs it), or null when the runner has no server. */
     fun httpFixtureUri(fixture: String): String? = null
 
+    /**
+     * Makes the HTTP fixture server answer every request with 503 while [offline] (the network
+     * gone, for the offline scenarios); false when the runner cannot.
+     */
+    suspend fun setServerOffline(offline: Boolean): Boolean = false
+
     /** Whether the server answers `/auth/<fixture>` only with [AUTH_HEADER]: [AUTH_TOKEN] (403 otherwise). */
     val checksHeaders: Boolean get() = false
 
