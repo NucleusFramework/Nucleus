@@ -36,9 +36,11 @@ internal object WindowsMediaBridge {
         sessions.remove(id)
     }
 
+    /** [audioOnly]: no picture is shown, so its stream is not decoded at all. */
     @JvmStatic external fun nOpen(
         id: Long,
         uri: String,
+        audioOnly: Boolean,
     ): Boolean
 
     @JvmStatic external fun nPlay(id: Long)

@@ -1061,10 +1061,13 @@ public const val MAX_PLAYBACK_SPEED: Float = 2.0f
  *
  * @param audioMode how the player's audio mixes with other apps (mobile).
  * @param cacheConfig on-disk caching of streamed media (Android and iOS).
+ * @param audioOnly plays the sound of any media without decoding its picture (an audio player):
+ *   [MediaPlaybackState.videoWidth] stays 0 and no video track plays.
  */
 public expect fun createMediaPlaybackState(
     audioMode: AudioMode = AudioMode(),
     cacheConfig: CacheConfig = CacheConfig(),
+    audioOnly: Boolean = false,
 ): MediaPlaybackState
 
 /** One call at a time, in submission order, off the caller's thread. */

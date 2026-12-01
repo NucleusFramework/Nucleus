@@ -61,7 +61,7 @@ public class AudioPlayer(
 ) {
     /** The playback this player drives. For Nucleus's conformance runners. */
     @InternalMediaPlayerApi
-    public val playback: MediaPlaybackState = createMediaPlaybackState(audioMode, cacheConfig)
+    public val playback: MediaPlaybackState = createMediaPlaybackState(audioMode, cacheConfig, audioOnly = true)
 
     /** What the player is doing now. */
     public val state: AudioPlayerState

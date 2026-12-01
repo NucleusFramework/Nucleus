@@ -13,10 +13,11 @@ import dev.nucleusframework.mediaplayer.engine.SessionListener
 public actual fun createMediaPlaybackState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
+    audioOnly: Boolean,
 ): MediaPlaybackState {
     // No context in previews or before ContextProvider ran: a player whose opens fail clearly.
     val context = runCatching { ContextProvider.getContext() }.getOrNull() ?: return MediaPlaybackState(NoContextEngine)
-    return MediaPlaybackState(AndroidPlaybackEngine(context.applicationContext, audioMode, cacheConfig))
+    return MediaPlaybackState(AndroidPlaybackEngine(context.applicationContext, audioMode, cacheConfig, audioOnly))
 }
 
 private object NoContextEngine : PlaybackEngine {

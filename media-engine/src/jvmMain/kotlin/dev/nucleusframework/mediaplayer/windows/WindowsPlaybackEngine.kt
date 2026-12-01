@@ -30,7 +30,7 @@ internal class WindowsPlaybackEngine(
             }
         }
         val session = WindowsMediaBridge.register { id -> WindowsPlaybackSession(id, listener, videoSink) }
-        WindowsMediaBridge.nOpen(session.id, toEngineUri(HeaderProxy.uriFor(uri, headers)))
+        WindowsMediaBridge.nOpen(session.id, toEngineUri(HeaderProxy.uriFor(uri, headers)), videoSink == null)
         return session
     }
 }

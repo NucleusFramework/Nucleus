@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.conformance
 
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.audio.AudioPlayer
 import dev.nucleusframework.mediaplayer.audio.AudioPlayerState
 import kotlinx.coroutines.delay
@@ -21,6 +22,7 @@ internal val audioScenarios: List<PlayerConformance.Scenario> =
         PlayerConformance.Scenario("audio-stop-rewinds") { audioStopRewinds() },
         PlayerConformance.Scenario("audio-rate") { audioRate() },
         PlayerConformance.Scenario("audio-reopen") { audioReopen() },
+        PlayerConformance.Scenario("audio-only-decoding") { audioOnlyDecoding() },
         PlayerConformance.Scenario("audio-missing-file") {
             audioError(host.fixtureUri("does-not-exist.mp3"), "missing file", "SourceError", ERROR_LOCAL_BUDGET_MS)
         },
@@ -251,3 +253,16 @@ private const val SEEK_TARGET_MS = 1_234L
 private const val RESUME_WINDOW_MS = 1_000L
 private const val NEAR_END_MS = 400L
 private const val HALF_SECOND_MS = 500L
+
+/** A video file in the audio player: its sound plays, its picture is never decoded. */
+private suspend fun Conformance.audioOnlyDecoding() {
+    val p = openedAudio("long-60s.mp4")
+    audioAdvancing(p, "the sound of a video file")
+    delay(SETTLE_MS)
+    check(p.playback.videoWidth == 0 && p.playback.videoHeight == 0) {
+        "no picture: ${p.playback.videoWidth}x${p.playback.videoHeight}"
+    }
+    val video = p.tracks.filter { it.type == TrackType.VIDEO && it.selected }
+    check(video.isEmpty()) { "no video track plays: $video" }
+    check(p.error == null) { "no error: ${p.error}" }
+}

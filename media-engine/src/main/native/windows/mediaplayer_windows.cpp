@@ -189,6 +189,7 @@ struct Session : std::enable_shared_from_this<Session> {
     std::atomic<long long> queuedSeekMs{-1};    // the latest seek asked while one was in flight
     ULONGLONG seekIssuedAt = 0;                 // under the lock
     UINT lastWidth = 0, lastHeight = 0;
+    bool audioOnly = false;  // an MF_MEDIA_ENGINE_AUDIOONLY engine: no picture is ever decoded
     std::atomic<long long> seekableStart{-1}, seekableEnd{-1};  // a live stream's window, render thread
     DWORD defaultAudio = MAXDWORD;  // the audio stream selected when it opened
     std::mutex reportLock;          // one track report at a time: the last delivered is the last read
@@ -416,7 +417,7 @@ void Session::reportReady(IMFMediaEngine* eng) {
     eng->QueryInterface(IID_PPV_ARGS(&ex));
     const double d = eng->GetDuration();
     const long long durationMs = std::isfinite(d) && d > 0 ? static_cast<long long>(d * 1000.0) : 0;
-    const BOOL hasVideo = eng->HasVideo();
+    const BOOL hasVideo = audioOnly ? FALSE : eng->HasVideo();
     const BOOL hasAudio = eng->HasAudio();
     DWORD w = 0, h = 0;
     if (hasVideo) eng->GetNativeVideoSize(&w, &h);
@@ -472,7 +473,7 @@ void Session::reportTracks() {
     {
         std::lock_guard<std::mutex> l(refLock);
         if (!engine) return;
-        if (engine->HasVideo()) {
+        if (!audioOnly && engine->HasVideo()) {
             out += L"v:0\t\t\t" + std::to_wstring(lastWidth) + L"\t" + std::to_wstring(lastHeight) + L"\t0\t1\n";
         }
         if (engineEx) {
@@ -562,7 +563,7 @@ void Session::renderLoop() {
                     positionMs = now;
                 }
                 LONGLONG pts = 0;
-                if (engine->HasVideo() && engine->OnVideoStreamTick(&pts) == S_OK) {
+                if (!audioOnly && engine->HasVideo() && engine->OnVideoStreamTick(&pts) == S_OK) {
                     DWORD vw = 0, vh = 0;
                     if (SUCCEEDED(engine->GetNativeVideoSize(&vw, &vh)) && vw && vh &&
                         ensureTexture(vw, vh, &newTexture)) {
@@ -612,7 +613,7 @@ void Session::renderLoop() {
 
 // ---- Commands --------------------------------------------------------------------------------
 
-std::shared_ptr<Session> open(jlong id, const std::wstring& uri, std::wstring* failure, jint* kind) {
+std::shared_ptr<Session> open(jlong id, const std::wstring& uri, bool audioOnly, std::wstring* failure, jint* kind) {
     HRESULT hr = S_OK;
     auto device = acquireDevice(&hr);
     if (!device) {
@@ -622,6 +623,7 @@ std::shared_ptr<Session> open(jlong id, const std::wstring& uri, std::wstring* f
     }
     auto s = std::make_shared<Session>(id);
     s->device = device;
+    s->audioOnly = audioOnly;
 
     ComPtr<IMFMediaEngineClassFactory> factory;
     ComPtr<IMFAttributes> attrs;
@@ -631,7 +633,8 @@ std::shared_ptr<Session> open(jlong id, const std::wstring& uri, std::wstring* f
     if (SUCCEEDED(hr)) hr = attrs->SetUnknown(MF_MEDIA_ENGINE_DXGI_MANAGER, device->manager.Get());
     if (SUCCEEDED(hr)) hr = attrs->SetUnknown(MF_MEDIA_ENGINE_CALLBACK, notify);
     if (SUCCEEDED(hr)) hr = attrs->SetUINT32(MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, DXGI_FORMAT_R8G8B8A8_UNORM);
-    if (SUCCEEDED(hr)) hr = factory->CreateInstance(0, attrs.Get(), &s->engine);
+    // An audio player: the engine renders the audio streams only, a video stream is never decoded.
+    if (SUCCEEDED(hr)) hr = factory->CreateInstance(audioOnly ? MF_MEDIA_ENGINE_AUDIOONLY : 0, attrs.Get(), &s->engine);
     notify->Release();
     if (FAILED(hr)) {
         wchar_t msg[96];
@@ -730,10 +733,10 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
 }
 
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpen(
-    JNIEnv* e, jclass, jlong id, jstring uri) {
+    JNIEnv* e, jclass, jlong id, jstring uri, jboolean audioOnly) {
     std::wstring failure;
     jint kind = ERR_UNKNOWN;
-    auto s = open(id, fromJava(e, uri), &failure, &kind);
+    auto s = open(id, fromJava(e, uri), audioOnly == JNI_TRUE, &failure, &kind);
     if (s) return JNI_TRUE;
     jstring m = utf16(e, failure);
     e->CallStaticVoidMethod(g_bridge, g_onError, id, kind, m);

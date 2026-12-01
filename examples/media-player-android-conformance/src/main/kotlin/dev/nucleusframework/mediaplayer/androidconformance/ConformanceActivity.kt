@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.util.UnstableApi
 import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.VideoPlayerState
@@ -48,7 +49,7 @@ import androidx.compose.ui.geometry.Rect as ComposeRect
 
 private const val TAG = "MediaConformance"
 
-/** Runs [PlayerConformance] on this device: every scenario, or the one named by `--es scenario`. */
+/** Runs [PlayerConformance] on this device: every scenario, or the one named by `--es scenario` (a trailing `*` matches a prefix). */
 class ConformanceActivity : ComponentActivity() {
     private class Slot(
         val index: Int,
@@ -82,6 +83,7 @@ class ConformanceActivity : ComponentActivity() {
 
             // A Media3 MediaController connected to the app's session service, as the
             // notification and the lock screen are.
+            @androidx.annotation.OptIn(UnstableApi::class)
             override suspend fun systemSession(): SystemSessionProbe? = sessionProbe(this@ConformanceActivity)
 
             override suspend fun createPlayer(): VideoPlayerState =
@@ -164,7 +166,11 @@ class ConformanceActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.Default) {
             delay(1_000)
             var failures = 0
-            for (scenario in PlayerConformance.scenarios.filter { only == null || it.name == only }) {
+            for (scenario in PlayerConformance.scenarios.filter {
+                only == null ||
+                    it.name == only ||
+                    (only.endsWith("*") && it.name.startsWith(only.dropLast(1)))
+            }) {
                 val c = Conformance(host)
                 try {
                     scenario.run(c)

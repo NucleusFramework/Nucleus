@@ -17,21 +17,35 @@ import org.w3c.dom.events.Event
  * Web: one HTML `<video>` element per session, never added to the page: `VideoPlayerSurface`
  * copies its frames into a WebGL texture that Compose draws (`media-player`).
  */
-internal object WebPlaybackEngine : PlaybackEngine {
+internal class WebPlaybackEngine private constructor(
+    private val audioOnly: Boolean,
+) : PlaybackEngine {
     override fun open(
         uri: String,
         listener: SessionListener,
         headers: Map<String, String>,
-    ): PlaybackSession = WebPlaybackSession(uri, listener, headers)
+    ): PlaybackSession = WebPlaybackSession(uri, listener, headers, audioOnly)
+
+    companion object {
+        /** A `<video>` element: the picture and the sound. */
+        val Video: WebPlaybackEngine = WebPlaybackEngine(audioOnly = false)
+
+        /** An `<audio>` element: the sound of any media, its picture never decoded. */
+        val AudioOnly: WebPlaybackEngine = WebPlaybackEngine(audioOnly = true)
+    }
 }
 
 internal class WebPlaybackSession(
     uri: String,
     private val listener: SessionListener,
     headers: Map<String, String> = emptyMap(),
+    private val audioOnly: Boolean = false,
 ) : PlaybackSession {
+    // An audio player's element is an <audio>: it plays a video file's sound without decoding
+    // its picture. Only the members both share are used on it (videoWidth reads 0 through
+    // [pictureWidth] / [pictureHeight]).
     override val videoOutput: HTMLVideoElement =
-        (document.createElement("video") as HTMLVideoElement).apply {
+        document.createElement(if (audioOnly) "audio" else "video").unsafeCast<HTMLVideoElement>().apply {
             controls = false
             autoplay = false
             loop = false // setLooping turns the element's own loop on
@@ -70,11 +84,7 @@ internal class WebPlaybackSession(
         }
         on("ended") { if (ready) listener.onEnded() }
         on("resize") {
-            if (ready &&
-                videoOutput.videoWidth > 0
-            ) {
-                listener.onVideoSize(videoOutput.videoWidth, videoOutput.videoHeight)
-            }
+            if (ready && pictureWidth > 0) listener.onVideoSize(pictureWidth, pictureHeight)
         }
         on("pause") {
             // Ours set commandedPlaying first; the end of the media is reported as "ended".
@@ -169,8 +179,8 @@ internal class WebPlaybackSession(
         if (ready) return
         ready = true
         val duration = videoOutput.duration
-        val w = videoOutput.videoWidth
-        val h = videoOutput.videoHeight
+        val w = pictureWidth
+        val h = pictureHeight
         listener.onReady(
             MediaInfo(
                 // NaN while unknown, Infinity for live streams.
@@ -181,6 +191,10 @@ internal class WebPlaybackSession(
             ),
         )
     }
+
+    private val pictureWidth: Int get() = if (audioOnly) 0 else videoOutput.videoWidth
+
+    private val pictureHeight: Int get() = if (audioOnly) 0 else videoOutput.videoHeight
 
     private fun setBuffering(value: Boolean) {
         if (!ready || buffering == value) return

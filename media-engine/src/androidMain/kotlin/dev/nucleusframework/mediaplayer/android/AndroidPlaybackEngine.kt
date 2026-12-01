@@ -54,12 +54,13 @@ internal class AndroidPlaybackEngine(
     private val context: Context,
     private val audioMode: AudioMode,
     private val cacheConfig: CacheConfig,
+    private val audioOnly: Boolean = false,
 ) : PlaybackEngine {
     override fun open(
         uri: String,
         listener: SessionListener,
         headers: Map<String, String>,
-    ): PlaybackSession = AndroidPlaybackSession(context, audioMode, cacheConfig, uri, listener, headers)
+    ): PlaybackSession = AndroidPlaybackSession(context, audioMode, cacheConfig, uri, listener, headers, audioOnly)
 
     override fun assetUri(fileName: String): String = "asset:///$fileName"
 
@@ -76,6 +77,7 @@ internal class AndroidPlaybackSession(
     uri: String,
     private val listener: SessionListener,
     headers: Map<String, String>,
+    private val audioOnly: Boolean = false,
 ) : PlaybackSession {
     private val main = Handler(Looper.getMainLooper())
 
@@ -153,6 +155,14 @@ internal class AndroidPlaybackSession(
                 )
             }
             val p = builder.build()
+            // An audio player: the video renderer is off, the picture never decoded.
+            if (audioOnly) {
+                p.trackSelectionParameters =
+                    p.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                        .build()
+            }
             // The frame handed to the surface, for the paused position (see PlaybackSession.displayedFrameMs).
             p.setVideoFrameMetadataListener { presentationTimeUs, _, format, _ ->
                 presentedMs = (presentationTimeUs + US_PER_MS - 1) / US_PER_MS
@@ -334,6 +344,8 @@ internal class AndroidPlaybackSession(
             width = displayedWidth(p.videoSize)
             height = displayedHeight(p.videoSize)
         }
+        // An audio player never decodes the picture: the file's video track is not media it plays.
+        if (audioOnly) hasVideo = false
         return MediaInfo(
             // A live stream is unbounded: its window's duration is no duration (contract: 0).
             durationMs = p.duration.takeIf { it != C.TIME_UNSET && it > 0 && !p.isCurrentMediaItemLive } ?: 0L,

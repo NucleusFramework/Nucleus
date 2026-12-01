@@ -6,4 +6,5 @@ import dev.nucleusframework.mediaplayer.desktop.desktopEngine
 public actual fun createMediaPlaybackState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
+    audioOnly: Boolean,
 ): MediaPlaybackState = MediaPlaybackState(desktopEngine(null))

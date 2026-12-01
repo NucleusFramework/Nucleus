@@ -6,4 +6,5 @@ import dev.nucleusframework.mediaplayer.web.WebPlaybackEngine
 public actual fun createMediaPlaybackState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
-): MediaPlaybackState = MediaPlaybackState(WebPlaybackEngine)
+    audioOnly: Boolean,
+): MediaPlaybackState = MediaPlaybackState(if (audioOnly) WebPlaybackEngine.AudioOnly else WebPlaybackEngine.Video)

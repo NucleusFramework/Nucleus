@@ -154,8 +154,8 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackStateKt {
 }
 
 public final class dev/nucleusframework/mediaplayer/MediaPlaybackState_jvmKt {
-	public static final fun createMediaPlaybackState (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;)Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
-	public static synthetic fun createMediaPlaybackState$default (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
+	public static final fun createMediaPlaybackState (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;Z)Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
+	public static synthetic fun createMediaPlaybackState$default (Ldev/nucleusframework/mediaplayer/AudioMode;Ldev/nucleusframework/mediaplayer/CacheConfig;ZILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/MediaPlaybackState;
 }
 
 public final class dev/nucleusframework/mediaplayer/MediaTrack {
