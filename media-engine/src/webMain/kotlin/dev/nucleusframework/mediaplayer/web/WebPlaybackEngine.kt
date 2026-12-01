@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
@@ -37,8 +38,8 @@ internal class WebPlaybackSession(
 
     private var released = false
 
-    /** The hls.js instance playing an HLS source through MSE, or null (native playback). */
-    private var hls: JsAny? = null
+    /** The streaming player's stream (HLS, DASH through MSE), or null (native playback). */
+    private var stream: WebStream? = null
     private var ownSeeks = 0
     private var ready = false
     private var buffering = false
@@ -98,29 +99,24 @@ internal class WebPlaybackSession(
                 else -> listener.onError(SessionErrorKind.Unknown, "MediaError ${videoOutput.error?.code}")
             }
         }
-        if (isHls(uri)) {
-            // hls.js where the browser has MSE, the same in every browser; native HLS otherwise.
-            loadHls(
-                videoOutput,
-                uri,
-                onAttached = { instance ->
-                    if (released) {
-                        instance?.let(::destroyHls)
-                    } else if (instance != null) {
-                        hls = instance
-                    } else {
-                        attachNatively(uri)
-                    }
-                },
-                onFatal = { kind, status, details ->
-                    if (!released) {
-                        listener.onError(
-                            hlsErrorKind(kind),
-                            "HLS $details${if (status > 0) " (HTTP $status)" else ""}",
-                        )
-                    }
-                },
-            )
+        val streaming = WebStreaming.playerFor(uri)
+        if (streaming != null) {
+            // A format played through MSE by its own module (media-hls, ...), the same in every
+            // browser; the element itself only when the browser cannot run it.
+            stream =
+                streaming.attach(
+                    videoOutput,
+                    uri,
+                    object : WebStreamEvents {
+                        override fun onUnsupported() {
+                            if (!released) attachNatively(uri)
+                        }
+
+                        override fun onError(error: VideoPlayerError) {
+                            if (!released) listener.onError(error.kind, error.text)
+                        }
+                    },
+                )
         } else {
             attachNatively(uri)
         }
@@ -217,8 +213,8 @@ internal class WebPlaybackSession(
         listeners.forEach { (type, l) -> videoOutput.removeEventListener(type, l) }
         listeners.clear()
         videoOutput.pause()
-        hls?.let(::destroyHls)
-        hls = null
+        stream?.release()
+        stream = null
         // Detaching the source is what makes the browser drop the connection and the decoder.
         videoOutput.removeAttribute("src")
         videoOutput.load()
@@ -233,61 +229,23 @@ internal class WebPlaybackSession(
     }
 }
 
-/** An HLS playlist: `.m3u8` at the end of the path, whatever the query or fragment. */
-private fun isHls(uri: String): Boolean =
-    uri.substringBefore('#').substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+private val VideoPlayerError.kind: SessionErrorKind
+    get() =
+        when (this) {
+            is VideoPlayerError.SourceError -> SessionErrorKind.Source
+            is VideoPlayerError.NetworkError -> SessionErrorKind.Network
+            is VideoPlayerError.CodecError -> SessionErrorKind.Codec
+            is VideoPlayerError.UnknownError -> SessionErrorKind.Unknown
+        }
 
-private const val HLS_SOURCE = 1
-private const val HLS_NETWORK = 2
-private const val HLS_CODEC = 3
-
-private fun hlsErrorKind(kind: Int): SessionErrorKind =
-    when (kind) {
-        HLS_SOURCE -> SessionErrorKind.Source
-        HLS_NETWORK -> SessionErrorKind.Network
-        HLS_CODEC -> SessionErrorKind.Codec
-        else -> SessionErrorKind.Unknown
-    }
-
-/**
- * Loads hls.js (on first use) and plays [url] in [video] through it, handing the instance to
- * [onAttached]; null when the browser has no MSE or hls.js cannot load (play natively then).
- * A fatal error, or any HTTP 4xx answer, goes to [onFatal]: an HTTP error status means the
- * source (1), no answer the network (2), a media error the codec (3), anything else unknown (4).
- */
-@Suppress("UnusedParameter") // read by the JavaScript body
-private fun loadHls(
-    video: HTMLVideoElement,
-    url: String,
-    onAttached: (JsAny?) -> Unit,
-    onFatal: (Int, Int, String) -> Unit,
-): Unit =
-    js(
-        """import('hls.js').then(function (m) {
-            var Hls = m.default || m;
-            if (!Hls.isSupported()) { onAttached(null); return; }
-            // A live playlist has no end: its duration is Infinity, as for a native live stream.
-            var hls = new Hls({ liveDurationInfinity: true });
-            hls.on(Hls.Events.ERROR, function (event, data) {
-                var status = data.response && typeof data.response.code === 'number' ? data.response.code : 0;
-                // An HTTP 4xx is final, as on every other engine: hls.js would retry a missing
-                // segment for minutes, switching to the same variant again and again.
-                var refused = data.type === Hls.ErrorTypes.NETWORK_ERROR && status >= 400 && status < 500;
-                if (!data.fatal && !refused) return;
-                var kind = data.type === Hls.ErrorTypes.MEDIA_ERROR ? 3
-                    : status >= 400 ? 1
-                    : data.type === Hls.ErrorTypes.NETWORK_ERROR ? 2 : 4;
-                hls.destroy();
-                onFatal(kind, status, String(data.details));
-            });
-            hls.loadSource(url);
-            hls.attachMedia(video);
-            onAttached(hls);
-        }, function () { onAttached(null); })""",
-    )
-
-@Suppress("UnusedParameter") // read by the JavaScript body
-private fun destroyHls(hls: JsAny): Unit = js("hls.destroy()")
+private val VideoPlayerError.text: String
+    get() =
+        when (this) {
+            is VideoPlayerError.SourceError -> message
+            is VideoPlayerError.NetworkError -> message
+            is VideoPlayerError.CodecError -> message
+            is VideoPlayerError.UnknownError -> message
+        }
 
 /** Calls [onResult] with whether [url]'s server answers at all (any status, CORS or not). */
 @Suppress("UnusedParameter") // read by the JavaScript body

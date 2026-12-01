@@ -33,6 +33,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":media-player"))
             api(project(":audio-player"))
+            // HLS is a module of its own (like Media3's): the runners carry it.
+            api(project(":media-hls"))
             implementation(libs.compose.runtime)
             implementation(libs.coroutines.core)
         }

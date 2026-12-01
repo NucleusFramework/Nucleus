@@ -95,16 +95,10 @@ kotlin {
             api(libs.media3.exoplayer)
             implementation(libs.media3.datasource)
             implementation(libs.media3.database)
-            // HLS (.m3u8): ExoPlayer only plays it with its HLS module on the classpath.
-            implementation(libs.media3.exoplayer.hls)
         }
         webMain.dependencies {
             implementation(libs.kotlinx.browser)
         }
-        // HLS on the web: hls.js over MSE, the same in every browser (Chrome's own HLS has no
-        // usable live support, Firefox has none). Loaded on the first .m3u8 only.
-        jsMain.dependencies { implementation(npm("hls.js", libs.versions.hlsjs.get())) }
-        wasmJsMain.dependencies { implementation(npm("hls.js", libs.versions.hlsjs.get())) }
     }
 }
 
