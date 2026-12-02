@@ -231,16 +231,24 @@ Each module is published independently to Maven Central — use them together or
 | `nucleus.nucleus-application` | `nucleusApplication`, `DecoratedWindow` / `HostedWindow` |
 | `nucleus.core-runtime` | Platform detection, single instance, deep links, `NucleusApp` metadata |
 | `nucleus.aot-runtime` | AOT cache mode detection |
-| `nucleus.updater-runtime` | Auto-update (GitHub/S3), SHA-512, delta/blockmap, progress |
+| `nucleus.updater-runtime` | Auto-update (GitHub / S3 / local directory), SHA-512, delta/blockmap, progress, update level, Windows NSIS hot update |
+| `nucleus.updater-testing` | Test updates without publishing — `UpdateFeedServer`, a fault-injecting loopback release host |
 | `nucleus.darkmode-detector` | Reactive OS dark mode detection |
 | `nucleus.system-color` | Reactive accent color & high contrast detection |
-| `nucleus.system-info` | CPU, memory, GPU (NVIDIA/AMD/Intel), temperature, network, processes |
+| `nucleus.system-info` | CPU, memory, GPU (NVIDIA/AMD/Intel), temperature, network, processes, disks & volumes (connection type, live updates, eject requests) |
 | `nucleus.screen-capture` | Native screen & window capture in physical pixels, window listing, no AWT (GDI / ScreenCaptureKit / X11 / xdg-desktop-portal) |
 | `nucleus.window-runtime` | Windowing runtime (Rust `tao`, no AWT) |
 | `nucleus.window-core` | Shared window types, layout, chrome (design-system agnostic) |
 | `nucleus.window-jewel` | Jewel (IntelliJ theme) integration |
 | `nucleus.window-material2` | Material 2 integration |
 | `nucleus.window-material3` | Material 3 integration |
+| `nucleus.tray` | System tray icon with a native menu (Win32 / NSStatusItem / StatusNotifierItem + DBusMenu), no window backend |
+| `nucleus.tray-app` | `TrayApp` — a popup window anchored to the tray icon |
+| `nucleus.webview` | Compose WebView, Kotlin Multiplatform — WebView2 / WKWebView / WebKitGTK on desktop, Android, iOS, web |
+| `nucleus.widget-runtime` | Glance-like widgets: `NucleusWidget` composables, typed state, inputs — Kotlin Multiplatform (desktop, Android app widgets) |
+| `nucleus.widget-windows` | Windows 11 widgets board (Adaptive Cards over `Microsoft.Windows.Widgets.Providers`) |
+| `nucleus.widget-macos` | macOS WidgetKit widgets and controls |
+| `nucleus.widget-ios` | iOS WidgetKit widgets and controls |
 | `nucleus.notification-common` | Cross-platform notification DSL with per-platform option blocks |
 | `nucleus.notification-macos` | macOS User Notifications |
 | `nucleus.notification-windows` | Windows Toast Notifications |
@@ -249,6 +257,13 @@ Each module is published independently to Maven Central — use them together or
 | `nucleus.launcher-windows` | Windows taskbar — badges, jump lists, overlay icons, thumbnail toolbar |
 | `nucleus.launcher-linux` | Unity Launcher — badge, progress, urgency, quicklist |
 | `nucleus.media-control` | OS media controls — MPRIS (Linux), Now Playing (macOS), SMTC (Windows) |
+| `nucleus.media-engine` | Media playback engine, Kotlin Multiplatform, no UI — Media Foundation / AVPlayer / GStreamer on desktop, ExoPlayer, iOS `AVPlayer`, `<video>` |
+| `nucleus.media-player` | Compose video player — zero-copy GPU surface, fullscreen, subtitles, picture-in-picture |
+| `nucleus.audio-player` | `AudioPlayer`, audio playback on the same engine (MP3 / AAC / FLAC / WAV everywhere) |
+| `nucleus.media-hls` | HLS streaming (Media3 on Android, hls.js on the web; native on desktop and iOS) |
+| `nucleus.media-dash` | MPEG-DASH streaming (Media3 on Android, dash.js on the web; native on Windows and Linux) |
+| `nucleus.media-smoothstreaming` | Smooth Streaming (Media3 on Android, dash.js on the web, GStreamer on Linux) |
+| `nucleus.media-session` | Binds a player to the system media session (Media3 `MediaSession`, `media-control`, Now Playing, `navigator.mediaSession`) |
 | `nucleus.menu-macos` | Native macOS menu bar |
 | `nucleus.spellcheck` | OS spell check (Hunspell / NSSpellChecker / Windows Spell Checking) |
 | `nucleus.freedesktop-icons` | Type-safe freedesktop icon naming constants |
