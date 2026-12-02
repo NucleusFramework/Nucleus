@@ -158,7 +158,7 @@ Publishes every runtime module and the plugin with version `dev`. The version is
 
 ## Dev releases (unverified)
 
-A tag `v<major>.<minor>.<patch>-dev-<id>` (convention: `v3.0.0-dev-YYYYMMDDHHMM`, UTC, the
+A tag `v<major>.<minor>.<patch>-dev-<id>` (convention: `v3.1.0-dev-YYYYMMDDHHMM`, UTC, the
 `tag-dev` skill cuts it) publishes the runtime modules to Maven Central and the plugin to the
 Gradle Plugin Portal **without running `preMerge`** — no tests, no `apiCheck`, no detekt; only
 the compile/javadoc/sign graph the publish tasks themselves pull in. Natives are still built and
@@ -173,13 +173,15 @@ the Maven deploy failed, no pre-release appears and nothing is published.
 `.github/actions/release-tag-info` is the single place that classifies a tag: it rejects anything
 that is not `v<semver>` (every publish task derives its version with
 `GITHUB_REF.removePrefix("refs/tags/v")`, so a `dev-2026…` tag would have published a version
-literally named `refs/tags/dev-2026…`) and exposes `is-dev`, which gates the `preMerge` step in
-both publish workflows. Dev tags can be cut from any branch — `validate-release-ref` only
+literally named `refs/tags/dev-2026…`) and exposes `is-dev`, which gates `preMerge` in both publish
+workflows (a job of its own on Linux in `publish-maven`, which then publishes from macOS so the
+iOS klibs build). Dev tags can be cut from any branch — `validate-release-ref` only
 constrains `alpha`/`beta`/`rc`, and it derives the branch they must live on from the tag itself
 (`v3.0.0-rc.1` → `nucleus-3.0`) rather than pinning one that goes stale each release line.
 
-`3.0.0-dev-<ts>` orders below `3.0.0` for Gradle and Maven, so a dev build never shadows the real
-release. The versions are immutable on Central: never retag, bump the timestamp.
+`3.1.0-dev-<ts>` orders above `3.0.0` and below `3.1.0` for Gradle and Maven, so a dev build never shadows
+the real release. Bump the convention to the next version once a release ships (a `3.0.0-dev` cut after
+3.0.0 would order below it). The versions are immutable on Central: never retag, bump the timestamp.
 
 ## GraalVM Native Image
 

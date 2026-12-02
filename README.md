@@ -108,8 +108,8 @@ dependencies {
 }
 ```
 
-Until 3.0.0 ships, use the latest `3.0.0-dev-*` build from the
-[releases](https://github.com/NucleusFramework/Nucleus/releases).
+Unreleased work ships as `3.1.0-dev-*` builds, listed as pre-releases on the
+[releases](https://github.com/NucleusFramework/Nucleus/releases) page.
 
 For more installation options, see the
 [install guide](https://nucleusframework.dev/en/docs/start/install) and
