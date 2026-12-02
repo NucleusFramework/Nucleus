@@ -30,9 +30,47 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, 'ci skip') }}
     uses: ./.github/workflows/build-natives.yaml
 
-  publish:
+  # Dev builds (`v3.0.0-dev-<timestamp>`) publish straight from the tag: the whole point is a
+  # throwaway version a downstream app can consume today. Every other tag is a real release
+  # and still has to pass preMerge, which stays on Linux where it is verified on every PR.
+  pre-merge:
     needs: [validate-release-ref, build-natives]
+    if: needs.validate-release-ref.outputs.is-dev != 'true'
     runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Download native artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: 'natives-*'
+          merge-multiple: true
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Run pre-merge checks
+        run: ./gradlew preMerge --continue
+
+  # Published from macOS: the Kotlin Multiplatform modules with iOS cinterops (webview,
+  # media-engine, widget-ios, and audio-player / media-dash through media-engine) cannot build
+  # their iOS klibs on a Linux host. There, Kotlin disables those targets and the publication
+  # either drops iOS silently or, for a dependent module, fails on a missing klib (v3.0.0).
+  publish:
+    needs: [validate-release-ref, build-natives, pre-merge]
+    if: >-
+      ${{ !cancelled() && needs.build-natives.result == 'success' &&
+      (needs.pre-merge.result == 'success' || needs.pre-merge.result == 'skipped') }}
+    runs-on: macos-latest
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v7
@@ -268,15 +306,7 @@ jobs:
           curl -s https://api.ipify.org; echo
           curl -s https://api64.ipify.org; echo
 
-      # Dev builds (`v3.0.0-dev-<timestamp>`) publish straight from the tag: the whole
-      # point is a throwaway version a downstream app can consume today. Every other tag
-      # is a real release and still has to pass preMerge.
-      - name: Run pre-merge checks
-        if: needs.validate-release-ref.outputs.is-dev != 'true'
-        run: ./gradlew preMerge --continue
-
       - name: Publish to Maven Central
-        if: success()
         run: ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVENCENTRALUSERNAME }}
