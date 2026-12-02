@@ -258,6 +258,8 @@ Java_dev_nucleusframework_lab_probes_rendering_video_NativeGstVideoBridge_native
         LOG("missing GL/EGL entry points\n");
         return 0;
     }
+    /* GStreamer's SIGSEGV trap around plugin loads ends the JVM (#995). */
+    gst_segtrap_set_enabled(FALSE);
     if (!gst_is_initialized()) gst_init(NULL, NULL);
 
     NucleusGstVideo *video = calloc(1, sizeof(NucleusGstVideo));

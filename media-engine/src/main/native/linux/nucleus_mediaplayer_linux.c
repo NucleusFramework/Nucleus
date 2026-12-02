@@ -1676,6 +1676,12 @@ EXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
 
 EXPORT jboolean JNICALL BRIDGE(nInit)(JNIEnv *e, jclass cls) {
     GError *error = NULL;
+    /* GStreamer's segtrap installs its own SIGSEGV handler around every plugin load (the
+     * in-process registry scan, then each lazy load) and exits the process from it. The JVM
+     * raises SIGSEGV on purpose (safepoint polls, implicit null checks), so any Java thread
+     * reaching a safepoint during a load ended the JVM with exit 255, blaming an innocent
+     * plugin (#995). Must precede gst_init; a no-op cost if GStreamer is already initialised. */
+    gst_segtrap_set_enabled(FALSE);
     if (!gst_init_check(NULL, NULL, &error)) {
         g_clear_error(&error);
         return JNI_FALSE;
