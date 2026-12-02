@@ -51,6 +51,37 @@ class PlaylistContractTest {
     }
 
     @Test
+    fun openUriKeepsTheHintAndHeadersOnTheSignedUrl() =
+        contract { player, engine, _ ->
+            val uri = "https://example.org/media?sig=a%2Fb"
+            val headers = mapOf("Authorization" to "Bearer token")
+            player.openUri(uri, mimeType = "application/dash+xml", headers = headers)
+            runCurrent()
+            assertEquals(MediaItem(uri, headers = headers, mimeType = "application/dash+xml"), engine.last.item)
+            player.openUri(uri)
+            runCurrent()
+            assertEquals(MediaItem(uri), engine.last.item)
+        }
+
+    @Test
+    fun preparedAndGaplessItemsCarryTheirOwnFormat() =
+        contract { player, engine, _ ->
+            val hls = MediaItem("https://example.org/watch?sig=1", mimeType = "application/x-mpegURL")
+            val dash = hls.copy(uri = "https://example.org/watch?sig=2", mimeType = "application/dash+xml")
+            for (gapless in listOf(false, true)) {
+                player.setPlaylist(listOf(hls, dash))
+                runCurrent()
+                val first = engine.last
+                assertEquals(hls, first.item)
+                first.queuesNext = gapless
+                first.ready()
+                runCurrent()
+                nearEnd(first)
+                assertEquals(dash, if (gapless) first.queuedItem else engine.last.item)
+            }
+        }
+
+    @Test
     fun theNextItemIsPreparedAheadAndSwappedInWithoutLoading() =
         contract { player, engine, trace ->
             player.setPlaylist(items)

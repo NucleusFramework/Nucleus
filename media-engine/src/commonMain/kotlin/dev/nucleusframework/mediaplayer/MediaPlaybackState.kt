@@ -486,6 +486,16 @@ public class MediaPlaybackState internal constructor(
         setPlaylist(listOf(MediaItem(uri, headers = headers)), 0, initializeplayerState)
     }
 
+    /** Opens [uri] with a manifest [mimeType] (see [MediaItem.mimeType]) and optional HTTP [headers]. */
+    public fun openUri(
+        uri: String,
+        mimeType: String,
+        headers: Map<String, String> = emptyMap(),
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        setPlaylist(listOf(MediaItem(uri, headers = headers, mimeType = mimeType)), 0, initializeplayerState)
+    }
+
     /**
      * Replaces the playlist with [items] and opens the one at [startIndex], playing at once or
      * paused at its start. Each item then follows the previous one at its end (see [repeatMode],
@@ -592,7 +602,7 @@ public class MediaPlaybackState internal constructor(
         val listener = Listener()
         session =
             try {
-                engine.open(item.uri, listener, item.headers)
+                engine.open(item, listener)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
@@ -621,14 +631,14 @@ public class MediaPlaybackState internal constructor(
         // Queued in the current session only with the same headers: its requests share them.
         if (current.queuesNext && items[next].headers == items.getOrNull(index)?.headers) {
             // The engine continues into it by itself, gaplessly.
-            current.queueNext(items[next].uri)
+            current.queueNext(items[next])
             prepared = Prepared(next, current, queued = true)
             return
         }
         val listener = Listener()
         val session =
             try {
-                engine.open(items[next].uri, listener, items[next].headers)
+                engine.open(items[next], listener)
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {

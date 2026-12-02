@@ -21,6 +21,8 @@ import kotlin.js.js
  * the first `.mpd` only.
  */
 internal object DashJsPlayer : WebStreamingPlayer {
+    override val mimeType: String = "application/dash+xml"
+
     override fun handles(uri: String): Boolean =
         uri.substringBefore('#').substringBefore('?').endsWith(".mpd", ignoreCase = true)
 

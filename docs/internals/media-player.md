@@ -216,6 +216,20 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - HLS through `media3-exoplayer-hls`; a live item reports duration 0 (ExoPlayer gives the live window's).
 - Loops with `REPEAT_MODE_ONE`; a wrap is the `AUTO_TRANSITION` discontinuity.
 
+## Manifest MIME type hints
+
+A signed HLS URL can be opened with its manifest MIME type.
+
+```kotlin
+player.openUri(signedUrl, mimeType = "application/vnd.apple.mpegurl")
+```
+
+For DASH use `application/dash+xml`. The same `mimeType` on a playlist's `MediaItem` follows it
+when it is queued or prepared ahead. The URL and its query are sent intact. A recognized type
+wins over the extension. Without a recognized hint, the engine uses its usual format detection.
+Android and web apps include `media-hls` or `media-dash` for the corresponding format.
+AVFoundation supports HLS and accepts an override on iOS 17+ and macOS 14+.
+
 ## HLS
 
 - Fixture: `hls.m3u8`, `colors-6s.mp4`'s numbered frames and tone as three 2 s fMP4 segments (`hls-0.m4s`… with `hls-init.mp4`), plus `hls-live.m3u8` (the same segments, no end) and `hls-broken.m3u8` (its second segment missing). Each is a master playlist over a media playlist, as streams are published: browsers want its `CODECS`, and `FRAME-RATE` is how ExoPlayer learns the frame rate of fMP4 segments (their init segment has no sample table), without which a seek cannot be aligned to the frame. The Android engine also learns the frame rate from the frames it shows, for streams without the attribute (a paused seek before any playback is then not frame-aligned).

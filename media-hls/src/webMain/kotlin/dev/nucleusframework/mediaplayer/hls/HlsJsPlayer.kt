@@ -22,6 +22,8 @@ import kotlin.js.js
  * hls.js is imported on the first `.m3u8` only.
  */
 internal object HlsJsPlayer : WebStreamingPlayer {
+    override val mimeType: String = "application/vnd.apple.mpegurl"
+
     override fun handles(uri: String): Boolean =
         uri.substringBefore('#').substringBefore('?').endsWith(".m3u8", ignoreCase = true)
 

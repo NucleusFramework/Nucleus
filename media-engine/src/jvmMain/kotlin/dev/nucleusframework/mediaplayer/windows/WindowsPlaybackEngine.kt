@@ -1,7 +1,9 @@
 package dev.nucleusframework.mediaplayer.windows
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
@@ -20,9 +22,8 @@ internal class WindowsPlaybackEngine(
     private val videoSink: (() -> DesktopVideoSink)?,
 ) : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
     ): PlaybackSession {
         if (!WindowsMediaBridge.isLoaded) {
             return FailedSession.also {
@@ -33,13 +34,18 @@ internal class WindowsPlaybackEngine(
             }
         }
         val session = WindowsMediaBridge.register { id -> WindowsPlaybackSession(id, listener, videoSink) }
-        WindowsMediaBridge.nOpen(
-            session.id,
-            toEngineUri(
-                MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers),
-            ),
-            videoSink == null,
-        )
+        val uri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
+        val mimeType = AdaptiveFormat.fromMimeType(item.mimeType)?.mimeType
+        if (mimeType == null) {
+            WindowsMediaBridge.nOpen(session.id, uri, videoSink == null)
+        } else {
+            try {
+                WindowsMediaBridge.nOpenWithMimeType(session.id, uri, videoSink == null, mimeType)
+            } catch (_: UnsatisfiedLinkError) {
+                // An older native library can still try the URL through its usual format detection.
+                WindowsMediaBridge.nOpen(session.id, uri, videoSink == null)
+            }
+        }
         return session
     }
 }

@@ -16,7 +16,7 @@ OFFLINE = False
 MIME = {
     "m4a": "audio/mp4", "mp3": "audio/mpeg", "flac": "audio/flac", "wav": "audio/wav",
     "wmv": "video/x-ms-wmv", "m3u8": "application/vnd.apple.mpegurl", "m4s": "video/iso.segment",
-    "vtt": "text/vtt", "mpd": "application/dash+xml",
+    "vtt": "text/vtt", "mpd": "application/dash+xml", "manifest": "application/octet-stream",
 }
 
 
@@ -43,7 +43,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("X-Nucleus-Token") != "conformance":
                 return self.empty(403)
             path = path[len("auth/"):]
-        file = os.path.realpath(os.path.join(ROOT, path))
+        name = path
+        if path == "manifest":
+            name = {"sig=hls%2Ftest": "hls.m3u8", "sig=dash%2Ftest": "dash.mpd"}.get(self.path.partition("?")[2], path)
+        file = os.path.realpath(os.path.join(ROOT, name))
         if not path or not file.startswith(ROOT + os.sep) or not os.path.isfile(file):
             return self.empty(404)
         length = os.path.getsize(file)

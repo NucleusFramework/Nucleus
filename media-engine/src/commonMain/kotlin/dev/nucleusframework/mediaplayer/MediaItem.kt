@@ -13,15 +13,38 @@ import androidx.compose.runtime.Immutable
  * @param headers HTTP request headers sent with every request for [uri] (and, for HLS / DASH,
  *   its playlists and segments): `Authorization`, `Cookie`, `User-Agent`, … See
  *   `docs/internals/media-player.md` for what each platform can send.
+ * @param mimeType optional manifest type for a URL without a useful extension, such as
+ *   `application/vnd.apple.mpegurl` (HLS) or `application/dash+xml` (DASH). A recognized hint
+ *   takes precedence over the extension. AVFoundation plays HLS and accepts explicit hints on
+ *   iOS 17+ and macOS 14+. DASH requires a DASH-capable engine.
  */
 @Immutable
+@OptIn(ExperimentalVersionOverloading::class)
 public data class MediaItem(
     val uri: String,
     val title: String? = null,
     val artist: String? = null,
     val artworkUri: String? = null,
     val headers: Map<String, String> = emptyMap(),
+    @IntroducedAt("3.1") val mimeType: String? = null,
 )
+
+internal enum class AdaptiveFormat(
+    val mimeType: String,
+) {
+    HLS("application/vnd.apple.mpegurl"),
+    DASH("application/dash+xml"),
+    ;
+
+    companion object {
+        fun fromMimeType(value: String?): AdaptiveFormat? =
+            when (value?.substringBefore(';')?.trim()?.lowercase()) {
+                HLS.mimeType, "application/x-mpegurl", "application/mpegurl", "audio/mpegurl", "audio/x-mpegurl" -> HLS
+                DASH.mimeType -> DASH
+                else -> null
+            }
+    }
+}
 
 /** What happens at the end of an item. */
 public enum class RepeatMode {

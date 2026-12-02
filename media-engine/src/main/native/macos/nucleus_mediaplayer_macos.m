@@ -215,7 +215,7 @@ static void *kControlContext = &kControlContext;
 
 @interface NMSession : NSObject <AVPlayerItemLegibleOutputPushDelegate, AVPlayerItemMetadataOutputPushDelegate>
 - (instancetype)initWithId:(jlong)sid;
-- (void)openURL:(NSString *)uri;
+- (void)openURL:(NSString *)uri mimeType:(NSString *)mimeType;
 - (void)releaseSession;
 @end
 
@@ -353,7 +353,7 @@ static NMSession *find(jlong sid) {
 
 // ---- Open (queue) ----
 
-- (void)openURL:(NSString *)uri {
+- (void)openURL:(NSString *)uri mimeType:(NSString *)mimeType {
     NSURL *url = [uri hasPrefix:@"/"] ? [NSURL fileURLWithPath:uri] : [NSURL URLWithString:uri];
     if (!url) {
         [self fail:ERR_SOURCE message:[NSString stringWithFormat:@"Not a URL or a path: %@", uri]];
@@ -373,7 +373,11 @@ static NMSession *find(jlong sid) {
     }
 
     // Precise timing: exact durations and frame-exact seeks on every container.
-    AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{AVURLAssetPreferPreciseDurationAndTimingKey : @YES}];
+    NSMutableDictionary *options = [@{AVURLAssetPreferPreciseDurationAndTimingKey : @YES} mutableCopy];
+    if (@available(macOS 14.0, *)) {
+        if (mimeType) options[AVURLAssetOverrideMIMETypeKey] = mimeType;
+    }
+    AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:options];
     _item = [AVPlayerItem playerItemWithAsset:asset];
     if (!_audioOnly) {
         _output = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
@@ -1177,10 +1181,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     return JNI_VERSION_1_8;
 }
 
-JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOpen(JNIEnv *e, jclass cls,
-                                                                                         jlong sid, jstring uri,
-                                                                                         jboolean audioOnly) {
-    (void)cls;
+static jboolean openSession(JNIEnv *e, jlong sid, jstring uri, jboolean audioOnly, NSString *mimeType) {
     @autoreleasepool {
         NSString *source = fromJava(e, uri);
         NMSession *s = [[NMSession alloc] initWithId:sid];
@@ -1190,9 +1191,21 @@ JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaB
         }
         TRACE("open session=%lld %s", (long long)sid, source.UTF8String);
         dispatch_async(s->_queue, ^{
-            if (!s->_released) [s openURL:source];
+            if (!s->_released) [s openURL:source mimeType:mimeType];
         });
         return JNI_TRUE;
+    }
+}
+
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOpen(
+    JNIEnv *e, jclass cls, jlong sid, jstring uri, jboolean audioOnly) {
+    return openSession(e, sid, uri, audioOnly, nil);
+}
+
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOpenWithMimeType(
+    JNIEnv *e, jclass cls, jlong sid, jstring uri, jboolean audioOnly, jstring mimeType) {
+    @autoreleasepool {
+        return openSession(e, sid, uri, audioOnly, fromJava(e, mimeType));
     }
 }
 

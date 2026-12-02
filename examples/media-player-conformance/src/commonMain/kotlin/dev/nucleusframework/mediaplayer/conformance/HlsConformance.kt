@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
  */
 internal val hlsScenarios: List<PlayerConformance.Scenario> =
     listOf(
+        PlayerConformance.Scenario("mime-hls") { signedManifestPlays(SIGNED_HLS, "application/x-mpegURL") },
         PlayerConformance.Scenario("hls-open-plays") { streamOpenPlays(VOD) },
         PlayerConformance.Scenario("hls-seek-frame-exact") { streamSeekFrameExact(VOD) },
         PlayerConformance.Scenario("hls-end-stops-once") { streamEndStopsOnce(VOD) },
@@ -32,15 +33,37 @@ private const val HLS_DURATION_MAX_S = 6.05
 internal suspend fun Conformance.openedStream(
     playlist: String,
     initial: InitialPlayerState = InitialPlayerState.PLAY,
+    mimeType: String? = null,
 ): VideoPlayerState? {
-    val uri = host.httpFixtureUri(playlist) ?: return null.also { skip("no HTTP server") }
+    val authenticated = mimeType != null && host.checksHeaders
+    val path = if (authenticated) AUTH_PREFIX + playlist else playlist
+    val uri = host.httpFixtureUri(path) ?: return null.also { skip("no HTTP server") }
     val p = player()
-    p.openUri(uri, initial)
+    if (mimeType == null) {
+        p.openUri(uri, initial)
+    } else {
+        val headers = if (authenticated) mapOf(AUTH_HEADER to AUTH_TOKEN) else emptyMap()
+        p.openUri(uri, mimeType, headers, initial)
+    }
     check(p.isLoading && !p.hasMedia) { "openUri: loading at once" }
     val ms = awaitTrue(OPEN_TIMEOUT_MS, "$playlist opens (error=${p.error})") { p.hasMedia || p.error != null }
     check(p.error == null) { "$playlist failed to open: ${p.error}" }
     metric("open", ms, OPEN_BUDGET_MS)
     return p
+}
+
+/** An opaque manifest must reach its relative media segments and decode video past the first one. */
+internal suspend fun Conformance.signedManifestPlays(
+    manifest: String,
+    mimeType: String,
+) {
+    val player = openedStream(manifest, mimeType = mimeType) ?: return
+    awaitTrue(END_TIMEOUT_MS, "decoded video in the second segment") {
+        player.error != null || (player.currentTime > 2.5 && player.stats.renderedFrames > 0)
+    }
+    check(player.error == null) { "$manifest: ${player.error}" }
+    check(player.duration in HLS_DURATION_S..HLS_DURATION_MAX_S) { "duration ${player.duration}" }
+    check(player.metadata.width == 320 && player.metadata.height == 240) { "video dimensions ${player.metadata}" }
 }
 
 /** [manifest]: `colors-6s.mp4`'s 320x240 numbered frames as three 2 s segments. */

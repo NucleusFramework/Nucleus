@@ -265,6 +265,16 @@ public interface VideoPlayerState {
         setPlaylist(listOf(MediaItem(uri, headers = headers)), 0, initializeplayerState)
     }
 
+    /** Opens [uri] with a manifest [mimeType] (see [MediaItem.mimeType]) and optional HTTP [headers]. */
+    public fun openUri(
+        uri: String,
+        mimeType: String,
+        headers: Map<String, String> = emptyMap(),
+        initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
+    ) {
+        setPlaylist(listOf(MediaItem(uri, headers = headers, mimeType = mimeType)), 0, initializeplayerState)
+    }
+
     /** Opens a local file picked with FileKit for playback. */
     public fun openFile(
         file: PlatformFile,
