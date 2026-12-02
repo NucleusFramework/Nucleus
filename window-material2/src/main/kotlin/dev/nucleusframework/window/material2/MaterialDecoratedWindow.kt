@@ -2,6 +2,7 @@ package dev.nucleusframework.window.material2
 
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.DpSize
@@ -12,6 +13,7 @@ import dev.nucleusframework.application.NucleusDecoratedWindowScope
 import dev.nucleusframework.window.NucleusDecoratedWindowTheme
 import dev.nucleusframework.window.styling.TitleBarStyle
 import dev.nucleusframework.application.DecoratedWindow as NucleusDecoratedWindow
+import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
 
 /**
  * Material 2 styled window. Use inside `nucleusApplication { … }`: picks
@@ -99,6 +101,88 @@ public fun NucleusApplicationScope.MaterialDecoratedWindow(
             nativeContextMenu = nativeContextMenu,
             hiddenFromDock = hiddenFromDock,
             minimumSize = minimumSize,
+            onPreviewKeyEvent = onPreviewKeyEvent,
+            onKeyEvent = onKeyEvent,
+        ) {
+            MaterialTheme(
+                colors = outerColors,
+                typography = outerTypography,
+                shapes = outerShapes,
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * [MaterialDecoratedWindow] overload for the AWT-free window API v2 clone
+ * ([dev.nucleusframework.window.tao.v2.WindowState]). Parameters behave like
+ * the v1 overload; [minSize] / [maxSize] replace `minimumSize`.
+ *
+ * [state] has no default so `MaterialDecoratedWindow(onCloseRequest) { }`
+ * still resolves to the v1 overload.
+ */
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun NucleusApplicationScope.MaterialDecoratedWindow(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "",
+    icon: Painter? = null,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    nativePopupLayers: Boolean = false,
+    nativeContextMenu: Boolean = false,
+    hiddenFromDock: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    titleBarStyle: TitleBarStyle? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    clickThrough: Boolean = false,
+    visibleOnAllWorkspaces: Boolean = false,
+    forceX11: Boolean = false,
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    val outerColors = MaterialTheme.colors
+    val outerTypography = MaterialTheme.typography
+    val outerShapes = MaterialTheme.shapes
+    val windowStyle = rememberMaterialWindowStyle(outerColors)
+    val resolvedTitleBarStyle = titleBarStyle ?: rememberMaterialTitleBarStyle(outerColors)
+    val isDark = !outerColors.isLight
+
+    NucleusDecoratedWindowTheme(
+        isDark = isDark,
+        windowStyle = windowStyle,
+        titleBarStyle = resolvedTitleBarStyle,
+    ) {
+        NucleusDecoratedWindow(
+            onCloseRequest = onCloseRequest,
+            state = state,
+            visible = visible,
+            title = title,
+            icon = icon,
+            resizable = resizable,
+            enabled = enabled,
+            focusable = focusable,
+            alwaysOnTop = alwaysOnTop,
+            undecorated = undecorated,
+            transparent = transparent,
+            clickThrough = clickThrough,
+            visibleOnAllWorkspaces = visibleOnAllWorkspaces,
+            forceX11 = forceX11,
+            nativePopupLayers = nativePopupLayers,
+            nativeContextMenu = nativeContextMenu,
+            hiddenFromDock = hiddenFromDock,
+            minSize = minSize,
+            maxSize = maxSize,
             onPreviewKeyEvent = onPreviewKeyEvent,
             onKeyEvent = onKeyEvent,
         ) {
