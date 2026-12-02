@@ -104,6 +104,13 @@ include(":mac-app-store")
 // Nucleus Lab: the single test bench app (examples/lab). One module per probe domain;
 // each contributes its probes to the Metro graph assembled by :examples:lab:app.
 include(":examples:widget-ios-demo")
+include(":examples:player:core")
+include(":examples:player:designsystem")
+include(":examples:player:features:playback")
+include(":examples:player:features:playlist")
+include(":examples:player:features:tools")
+include(":examples:player:features:session")
+include(":examples:player:app")
 include(":examples:lab:core")
 include(":examples:lab:designsystem")
 include(":examples:lab:probes:window")
