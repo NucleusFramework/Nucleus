@@ -19,6 +19,7 @@ import dev.nucleusframework.window.tao.event.TaoWheelPinchZoomTest
 import dev.nucleusframework.window.tao.event.Win32WheelDeltaTest
 import dev.nucleusframework.window.tao.popup.StandaloneFramePumpTest
 import dev.nucleusframework.window.tao.popup.StandalonePopupRenderReentryTest
+import dev.nucleusframework.window.tao.scene.GpuResourceCacheTest
 import dev.nucleusframework.window.tao.scene.LcdTextCaptureTest
 import dev.nucleusframework.window.tao.scene.LcdTextTest
 import dev.nucleusframework.window.tao.scene.PartialRedrawTest
@@ -139,6 +140,7 @@ class TaoSceneTestBatteryDriftTest {
     /** Classes that must stay out of the battery, with the reason. */
     private val jvmOnlyClasses: Map<Class<*>, String> =
         mapOf(
+            GpuResourceCacheTest::class.java to "spawns fresh JVMs to isolate Skiko's cached system property",
             TaoMainDispatcherHandoffTest::class.java to "spawns real threads against the JVM dispatcher",
             TaoMainDispatcherReproTest::class.java to "spawns real threads against the JVM dispatcher",
             TaoDecorationEventWireTest::class.java to "reads events.rs from the source tree",

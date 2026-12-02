@@ -886,9 +886,9 @@ internal class TaoComposeSceneHostLinux(
         // Anchor the GPU resource cache budget while the fresh EGL context is
         // still the one the native attach left current — writing the limit
         // purges to fit, so like every other use of the context it belongs
-        // where the context is usable. The value itself changes nothing today
-        // (see GPU_RESOURCE_CACHE_LIMIT_BYTES); what reclaims the per-size
-        // scratch of a drag is [purgeResizeScratchIfDue].
+        // where the context is usable. See GPU_RESOURCE_CACHE_LIMIT_BYTES for
+        // configuration and [purgeResizeScratchIfDue] for reclaiming a drag's
+        // per-size scratch.
         ctx.resourceCacheLimit = GPU_RESOURCE_CACHE_LIMIT_BYTES
         directContext = ctx
         // Publish the TextureView handle for the fresh EGL context / Skia

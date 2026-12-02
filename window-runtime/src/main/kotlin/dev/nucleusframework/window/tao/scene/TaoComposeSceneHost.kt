@@ -469,9 +469,8 @@ internal class TaoComposeSceneHost(
         // thread that will use it for every frame's GPU encode + present. The
         // resource-cache budget is anchored in the same hop — writing it purges
         // to fit, so it belongs on the owning thread like every other use of
-        // the context. See GPU_RESOURCE_CACHE_LIMIT_BYTES for why the value
-        // itself changes nothing today, and [purgeGpuResourceCache] for what
-        // actually reclaims.
+        // the context. See GPU_RESOURCE_CACHE_LIMIT_BYTES for configuration
+        // and [purgeGpuResourceCache] for resize reclamation.
         directContext =
             runOnRenderThread {
                 DirectContext.makeMetal(devicePtr, queuePtr).also {
