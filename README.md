@@ -90,9 +90,10 @@ your module's `build.gradle.kts`:
 
 ```kotlin title="build.gradle.kts"
 plugins {
-    kotlin("jvm") version "2.4.10"
-    id("org.jetbrains.compose") version "1.12.0"
-    id("dev.nucleusframework") version "2.5.0"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.compose") version "2.4.21"
+    id("org.jetbrains.compose") version "1.13.0"
+    id("dev.nucleusframework") version "3.0.0"
 }
 
 repositories {
@@ -102,12 +103,13 @@ repositories {
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    // Entry point — provides nucleusApplication and DecoratedWindow
-    implementation("dev.nucleusframework:nucleus.nucleus-application:2.5.0")
-    // Tao backend — Rust-native windowing
-    implementation("dev.nucleusframework:nucleus.decorated-window-tao:2.5.0")
+    // Entry point — nucleusApplication and DecoratedWindow, with the Tao window runtime
+    implementation("dev.nucleusframework:nucleus.nucleus-application:3.0.0")
 }
 ```
+
+Until 3.0.0 ships, use the latest `3.0.0-dev-*` build from the
+[releases](https://github.com/NucleusFramework/Nucleus/releases).
 
 For more installation options, see the
 [install guide](https://nucleusframework.dev/en/docs/start/install) and
@@ -170,8 +172,8 @@ not a generated constants object.
 
 On macOS the Tao backend delivers trackpad gestures to Compose as pan events
 (`PointerEventType.PanStart` / `PanMove` / `PanEnd`, with `panOffset` in
-pixels) and mouse-wheel notches as `Scroll`, with the same distances the AWT
-backend produces. Foundation's `Modifier.scrollable` handles both; a custom
+pixels) and mouse-wheel notches as `Scroll`, with the same distances AWT-based
+Compose Desktop produces. Foundation's `Modifier.scrollable` handles both; a custom
 `pointerInput` that only reacts to `PointerEventType.Scroll` must also handle
 pan, or start the app with `-Dnucleus.tao.trackpadPanEvents=false` to receive
 AWT-style `Scroll` events for everything.
