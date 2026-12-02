@@ -75,6 +75,14 @@ public interface LibSystemd : Library {
         m: PointerByReference,
     ): Int
 
+    fun sd_bus_message_new_signal(
+        bus: Pointer,
+        m: PointerByReference,
+        path: String,
+        iface: String,
+        member: String,
+    ): Int
+
     fun sd_bus_call(
         bus: Pointer,
         m: Pointer,
@@ -351,6 +359,26 @@ public class SdBus private constructor(
                 }
             handlers += handler
             check(lib.sd_bus_add_object(bus, null, path, handler, null) >= 0)
+        }
+    }
+
+    /** Emits signal [member] of [iface] on [path], with [args] following [signature]. */
+    fun emit(
+        path: String,
+        iface: String,
+        member: String,
+        signature: String = "",
+        vararg args: Any?,
+    ) {
+        onBus {
+            val m = PointerByReference()
+            check(lib.sd_bus_message_new_signal(bus, m, path, iface, member) >= 0)
+            try {
+                appendAll(m.value, signature, args.toList())
+                check(lib.sd_bus_send(bus, m.value, null) >= 0)
+            } finally {
+                lib.sd_bus_message_unref(m.value)
+            }
         }
     }
 
