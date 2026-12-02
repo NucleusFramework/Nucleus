@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.desktop
 
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TimedMetadata
@@ -22,6 +23,26 @@ internal object NativeMediaEvents {
     const val LOOPED = 6
 }
 
+/** Reads the optional JNI entry point for interleaved start/end pairs in seconds. */
+internal class NativeBufferedRanges(
+    private val readPairs: (Long) -> DoubleArray?,
+) {
+    private var linked = true
+
+    fun read(id: Long): List<BufferedRange>? {
+        if (!linked) return null
+        val pairs =
+            try {
+                readPairs(id)
+            } catch (_: UnsatisfiedLinkError) {
+                // A packaged app can load an older native library from its configured library path.
+                linked = false
+                null
+            } ?: return null
+        return List(pairs.size / 2) { i -> BufferedRange(pairs[2 * i], pairs[2 * i + 1]) }
+    }
+}
+
 /**
  * A desktop session backed by a native engine addressed by [id]: the JNI callbacks every desktop
  * native shares (ready, events, errors, texture, frame), turned into [SessionListener] events. A
@@ -31,12 +52,17 @@ internal abstract class NativePlaybackSession(
     val id: Long,
     private val listener: SessionListener,
     videoSink: (() -> DesktopVideoSink)?,
+    readBufferedPairs: (Long) -> DoubleArray?,
 ) : PlaybackSession {
+    private val nativeBufferedRanges = NativeBufferedRanges(readBufferedPairs)
+
     @Volatile
     protected var released: Boolean = false
         private set
 
     override val videoOutput: DesktopVideoSink? = videoSink?.invoke()
+
+    final override val bufferedRanges: List<BufferedRange>? get() = nativeBufferedRanges.read(id)
 
     /** Frees the native session; nothing is reported once it returns. Called once. */
     protected abstract fun releaseNative()

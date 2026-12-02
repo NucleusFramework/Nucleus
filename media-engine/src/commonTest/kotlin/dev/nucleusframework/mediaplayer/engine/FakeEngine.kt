@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.BufferedRange
+
 /** A scripted [PlaybackEngine]: tests drive each session's events by hand and read its command log. */
 internal class FakeEngine(
     private val assets: Map<String, String> = emptyMap(),
@@ -34,6 +36,7 @@ internal class FakeSession(
     val commands = mutableListOf<String>()
     var released = false
     override var positionMs: Long = 0L
+    override var bufferedRanges: List<BufferedRange>? = null
     override var seekableMs: LongRange? = null
     override var displayedFrameMs: Long? = null
     override var loopsNatively: Boolean = false
