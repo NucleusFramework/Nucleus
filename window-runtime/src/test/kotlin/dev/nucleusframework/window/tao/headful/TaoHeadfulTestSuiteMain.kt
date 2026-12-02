@@ -401,6 +401,7 @@ public object TaoHeadfulTestSuiteMain {
             ClipboardHeadfulCases.all() +
             AnimatedWindowSizeHeadfulCases.all() +
             MinimumSizeResizeHeadfulCases.all() +
+            ResizeFrameNativeCallsHeadfulCases.all() +
             Issue444HeadfulCases.all() +
             AlwaysOnTopHeadfulCases.all() +
             SatelliteWindowHeadfulCases.all() +

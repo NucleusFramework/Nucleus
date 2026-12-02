@@ -32,7 +32,7 @@ use crate::events::{
     TRACKPAD_VALUE_FIXED_SCALE,
 };
 use crate::keymap;
-use crate::state::{set_event_loop_proxy, CURRENT_MODIFIERS, WINDOWS};
+use crate::state::{set_event_loop_proxy, window_for, CURRENT_MODIFIERS, WINDOWS};
 
 // Tao has no dedicated "minimized" event, and our vendored WM_SIZE patch
 // swallows the SIZE_MINIMIZED `Resized(0,0)` (it would collapse Compose's
@@ -44,10 +44,9 @@ use crate::state::{set_event_loop_proxy, CURRENT_MODIFIERS, WINDOWS};
 // set_inner_size / set_minimized / set_maximized; on macOS the AppKit window
 // delegate fired by miniaturize / deminiaturize; on Linux the GTK
 // `window-state-event` signal fired by set_minimized / set_maximized. Those
-// calls originate from UserEvent handlers that already hold the `WINDOWS` lock
-// and may have `dispatch`/EVENT_CALLBACK on the stack. So the hook must do
-// NOTHING re-entrant here: it only posts a `UserEvent` back to the loop. The
-// resolve-handle + dedup + JVM dispatch all happen later, in the closure, at a
+// calls originate from UserEvent handlers that may have `dispatch`/
+// EVENT_CALLBACK on the stack. So the hook must do NOTHING re-entrant here:
+// it only posts a `UserEvent` back to the loop. The resolve-handle + dedup + JVM dispatch all happen later, in the closure, at a
 // safe point where no native lock is held.
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 fn on_tao_minimized(window_id: tao::window::WindowId, minimized: bool) {
@@ -519,7 +518,7 @@ pub(crate) fn run_event_loop_blocking() {
                         {
                             let mut guard = WINDOWS.lock().unwrap();
                             if let Some(map) = guard.as_mut() {
-                                map.insert(handle, window);
+                                map.insert(handle, std::sync::Arc::new(window));
                             }
                         }
                         dispatch(handle, EVENT_WINDOW_READY, logical_w, logical_h);
@@ -537,40 +536,37 @@ pub(crate) fn run_event_loop_blocking() {
                         dispatch(handle, crate::events::EVENT_WILL_HIDE, 0, 0);
                     }
                     {
-                        let guard = WINDOWS.lock().unwrap();
-                        if let Some(map) = guard.as_ref() {
-                            if let Some(w) = map.get(&handle) {
-                                w.set_visible(visible);
-                                if visible {
-                                    // Linux: `set_visible` only queues the GTK
-                                    // show through tao's request channel. Show
-                                    // synchronously so the GDK surface already
-                                    // exists when EVENT_SHOWN (below) lets the
-                                    // JVM re-attach EGL. Idempotent with the
-                                    // queued request.
-                                    #[cfg(target_os = "linux")]
-                                    {
-                                        use gtk::prelude::WidgetExt;
-                                        use tao::platform::unix::WindowExtUnix;
-                                        // Never on a toplevel GTK already
-                                        // destroyed with its owner: showing it
-                                        // re-realizes a disposed
-                                        // GtkApplicationWindow and crashes
-                                        // inside GTK. See `state::GTK_DESTROYED`.
-                                        if !crate::state::is_gtk_destroyed(handle) {
-                                            w.gtk_window().show_all();
-                                        }
+                        if let Some(w) = window_for(handle) {
+                            w.set_visible(visible);
+                            if visible {
+                                // Linux: `set_visible` only queues the GTK
+                                // show through tao's request channel. Show
+                                // synchronously so the GDK surface already
+                                // exists when EVENT_SHOWN (below) lets the
+                                // JVM re-attach EGL. Idempotent with the
+                                // queued request.
+                                #[cfg(target_os = "linux")]
+                                {
+                                    use gtk::prelude::WidgetExt;
+                                    use tao::platform::unix::WindowExtUnix;
+                                    // Never on a toplevel GTK already
+                                    // destroyed with its owner: showing it
+                                    // re-realizes a disposed
+                                    // GtkApplicationWindow and crashes
+                                    // inside GTK. See `state::GTK_DESTROYED`.
+                                    if !crate::state::is_gtk_destroyed(handle) {
+                                        w.gtk_window().show_all();
                                     }
-                                    // Force a fresh frame into the now-composited surface.
-                                    // The first frame is rendered (SwapBuffers) while the
-                                    // HWND is still hidden, but WGL/DWM does not reliably
-                                    // retain that pre-show swap once ShowWindow composites
-                                    // the window — it can reveal an undefined/black front
-                                    // buffer until the next redraw. Re-presenting here
-                                    // guarantees the content paints the instant the window
-                                    // appears.
-                                    w.request_redraw();
                                 }
+                                // Force a fresh frame into the now-composited surface.
+                                // The first frame is rendered (SwapBuffers) while the
+                                // HWND is still hidden, but WGL/DWM does not reliably
+                                // retain that pre-show swap once ShowWindow composites
+                                // the window — it can reveal an undefined/black front
+                                // buffer until the next redraw. Re-presenting here
+                                // guarantees the content paints the instant the window
+                                // appears.
+                                w.request_redraw();
                             }
                         }
                     }
@@ -580,11 +576,8 @@ pub(crate) fn run_event_loop_blocking() {
                     }
                 }
                 UserEvent::SetTitle { handle, title } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_title(&title);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_title(&title);
                     }
                 }
                 UserEvent::RequestRedraw { handle } => {
@@ -612,11 +605,8 @@ pub(crate) fn run_event_loop_blocking() {
                     }
                     #[cfg(not(target_os = "windows"))]
                     {
-                        let guard = WINDOWS.lock().unwrap();
-                        if let Some(map) = guard.as_ref() {
-                            if let Some(w) = map.get(&handle) {
-                                w.request_redraw();
-                            }
+                        if let Some(w) = window_for(handle) {
+                            w.request_redraw();
                         }
                     }
                 }
@@ -663,47 +653,32 @@ pub(crate) fn run_event_loop_blocking() {
                     }
                 }
                 UserEvent::SetMaximized { handle, maximized } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_maximized(maximized);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_maximized(maximized);
                     }
                 }
                 UserEvent::SetResizable { handle, resizable } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_resizable(resizable);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_resizable(resizable);
                     }
                 }
                 UserEvent::SetMinimizable { handle, minimizable } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            // tao: styleMask on macOS, WS_MINIMIZEBOX on Windows, no-op on Linux.
-                            w.set_minimizable(minimizable);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        // tao: styleMask on macOS, WS_MINIMIZEBOX on Windows, no-op on Linux.
+                        w.set_minimizable(minimizable);
                     }
                 }
                 UserEvent::SetMaximizable { handle, maximizable } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            // tao: zoom button + Window > Zoom on macOS, WS_MAXIMIZEBOX
-                            // (caption button, Win+Up, Aero Snap) on Windows, no-op on Linux.
-                            w.set_maximizable(maximizable);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        // tao: zoom button + Window > Zoom on macOS, WS_MAXIMIZEBOX
+                        // (caption button, Win+Up, Aero Snap) on Windows, no-op on Linux.
+                        w.set_maximizable(maximizable);
                     }
                 }
                 UserEvent::SetMinimized { handle, minimized } => {
                     {
-                        let guard = WINDOWS.lock().unwrap();
-                        if let Some(map) = guard.as_ref() {
-                            if let Some(w) = map.get(&handle) {
-                                w.set_minimized(minimized);
-                            }
+                        if let Some(w) = window_for(handle) {
+                            w.set_minimized(minimized);
                         }
                     }
                     // WAYLAND-ONLY HACK. Wayland's xdg-shell never reports the
@@ -749,11 +724,8 @@ pub(crate) fn run_event_loop_blocking() {
                     handle,
                     always_on_top,
                 } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_always_on_top(always_on_top);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_always_on_top(always_on_top);
                     }
                 }
                 UserEvent::SetAlwaysOnBottom {
@@ -767,51 +739,38 @@ pub(crate) fn run_event_loop_blocking() {
                     // protocol. Mutual exclusion with always-on-top is enforced
                     // by TaoWindow: tao's setters, unlike its WindowBuilder, let
                     // both requests coexist.
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_always_on_bottom(always_on_bottom);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_always_on_bottom(always_on_bottom);
                     }
                 }
                 UserEvent::SetFocusable { handle, focusable } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_focusable(focusable);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_focusable(focusable);
                     }
                 }
                 UserEvent::SetIgnoreCursorEvents { handle, ignore } => {
                     // Click-through: WS_EX_TRANSPARENT|WS_EX_LAYERED on
                     // Windows, NSWindow.ignoresMouseEvents on macOS, an empty
                     // GDK input region on Linux.
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            let _ = w.set_ignore_cursor_events(ignore);
-                            // tao only flips the ex-styles. A WS_EX_LAYERED
-                            // window renders NOTHING until its layering
-                            // attributes are initialised — without this the
-                            // whole window disappears the moment click-through
-                            // is enabled. Full alpha keeps per-pixel
-                            // transparency driven by DWM blur-behind.
-                            #[cfg(target_os = "windows")]
-                            if ignore {
-                                use tao::platform::windows::WindowExtWindows;
-                                use windows::Win32::Foundation::{COLORREF, HWND};
-                                use windows::Win32::UI::WindowsAndMessaging::{
-                                    SetLayeredWindowAttributes, LWA_ALPHA,
-                                };
-                                let hwnd = HWND(w.hwnd() as *mut _);
-                                unsafe {
-                                    let _ = SetLayeredWindowAttributes(
-                                        hwnd,
-                                        COLORREF(0),
-                                        255,
-                                        LWA_ALPHA,
-                                    );
-                                }
+                    if let Some(w) = window_for(handle) {
+                        let _ = w.set_ignore_cursor_events(ignore);
+                        // tao only flips the ex-styles. A WS_EX_LAYERED
+                        // window renders NOTHING until its layering
+                        // attributes are initialised — without this the
+                        // whole window disappears the moment click-through
+                        // is enabled. Full alpha keeps per-pixel
+                        // transparency driven by DWM blur-behind.
+                        #[cfg(target_os = "windows")]
+                        if ignore {
+                            use tao::platform::windows::WindowExtWindows;
+                            use windows::Win32::Foundation::{COLORREF, HWND};
+                            use windows::Win32::UI::WindowsAndMessaging::{
+                                SetLayeredWindowAttributes, LWA_ALPHA,
+                            };
+                            let hwnd = HWND(w.hwnd() as *mut _);
+                            unsafe {
+                                let _ =
+                                    SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
                             }
                         }
                     }
@@ -824,36 +783,30 @@ pub(crate) fn run_event_loop_blocking() {
                     // and none is needed — a taskbar-excluded (WS_EX_TOOLWINDOW)
                     // window is not tracked by the Virtual Desktop Manager and
                     // therefore already shows on every desktop.
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_visible_on_all_workspaces(visible);
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_visible_on_all_workspaces(visible);
                     }
                 }
                 UserEvent::Focus {
                     handle,
                     activation_token,
                 } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            // Undo a prior `set_minimized(true)` first so the
-                            // window is eligible for foreground activation.
-                            w.set_minimized(false);
-                            #[cfg(target_os = "linux")]
-                            let focused = activation_token.as_deref().is_some_and(|token| {
-                                crate::platform::linux::activation::focus_with_token(w, token)
-                            });
-                            #[cfg(not(target_os = "linux"))]
-                            let focused = {
-                                // Only Wayland needs the token to take focus.
-                                drop(activation_token);
-                                false
-                            };
-                            if !focused {
-                                w.set_focus();
-                            }
+                    if let Some(w) = window_for(handle) {
+                        // Undo a prior `set_minimized(true)` first so the
+                        // window is eligible for foreground activation.
+                        w.set_minimized(false);
+                        #[cfg(target_os = "linux")]
+                        let focused = activation_token.as_deref().is_some_and(|token| {
+                            crate::platform::linux::activation::focus_with_token(&w, token)
+                        });
+                        #[cfg(not(target_os = "linux"))]
+                        let focused = {
+                            // Only Wayland needs the token to take focus.
+                            drop(activation_token);
+                            false
+                        };
+                        if !focused {
+                            w.set_focus();
                         }
                     }
                 }
@@ -862,23 +815,20 @@ pub(crate) fn run_event_loop_blocking() {
                     width,
                     height,
                 } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            if width < 0.0 || height < 0.0 {
-                                w.set_min_inner_size::<LogicalSize<f64>>(None);
-                            } else {
-                                w.set_min_inner_size(Some(LogicalSize::new(width, height)));
-                                // Tao only stores the constraint; Windows enforces it via
-                                // WM_GETMINMAXINFO during user-initiated resizes. Clamp the
-                                // current inner size now so the minimum is honored immediately.
-                                let scale = w.scale_factor();
-                                let current = w.inner_size().to_logical::<f64>(scale);
-                                let new_w = current.width.max(width);
-                                let new_h = current.height.max(height);
-                                if new_w > current.width || new_h > current.height {
-                                    w.set_inner_size(LogicalSize::new(new_w, new_h));
-                                }
+                    if let Some(w) = window_for(handle) {
+                        if width < 0.0 || height < 0.0 {
+                            w.set_min_inner_size::<LogicalSize<f64>>(None);
+                        } else {
+                            w.set_min_inner_size(Some(LogicalSize::new(width, height)));
+                            // Tao only stores the constraint; Windows enforces it via
+                            // WM_GETMINMAXINFO during user-initiated resizes. Clamp the
+                            // current inner size now so the minimum is honored immediately.
+                            let scale = w.scale_factor();
+                            let current = w.inner_size().to_logical::<f64>(scale);
+                            let new_w = current.width.max(width);
+                            let new_h = current.height.max(height);
+                            if new_w > current.width || new_h > current.height {
+                                w.set_inner_size(LogicalSize::new(new_w, new_h));
                             }
                         }
                     }
@@ -888,20 +838,17 @@ pub(crate) fn run_event_loop_blocking() {
                     width,
                     height,
                 } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            if width < 0.0 || height < 0.0 {
-                                w.set_max_inner_size::<LogicalSize<f64>>(None);
-                            } else {
-                                w.set_max_inner_size(Some(LogicalSize::new(width, height)));
-                                let scale = w.scale_factor();
-                                let current = w.inner_size().to_logical::<f64>(scale);
-                                let new_w = current.width.min(width);
-                                let new_h = current.height.min(height);
-                                if new_w < current.width || new_h < current.height {
-                                    w.set_inner_size(LogicalSize::new(new_w, new_h));
-                                }
+                    if let Some(w) = window_for(handle) {
+                        if width < 0.0 || height < 0.0 {
+                            w.set_max_inner_size::<LogicalSize<f64>>(None);
+                        } else {
+                            w.set_max_inner_size(Some(LogicalSize::new(width, height)));
+                            let scale = w.scale_factor();
+                            let current = w.inner_size().to_logical::<f64>(scale);
+                            let new_w = current.width.min(width);
+                            let new_h = current.height.min(height);
+                            if new_w < current.width || new_h < current.height {
+                                w.set_inner_size(LogicalSize::new(new_w, new_h));
                             }
                         }
                     }
@@ -912,16 +859,12 @@ pub(crate) fn run_event_loop_blocking() {
                     height,
                     pixels,
                 } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            if pixels.is_empty() || width == 0 || height == 0 {
-                                w.set_window_icon(None);
-                            } else if let Ok(icon) =
-                                tao::window::Icon::from_rgba(pixels, width, height)
-                            {
-                                w.set_window_icon(Some(icon));
-                            }
+                    if let Some(w) = window_for(handle) {
+                        if pixels.is_empty() || width == 0 || height == 0 {
+                            w.set_window_icon(None);
+                        } else if let Ok(icon) = tao::window::Icon::from_rgba(pixels, width, height)
+                        {
+                            w.set_window_icon(Some(icon));
                         }
                     }
                 }
@@ -930,17 +873,16 @@ pub(crate) fn run_event_loop_blocking() {
                     width,
                     height,
                 } => {
-                    let (inner, mapped) = {
-                        let guard = WINDOWS.lock().unwrap();
-                        guard
-                            .as_ref()
-                            .and_then(|map| {
-                                let w = map.get(&handle)?;
-                                w.set_inner_size(LogicalSize::new(width, height));
-                                Some((Some(w.inner_size()), w.is_visible()))
-                            })
-                            .unwrap_or((None, true))
-                    };
+                    // Never with `WINDOWS` locked: on macOS `setContentSize:`
+                    // calls `windowDidResize:` on this stack, and the frame the
+                    // JVM presents from there (#953) calls back into the bridge
+                    // for this window (#1011).
+                    let (inner, mapped) = window_for(handle)
+                        .map(|w| {
+                            w.set_inner_size(LogicalSize::new(width, height));
+                            (Some(w.inner_size()), w.is_visible())
+                        })
+                        .unwrap_or((None, true));
                     // Win32 `SetWindowPos(SWP_ASYNCWINDOWPOS)` and a GCD-async
                     // `setContentSize:` both update the live window rect before
                     // the matching `Resized` event is delivered. Push
@@ -977,11 +919,8 @@ pub(crate) fn run_event_loop_blocking() {
                     let _ = mapped;
                 }
                 UserEvent::SetOuterPosition { handle, x, y } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            w.set_outer_position(tao::dpi::LogicalPosition::new(x, y));
-                        }
+                    if let Some(w) = window_for(handle) {
+                        w.set_outer_position(tao::dpi::LogicalPosition::new(x, y));
                     }
                 }
                 UserEvent::PopupAnchor {
@@ -998,8 +937,7 @@ pub(crate) fn run_event_loop_blocking() {
                     #[cfg(target_os = "linux")]
                     {
                         use tao::platform::unix::WindowExtUnix;
-                        let guard = WINDOWS.lock().unwrap();
-                        if let Some(w) = guard.as_ref().and_then(|map| map.get(&handle)) {
+                        if let Some(w) = window_for(handle) {
                             w.popup_anchor(
                                 x,
                                 y,
@@ -1023,14 +961,11 @@ pub(crate) fn run_event_loop_blocking() {
                     );
                 }
                 UserEvent::SetFullscreen { handle, fullscreen } => {
-                    let guard = WINDOWS.lock().unwrap();
-                    if let Some(map) = guard.as_ref() {
-                        if let Some(w) = map.get(&handle) {
-                            if fullscreen {
-                                w.set_fullscreen(Some(tao::window::Fullscreen::Borderless(None)));
-                            } else {
-                                w.set_fullscreen(None);
-                            }
+                    if let Some(w) = window_for(handle) {
+                        if fullscreen {
+                            w.set_fullscreen(Some(tao::window::Fullscreen::Borderless(None)));
+                        } else {
+                            w.set_fullscreen(None);
                         }
                     }
                 }

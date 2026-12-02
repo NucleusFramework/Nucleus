@@ -278,7 +278,7 @@ fn buttons_held(widget: &gtk::Window) -> Option<bool> {
 fn with_window<R, F: FnOnce(&tao::window::Window) -> R>(handle: u64, f: F) -> Option<R> {
     let guard = WINDOWS.lock().ok()?;
     let map = guard.as_ref()?;
-    map.get(&handle).map(f)
+    map.get(&handle).map(|w| f(w.as_ref()))
 }
 
 // ── JNI dispatch helpers ───────────────────────────────────────────────────
