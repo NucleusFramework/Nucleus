@@ -120,8 +120,8 @@ Nucleus builds on Compose Multiplatform and requires:
 | Requirement | Version | Note |
 |-------------|---------|------|
 | JDK | 17+ (25+ for AOT cache) | Any vendor — no JetBrains Runtime needed |
-| Kotlin | 2.4.10+ | This repo builds with Kotlin 2.4.10 |
-| Compose Multiplatform | 1.12.0 | Required by the 2.5 line; will not run on 1.11.x |
+| Kotlin | 2.4.21+ | This repo builds with Kotlin 2.4.21 |
+| Compose Multiplatform | 1.13.0 | Required by the 3.0 line; will not run on 1.12.x |
 | Gradle | 9.0+ | Bundled wrapper is Gradle 9.8.0 |
 
 ## Platform support
