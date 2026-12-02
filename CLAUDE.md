@@ -2,9 +2,9 @@
 
 A multi-module Gradle plugin and runtime library toolkit for shipping production-ready JVM desktop applications on macOS, Windows, and Linux.
 
-Published releases are `2.5.x` (latest tag `v2.5.18`). Development happens on `nucleus-3.0` (the default branch, next release `3.0.0`); `main` only receives shipped release lines. Do not treat `IDEAL_API.md` as current — that file is gone; the real entry point is `nucleusApplication(args) { }` in `nucleus-application`. Plugin-injected strings are `NucleusApp`, not a generated `NucleusGenerated` object.
+The latest release is `3.0.0` (tag `v3.0.0`). Development happens on `main`, the default branch; `nucleus-3.0` is the 3.0 release line, kept for the PRs still open against it and for its `alpha` / `beta` / `rc` tags (`validate-release-ref` checks them against `nucleus-<major>.<minor>`). Do not treat `IDEAL_API.md` as current — that file is gone; the real entry point is `nucleusApplication(args) { }` in `nucleus-application`. Plugin-injected strings are `NucleusApp`, not a generated `NucleusGenerated` object.
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR or reviewing one: PRs target `nucleus-3.0` (never `main`), every fix needs a minimal failing example, and every feature needs a prior GitHub discussion.
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR or reviewing one: PRs target `main`, every fix needs a minimal failing example, and every feature needs a prior GitHub discussion.
 
 Deep dives (why a mechanism is built the way it is, measurements, E2E) live in [`docs/internals/`](docs/internals/); this file keeps the rules and a link. Extend the doc there, not this file.
 

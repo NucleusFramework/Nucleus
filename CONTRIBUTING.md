@@ -2,7 +2,7 @@
 
 ## Branch
 
-Open pull requests against `nucleus-3.0`. Pull requests against `main` are not accepted.
+Open pull requests against `main`, the default branch.
 
 ## Before you start
 
