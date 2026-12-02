@@ -34,6 +34,8 @@ nucleus.application {
 
     nativeDistributions {
         packageName = "MediaPlayerDemo"
+        // media-engine's HeaderProxy serves request headers through com.sun.net.httpserver.
+        modules("jdk.httpserver")
         packageVersion = "1.0.0"
     }
 }
