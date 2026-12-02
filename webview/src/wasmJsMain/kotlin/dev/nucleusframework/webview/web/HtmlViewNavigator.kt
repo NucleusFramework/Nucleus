@@ -36,7 +36,7 @@ public class HtmlViewNavigator(
                 is NavigationEvent.Back -> element.contentWindow?.history?.back()
                 is NavigationEvent.Forward -> element.contentWindow?.history?.forward()
                 is NavigationEvent.Reload -> element.contentWindow?.location?.reload()
-                is NavigationEvent.LoadUrl -> element.src = event.url
+                is NavigationEvent.LoadUrl -> element.navigateTo(event.url)
                 is NavigationEvent.LoadHtml -> element.srcdoc = event.data
                 is NavigationEvent.EvaluateJavaScript -> {
                     try {

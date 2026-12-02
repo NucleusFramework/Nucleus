@@ -4,7 +4,7 @@ Imported from NucleusFramework/ComposeNativeWebview as one **Kotlin Multiplatfor
 
 - `commonMain`: `WebView(state, navigator, webViewJsBridge, …)`, `WebViewState`, `WebViewNavigator`, settings, cookies, the JS bridge (`WebViewJsBridge`, `IJsMessageHandler`), request interception.
 - `jvmMain` (desktop): a `NativeView` from `window-runtime` around the platform engine: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux (natives `nucleus_webview`, plus `WebView2Loader.dll` as a sidecar on Windows). Outside a Tao window there is no `NativeView` host and the WebView stays an empty box.
-- `androidMain` (`android.webkit.WebView`), `iosMain` (`WKWebView`, KVO observer through the `observer` cinterop), `wasmJsMain` (an IFrame).
+- `androidMain` (`android.webkit.WebView`), `iosMain` (`WKWebView`, KVO observer through the `observer` cinterop), `wasmJsMain` (an IFrame composed with Compose's `HtmlElementView`, see [Web](#web-wasmjs)).
 
 Logging goes through `KLogger`, which reaches `java.util.logging` (`dev.nucleusframework.webview`) on the JVM.
 
@@ -124,3 +124,16 @@ On X11 the WebView lives in an X window of its own above the Compose surface (Co
 The Linux suites also fail on a "Native JNI callback cleared a pending Kotlin exception" line. `--tests '*LinuxX11WebViewTortureTest*'` runs the scenarios X11 changes (`visible`, which also checks a page blocking its first frame shows the view's background, `multi`, `resize`, `keyboard`, `context-menu`, `lifecycle`, `rehost`, `window-close`, `screenshot`) with `NUCLEUS_TAO_LINUX_RENDERER=x11`, on XWayland here; `visible` reads the window's pixels back (ImageMagick's `import`, required).
 
 Not covered on Linux: a native X session (only XWayland), IME, HiDPI other than the machine's.
+
+## Web (wasmJs)
+
+`HtmlView` composes its iframe with Compose's own HTML interop, `HtmlElementView` (`androidx.compose.ui.viewinterop`): Compose puts it in the viewport's interop layer at the composable's place and size, clips it to its parents' clip (`clip-path`, hidden once fully clipped), and bridges focus. The imported version appended a `div` to `document.body` at `z-index: 1000` and placed it by hand in window coordinates: wrong as soon as the viewport is not at the page's origin, and never clipped (a WebView in a scrolled container covered the rest of the UI).
+
+- **Focus.** Compose hands Tab / Shift+Tab focus to the `<iframe>` element, so keys went to the page's body: on that focus, a same-origin page's first focusable element (last after Shift+Tab) takes it. Keys typed in the page never reach the host, and focus leaving the page raises no `blur` on the iframe, so Compose kept its focus on the WebView: a Tab off the page's last element (Shift+Tab off its first) is cancelled, the canvas refocused and `FocusManager.moveFocus` called. A cross-origin page only gets its window focused; Tab leaving it is the browser's.
+- **`srcdoc` wins over `src`**: every URL load removes it first (`navigateTo`), or a URL loaded after HTML data never showed.
+- After a load, a same-origin page reports its real address and title (back, forward, links); a cross-origin one the URL last requested (`iframe.src`).
+- `wasmJSWebSettings.backgroundColor` is written as `color(srgb …)` after conversion: the imported code printed `Color.value` (color space bits included), an invalid colour the browser ignored.
+- **Moving the WebView with `movableContentOf` reloads its page**: `HtmlElementView` takes the element out of the DOM and puts it back, and a browser reloads an iframe moved in the DOM. The imported overlay kept it (misplaced).
+- Compose's interop itself (same with a bare `<input>`, Compose 1.13.0-rc01) drops the first key typed right after focus comes back to a Compose text field from an HTML element.
+
+**Torture.** `examples/webview-web-demo` (`./gradlew :examples:webview-web-demo:wasmJsBrowserDevelopmentExecutableDistribution`, serve `build/dist/wasmJs/developmentExecutable`) puts the viewport off the page's origin and drives scenarios from the console with `wvCmd(...)`, reporting Compose bounds and states in `window.wv`; open `#scroll`, `#lazy`, `#multi`, `#nav`, `#focus`, `#focus0`, `#focusRaw` (controls without the WebView), `#move`, `#bg`. A headless Chrome (SwiftShader for WebGL2) checked at DPR 1 and 2: 45 scroll offsets (position, clip, hidden), window resizes, lazy-list jumps and 150 fling frames (at most 5 iframes alive), insertions without reloading the other WebViews, 200 per-frame resizes, 201 per-frame show / hide (no iframe left), navigation (back / forward / reload / links / HTML then URL), `evaluateJavaScript`, the JS bridge, a cross-origin page, the keyboard walk Compose → page → Compose both ways and clicks in and out.

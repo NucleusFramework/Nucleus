@@ -47,7 +47,7 @@ public class WasmJsWebView(
     ) {
         try {
             onLoadStarted?.invoke()
-            element.src = url
+            element.navigateTo(url)
             if (webViewJsBridge != null) {
                 scope.launch {
                     delay(500.milliseconds)
@@ -106,7 +106,7 @@ public class WasmJsWebView(
                     WebViewFileReadType.COMPOSE_RESOURCE_FILES -> fileName
                 }
             onLoadStarted?.invoke()
-            element.src = url
+            element.navigateTo(url)
 
             if (webViewJsBridge != null) {
                 scope.launch {

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import dev.nucleusframework.webview.jsbridge.WebViewJsBridge
 import dev.nucleusframework.webview.jsbridge.parseJsMessage
 import dev.nucleusframework.webview.setting.WebSettings
@@ -68,7 +69,9 @@ public fun createWebViewWithSettings(
 
         val bgColor = (wasmSettings.backgroundColor ?: settings.backgroundColor)
         if (bgColor != androidx.compose.ui.graphics.Color.Transparent) {
-            backgroundColor = "#${bgColor.value.toString(16).padStart(8, '0').substring(2)}"
+            // Color.value packs the color space with the components: write sRGB components.
+            val srgb = bgColor.convert(ColorSpaces.Srgb)
+            backgroundColor = "color(srgb ${srgb.red} ${srgb.green} ${srgb.blue} / ${srgb.alpha})"
         }
 
         wasmSettings.customContainerStyle?.let { customStyle ->
