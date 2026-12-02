@@ -2,8 +2,10 @@ package dev.nucleusframework.webview.web
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -106,7 +108,8 @@ private fun AndroidWebViewContainer(
 
             val layoutParams = FrameLayout.LayoutParams(width, height)
             val client = remember { AndroidWebViewClient(state, navigator) }
-            val chromeClient = remember { AndroidWebChromeClient(state, navigator) }
+            val fileChooser = rememberAndroidFileChooser()
+            val chromeClient = remember { AndroidWebChromeClient(state, navigator, fileChooser) }
             val scope = rememberCoroutineScope()
 
             AndroidView(
@@ -275,8 +278,15 @@ private class AndroidWebViewClient(
 private class AndroidWebChromeClient(
     private val state: WebViewState,
     private val navigator: WebViewNavigator,
+    private val fileChooser: AndroidFileChooser,
 ) : WebChromeClient() {
     private var lastUrl: String? = null
+
+    override fun onShowFileChooser(
+        webView: WebView,
+        filePathCallback: ValueCallback<Array<Uri>>,
+        fileChooserParams: FileChooserParams,
+    ): Boolean = fileChooser.show(filePathCallback, fileChooserParams)
 
     override fun onReceivedTitle(
         view: WebView,
