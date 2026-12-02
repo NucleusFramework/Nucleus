@@ -139,8 +139,22 @@ internal class DesktopHarness(
         return withContext(Dispatchers.IO) {
             captureClient(b.left.toInt(), b.top.toInt(), b.width.toInt(), b.height.toInt())
         }?.let { image ->
+            System.getenv("NUCLEUS_MEDIA_DUMP")?.let { dir -> dump(image, File(dir)) }
             fittedVideo(image.width, image.height, player.aspectRatio) { px, py -> image.pixelAt(px, py) }
         }
+    }
+
+    private val dumps = AtomicInteger()
+
+    /** Debugging aid: every read-back as a PNG in [dir] (`NUCLEUS_MEDIA_DUMP`). */
+    private fun dump(
+        image: ScreenImage,
+        dir: File,
+    ) {
+        dir.mkdirs()
+        val out = java.awt.image.BufferedImage(image.width, image.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        for (y in 0 until image.height) for (x in 0 until image.width) out.setRGB(x, y, image.pixelAt(x, y))
+        javax.imageio.ImageIO.write(out, "png", File(dir, "%04d.png".format(dumps.incrementAndGet())))
     }
 
     /** Pixels just outside [player]'s slot (below, right), in screen colour. */
@@ -165,7 +179,8 @@ internal class DesktopHarness(
     /**
      * A region of the window's content, in Compose pixels: read from the screen on Windows, from a
      * capture of the window itself on macOS (its own pixels, whatever covers it; no screen
-     * recording permission for one's own windows).
+     * recording permission for one's own windows) and on Linux (X11's XComposite: the runner
+     * starts the harness on X11, XWayland under a Wayland session, where a window can be read).
      */
     private fun captureClient(
         x: Int,
@@ -175,7 +190,7 @@ internal class DesktopHarness(
     ): ScreenImage? =
         when (Platform.Current) {
             Platform.Windows -> toScreen(x, y)?.let { (sx, sy) -> capture(sx, sy, w, h) }
-            Platform.MacOS -> {
+            Platform.MacOS, Platform.Linux -> {
                 val id =
                     captureWindowId.takeIf { it != 0L }
                         ?: ScreenCapture
@@ -258,7 +273,8 @@ internal class DesktopHarness(
                 state = rememberWindowState(size = DpSize(1080.dp, 820.dp)),
                 alwaysOnTop = true,
             ) {
-                LocalTaoWindow.current?.let { window.set(it.nativeHandle) }
+                // Linux has no native handle to give (0): any non-zero value says the window is up.
+                LocalTaoWindow.current?.let { window.set(it.nativeHandle.takeIf { h -> h != 0L } ?: 1L) }
                 Box(
                     Modifier.fillMaxSize().background(Color(0xFF808080)).onGloballyPositioned {
                         rootSize = it.size

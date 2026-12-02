@@ -7,6 +7,7 @@ import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.mediaplayer.InitialPlayerState
+import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.VideoPlayerState
 import dev.nucleusframework.mediaplayer.conformance.Conformance
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
@@ -374,18 +375,25 @@ private class Torture(
     }
 
     /**
-     * Windows Media plays on Windows (ComposeMediaPlayer#254), frame-exact like MP4. AVFoundation
-     * has no WMV decoder: there it must fail as a format it does not know, and nothing else.
+     * Windows Media plays on Windows (ComposeMediaPlayer#254) and on Linux (GStreamer's ASF demuxer
+     * and gst-libav's WMV decoder), frame-exact like MP4. AVFoundation has no WMV decoder: there
+     * it must fail as a format it does not know, and nothing else; so must a Linux without
+     * gst-libav, as a codec it cannot decode.
      */
     private suspend fun wmv() {
-        if (Platform.Current != Platform.Windows) {
+        if (Platform.Current == Platform.MacOS) {
             val p = open("colors-2s.wmv", InitialPlayerState.PAUSE)
             check(!p.hasMedia && p.error != null, "a WMV is refused with an error (${p.error})")
-            println("NOTE SKIP WMV playback (Windows only), refused with ${p.error}")
+            println("NOTE SKIP WMV playback (not on macOS), refused with ${p.error}")
             h.release(p)
             return
         }
         val p = open("colors-2s.wmv", InitialPlayerState.PAUSE)
+        if (Platform.Current == Platform.Linux && p.error is VideoPlayerError.CodecError) {
+            println("NOTE SKIP WMV playback (no WMV decoder: gst-libav is not installed), refused with ${p.error}")
+            h.release(p)
+            return
+        }
         check(p.hasMedia && p.error == null, "a WMV opens (${p.error})")
         check(
             p.metadata.width == 320 && p.metadata.height == 240,
@@ -479,6 +487,15 @@ private data class Resources(
             // macOS: open file descriptors stand for the handles (IOSurfaces and Mach ports are not
             // counted there; the native session counter is).
             if (Platform.Current == Platform.MacOS) return Resources(File("/dev/fd").list()?.size ?: 0, 0, threads)
+            // Linux: open descriptors (DMA-BUFs, sockets, the render node) and every OS thread,
+            // GStreamer's streaming and bus threads included, not only the JVM's.
+            if (Platform.Current == Platform.Linux) {
+                return Resources(
+                    File("/proc/self/fd").list()?.size ?: 0,
+                    0,
+                    File("/proc/self/task").list()?.size ?: threads,
+                )
+            }
             if (Platform.Current != Platform.Windows) return Resources(0, 0, threads)
             val proc = k32.GetCurrentProcess()
             val count = IntByReference()

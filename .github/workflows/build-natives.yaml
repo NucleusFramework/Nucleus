@@ -578,7 +578,7 @@ jobs:
         # libgstreamer1.0-dev (media-engine) depends on: apt then refuses the whole install.
         run: |
           sudo apt-get remove -y libunwind-14-dev || true
-          .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libsystemd-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+          .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libsystemd-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libegl-dev
 
       - name: Build darkmode-detector Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'

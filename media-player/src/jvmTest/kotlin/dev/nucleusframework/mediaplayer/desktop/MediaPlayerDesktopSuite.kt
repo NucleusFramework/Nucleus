@@ -43,13 +43,22 @@ class MediaPlayerDesktopSuite(
                 "-Dnucleus.mediaplayer.fixtures=${System.getProperty("nucleus.mediaplayer.fixtures")}",
                 // MediaDownloads stores into the build directory, not the user's data.
                 "-Dnucleus.media.downloadsDir=${java.io.File("build/media-downloads").absolutePath}",
+                // Linux: the window is on X11 (below), so is the read-back, even in a Wayland session.
+                "-Dnucleus.screencapture.linuxBackend=x11",
                 "-cp",
                 System.getProperty("java.class.path"),
                 "dev.nucleusframework.mediaplayer.desktop.MediaHarnessMainKt",
                 scenario,
                 seed.toString(),
                 iterations.toString(),
-            ).redirectErrorStream(true).start()
+            ).redirectErrorStream(true)
+                .apply {
+                    // Linux: the screen is read back from the X server (a Wayland compositor gives no
+                    // window's pixels to a client), XWayland under a Wayland session.
+                    if (Platform.Current == Platform.Linux && System.getenv("NUCLEUS_TAO_LINUX_RENDERER") == null) {
+                        environment()["NUCLEUS_TAO_LINUX_RENDERER"] = "x11"
+                    }
+                }.start()
         val lines = mutableListOf<String>()
         val reader = Thread { process.inputStream.bufferedReader().forEachLine { synchronized(lines) { lines += it } } }
         reader.start()

@@ -9,9 +9,10 @@ import dev.nucleusframework.mediaplayer.desktop.createDesktopPlaybackState
 import dev.nucleusframework.window.tao.TextureViewController
 import dev.nucleusframework.window.tao.TextureViewSource
 import dev.nucleusframework.window.tao.nucleusD3D11SharedTextureSource
+import dev.nucleusframework.window.tao.nucleusDmaBufTextureSource
 import dev.nucleusframework.window.tao.nucleusIOSurfaceTextureSource
 
-/** Creates the desktop player: Media Foundation on Windows, AVFoundation on macOS. */
+/** Creates the desktop player: Media Foundation on Windows, AVFoundation on macOS, GStreamer on Linux. */
 public actual fun createVideoPlayerState(
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
@@ -35,6 +36,16 @@ internal class TextureViewSink : DesktopVideoSink {
                     nucleusD3D11SharedTextureSource(texture.sharedHandle, texture.width, texture.height)
                 is NativeVideoTexture.IOSurface ->
                     nucleusIOSurfaceTextureSource(texture.ioSurface, texture.width, texture.height)
+                is NativeVideoTexture.DmaBuf ->
+                    nucleusDmaBufTextureSource(
+                        texture.fd,
+                        texture.width,
+                        texture.height,
+                        texture.stride,
+                        texture.fourcc,
+                        texture.offset,
+                        texture.modifier,
+                    )
             }
     }
 

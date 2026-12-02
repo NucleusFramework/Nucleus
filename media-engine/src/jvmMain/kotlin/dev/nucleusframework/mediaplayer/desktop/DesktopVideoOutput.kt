@@ -26,6 +26,20 @@ public sealed interface NativeVideoTexture {
         override val width: Int,
         override val height: Int,
     ) : NativeVideoTexture
+
+    /**
+     * Linux: one plane of an RGB DMA-BUF ([fourcc] a DRM format, [modifier] its layout), written by
+     * the GPU. [fd] stays the engine's and valid until the next texture or the session's release.
+     */
+    public data class DmaBuf(
+        val fd: Int,
+        override val width: Int,
+        override val height: Int,
+        val stride: Int,
+        val fourcc: Int,
+        val offset: Int,
+        val modifier: Long,
+    ) : NativeVideoTexture
 }
 
 /**

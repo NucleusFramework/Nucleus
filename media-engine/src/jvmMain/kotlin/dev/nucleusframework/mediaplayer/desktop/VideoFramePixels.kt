@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.desktop
 
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.linux.LinuxMediaBridge
 import dev.nucleusframework.mediaplayer.macos.MacMediaBridge
 import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
 
@@ -15,7 +16,7 @@ public class VideoFramePixels(
 /**
  * The frame of [uri] containing [positionMs], decoded on the calling thread (blocking: call it off
  * the main thread), with [headers] on its HTTP requests; null when it cannot be read or the
- * platform has no frame decoder of ours (Linux).
+ * platform has no frame decoder of ours.
  */
 @InternalMediaPlayerApi
 public fun decodeVideoFrame(
@@ -35,6 +36,8 @@ public fun decodeVideoFrame(
                 "Mac",
             ) &&
                 MacMediaBridge.isLoaded -> MacMediaBridge.nThumbnail(toEngineUri(source), positionMs)
+            os.startsWith("Linux") && LinuxMediaBridge.isLoaded ->
+                LinuxMediaBridge.nThumbnail(toEngineUri(source), positionMs)
             else -> null
         } ?: return null
     if (out.size < 2) return null

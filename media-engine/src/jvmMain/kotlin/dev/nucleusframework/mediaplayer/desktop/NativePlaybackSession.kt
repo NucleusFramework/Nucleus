@@ -148,6 +148,29 @@ internal abstract class NativePlaybackSession(
         listener.onTimedMetadata(TimedMetadata(ID3_SCHEME, frameId, description, text, presentationTimeMs, 0L))
     }
 
+    /** A timed metadata event of the stream reached by playback. */
+    @Suppress("LongParameterList")
+    fun onTimedMetadata(
+        scheme: String?,
+        value: String?,
+        id: String?,
+        data: String?,
+        presentationTimeMs: Long,
+        durationMs: Long,
+    ) {
+        if (released) return
+        listener.onTimedMetadata(
+            TimedMetadata(
+                scheme.orEmpty(),
+                value.orEmpty(),
+                id.orEmpty(),
+                data.orEmpty(),
+                presentationTimeMs,
+                durationMs,
+            ),
+        )
+    }
+
     /** The active cues' text, split by U+0001. */
     fun onCues(encoded: String) {
         if (!released) listener.onCues(if (encoded.isEmpty()) emptyList() else encoded.split('\u0001'))

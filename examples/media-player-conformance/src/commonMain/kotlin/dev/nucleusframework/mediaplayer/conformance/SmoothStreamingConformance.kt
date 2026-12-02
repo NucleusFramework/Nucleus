@@ -13,8 +13,8 @@ internal val smoothScenarios: List<PlayerConformance.Scenario> =
         PlayerConformance.Scenario("smooth-open-plays") {
             if (host.playsSmoothStreaming) streamOpenPlays(SMOOTH) else smoothUnsupported()
         },
-        PlayerConformance.Scenario("smooth-seek-frame-exact") { ifSmooth { smoothSeekFrameExact() } },
-        PlayerConformance.Scenario("smooth-end-stops-once") { ifSmooth { streamEndStopsOnce(SMOOTH) } },
+        PlayerConformance.Scenario("smooth-seek-frame-exact") { ifSmoothSeeks { smoothSeekFrameExact() } },
+        PlayerConformance.Scenario("smooth-end-stops-once") { ifSmoothSeeks { streamEndStopsOnce(SMOOTH) } },
         PlayerConformance.Scenario(
             "smooth-manifest-404",
         ) { ifSmooth { streamManifestMissing("missing.ism/Manifest") } },
@@ -35,6 +35,23 @@ private val ConformanceHost.playsSmoothStreaming: Boolean
 private suspend fun Conformance.ifSmooth(block: suspend Conformance.() -> Unit) {
     if (host.playsSmoothStreaming) block() else skip("DEVIATION no Smooth Streaming on ${host.platform}")
 }
+
+/**
+ * GStreamer (1.28) answers a seek in a Smooth Streaming stream with a gap to the end instead of the
+ * fragments: `mssdemux2` seeks to the right fragment and `qtdemux` stamps it right, but the video
+ * sink only gets a GAP event from 0, so no frame is shown after any seek. Playback from the start,
+ * the end and errors follow the contract on Linux.
+ */
+private val ConformanceHost.seeksSmoothStreaming: Boolean get() = platform != "linux"
+
+private suspend fun Conformance.ifSmoothSeeks(block: suspend Conformance.() -> Unit) =
+    ifSmooth {
+        if (host.seeksSmoothStreaming) {
+            block()
+        } else {
+            skip("DEVIATION GStreamer shows no frame after a seek in a Smooth Streaming stream")
+        }
+    }
 
 /**
  * A Smooth Streaming manifest has no frame rate, and ExoPlayer shows the first frame at or after a

@@ -491,6 +491,30 @@ public final class dev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$D
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$DmaBuf : dev/nucleusframework/mediaplayer/desktop/NativeVideoTexture {
+	public static final field $stable I
+	public fun <init> (IIIIIIJ)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()J
+	public final fun copy (IIIIIIJ)Ldev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$DmaBuf;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$DmaBuf;IIIIIIJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$DmaBuf;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFd ()I
+	public final fun getFourcc ()I
+	public fun getHeight ()I
+	public final fun getModifier ()J
+	public final fun getOffset ()I
+	public final fun getStride ()I
+	public fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/mediaplayer/desktop/NativeVideoTexture$IOSurface : dev/nucleusframework/mediaplayer/desktop/NativeVideoTexture {
 	public static final field $stable I
 	public fun <init> (JII)V
