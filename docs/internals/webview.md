@@ -125,6 +125,10 @@ The Linux suites also fail on a "Native JNI callback cleared a pending Kotlin ex
 
 Not covered on Linux: a native X session (only XWayland), IME, HiDPI other than the machine's.
 
+## Android (`android.webkit.WebView`)
+
+`<input type=file>` (#1002): `WebChromeClient.onShowFileChooser` opens the system picker, `ACTION_GET_CONTENT` + `CATEGORY_OPENABLE` (DocumentsUI), through `rememberLauncherForActivityResult` on the composition's `ActivityResultRegistryOwner` (`AndroidFileChooser.kt`). `multiple` sets `EXTRA_ALLOW_MULTIPLE` and the `ClipData` items come back; `accept` becomes the intent type or `EXTRA_MIME_TYPES`, with extensions mapped through `MimeTypeMap`, and widens to `*/*` as soon as one value has no MIME type (a filter would hide files the page asked for). WebView opens no new chooser until the previous `ValueCallback` was answered, so every request gets exactly one answer: the pick, `null` on cancel or when no app handles the intent, `null` when the WebView leaves composition, and `null` for a request a newer one replaces. With no registry owner above the WebView (not a `ComponentActivity`), `onShowFileChooser` returns false and WebView cancels the input itself, as before. `capture` is not honoured. E2E on a device or emulator: `ANDROID_SERIAL=… scripts/webview-android-file-chooser-e2e.sh` (`examples/webview-android-demo`; single, cancel then reopen, multiple, accept filter).
+
 ## Web (wasmJs)
 
 `HtmlView` composes its iframe with Compose's own HTML interop, `HtmlElementView` (`androidx.compose.ui.viewinterop`): Compose puts it in the viewport's interop layer at the composable's place and size, clips it to its parents' clip (`clip-path`, hidden once fully clipped), and bridges focus. The imported version appended a `div` to `document.body` at `z-index: 1000` and placed it by hand in window coordinates: wrong as soon as the viewport is not at the page's origin, and never clipped (a WebView in a scrolled container covered the rest of the UI).
