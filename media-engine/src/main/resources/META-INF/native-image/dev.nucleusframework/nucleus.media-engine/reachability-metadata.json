@@ -1,0 +1,34 @@
+{
+    "reflection": [
+        {
+            "type": "dev.nucleusframework.mediaplayer.linux.LinuxMediaBridge",
+            "allDeclaredFields": true,
+            "allDeclaredMethods": true,
+            "allDeclaredConstructors": true,
+            "jniAccessible": true
+        },
+        {
+            "type": "dev.nucleusframework.mediaplayer.macos.MacMediaBridge",
+            "allDeclaredFields": true,
+            "allDeclaredMethods": true,
+            "allDeclaredConstructors": true,
+            "jniAccessible": true
+        },
+        {
+            "type": "dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge",
+            "allDeclaredFields": true,
+            "allDeclaredMethods": true,
+            "allDeclaredConstructors": true,
+            "jniAccessible": true
+        },
+        {
+            "type": "java.lang.Runnable",
+            "methods": [
+                {
+                    "name": "run",
+                    "parameterTypes": []
+                }
+            ]
+        }
+    ]
+}

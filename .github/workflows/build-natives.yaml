@@ -127,6 +127,11 @@ jobs:
         shell: cmd
         run: call webview\src\main\native\windows\build.bat
 
+      - name: Build media-engine Windows DLLs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: call media-engine\src\main\native\windows\build.bat
+
       - name: Build energy-manager Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
@@ -241,6 +246,7 @@ jobs:
             "tray/nucleus_tray.dll"
             "webview/nucleus_webview.dll"
             "webview/WebView2Loader.dll"
+            "media-engine/nucleus_mediaplayer.dll"
             "energy-manager/nucleus_energy_manager.dll"
             "taskbar-progress/nucleus_taskbar_progress.dll"
             "notification-windows/nucleus_notification_windows.dll"
@@ -371,6 +377,10 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash webview/src/main/native/macos/build.sh
 
+      - name: Build media-engine macOS dylibs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash media-engine/src/main/native/macos/build.sh
+
       - name: Build energy-manager macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash energy-manager/src/main/native/macos/build.sh
@@ -472,6 +482,7 @@ jobs:
             "screen-capture/libnucleus_screencapture.dylib"
             "tray/libnucleus_tray.dylib"
             "webview/libnucleus_webview.dylib"
+            "media-engine/libnucleus_mediaplayer.dylib"
             "energy-manager/libnucleus_energy_manager.dylib"
             "taskbar-progress/libnucleus_taskbar_progress.dylib"
             "notification-macos/libnucleus_notification.dylib"
@@ -563,7 +574,11 @@ jobs:
       - name: Install build dependencies
         if: steps.natives-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libsystemd-dev libwebkit2gtk-4.1-dev
+        # The ubuntu-22.04 images ship libunwind-14-dev, which conflicts with the libunwind-dev that
+        # libgstreamer1.0-dev (media-engine) depends on: apt then refuses the whole install.
+        run: |
+          sudo apt-get remove -y libunwind-14-dev || true
+          .github/scripts/apt-install.sh libdbus-1-dev libx11-dev libxrandr-dev libxfixes-dev libxcomposite-dev libglib2.0-dev libgtk-3-dev libsystemd-dev libwebkit2gtk-4.1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libegl-dev
 
       - name: Build darkmode-detector Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -596,6 +611,10 @@ jobs:
       - name: Build webview Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash webview/src/main/native/linux/build.sh
+
+      - name: Build media-engine Linux native shared library
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash media-engine/src/main/native/linux/build.sh
 
       - name: Build energy-manager Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
@@ -675,6 +694,7 @@ jobs:
             "screen-capture/libnucleus_screencapture.so"
             "tray/libnucleus_tray.so"
             "webview/libnucleus_webview.so"
+            "media-engine/libnucleus_mediaplayer.so"
             "energy-manager/libnucleus_energy_manager.so"
             "notification-linux/libnucleus_notification_linux.so"
             "launcher-linux/libnucleus_launcher_linux.so"

@@ -1,0 +1,110 @@
+package dev.nucleusframework.mediaplayer.web
+
+import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.MediaTrack
+import dev.nucleusframework.mediaplayer.TimedMetadata
+import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.VideoPlayerError
+import org.w3c.dom.HTMLVideoElement
+
+/**
+ * A streaming format the browser does not play the same way everywhere (HLS, DASH), played in the
+ * session's `<video>` through MSE by a player shipped in its own module (`media-hls`, …), as
+ * Media3 ships `media3-exoplayer-hls`. The module registers it in [WebStreaming] when loaded.
+ */
+@InternalMediaPlayerApi
+public interface WebStreamingPlayer {
+    /** Whether [uri] is this format (an `.m3u8`, an `.mpd`, …). */
+    public fun handles(uri: String): Boolean
+
+    /**
+     * Starts playing [uri] in [video], sending [headers] with every request (playlists,
+     * segments), and returns at once; what happens next goes to [events].
+     * When the browser cannot run it (no MSE), [WebStreamEvents.onUnsupported]: the engine then
+     * gives [uri] to the element itself.
+     */
+    public fun attach(
+        video: HTMLVideoElement,
+        uri: String,
+        headers: Map<String, String>,
+        events: WebStreamEvents,
+    ): WebStream
+}
+
+/** What a [WebStreamingPlayer] reports about one stream. */
+@InternalMediaPlayerApi
+public interface WebStreamEvents {
+    /** The browser cannot run the player: play natively. */
+    public fun onUnsupported()
+
+    /** The stream failed for good (the player gave up retrying). */
+    public fun onError(error: VideoPlayerError)
+
+    /** The stream's tracks, or which of them play, changed. */
+    public fun onTracks(tracks: List<MediaTrack>) {}
+
+    /** The text of the selected subtitle track showing now. */
+    public fun onCues(cues: List<String>) {}
+
+    /** Playback reached a timed metadata event of the stream. */
+    public fun onTimedMetadata(metadata: TimedMetadata) {}
+}
+
+/** One stream a [WebStreamingPlayer] plays; released with its session. */
+@InternalMediaPlayerApi
+public interface WebStream {
+    /** Stops loading and detaches from the element. Idempotent. */
+    public fun release()
+
+    /** Plays the track [id] of [WebStreamEvents.onTracks]. */
+    public fun selectTrack(id: String) {}
+
+    /** Back to the player's choice for [type]: adaptive video, the default audio, no subtitles. */
+    public fun clearTrackSelection(type: TrackType) {}
+}
+
+/**
+ * Tracks as a streaming player's JavaScript writes them: one per line, fields split by a tab:
+ * `<v|a|t>:<index>`, label, language, width, height, bitrate, selected (`1`).
+ */
+@InternalMediaPlayerApi
+public fun decodeStreamTracks(encoded: String): List<MediaTrack> =
+    encoded.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+        val f = line.split('\t')
+        if (f.size < TRACK_FIELDS) return@mapNotNull null
+        MediaTrack(
+            id = f[0],
+            type =
+                when (f[0].substringBefore(':')) {
+                    "v" -> TrackType.VIDEO
+                    "a" -> TrackType.AUDIO
+                    else -> TrackType.TEXT
+                },
+            label = f[1].ifEmpty { null },
+            language = f[2].ifEmpty { null },
+            width = f[3].toIntOrNull() ?: 0,
+            height = f[4].toIntOrNull() ?: 0,
+            bitrate = f[5].toIntOrNull() ?: 0,
+            selected = f[6] == "1",
+        )
+    }
+
+/** Cues as a streaming player's JavaScript writes them: their texts split by U+0001. */
+@InternalMediaPlayerApi
+public fun decodeStreamCues(encoded: String): List<String> =
+    if (encoded.isEmpty()) emptyList() else encoded.split('\u0001')
+
+private const val TRACK_FIELDS = 7
+
+/** The streaming players the modules on the classpath registered. */
+@InternalMediaPlayerApi
+public object WebStreaming {
+    private val players = mutableListOf<WebStreamingPlayer>()
+
+    /** Called once by a streaming module when it loads. */
+    public fun register(player: WebStreamingPlayer) {
+        if (player !in players) players += player
+    }
+
+    internal fun playerFor(uri: String): WebStreamingPlayer? = players.firstOrNull { it.handles(uri) }
+}
