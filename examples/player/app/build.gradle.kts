@@ -44,8 +44,19 @@ nucleus.application {
     mainClass = "dev.nucleusframework.player.app.MainKt"
     javaHome = jvm25.get()
 
+    // Every runtime optimization, as in the Lab.
+    nucleusOptimization = true
+
+    graalvm {
+        isEnabled = true
+        javaLanguageVersion = 25
+        imageName = "nucleus-player"
+    }
+
     nativeDistributions {
         packageName = "NucleusPlayer"
+        // media-engine's HeaderProxy serves request headers through com.sun.net.httpserver.
+        modules("jdk.httpserver")
         packageVersion = "1.0.0"
         description = "A small media player built with Nucleus and Jewel"
     }
