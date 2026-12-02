@@ -30,6 +30,9 @@ internal class DesktopMediaSession : PlatformMediaSession {
 
     override fun start(onCommand: (SessionCommand) -> Unit) {
         if (!MediaControlService.isAvailable()) return
+        // The app's identity first: on Linux it is the MPRIS bus name (org.mpris.MediaPlayer2.<app id>),
+        // without which the registration fails and the system's controls never see the player.
+        MediaControlService.configure()
         MediaControlService.attach { event ->
             when (event) {
                 MediaControlEvent.Play -> onCommand(SessionCommand.Play)
