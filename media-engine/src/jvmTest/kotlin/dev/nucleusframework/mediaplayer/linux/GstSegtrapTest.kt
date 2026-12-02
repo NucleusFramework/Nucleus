@@ -43,7 +43,10 @@ class GstSegtrapTest {
                     environment()["GST_REGISTRY"] = registry.path
                     environment()["GST_REGISTRY_FORK"] = "no"
                 }.start()
-        check(process.waitFor(TIMEOUT_S, TimeUnit.SECONDS)) { process.destroyForcibly(); "child timed out" }
+        check(process.waitFor(TIMEOUT_S, TimeUnit.SECONDS)) {
+            process.destroyForcibly()
+            "child timed out"
+        }
         return process.exitValue()
     }
 
