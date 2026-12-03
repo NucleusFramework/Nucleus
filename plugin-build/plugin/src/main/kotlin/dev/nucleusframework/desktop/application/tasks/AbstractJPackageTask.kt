@@ -37,7 +37,6 @@ import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_BUNDLED_N
 import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_NATIVE_LIBRARY_PATH
 import dev.nucleusframework.desktop.application.internal.files.SimpleFileCopyingProcessor
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeEntries
-import dev.nucleusframework.desktop.application.internal.files.copyTo
 import dev.nucleusframework.desktop.application.internal.files.copyZipEntry
 import dev.nucleusframework.desktop.application.internal.files.findOutputFileOrDir
 import dev.nucleusframework.desktop.application.internal.files.hasZipEntry
@@ -1276,63 +1275,28 @@ private fun isSkikoForCurrentOS(lib: File): Boolean =
 
 private const val SKIKO_RUNTIME_ALL = "skiko-awt-runtime-all"
 
-// Any Skiko native library, with or without its `.sha256`, for any OS / arch.
-private val SKIKO_NATIVE_ENTRY = Regex("""^(lib)?skiko-(linux|macos|windows)-[a-z0-9]+\.(so|dylib|dll)$""")
-
-private const val SKIKO_ICU_DATA = "icudtl.dat"
-
 /**
  * Whether [fileName] (a jar entry's last path segment) is a Skiko native, its
  * `.sha256`, or the Windows-only ICU data, that [os] / [arch] never loads.
- * The uber jar drops them: `skiko-awt-runtime-all` carries every platform's.
+ * Delegates to `:core`'s shared implementation.
  */
 internal fun isForeignSkikoNative(
     fileName: String,
     os: OS = currentOS,
     arch: Arch = currentArch,
-): Boolean {
-    val name = fileName.removeSuffix(".sha256")
-    if (name == SKIKO_ICU_DATA) return os != OS.Windows
-    if (!SKIKO_NATIVE_ENTRY.matches(name)) return false
-    val own =
-        when (os) {
-            OS.MacOS -> "libskiko-macos-${arch.id}.dylib"
-            OS.Windows -> "skiko-windows-${arch.id}.dll"
-            OS.Linux -> "libskiko-linux-${arch.id}.so"
-        }
-    return name != own
-}
+): Boolean =
+    dev.nucleusframework.desktop.application.internal.files
+        .isForeignSkikoNative(fileName, os, arch)
 
 private fun unpackSkikoForCurrentOS(
     sourceJar: File,
     skikoDir: File,
     fileOperations: FileSystemOperations,
 ): List<File> {
-    val entriesToUnpack =
-        when (currentOS) {
-            OS.MacOS -> setOf("libskiko-macos-${currentArch.id}.dylib")
-            OS.Windows -> setOf("skiko-windows-${currentArch.id}.dll", "icudtl.dat")
-            OS.Linux -> setOf("libskiko-linux-${currentArch.id}.so")
-        }
-
-    // output files: unpacked libs, corresponding .sha256 files, and target jar
-    val outputFiles = ArrayList<File>(entriesToUnpack.size * 2 + 1)
-    val targetJar = skikoDir.resolve(sourceJar.name)
-    outputFiles.add(targetJar)
-
     fileOperations.clearDirs(skikoDir)
-    transformJar(sourceJar, targetJar) { entry, zin, zout ->
-        // check both entry or entry.sha256, using filename part to handle subdirectory paths
-        val entryFileName = entry.name.substringAfterLast("/").removeSuffix(".sha256")
-        if (entryFileName in entriesToUnpack) {
-            val unpackedFile = skikoDir.resolve(entry.name.substringAfterLast("/"))
-            zin.copyTo(unpackedFile)
-            outputFiles.add(unpackedFile)
-        } else if (!SKIKO_NATIVE_ENTRY.matches(entryFileName)) {
-            // Other platforms' natives (the `-all` jar, or an uber jar built from it) are dropped:
-            // dead weight, and binaries the notarization / signing pass would have to handle.
-            copyZipEntry(entry, zin, zout)
-        }
-    }
-    return outputFiles
+    return dev.nucleusframework.desktop.application.internal.files.unpackSkikoNatives(
+        sourceJar = sourceJar,
+        targetJar = skikoDir.resolve(sourceJar.name),
+        libsDir = skikoDir,
+    )
 }

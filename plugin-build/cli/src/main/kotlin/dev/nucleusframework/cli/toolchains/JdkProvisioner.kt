@@ -64,7 +64,19 @@ internal object JdkProvisioner {
         if (envHome != null && OsUtils.jvmTool(envHome, "java").isFile) {
             return envHome
         }
-        return File(System.getProperty("java.home"))
+        val propHome = System.getProperty("java.home")?.takeIf { it.isNotBlank() }?.let(::File)
+        if (propHome != null && OsUtils.jvmTool(propHome, "java").isFile) {
+            return propHome
+        }
+        // In a GraalVM native binary `java.home` is unset; resolve via `java` on PATH (following symlinks).
+        val pathJava = OsUtils.findInPath("java")
+        if (pathJava != null) {
+            val resolvedHome = pathJava.canonicalFile.parentFile?.parentFile
+            if (resolvedHome != null && OsUtils.jvmTool(resolvedHome, "java").isFile) {
+                return resolvedHome
+            }
+        }
+        throw NucleusCliException("No JDK found. Set JAVA_HOME, configure application.javaHome, or pass --java-home.")
     }
 
     /** Probes [javaHome] for its JDK feature version, available modules, and packaging tools. */

@@ -187,7 +187,16 @@ private fun stageJpackageInputs(
             } else {
                 FileUtils.mangledJarName(jar)
             }
-        jar.copyTo(inputDir.resolve(destName), overwrite = true)
+        val destJar = inputDir.resolve(destName)
+        if (dev.nucleusframework.desktop.application.internal.files.jarContainsSkikoNative(jar)) {
+            dev.nucleusframework.desktop.application.internal.files.unpackSkikoNatives(
+                sourceJar = jar,
+                targetJar = destJar,
+                libsDir = inputDir,
+            )
+        } else {
+            jar.copyTo(destJar, overwrite = true)
+        }
     }
 
     val stagedAppRes = inputDir.resolve("resources").apply { mkdirs() }

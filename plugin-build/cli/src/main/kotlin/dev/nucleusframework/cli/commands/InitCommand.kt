@@ -57,14 +57,18 @@ internal object InitCommand {
                 .replace(Regex("[^A-Za-z0-9_-]"), "-")
                 .ifBlank { "my-app" }
         return when {
-            dir.resolve("module.yaml").isFile || dir.resolve("project.yaml").isFile ->
+            dir.resolve("module.yaml").isFile || dir.resolve("project.yaml").isFile -> {
+                val useLegacyAmper = dir.resolve("amper").isFile && !dir.resolve("kotlin").isFile
+                val cmd = if (useLegacyAmper) "./amper package" else "./kotlin package"
+                val moduleName = dir.canonicalFile.name
                 DetectedBuildSystem(
-                    name = "JetBrains Amper",
-                    buildCommand = "./amper build",
-                    inputField = "classpathDir",
-                    inputValue = "build/tasks/_app_jarJvm",
+                    name = if (useLegacyAmper) "JetBrains Amper" else "Kotlin Toolchain (Amper)",
+                    buildCommand = cmd,
+                    inputField = "uberJar",
+                    inputValue = "build/tasks/_${moduleName}_executableJarJvm/$moduleName-jvm-executable.jar",
                     appName = appName,
                 )
+            }
             dir.resolve("pom.xml").isFile ->
                 DetectedBuildSystem(
                     name = "Apache Maven",
@@ -129,6 +133,7 @@ internal object InitCommand {
             appendLine("appName = \"${d.appName}\"")
             appendLine("packageVersion = \"1.0.0\"")
             appendLine("vendor = \"Example Corp\"")
+            appendLine("homepage = \"https://example.com\"")
             appendLine("description = \"Desktop application packaged with Nucleus CLI\"")
             appendLine("targetFormats = [\"deb\", \"rpm\", \"AppImage\", \"dmg\", \"nsis\", \"tar.gz\"]")
             appendLine()

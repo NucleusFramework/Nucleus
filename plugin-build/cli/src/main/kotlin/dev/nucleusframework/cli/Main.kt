@@ -109,6 +109,9 @@ internal object CliArgParser {
 
 /** Main entrypoint for the Nucleus standalone packaging CLI (`nucleus`). */
 fun main(args: Array<String>) {
+    if (System.getProperty("java.awt.headless") == null) {
+        System.setProperty("java.awt.headless", "true")
+    }
     val exitCode = NucleusCliApp.execute(args)
     if (exitCode != 0) exitProcess(exitCode)
 }
