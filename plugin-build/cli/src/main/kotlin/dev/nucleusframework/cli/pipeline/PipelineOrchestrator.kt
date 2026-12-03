@@ -22,6 +22,8 @@ import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.AppImageRequest
+import dev.nucleusframework.packaging.AppImageResult
 import dev.nucleusframework.packaging.AppPropertiesRequest
 import dev.nucleusframework.packaging.CheckRuntimeRequest
 import dev.nucleusframework.packaging.FlattenJarsRequest
@@ -200,22 +202,26 @@ internal class PipelineOrchestrator(
             )
         val subDir = if (sandboxed) "app-sandbox" else "app"
         val destRoot = prepared.inputs.outputDir.resolve(subDir)
+        val workDirName = if (sandboxed) "jpackage-sandbox" else "jpackage"
         val result =
-            AppImageEngine.createAppImage(
-                AppImageRequest(
-                    config = loaded.config,
-                    inputs = prepared.inputs,
-                    preparedJars = prepared.jars,
-                    mainJar = prepared.mainJar,
-                    runtimeImageDir = runtimeDir,
-                    javaHome = javaHome,
-                    projectDir = loaded.projectDir,
-                    destRoot = destRoot,
-                    sandboxed = sandboxed,
-                    sandboxNativesDir = prepared.sandboxNativesDir,
-                ),
-                logger = logger,
-                runner = runner,
+            NucleusPackaging.createAppImage(
+                config = loaded.config.application,
+                request =
+                    AppImageRequest(
+                        preparedJars = prepared.jars,
+                        mainJar = prepared.mainJar,
+                        mainClass = prepared.inputs.mainClass,
+                        runtimeImageDir = runtimeDir,
+                        javaHome = javaHome,
+                        outputDir = destRoot,
+                        workDir = prepared.inputs.workDir.resolve(workDirName),
+                        fallbackAppName = prepared.inputs.packageName,
+                        projectDir = loaded.projectDir,
+                        appResourcesDir = prepared.inputs.stagedAppResourcesDir,
+                        sandboxed = sandboxed,
+                        sandboxNativesDir = prepared.sandboxNativesDir,
+                    ),
+                services = services,
             )
         if (generateAot) {
             AotCacheEngine.generate(
