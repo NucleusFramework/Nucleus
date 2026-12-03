@@ -115,6 +115,42 @@ class PrepareJarsStepTest {
         }
     }
 
+    @Test
+    fun `prepareSandboxedJars injects bundled sandbox shim jar without plugin classpath`() {
+        val libJar = tempFolder.newFile("native-lib.jar")
+        writeJar(
+            libJar,
+            mapOf(
+                "jni/linux/libdemo.so" to ByteArray(32) { it.toByte() },
+                "com/example/Keep.txt" to "ok".toByteArray(),
+            ),
+        )
+
+        val outDir = tempFolder.newFolder("sandbox-jars")
+        val manifestDir = tempFolder.newFolder("sandbox-manifest")
+        val extractDir = tempFolder.newFolder("sandbox-natives")
+
+        val result =
+            NucleusPackaging.prepareSandboxedJars(
+                SandboxJarsRequest(
+                    jars = listOf(libJar),
+                    outputDir = outDir,
+                    manifestOutputDir = manifestDir,
+                    extractNativesDir = extractDir,
+                    mainJar = libJar,
+                ),
+            )
+
+        val shimJar = result.rewrittenJars.first { it.name == "nucleus-sandbox-shim.jar" }
+        assertTrue(shimJar.isFile)
+        assertEquals(1, result.markedNativeLibs)
+        assertTrue(result.manifestFile.isFile)
+        assertTrue(extractDir.resolve("libdemo.so").isFile)
+        JarFile(shimJar).use { jf ->
+            assertNotNull(jf.getJarEntry("dev/nucleusframework/sandbox/NucleusSandboxLoader.class"))
+        }
+    }
+
     private fun writeJar(
         target: File,
         entries: Map<String, ByteArray>,

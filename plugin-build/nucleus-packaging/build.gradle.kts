@@ -8,6 +8,16 @@ plugins {
     alias(libs.plugins.vanniktechMavenPublish)
 }
 
+// === Sandbox runtime shim source set ===
+// Tiny Java-only source set compiled into a standalone JAR embedded as a resource
+// (nucleus/sandbox/nucleus-sandbox-shim.jar) inside nucleus-packaging. Kept as a separate source
+// set so the shim class never lands on nucleus-packaging's own API classpath — only the packaged
+// JAR resource does.
+val sandboxShimSourceSet =
+    sourceSets.create("sandboxShim") {
+        java.setSrcDirs(listOf("src/sandboxShim/java"))
+    }
+
 dependencies {
     api("org.jetbrains.kotlinx:kotlinx-serialization-core:${libs.versions.kotlinxSerialization.get()}")
     implementation(kotlin("stdlib"))
@@ -22,6 +32,7 @@ dependencies {
     implementation(libs.aws.url.connection.client)
 
     testImplementation(libs.junit)
+    testImplementation(sandboxShimSourceSet.output)
 }
 
 java {
@@ -37,11 +48,24 @@ kotlin {
     }
 }
 
+val sandboxShimJar =
+    tasks.register<Jar>("sandboxShimJar") {
+        archiveFileName.set("nucleus-sandbox-shim.jar")
+        destinationDirectory.set(layout.buildDirectory.dir("sandboxShimEmbed/nucleus/sandbox"))
+        from(sandboxShimSourceSet.output.classesDirs)
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
+
 // Ship shared packaging resources (default ProGuard rules, icons, entitlements, electron-builder
-// lockfile, GraalVM L1/L3 metadata, AppX manifest) inside the published nucleus-packaging JAR
-// without duplicating files or moving plugin/src/main/resources (referenced by CI workflows).
+// lockfile, GraalVM L1/L3 metadata, AppX manifest, and the embedded sandbox shim JAR) inside the
+// published nucleus-packaging JAR without duplicating files or moving plugin/src/main/resources
+// (referenced by CI workflows).
 tasks.named<ProcessResources>("processResources") {
     from(rootProject.file("plugin/src/main/resources"))
+    from(sandboxShimJar) {
+        into("nucleus/sandbox")
+    }
 }
 
 // Apache-2.0 §4(a): ship third-party notices and license texts alongside derived packaging code.

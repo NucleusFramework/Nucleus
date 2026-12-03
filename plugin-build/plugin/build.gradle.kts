@@ -13,18 +13,6 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
-// === Sandbox runtime shim source set ===
-// Declared before `dependencies` so the shim classes can be exposed to tests below.
-// A tiny Java-only source set compiled into a standalone JAR embedded as a resource
-// (nucleus/sandbox/nucleus-sandbox-shim.jar) inside the plugin artifact. The sandboxed packaging
-// pipeline (AbstractStripNativeLibsFromJarsTask) extracts this JAR onto the packaged app's
-// classpath at build time so rewritten System.load call sites can route through
-// dev.nucleusframework.sandbox.NucleusSandboxLoader. Kept as a separate source set so the shim
-// class never lands on the plugin's own classpath as a class — only the packaged JAR resource does.
-val sandboxShimSourceSet = sourceSets.create("sandboxShim") {
-    java.setSrcDirs(listOf("src/sandboxShim/java"))
-}
-
 dependencies {
     implementation(kotlin("stdlib"))
     implementation(gradleApi())
@@ -54,10 +42,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(project(":nucleus-packaging"))
-    // Expose the sandbox shim classes to tests so NucleusSandboxLoader.resolveBundled can be
-    // exercised directly (the shim ships only as an embedded JAR resource, not on the main
-    // plugin classpath, so it must be added explicitly here).
-    testImplementation(sandboxShimSourceSet.output)
 }
 
 apply(from = "test-analysis-libraries.gradle.kts")
@@ -77,30 +61,10 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-// === Sandbox runtime shim jar + embedding ===
-val sandboxShimJar = tasks.register<Jar>("sandboxShimJar") {
-    archiveFileName.set("nucleus-sandbox-shim.jar")
-    // Nest under nucleus/sandbox/ so processResources places it at that path inside the
-    // plugin JAR, resolvable via getResourceAsStream("/nucleus/sandbox/nucleus-sandbox-shim.jar").
-    // Output must live OUTSIDE the sandboxShim source set's own resources dir, otherwise the
-    // jar would re-include itself via `from(...)`.
-    destinationDirectory.set(layout.buildDirectory.dir("sandboxShimEmbed/nucleus/sandbox"))
-    // Package only the compiled classes — NOT `sourceSet.output` (which includes the resources
-    // dir and would pull in stale/self-nested jars from prior runs).
-    from(sandboxShimSourceSet.output.classesDirs)
-    // Deterministic, reproducible resource (no timestamps from the build host).
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}
-
-// Make the embedded shim JAR part of the main resources so it ships inside the plugin
-// artifact AND is on the test runtime classpath (strip-task unit tests read it as a resource).
-// Wired through processResources' `from(...)` rather than a resources srcDir: this keeps the
-// generated binary out of `main.allSource`, so it flows only into the runtime jar and never into
-// sourcesJar. Using the task provider as the copy source also declares the dependency implicitly,
-// avoiding the "uses output without declaring dependency" validation failure.
+// Embed the sandbox runtime shim JAR built by :nucleus-packaging into :plugin's resources so it
+// ships inside the self-contained Gradle plugin JAR and is available on :plugin's test classpath.
 tasks.named<ProcessResources>("processResources") {
-    from(sandboxShimJar) {
+    from(project(":nucleus-packaging").tasks.named("sandboxShimJar")) {
         into("nucleus/sandbox")
     }
 }

@@ -42,7 +42,10 @@ class NucleusSandboxLoaderTest {
         restore(NucleusSandboxLoader.APP_RESOURCES_DIR_PROPERTY, savedAppResources)
     }
 
-    private fun restore(key: String, value: String?) {
+    private fun restore(
+        key: String,
+        value: String?,
+    ) {
         if (value == null) System.clearProperty(key) else System.setProperty(key, value)
     }
 
@@ -58,9 +61,10 @@ class NucleusSandboxLoaderTest {
         val sha = SandboxMarkers.sha256Hex(markerBytes)
 
         // Manifest mapping sha -> bundled filename, placed in the bundle dir.
-        val manifest = File(bundleDir, SandboxMarkers.MANIFEST_FILENAME).apply {
-            writeText("$sha=libfoo.dylib\n")
-        }
+        val manifest =
+            File(bundleDir, SandboxMarkers.MANIFEST_FILENAME).apply {
+                writeText("$sha=libfoo.dylib\n")
+            }
 
         System.setProperty(NucleusSandboxLoader.MANIFEST_PATH_PROPERTY, manifest.absolutePath)
         System.setProperty("java.library.path", bundleDir.absolutePath)
@@ -72,9 +76,10 @@ class NucleusSandboxLoaderTest {
     @Test
     fun `unknown path falls through to null passthrough`() {
         val bundleDir = tmp.newFolder("bundle")
-        val manifest = File(bundleDir, SandboxMarkers.MANIFEST_FILENAME).apply {
-            writeText("deadbeef=libfoo.dylib\n")
-        }
+        val manifest =
+            File(bundleDir, SandboxMarkers.MANIFEST_FILENAME).apply {
+                writeText("deadbeef=libfoo.dylib\n")
+            }
         val other = tmp.newFile("other.tmp").apply { writeBytes(ByteArray(8)) }
 
         System.setProperty(NucleusSandboxLoader.MANIFEST_PATH_PROPERTY, manifest.absolutePath)
