@@ -3,8 +3,12 @@ product: jvm/app
 dependencies:
   - $compose.desktop.currentOs
   - org.jetbrains.compose.material3:material3:1.13.0
+  - dev.nucleusframework:nucleus.core-runtime:3.0.1
   - dev.nucleusframework:nucleus.nucleus-application:3.0.1
   - dev.nucleusframework:nucleus.window-material3:3.0.1
+  - dev.nucleusframework:nucleus.autolaunch:3.0.1
+  - dev.nucleusframework:nucleus.scheduler:3.0.1
+  - dev.nucleusframework:nucleus.updater-runtime:3.0.1
 
 settings:
   compose:

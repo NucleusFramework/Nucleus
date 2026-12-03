@@ -41,7 +41,10 @@ internal object AppPropertiesGenerator {
         val aumid = dist.windows.appx.applicationId ?: appId
         props["app.aumid"] = aumid
 
-        val wmClass = dist.linux.startupWMClass ?: inputs.packageName
+        val wmClass =
+            dist.linux.startupWMClass?.takeIf { it.isNotBlank() }
+                ?: inputs.mainClass.takeIf { it.isNotBlank() }?.replace('.', '-')
+                ?: inputs.packageName
         props["startup.wm.class"] = wmClass
         props["linux.desktop.entry.id"] = dist.linux.desktopEntryName ?: inputs.packageName
 

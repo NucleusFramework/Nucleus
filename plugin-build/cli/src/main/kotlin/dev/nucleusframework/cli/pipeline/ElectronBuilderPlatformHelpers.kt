@@ -52,7 +52,12 @@ internal object ElectronBuilderPlatformHelpers {
         bundlePolkitPolicies(workingAppDir, dist, request.targetFormat)
         bundleFlathubMetadata(workingAppDir, dist, request.baseDir, request.targetFormat, executableName, logger)
         ensureLinuxExecutableAlias(workingAppDir, packageName, executableName, logger)
-        ElectronBuilderEngine.injectExecutableType(workingAppDir, request.targetFormat, logger)
+        ElectronBuilderEngine.injectExecutableType(
+            appDir = workingAppDir,
+            format = request.targetFormat,
+            logger = logger,
+            appVersion = dist.packageVersion,
+        )
         return workingAppDir
     }
 

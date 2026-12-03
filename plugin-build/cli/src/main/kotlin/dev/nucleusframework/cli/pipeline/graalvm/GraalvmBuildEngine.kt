@@ -14,10 +14,16 @@ import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.cli.pipeline.AppIdentityResolver
-import dev.nucleusframework.cli.pipeline.NucleusNativeUnpacker
 import dev.nucleusframework.cli.toolchains.GraalvmInstallation
 import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
 import dev.nucleusframework.desktop.application.internal.MissingRegistrationReportingMode
+import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
+import dev.nucleusframework.desktop.application.internal.files.nucleusNativeEntries
+import dev.nucleusframework.desktop.application.internal.files.nucleusPackagingOnlyEntries
+import dev.nucleusframework.desktop.application.internal.files.shipsSkikoBesideExecutable
+import dev.nucleusframework.desktop.application.internal.files.skikoEntriesDroppedFromImage
+import dev.nucleusframework.desktop.application.internal.files.skikoLibraryFileName
+import dev.nucleusframework.desktop.application.internal.files.unpackNucleusNativeLibs
 import dev.nucleusframework.desktop.application.internal.nativeImageGcArgs
 import dev.nucleusframework.desktop.application.internal.resolveExactReachabilityMetadata
 import dev.nucleusframework.desktop.application.internal.resolveMlProfileInferenceArgs
@@ -32,12 +38,44 @@ private val LINUX_AWT_LIBS =
         "libawt_headless.so",
         "libfontmanager.so",
         "libfreetype.so",
+        "libjava.so",
         "libjavajpeg.so",
         "libjawt.so",
+        "libjsound.so",
         "liblcms.so",
         "libmlib_image.so",
         "libsplashscreen.so",
-        "libjsig.so",
+    )
+
+private val MACOS_AWT_DYLIBS =
+    listOf(
+        "libawt.dylib",
+        "libawt_lwawt.dylib",
+        "libfontmanager.dylib",
+        "libfreetype.dylib",
+        "libjava.dylib",
+        "libjavajpeg.dylib",
+        "libjawt.dylib",
+        "libjsound.dylib",
+        "liblcms.dylib",
+        "libmlib_image.dylib",
+        "libosxapp.dylib",
+        "libsplashscreen.dylib",
+    )
+
+private val WINDOWS_AWT_DLLS =
+    listOf(
+        "awt.dll",
+        "java.dll",
+        "javajpeg.dll",
+        "jsound.dll",
+        "fontmanager.dll",
+        "freetype.dll",
+        "lcms.dll",
+        "mlib_image.dll",
+        "splashscreen.dll",
+        "javaaccessbridge.dll",
+        "jawt.dll",
     )
 
 /** Options controlling a GraalVM `native-image` compilation run. */
@@ -113,9 +151,23 @@ internal object GraalvmBuildEngine {
 
         val packageName = AppIdentityResolver.resolveGraalvmImageName(request.config)
         val compileDir = request.outputDir.resolve("compile").apply { mkdirs() }
+        val coreOs = CoreBridge.toCoreOs(OsUtils.currentOs)
+        val coreArch = CoreBridge.toCoreArch(OsUtils.currentArch)
+        val strippedUberJar = compileDir.resolve("stripped-app.jar")
+        val unpackedLibsDir = FileUtils.cleanDir(compileDir.resolve("nucleus-libs"))
+        unpackNucleusNativeLibs(
+            sourceJar = request.uberJar,
+            targetJar = strippedUberJar,
+            libsDir = unpackedLibsDir,
+            platformDir = nucleusNativeDir(coreOs, coreArch),
+            nucleusEntries = request.uberJar.nucleusNativeEntries(),
+            droppedEntries = skikoEntriesDroppedFromImage(coreOs, gcfg.headless),
+            packagingOnly = request.uberJar.nucleusPackagingOnlyEntries(),
+        )
         val rawBinaryPath = compileDir.resolve(packageName)
 
-        val args = buildNativeImageArgs(request, graal, rawBinaryPath, metadata, logger)
+        val compileReq = request.copy(uberJar = strippedUberJar)
+        val args = buildNativeImageArgs(compileReq, graal, rawBinaryPath, metadata, logger)
         val argFile = compileDir.resolve("native-image.args")
         argFile.writeText(args.joinToString("\n", transform = ::escapeArgFileToken) + "\n")
 
@@ -145,8 +197,15 @@ internal object GraalvmBuildEngine {
 
         val distDir = request.outputDir.resolve("dist/$packageName")
         stageDistributable(
-            StageDistributableRequest(request.config, request.baseDir, graal, compiledBinary, request.allJars, distDir),
-            logger,
+            StageDistributableRequest(
+                config = request.config,
+                baseDir = request.baseDir,
+                graal = graal,
+                compiledBinary = compiledBinary,
+                rawUberJar = request.uberJar,
+                unpackedLibsDir = unpackedLibsDir,
+                distDir = distDir,
+            ),
             runner,
         )
         val finalBinary = distDir.resolve(compiledBinary.name)
@@ -282,7 +341,8 @@ private data class StageDistributableRequest(
     val baseDir: File,
     val graal: GraalvmInstallation,
     val compiledBinary: File,
-    val allJars: List<File>,
+    val rawUberJar: File,
+    val unpackedLibsDir: File,
     val distDir: File,
 )
 
@@ -392,7 +452,6 @@ private fun MutableList<String>.appendExactReachabilityArgs(
 
 private fun stageDistributable(
     req: StageDistributableRequest,
-    logger: CliLogger,
     runner: ProcessRunner,
 ) {
     FileUtils.cleanDir(req.distDir)
@@ -400,27 +459,25 @@ private fun stageDistributable(
     req.compiledBinary.copyTo(destBinary, overwrite = true)
     destBinary.setExecutable(true, false)
 
-    val dummyMain = req.allJars.firstOrNull() ?: req.compiledBinary
-    val scratchJars = req.distDir.resolve(".unpacked-scratch")
-    NucleusNativeUnpacker.unpack(
-        jars = req.allJars,
-        mainJar = dummyMain,
-        targetOs = OsUtils.currentOs,
-        targetArch = OsUtils.currentArch,
-        outJarsDir = scratchJars,
-        nativesDir = req.distDir,
-        logger = logger,
-    )
-    FileUtils.deleteRecursivelySafe(scratchJars)
+    if (req.unpackedLibsDir.isDirectory) {
+        FileUtils.copyTree(req.unpackedLibsDir, req.distDir)
+    }
 
     AppIdentityResolver.stageLayeredAppResources(
         appResourcesDir = req.config.build.appResourcesDir,
         baseDir = req.baseDir,
-        targetDir = req.distDir.resolve("resources"),
+        targetDir = req.distDir,
         failIfMissing = false,
     )
-    if (!req.config.application.graalvm.headless) {
-        copyGuiCompanionLibs(req.graal, req.allJars, req.distDir)
+
+    val headless = req.config.application.graalvm.headless
+    if (!headless) {
+        copyGuiCompanionLibs(req.graal, req.distDir)
+    }
+    val coreOs = CoreBridge.toCoreOs(OsUtils.currentOs)
+    val coreArch = CoreBridge.toCoreArch(OsUtils.currentArch)
+    if (shipsSkikoBesideExecutable(coreOs, headless)) {
+        extractSkikoAndIcuForGraalvm(req.rawUberJar, req.distDir, skikoLibraryFileName(coreOs, coreArch))
     }
 
     if (OsUtils.currentOs == HostOs.Linux) {
@@ -433,6 +490,10 @@ private fun patchLinuxBinaryAndLibs(
     distDir: File,
     runner: ProcessRunner,
 ) {
+    val soFiles =
+        listOf(distDir, distDir.resolve("lib")).flatMap { dir ->
+            dir.listFiles { f -> f.isFile && f.name.endsWith(".so") }?.toList().orEmpty()
+        }
     OsUtils.findInPath("patchelf")?.let { patchelf ->
         runner.run(
             ProcessSpec(
@@ -442,7 +503,7 @@ private fun patchLinuxBinaryAndLibs(
                 logMode = LogMode.Never,
             ),
         )
-        distDir.listFiles { f -> f.isFile && f.name.endsWith(".so") }?.forEach { so ->
+        soFiles.forEach { so ->
             runner.run(
                 ProcessSpec(
                     executable = patchelf,
@@ -454,6 +515,16 @@ private fun patchLinuxBinaryAndLibs(
         }
     }
     OsUtils.findInPath("strip")?.let { strip ->
+        soFiles.forEach { so ->
+            runner.run(
+                ProcessSpec(
+                    executable = strip,
+                    args = listOf("--strip-debug", so.absolutePath),
+                    checkExitCode = false,
+                    logMode = LogMode.Never,
+                ),
+            )
+        }
         runner.run(
             ProcessSpec(
                 executable = strip,
@@ -467,27 +538,66 @@ private fun patchLinuxBinaryAndLibs(
 
 private fun copyGuiCompanionLibs(
     graal: GraalvmInstallation,
-    allJars: List<File>,
     distDir: File,
 ) {
-    if (OsUtils.currentOs != HostOs.Linux) return
-    val libDir = graal.home.resolve("lib")
-    for (name in LINUX_AWT_LIBS) {
-        val src = libDir.resolve(name)
-        if (src.isFile) src.copyTo(distDir.resolve(name), overwrite = true)
+    when (OsUtils.currentOs) {
+        HostOs.Linux -> {
+            val libDir = graal.home.resolve("lib")
+            copyListedFiles(libDir, distDir, LINUX_AWT_LIBS)
+            libDir.resolve("server/libjvm.so").takeIf { it.isFile }?.copyTo(distDir.resolve("libjvm.so"), true)
+            libDir.resolve("libjawt.so").takeIf { it.isFile }?.copyTo(distDir.resolve("lib/libjawt.so").apply {
+                parentFile?.mkdirs()
+            }, true)
+        }
+        HostOs.MacOS -> {
+            val libDir = graal.home.resolve("lib")
+            copyListedFiles(libDir, distDir, MACOS_AWT_DYLIBS)
+            libDir.resolve("server/libjvm.dylib").takeIf { it.isFile }?.copyTo(distDir.resolve("libjvm.dylib"), true)
+            libDir.resolve("libjawt.dylib").takeIf { it.isFile }?.copyTo(distDir.resolve("lib/libjawt.dylib").apply {
+                parentFile?.mkdirs()
+            }, true)
+        }
+        HostOs.Windows -> {
+            val binDir = graal.home.resolve("bin")
+            copyListedFiles(binDir, distDir, WINDOWS_AWT_DLLS)
+            binDir.resolve("server/jvm.dll").takeIf { it.isFile }?.copyTo(distDir.resolve("jvm.dll"), true)
+            binDir.resolve("jawt.dll").takeIf { it.isFile }?.copyTo(distDir.resolve("bin/jawt.dll").apply {
+                parentFile?.mkdirs()
+            }, true)
+            graal.home.resolve("lib/fontconfig.bfc").takeIf { it.isFile }?.copyTo(
+                distDir.resolve("lib/fontconfig.bfc").apply { parentFile?.mkdirs() },
+                true,
+            )
+        }
     }
-    val jvmSo = libDir.resolve("server/libjvm.so")
-    if (jvmSo.isFile) jvmSo.copyTo(distDir.resolve("libjvm.so"), overwrite = true)
-    for (jar in allJars) {
-        if (!jar.isFile || !jar.name.contains("skiko", ignoreCase = true)) continue
-        runCatching {
-            JarFile(jar).use { jf ->
-                for (entry in jf.entries()) {
-                    if (!entry.isDirectory && entry.name.endsWith(".so")) {
-                        val out = distDir.resolve(entry.name.substringAfterLast('/'))
-                        jf.getInputStream(entry).use { inp -> out.outputStream().use { inp.copyTo(it) } }
-                    }
-                }
+}
+
+private fun copyListedFiles(
+    sourceDir: File,
+    destDir: File,
+    names: List<String>,
+) {
+    for (name in names) {
+        val src = sourceDir.resolve(name)
+        if (src.isFile) src.copyTo(destDir.resolve(name), overwrite = true)
+    }
+}
+
+private fun extractSkikoAndIcuForGraalvm(
+    rawUberJar: File,
+    distDir: File,
+    skikoLibName: String,
+) {
+    if (!rawUberJar.isFile) return
+    val targetSubdir = if (OsUtils.currentOs == HostOs.Windows) distDir.resolve("bin") else distDir.resolve("lib")
+    targetSubdir.mkdirs()
+    val wanted = if (OsUtils.currentOs == HostOs.Windows) setOf(skikoLibName, "icudtl.dat") else setOf(skikoLibName)
+    runCatching {
+        JarFile(rawUberJar).use { jf ->
+            for (name in wanted) {
+                val entry = jf.getEntry(name) ?: continue
+                val out = targetSubdir.resolve(name)
+                jf.getInputStream(entry).use { inp -> out.outputStream().use { inp.copyTo(it) } }
             }
         }
     }

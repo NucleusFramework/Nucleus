@@ -1,6 +1,6 @@
 # Nucleus × Kotlin Toolchain Demo
 
-Minimal **Compose Desktop** application using **`nucleusApplication`** and **`MaterialDecoratedWindow`** (`MaterialTitleBar` + reactive system dark mode), built entirely with **JetBrains Kotlin Toolchain** (`module.yaml`, zero Gradle) and packaged into native installers with the standalone **Nucleus CLI** (`nucleus`).
+Compose Desktop application using **`nucleusApplication`**, **`MaterialDecoratedWindow`** (`MaterialTitleBar` + reactive system dark mode), and Nucleus modules powered by Nucleus argument & metadata injection (**`NucleusApp`**, **`ExecutableRuntime`**, **`AutoLaunch`**, **`DesktopTaskScheduler`**, **`UpdaterConfig`**, and **`nucleusOptimization`**), built with **JetBrains Kotlin Toolchain** (`module.yaml`, zero Gradle) and packaged into both JVM and **GraalVM Native Image** installers with the standalone **Nucleus CLI** (`nucleus`).
 
 ## Quick Start
 
@@ -16,15 +16,22 @@ Minimal **Compose Desktop** application using **`nucleusApplication`** and **`Ma
    ./kotlin run
    ```
 
-3. Build a native app-image and installers with the GraalVM `nucleus` binary:
+3. Build & package the **JVM** distribution (`jlink` + `jpackage` + Leyden AOT + `electron-builder`):
    ```bash
    cd examples/kotlin-toolchain-demo
    ../../plugin-build/cli/build/native/nucleus app-image
    ../../plugin-build/cli/build/native/nucleus package --format deb,tar.gz,AppImage
    ```
 
+4. Build & package a **GraalVM Native Image** executable & installers (zero JVM at runtime):
+   ```bash
+   cd examples/kotlin-toolchain-demo
+   ../../plugin-build/cli/build/native/nucleus graalvm build
+   ../../plugin-build/cli/build/native/nucleus graalvm package --format deb,tar.gz,AppImage
+   ```
+
 ## How It Works
 
-- `module.yaml` declares `dev.nucleusframework:nucleus.nucleus-application:3.0.1` and `dev.nucleusframework:nucleus.window-material3:3.0.1` alongside Compose Desktop Material 3.
-- `nucleus.toml` configures `build.command = "./kotlin package"` and points `build.uberJar` at Kotlin Toolchain's executable JAR (`build/tasks/_kotlin-toolchain-demo_executableJarJvm/kotlin-toolchain-demo-jvm-executable.jar`).
-- Nucleus CLI automatically detects Kotlin Toolchain's nested executable JAR (`BOOT-INF/classes/` + `BOOT-INF/lib/*.jar`), unpacks it into a flat classpath, runs Compose bytecode transforms, unpacks Nucleus & Skiko native libraries for the target platform, builds a minimized `jlink` runtime, packages with `jpackage` (+ Project Leyden AOT cache), and generates native installers via `electron-builder`.
+- `module.yaml` declares `nucleus.core-runtime`, `nucleus.nucleus-application`, `nucleus.window-material3`, `nucleus.autolaunch`, `nucleus.scheduler`, and `nucleus.updater-runtime` (`3.0.1`) alongside Compose Desktop Material 3.
+- `nucleus.toml` configures `build.command = "./kotlin package"`, `nucleusOptimization = true`, `[application.graalvm]`, and points `build.uberJar` at Kotlin Toolchain's executable JAR (`build/tasks/_kotlin-toolchain-demo_executableJarJvm/kotlin-toolchain-demo-jvm-executable.jar`).
+- Nucleus CLI automatically unpacks Kotlin Toolchain's nested executable JAR (`BOOT-INF/classes/` + `BOOT-INF/lib/*.jar`), injects `nucleus/nucleus-app.properties` & JVM optimization flags (`idleGc`, `partialRedraw`, `mallocArenas`), runs Compose bytecode transforms, unpacks Nucleus & Skiko native libraries for the target platform, and drives both the JVM (`jlink` / `jpackage` / AOT) and GraalVM (`native-image` + L1/L2/L3 + ASM static metadata analysis) pipelines plus `electron-builder` (`.nucleus-executable-type` marker & installers).
