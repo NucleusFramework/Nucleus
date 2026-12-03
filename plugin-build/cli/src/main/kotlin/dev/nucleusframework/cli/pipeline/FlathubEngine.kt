@@ -44,7 +44,8 @@ internal object FlathubEngine {
                     fallbackPackageName = fallbackName,
                 ),
             ) { "Could not resolve Flathub appId from '$fallbackName'" }
-        val version = fh.version?.takeIf { it.isNotBlank() } ?: dist.packageVersion
+        val effectiveVersion = dist.packageVersion ?: "1.0.0"
+        val version = fh.version?.takeIf { it.isNotBlank() } ?: effectiveVersion
         val releaseDate = fh.releaseDate?.takeIf { it.isNotBlank() } ?: LocalDate.now(ZoneOffset.UTC).toString()
         val categories =
             fh.categories.ifEmpty {
@@ -62,7 +63,7 @@ internal object FlathubEngine {
             appId = appId,
             name = dist.appName?.takeIf { it.isNotBlank() } ?: dist.packageName ?: executableName,
             version = version,
-            archiveVersion = dist.packageVersion,
+            archiveVersion = effectiveVersion,
             releaseDate = releaseDate,
             runtime = fh.runtime,
             runtimeVersion = fh.runtimeVersion,

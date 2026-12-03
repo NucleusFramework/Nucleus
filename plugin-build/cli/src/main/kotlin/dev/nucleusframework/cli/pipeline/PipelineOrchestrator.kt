@@ -3,6 +3,7 @@ package dev.nucleusframework.cli.pipeline
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.LoadedConfig
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
@@ -23,6 +24,9 @@ import dev.nucleusframework.desktop.application.internal.files.cleanDir
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingServices
 import java.io.File
 
 /** Output of [PipelineOrchestrator.prepareJars]. */
@@ -42,6 +46,8 @@ internal class PipelineOrchestrator(
     private val logger: CliLogger,
     private val runner: ProcessRunner,
 ) {
+    private val services: PackagingServices = CoreBridge.asPackagingServices(logger, runner)
+
     /** Resolves and validates the packaging JDK for [loaded]. */
     fun resolveJdk(loaded: LoadedConfig): Pair<File, JdkInfo> {
         val app = loaded.config.application
@@ -55,7 +61,21 @@ internal class PipelineOrchestrator(
     fun generateAppProperties(loaded: LoadedConfig): File {
         val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = false)
         val outDir = inputs.outputDir.resolve("app-properties")
-        val jar = AppPropertiesGenerator.generate(loaded.config, inputs, outDir)
+        val jar =
+            requireNotNull(
+                NucleusPackaging
+                    .generateAppProperties(
+                        config = loaded.config.application,
+                        request =
+                            AppPropertiesRequest(
+                                fallbackAppName = inputs.packageName,
+                                mainClass = inputs.mainClass.takeIf { it.isNotBlank() },
+                                createMetadataJar = true,
+                            ),
+                        outputDir = outDir,
+                        services = services,
+                    ).metadataJar,
+            )
         logger.lifecycle("Generated ${jar.absolutePath}")
         return jar
     }
@@ -76,7 +96,21 @@ internal class PipelineOrchestrator(
         val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = true)
         val stageDir = cleanDir(inputs.workDir.resolve(if (sandboxed) "jars-sandbox" else "jars"))
 
-        val metadataJar = AppPropertiesGenerator.generate(cfg, inputs, stageDir.resolve("app-properties"))
+        val metadataJar =
+            requireNotNull(
+                NucleusPackaging
+                    .generateAppProperties(
+                        config = cfg.application,
+                        request =
+                            AppPropertiesRequest(
+                                fallbackAppName = inputs.packageName,
+                                mainClass = inputs.mainClass.takeIf { it.isNotBlank() },
+                                createMetadataJar = true,
+                            ),
+                        outputDir = stageDir.resolve("app-properties"),
+                        services = services,
+                    ).metadataJar,
+            )
         var currentJars = inputs.runtimeJars + metadataJar
         var mainJar = inputs.mainJar
 

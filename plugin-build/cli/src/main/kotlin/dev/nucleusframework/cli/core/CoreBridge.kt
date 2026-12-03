@@ -4,6 +4,7 @@ import dev.nucleusframework.desktop.application.dsl.LaunchAgentSpec
 import dev.nucleusframework.desktop.application.dsl.PolkitActionDefinition
 import dev.nucleusframework.internal.utils.findExecutableInPath
 import dev.nucleusframework.packaging.LaunchAgentConfig
+import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.packaging.PolkitActionConfig
 import dev.nucleusframework.packaging.ProcessExecutor
 import dev.nucleusframework.packaging.ProcessResult
@@ -27,6 +28,15 @@ internal object CoreBridge {
             startInterval = agent.startInterval,
             runAtLoad = agent.runAtLoad,
             keepAlive = agent.keepAlive,
+        )
+
+    fun asPackagingServices(
+        logger: CliLogger,
+        runner: ProcessRunner,
+    ): PackagingServices =
+        PackagingServices(
+            logger = logger,
+            processExecutor = asCoreExec(runner),
         )
 
     fun asCoreExec(runner: ProcessRunner): ProcessExecutor =

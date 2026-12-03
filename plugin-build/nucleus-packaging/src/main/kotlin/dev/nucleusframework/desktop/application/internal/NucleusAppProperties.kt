@@ -3,8 +3,13 @@ package dev.nucleusframework.desktop.application.internal
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
+import java.util.UUID
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
+
+/** Deterministic COM CLSID for Windows 11 widgets derived from the package [identity]. */
+public fun windowsWidgetsClsid(identity: String): UUID =
+    UUID.nameUUIDFromBytes("nucleus-windows-widgets:$identity".toByteArray())
 
 /** Structured inputs for generating `nucleus/nucleus-app.properties`. */
 public data class NucleusAppPropertiesSpec(

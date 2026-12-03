@@ -42,7 +42,7 @@ internal object WindowsWidgetsPackaging {
             ?: "Widgets"
 
     /** The COM CLSID of the app's widget provider: stable for a package identity, distinct across apps. */
-    fun clsid(identity: String): UUID = UUID.nameUUIDFromBytes("nucleus-windows-widgets:$identity".toByteArray())
+    fun clsid(identity: String): UUID = windowsWidgetsClsid(identity)
 
     /** The files the electron-builder config points at. */
     class Staged(

@@ -1,7 +1,7 @@
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.NucleusAppPropertiesSpec
-import dev.nucleusframework.desktop.application.internal.NucleusAppPropertiesWriter
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.ResolvedAppProperties
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
@@ -71,18 +71,19 @@ abstract class AbstractGenerateAppPropertiesTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
-    /** Writes the properties file. */
+    /** Writes the properties file via [NucleusPackaging.writeAppProperties]. */
     @TaskAction
     fun generate() {
-        NucleusAppPropertiesWriter.writeToDir(
-            spec =
-                NucleusAppPropertiesSpec(
-                    appId = appId.get(),
+        val id = appId.get()
+        NucleusPackaging.writeAppProperties(
+            properties =
+                ResolvedAppProperties(
+                    appId = id,
                     appVersion = appVersion.orNull,
                     appVendor = appVendor.orNull,
                     appDescription = appDescription.orNull,
                     appName = appName.orNull,
-                    appAumid = appAumid.orNull,
+                    appAumid = appAumid.orNull ?: id,
                     startupWmClass = startupWmClass.orNull,
                     linuxDesktopEntryId = linuxDesktopEntryId.orNull,
                     startupTaskId = startupTaskId.orNull,
@@ -92,6 +93,7 @@ abstract class AbstractGenerateAppPropertiesTask : DefaultTask() {
                     mallocArenas = mallocArenas.getOrElse(false),
                 ),
             outputDir = outputDir.get().asFile,
+            createMetadataJar = false,
         )
     }
 }

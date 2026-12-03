@@ -487,16 +487,54 @@ public final class dev/nucleusframework/packaging/AppImageConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/AppPropertiesRequest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetOs;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetOs;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component5 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetOs;Z)Ldev/nucleusframework/packaging/AppPropertiesRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AppPropertiesRequest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetOs;ZILjava/lang/Object;)Ldev/nucleusframework/packaging/AppPropertiesRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCreateMetadataJar ()Z
+	public final fun getFallbackAppName ()Ljava/lang/String;
+	public final fun getFallbackVersion ()Ljava/lang/String;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/AppPropertiesResult {
+	public fun <init> (Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/ResolvedAppProperties;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/io/File;
+	public final fun component4 ()Ldev/nucleusframework/packaging/ResolvedAppProperties;
+	public final fun copy (Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/ResolvedAppProperties;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AppPropertiesResult;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/ResolvedAppProperties;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMetadataJar ()Ljava/io/File;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getProperties ()Ldev/nucleusframework/packaging/ResolvedAppProperties;
+	public final fun getPropertiesFile ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/AppXConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/AppXConfig$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Ljava/lang/String;
+	public final fun component10 ()Z
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Ljava/lang/String;
 	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -504,9 +542,9 @@ public final class dev/nucleusframework/packaging/AppXConfig {
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Z
-	public final fun component9 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/AppXConfig;
-	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AppXConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppXConfig;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/AppXConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AppXConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppXConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAddAutoLaunchExtension ()Z
 	public final fun getApplicationId ()Ljava/lang/String;
@@ -519,6 +557,7 @@ public final class dev/nucleusframework/packaging/AppXConfig {
 	public final fun getSetBuildNumber ()Z
 	public final fun getSquare150x150Logo ()Ljava/lang/String;
 	public final fun getSquare44x44Logo ()Ljava/lang/String;
+	public final fun getStartupTaskId ()Ljava/lang/String;
 	public final fun getStoreLogo ()Ljava/lang/String;
 	public final fun getWide310x150Logo ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -1798,6 +1837,15 @@ public abstract interface class dev/nucleusframework/packaging/NucleusLogger {
 	public abstract fun warn (Ljava/lang/String;)V
 }
 
+public final class dev/nucleusframework/packaging/NucleusPackaging {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/NucleusPackaging;
+	public final fun generateAppProperties (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AppPropertiesRequest;Ljava/io/File;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+	public static synthetic fun generateAppProperties$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AppPropertiesRequest;Ljava/io/File;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+	public final fun resolveAppProperties (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AppPropertiesRequest;)Ldev/nucleusframework/packaging/ResolvedAppProperties;
+	public final fun writeAppProperties (Ldev/nucleusframework/packaging/ResolvedAppProperties;Ljava/io/File;ZLdev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+	public static synthetic fun writeAppProperties$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/ResolvedAppProperties;Ljava/io/File;ZLdev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+}
+
 public final class dev/nucleusframework/packaging/OptimizationConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/OptimizationConfig$Companion;
 	public fun <init> ()V
@@ -2194,6 +2242,42 @@ public final class dev/nucleusframework/packaging/ReleaseBuildTypeConfig$Compani
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/ResolvedAppProperties {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Z
+	public final fun component12 ()Z
+	public final fun component13 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)Ldev/nucleusframework/packaging/ResolvedAppProperties;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/ResolvedAppProperties;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZILjava/lang/Object;)Ldev/nucleusframework/packaging/ResolvedAppProperties;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppAumid ()Ljava/lang/String;
+	public final fun getAppDescription ()Ljava/lang/String;
+	public final fun getAppId ()Ljava/lang/String;
+	public final fun getAppName ()Ljava/lang/String;
+	public final fun getAppVendor ()Ljava/lang/String;
+	public final fun getAppVersion ()Ljava/lang/String;
+	public final fun getIdleGc ()Z
+	public final fun getLinuxDesktopEntryId ()Ljava/lang/String;
+	public final fun getMallocArenas ()Z
+	public final fun getPartialRedraw ()Z
+	public final fun getStartupTaskId ()Ljava/lang/String;
+	public final fun getStartupWmClass ()Ljava/lang/String;
+	public final fun getWindowsWidgetsClsid ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/S3PublishConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/S3PublishConfig$Companion;
 	public fun <init> ()V
@@ -2301,6 +2385,21 @@ public final class dev/nucleusframework/packaging/SnapConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/TargetOs : java/lang/Enum {
+	public static final field Companion Ldev/nucleusframework/packaging/TargetOs$Companion;
+	public static final field Linux Ldev/nucleusframework/packaging/TargetOs;
+	public static final field MacOS Ldev/nucleusframework/packaging/TargetOs;
+	public static final field Windows Ldev/nucleusframework/packaging/TargetOs;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/packaging/TargetOs;
+	public static fun values ()[Ldev/nucleusframework/packaging/TargetOs;
+}
+
+public final class dev/nucleusframework/packaging/TargetOs$Companion {
+	public final fun current ()Ldev/nucleusframework/packaging/TargetOs;
+}
+
 public final class dev/nucleusframework/packaging/UnifiedSigningConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/UnifiedSigningConfig$Companion;
 	public fun <init> ()V
@@ -2362,31 +2461,32 @@ public final class dev/nucleusframework/packaging/UrlProtocolConfig$Companion {
 public final class dev/nucleusframework/packaging/WindowsConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/WindowsConfig$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Z
+	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Z
-	public final fun component12 ()Ljava/lang/String;
-	public final fun component13 ()Ljava/util/List;
-	public final fun component14 ()Ldev/nucleusframework/packaging/WindowsSigningConfig;
-	public final fun component15 ()Ldev/nucleusframework/packaging/NsisConfig;
-	public final fun component16 ()Ldev/nucleusframework/packaging/MsiConfig;
-	public final fun component17 ()Ldev/nucleusframework/packaging/AppXConfig;
-	public final fun component18 ()Ldev/nucleusframework/packaging/PortableConfig;
-	public final fun component19 ()Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
+	public final fun component12 ()Z
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()Ldev/nucleusframework/packaging/WindowsSigningConfig;
+	public final fun component16 ()Ldev/nucleusframework/packaging/NsisConfig;
+	public final fun component17 ()Ldev/nucleusframework/packaging/MsiConfig;
+	public final fun component18 ()Ldev/nucleusframework/packaging/AppXConfig;
+	public final fun component19 ()Ldev/nucleusframework/packaging/PortableConfig;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun component20 ()Ljava/util/List;
+	public final fun component20 ()Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
 	public final fun component21 ()Ljava/util/List;
+	public final fun component22 ()Ljava/util/List;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun component5 ()Z
+	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Z
 	public final fun component7 ()Z
 	public final fun component8 ()Z
-	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/WindowsConfig;
-	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/WindowsConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/WindowsConfig;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/WindowsConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/WindowsConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/WindowsConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAppx ()Ldev/nucleusframework/packaging/AppXConfig;
 	public final fun getCRuntimeDlls ()Ljava/util/List;
@@ -2401,6 +2501,7 @@ public final class dev/nucleusframework/packaging/WindowsConfig {
 	public final fun getMsi ()Ldev/nucleusframework/packaging/MsiConfig;
 	public final fun getMsiPackageVersion ()Ljava/lang/String;
 	public final fun getNsis ()Ldev/nucleusframework/packaging/NsisConfig;
+	public final fun getPackageName ()Ljava/lang/String;
 	public final fun getPackageVersion ()Ljava/lang/String;
 	public final fun getPerUserInstall ()Z
 	public final fun getPortable ()Ldev/nucleusframework/packaging/PortableConfig;
