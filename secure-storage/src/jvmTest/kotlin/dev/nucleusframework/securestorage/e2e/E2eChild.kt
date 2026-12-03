@@ -172,7 +172,7 @@ object E2eChild {
         return "fds=$fdsBefore->${openDescriptors()} threads=$threadsBefore->${Thread.activeCount()}"
     }
 
-    private fun openDescriptors(): Int = File("/proc/self/fd").list()?.size ?: -1
+    private fun openDescriptors(): Int = (File("/proc/self/fd").list() ?: File("/dev/fd").list())?.size ?: -1
 
     /** A Flatpak file store in [root] with a fixed portal secret. */
     private fun flatpakStore(root: String) =

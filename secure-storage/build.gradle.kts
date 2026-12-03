@@ -43,7 +43,17 @@ kotlin {
     }
 
     iosArm64()
-    iosSimulatorArm64()
+    iosSimulatorArm64 {
+        // The Keychain E2E (scripts/secure-storage-ios-e2e.sh) runs the test binary as an app,
+        // with the entitlements a simulator reads from the binary itself (as Xcode embeds them):
+        // without a keychain-access-groups entitlement every SecItem call fails.
+        providers.gradleProperty("secureStorageIosEntitlements").orNull?.let { dir ->
+            binaries.getTest("DEBUG").linkerOpts(
+                "-Wl,-sectcreate,__TEXT,__entitlements,$dir/entitlements.plist",
+                "-Wl,-sectcreate,__TEXT,__ents_der,$dir/entitlements.der",
+            )
+        }
+    }
     iosX64()
 
     // No web target: a browser has no store that keeps a secret out of reach of the page's own
@@ -81,8 +91,12 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.cryptography.provider.cryptokit)
         }
-        // The torture engine (src/torture), shared with examples/secure-storage-android-demo.
+        // The torture engine (src/torture), shared with the iOS suite and
+        // examples/secure-storage-android-demo.
         jvmTest {
+            kotlin.srcDir("src/torture/kotlin")
+        }
+        iosTest {
             kotlin.srcDir("src/torture/kotlin")
         }
     }

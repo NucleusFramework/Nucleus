@@ -244,8 +244,7 @@ keychain and its iOS counterpart sharing an access group therefore see the same 
 - **Key creation**: the lock is in-process only. An app extension sharing the access group is not
   excluded, so create the key from the app first.
 
-The iOS code compiles here through klib cross-compilation; it has not run on a device or a
-simulator.
+Run on the simulator by `scripts/secure-storage-ios-e2e.sh` (see Testing); not yet on a device.
 
 ## Web
 
@@ -277,6 +276,22 @@ secure-storage calls out of the web source set.
     sessions (`UserCanceled`, the retries work).
 
   `SecureStorageE2eTest` round-trips through the user's real store.
+- **macOS E2E**: the same `NUCLEUS_SECURE_STORAGE_E2E=1 ./gradlew :secure-storage:jvmTest --rerun`
+  round-trips `SecureStorageE2eTest` through the user's login keychain (throwaway services,
+  deleted again). An unsigned `java` gets no prompt: the items it creates trust it.
+- **Data Protection keychain without the entitlement**: lookups answer (`-25300`, not found) while
+  every add and delete is refused (`-34018`). `availability()` therefore probes with a delete of
+  an item nobody writes, which reports `AccessDenied` and writes nothing; a lookup said
+  "available".
+- **iOS E2E**: `scripts/secure-storage-ios-e2e.sh [udid]` (default: the booted simulator) runs
+  `IosKeychainE2eTortureTest`. A bare test binary cannot reach the keychain (`-25291`), nor an app
+  without a `keychain-access-groups` entitlement (`-34018`), so the script links the test binary
+  with the entitlements embedded the way Xcode does for the simulator (`__TEXT,__entitlements`
+  and `__ents_der`, through `-PsecureStorageIosEntitlements=<dir>`), wraps it in an ad-hoc signed
+  app (signing *with* `--entitlements` makes the simulator refuse to launch it) and runs it with
+  `NUCLEUS_SECURE_STORAGE_E2E=1`. It covers round trips at every accessibility (read back as
+  `pdmn`), an accessibility changed on update, `SafeStorage` with 1 MB and shredding, then the
+  torture below. The oracle is a raw `SecItemCopyMatching` listing.
 - **Flatpak E2E**: `FlatpakSandboxE2eTest` runs the child JVM under
   `flatpak run --no-documents-portal --filesystem=home --command=<jdk>/bin/java <app>` of an
   installed app (`dev.nucleusframework.Lab//master` by default,
@@ -303,8 +318,8 @@ secure-storage calls out of the web source set.
   - self-tests of `SecretStore` and `SafeStorage`;
   - a switch for the Data Protection keychain on macOS;
   - drivable with `-Dlab.probe=system.secureStorage?action=SelfTest`.
-- **Torture** (`src/torture/kotlin`, `SecureStorageTorture`, shared by `jvmTest` and the Android
-  demo): seeded, model-checked sequences of every public operation (set, setString, get,
+- **Torture** (`src/torture/kotlin`, `SecureStorageTorture`, common Kotlin shared by `jvmTest`,
+  `iosTest` and the Android demo): seeded, model-checked sequences of every public operation (set, setString, get,
   getString, contains, delete, clear, `SafeStorage` with and without associated data, tampered
   and truncated ciphertexts, `deleteKey`) over hostile names (bidi controls, `${jndi:…}`, path
   traversal, 2 000 chars, emoji, lone surrogates) and values at every size boundary up to 1 MB.
@@ -327,6 +342,21 @@ secure-storage calls out of the web source set.
     - no file descriptor or thread leak over thousands of calls;
     - repeated hung prompts, each bounded by the prompt timeout;
     - the Flatpak store `kill -9`ed during writes (no torn file, leftover temp files swept).
+  - **macOS**: `NUCLEUS_SECURE_STORAGE_TORTURE=1 ./gradlew :secure-storage:jvmTest --tests
+    '*MacKeychainTortureTest*' --rerun` (same seed and scale properties), on the login keychain
+    under throwaway services swept at the end. The oracle is `security dump-keychain`
+    (attributes only: reading a secret with `security` would prompt, the items trust only the
+    `java` that made them), and a fresh process reads values back:
+    - the seeded fuzz, and 4 processes fuzzing at once, each compared with the dump;
+    - the storm of 16 coroutines;
+    - `kill -9` of a writer (whole value, never a duplicate item) and during key creation (one
+      key item, surviving ciphertexts open, the lock released);
+    - no descriptor (`/dev/fd`) or thread leak;
+    - the Data Protection keychain without its entitlement: `AccessDenied` from `availability()`
+      and from every call.
+  - **iOS**: `scripts/secure-storage-ios-e2e.sh` runs the fuzz (3 rounds, every accessibility,
+    1 MB values) checked against the raw keychain listing, and the storm.
+    `NUCLEUS_SECURE_STORAGE_SEED` replays, `NUCLEUS_SECURE_STORAGE_ITERATIONS` scales.
   - **Android**: `examples/secure-storage-android-demo/scripts/torture.sh`
     (`ANDROID_SERIAL`, `ROUNDS`, `STEPS`, `KILLS`, `SEED`) runs the same fuzz and storm on the
     device, then kills a writer in its own `:writer` process at random points
@@ -336,7 +366,8 @@ secure-storage calls out of the web source set.
   file lock and swept by the next write); a daemon that disappears under an open connection
   reported as `Platform` instead of `Unavailable`; two names differing only in an unpaired
   surrogate addressing the same secret (both encode to U+FFFD), so names must now be valid
-  Unicode.
+  Unicode. On macOS it found `availability()` reporting the Data Protection keychain
+  available on a build without the entitlement (above).
 - **Headless Linux CI**: there is no Secret Service. Start one with
   `dbus-run-session -- sh -c 'echo -n pw | gnome-keyring-daemon --unlock --components=secrets; …'`,
   or reuse `PrivateSessionBus` from the tests.
