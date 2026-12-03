@@ -43,7 +43,12 @@ public object PrivateXServer {
                 "tcp",
             ).redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start()
-        val number = process.inputStream.bufferedReader().readLine()?.trim() ?: error("Xvfb printed no display")
+        val number =
+            process.inputStream
+                .bufferedReader()
+                .readLine()
+                ?.trim()
+                ?: error("Xvfb printed no display")
         val keeper = XEmbedTrayHost.openDisplay(":$number") ?: error("cannot connect to Xvfb :$number")
         keeper to ":$number"
     }
@@ -83,6 +88,7 @@ public class XEmbedTrayHost(
     @Volatile private var closed = false
     private val dpy: Pointer = x.XOpenDisplay(display) ?: error("cannot open $display")
     private val root = x.XDefaultRootWindow(dpy)
+
     @Volatile private var container = 0L
     private val thread = Thread({ loop() }, "XEmbedTrayHost").apply { isDaemon = true }
     private val started = java.util.concurrent.CountDownLatch(1)
@@ -178,7 +184,10 @@ public class XEmbedTrayHost(
     // ------------------------------------------------------------------ probes (any thread)
 
     /** The icon window's `_NET_WM_PID`, or null. */
-    fun pidOf(window: Long): Long? = synchronized(Probe) { cardinals(Probe.dpy(display), window, "_NET_WM_PID")?.firstOrNull() }
+    fun pidOf(window: Long): Long? =
+        synchronized(Probe) {
+            cardinals(Probe.dpy(display), window, "_NET_WM_PID")?.firstOrNull()
+        }
 
     /** The icon window's box in root coordinates, or null once it is gone. */
     fun boxOf(window: Long): X11Probe.Box? = synchronized(Probe) { Probe.box(display, window) }
@@ -283,10 +292,13 @@ public class XEmbedTrayHost(
             if (x.XQueryTree(d, x.XDefaultRootWindow(d), root, parent, children, count) == 0) return emptyList()
             val ids = if (count.value == 0) LongArray(0) else children.value.getLongArray(0, count.value)
             children.value?.let { x.XFree(it) }
-            return ids.filter { id ->
-                val attrs = Memory(ATTRS_SIZE).apply { clear() }
-                x.XGetWindowAttributes(d, id, attrs) != 0 && attrs.getInt(92) == IS_VIEWABLE && text(d, id, "WM_NAME") == wanted
-            }.mapNotNull { box(name, it) }
+            return ids
+                .filter { id ->
+                    val attrs = Memory(ATTRS_SIZE).apply { clear() }
+                    x.XGetWindowAttributes(d, id, attrs) != 0 &&
+                        attrs.getInt(92) == IS_VIEWABLE &&
+                        text(d, id, "WM_NAME") == wanted
+                }.mapNotNull { box(name, it) }
         }
     }
 
