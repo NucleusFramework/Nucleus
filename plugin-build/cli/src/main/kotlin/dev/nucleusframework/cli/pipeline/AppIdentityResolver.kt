@@ -37,32 +37,10 @@ internal object AppIdentityResolver {
         packageName: String = resolvePackageName(dist),
     ): String = sanitizeFileName(dist.linux.packageName ?: packageName).lowercase(Locale.ROOT)
 
-    /** Resolves the primary executable name for [dist] on the current host OS. */
-    fun resolveExecutableName(
-        dist: DistributionsConfig,
-        packageName: String = resolvePackageName(dist),
-    ): String =
-        if (currentOS == OS.Linux) {
-            resolveLinuxExecutableName(dist, packageName)
-        } else {
-            packageName
-        }
-
     /** Resolves the GraalVM native binary image name. */
     fun resolveGraalvmImageName(config: NucleusConfig): String =
         config.application.graalvm.imageName?.takeIf { it.isNotBlank() }
             ?: resolvePackageName(config.application.nativeDistributions)
-
-    /** Resolves the effective application identifier across macOS, Linux, Windows AppX, and fallback name. */
-    fun resolveAppId(
-        dist: DistributionsConfig,
-        fallbackName: String,
-    ): String =
-        dist.macOS.bundleID?.takeIf { it.isNotBlank() }
-            ?: dist.linux.flathub.appId?.takeIf { it.isNotBlank() }
-            ?: dist.linux.flatpak.appId?.takeIf { it.isNotBlank() }
-            ?: dist.windows.appx.identityName?.takeIf { it.isNotBlank() }
-            ?: fallbackName
 
     /**
      * Stages `build.appResourcesDir` into [targetDir], merging `common/`, `<os>/`, and `<os>-<arch>/`

@@ -29,13 +29,14 @@ import dev.nucleusframework.packaging.GraalvmResolveRequest
 import dev.nucleusframework.packaging.GraalvmToolchainInfo
 import dev.nucleusframework.packaging.JdkResolveRequest
 import dev.nucleusframework.packaging.JdkRuntimeInfo
-import dev.nucleusframework.packaging.MergeUpdateYmlRequest
 import dev.nucleusframework.packaging.NodeResolveRequest
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.NucleusToolchains
 import dev.nucleusframework.packaging.OracleMetadataRepoRequest
+import dev.nucleusframework.packaging.PackageAllRequest
 import dev.nucleusframework.packaging.PackageInstallerRequest
 import dev.nucleusframework.packaging.PackageInstallerResult
+import dev.nucleusframework.packaging.PackagingInputs
 import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.packaging.PrepareJarsRequest
 import dev.nucleusframework.packaging.ProguardResolveRequest
@@ -282,7 +283,8 @@ internal class PipelineOrchestrator(
         release: Boolean,
         publishOverride: PublishMode?,
     ): List<PackageInstallerResult> {
-        val dist = loaded.config.application.nativeDistributions
+        val app = loaded.config.application
+        val dist = app.nativeDistributions
         val requested = dist.targetFormats.ifEmpty { listOf(TargetFormat.RawAppImage) }
         val compatible = requested.filter { it.isCompatibleWithCurrentOS }
         if (compatible.isEmpty()) {
@@ -291,15 +293,18 @@ internal class PipelineOrchestrator(
             )
         }
 
-        val outputDir = resolvePath(loaded.projectDir, loaded.config.build.outputDir)
-        val results = mutableListOf<PackageInstallerResult>()
-        val cache = mutableMapOf<Boolean, AppImageResult>()
-
-        fun getAppImage(sandboxed: Boolean): AppImageResult =
-            cache.getOrPut(sandboxed) {
-                createAppImage(loaded, release = release, sandboxed = sandboxed)
+        val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = true)
+        val (javaHome, _) = resolveJdk(loaded)
+        val pgConfig = app.buildTypes.release.proguard
+        val proguardClasspath =
+            if (release && pgConfig.isEnabled) {
+                NucleusToolchains.resolveProguard(
+                    request = ProguardResolveRequest(config = pgConfig, projectDir = loaded.projectDir),
+                    services = services,
+                )
+            } else {
+                emptyList()
             }
-
         val needsNode = compatible.any { it != TargetFormat.RawAppImage }
         val node =
             if (needsNode) {
@@ -307,53 +312,36 @@ internal class PipelineOrchestrator(
             } else {
                 null
             }
-        val ebCacheDir = NucleusToolchains.defaultElectronBuilderCacheDir()
-        val fallbackName = AppIdentityResolver.resolvePackageName(dist)
 
-        for (format in compatible) {
-            if (format == TargetFormat.RawAppImage) {
-                val img = getAppImage(sandboxed = false)
-                results += PackageInstallerResult(format, img.appImageRoot, listOf(img.launcherExecutable))
-                continue
-            }
-            val sandboxed = dist.isSandboxed(format)
-            val appImg = getAppImage(sandboxed)
-            val formatOutDir = outputDir.resolve("packages/${format.outputDirName}")
-            val resolvedNode = checkNotNull(node)
-            results +=
-                NucleusPackaging.packageInstaller(
-                    config = loaded.config.application,
-                    request =
-                        PackageInstallerRequest(
-                            appImageRoot = appImg.appImageRoot,
-                            outputDir = formatOutDir,
-                            targetFormat = format,
-                            nodeExecutable = resolvedNode.node,
-                            npmExecutable = resolvedNode.npm,
-                            electronBuilderCacheDir = ebCacheDir,
-                            fallbackPackageName = fallbackName,
-                            projectDir = loaded.projectDir,
-                            publishMode = publishOverride,
-                        ),
-                    services = services,
-                )
-        }
-
-        val updateDirs = results.filter { it.format.producesUpdateManifest }.map { it.outputDir }.distinct()
-        if (updateDirs.size > 1) {
-            NucleusPackaging.mergeUpdateYml(
-                config = loaded.config.application,
+        return NucleusPackaging
+            .packageAll(
+                config = app,
                 request =
-                    MergeUpdateYmlRequest(
-                        inputDirs = updateDirs,
-                        outputDir = outputDir.resolve("packages/merged-update-yml"),
-                        uploadToS3 = false,
-                        failWhenEmpty = false,
+                    PackageAllRequest(
+                        inputs =
+                            PackagingInputs(
+                                runtimeJars = inputs.runtimeJars,
+                                mainJar = inputs.mainJar,
+                                mainClass = inputs.mainClass,
+                                outputDir = inputs.outputDir,
+                                appResourcesDir = resolveConfiguredAppResourcesDir(loaded),
+                                projectDir = loaded.projectDir,
+                            ),
+                        javaHome = javaHome,
+                        outputDir = inputs.outputDir,
+                        workDir = inputs.workDir,
+                        fallbackAppName = inputs.packageName,
+                        release = release,
+                        projectDir = loaded.projectDir,
+                        proguardClasspath = proguardClasspath,
+                        nodeExecutable = node?.node,
+                        npmExecutable = node?.npm,
+                        electronBuilderCacheDir = NucleusToolchains.defaultElectronBuilderCacheDir(),
+                        publishMode = publishOverride,
+                        formats = compatible,
                     ),
                 services = services,
-            )
-        }
-        return results
+            ).installers
     }
 
     /** Builds (if needed) and runs the packaged JVM app-image launcher directly. */

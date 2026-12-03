@@ -28,6 +28,8 @@ public data class PackageAllRequest(
     val projectDir: File? = null,
     /** Optional ProGuard fat JAR (required only when `release == true` and ProGuard is enabled). */
     val proguardJar: File? = null,
+    /** Optional multi-JAR ProGuard runtime classpath (takes precedence over [proguardJar] when non-empty). */
+    val proguardClasspath: List<File> = emptyList(),
     /** Path to `node` executable (required when packaging any format other than `RawAppImage`). */
     val nodeExecutable: File? = null,
     /** Path to `npm` executable (required when packaging any format other than `RawAppImage`). */
@@ -157,7 +159,10 @@ internal object PackageAllStep {
                 if (sandboxed) append("-sandboxed")
             }
         val effectiveProjectDir = request.projectDir ?: request.inputs.projectDir
-        val proguardFiles = listOfNotNull(request.proguardJar ?: request.inputs.proguardJar)
+        val proguardFiles =
+            request.proguardClasspath.ifEmpty {
+                listOfNotNull(request.proguardJar ?: request.inputs.proguardJar)
+            }
         val prepared =
             PrepareJarsStep.prepareJars(
                 config = config,

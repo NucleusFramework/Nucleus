@@ -2482,16 +2482,17 @@ public final class dev/nucleusframework/packaging/OracleMetadataRepoRequest {
 }
 
 public final class dev/nucleusframework/packaging/PackageAllRequest {
-	public fun <init> (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
-	public synthetic fun <init> (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ldev/nucleusframework/packaging/PackagingInputs;
 	public final fun component10 ()Ljava/io/File;
 	public final fun component11 ()Ljava/io/File;
-	public final fun component12 ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
-	public final fun component13 ()Ljava/util/List;
-	public final fun component14 ()Z
-	public final fun component15 ()Ldev/nucleusframework/packaging/TargetOs;
-	public final fun component16 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun component12 ()Ljava/io/File;
+	public final fun component13 ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()Z
+	public final fun component16 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component17 ()Ldev/nucleusframework/packaging/TargetArch;
 	public final fun component2 ()Ljava/io/File;
 	public final fun component3 ()Ljava/io/File;
 	public final fun component4 ()Ljava/io/File;
@@ -2499,9 +2500,9 @@ public final class dev/nucleusframework/packaging/PackageAllRequest {
 	public final fun component6 ()Z
 	public final fun component7 ()Ljava/io/File;
 	public final fun component8 ()Ljava/io/File;
-	public final fun component9 ()Ljava/io/File;
-	public final fun copy (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/PackageAllRequest;
-	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackageAllRequest;Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageAllRequest;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/PackageAllRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackageAllRequest;Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageAllRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getElectronBuilderCacheDir ()Ljava/io/File;
 	public final fun getFallbackAppName ()Ljava/lang/String;
@@ -2512,6 +2513,7 @@ public final class dev/nucleusframework/packaging/PackageAllRequest {
 	public final fun getNotarize ()Z
 	public final fun getNpmExecutable ()Ljava/io/File;
 	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getProguardClasspath ()Ljava/util/List;
 	public final fun getProguardJar ()Ljava/io/File;
 	public final fun getProjectDir ()Ljava/io/File;
 	public final fun getPublishMode ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
