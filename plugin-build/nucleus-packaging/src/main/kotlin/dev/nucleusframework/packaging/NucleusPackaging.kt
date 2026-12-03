@@ -224,4 +224,14 @@ public object NucleusPackaging {
         request: AppImageRequest,
         services: PackagingServices = PackagingServices(),
     ): AppImageResult = AppImageStep.createAppImage(config, request, services)
+
+    /**
+     * Trains a JDK 25+ Project Leyden AOT cache (`app.aot`) on a packaged app-image and injects it
+     * into its launcher `.cfg`. Returns the generated `app.aot` file.
+     */
+    public fun generateAotCache(
+        config: PackagingConfig,
+        request: AotCacheRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = AotCacheStep.generate(config, request, services)
 }

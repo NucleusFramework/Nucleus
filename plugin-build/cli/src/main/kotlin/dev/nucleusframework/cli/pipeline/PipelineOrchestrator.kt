@@ -22,6 +22,7 @@ import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.AotCacheRequest
 import dev.nucleusframework.packaging.AppImageRequest
 import dev.nucleusframework.packaging.AppImageResult
 import dev.nucleusframework.packaging.AppPropertiesRequest
@@ -224,13 +225,15 @@ internal class PipelineOrchestrator(
                 services = services,
             )
         if (generateAot) {
-            AotCacheEngine.generate(
-                appImage = result,
-                aotConfig = loaded.config.application.nativeDistributions.aotCache,
-                javaHome = javaHome,
-                jdkInfo = jdkInfo,
-                logger = logger,
-                runner = runner,
+            NucleusPackaging.generateAotCache(
+                config = loaded.config.application,
+                request =
+                    AotCacheRequest(
+                        appDir = result.appDir,
+                        javaHome = javaHome,
+                        jdkMajorVersion = jdkInfo.featureVersion,
+                    ),
+                services = services,
             )
         }
         return result
@@ -243,13 +246,15 @@ internal class PipelineOrchestrator(
     ): File {
         val (javaHome, jdkInfo) = resolveJdk(loaded)
         val appImage = createAppImage(loaded, release = release, sandboxed = false, generateAot = false)
-        return AotCacheEngine.generate(
-            appImage = appImage,
-            aotConfig = loaded.config.application.nativeDistributions.aotCache,
-            javaHome = javaHome,
-            jdkInfo = jdkInfo,
-            logger = logger,
-            runner = runner,
+        return NucleusPackaging.generateAotCache(
+            config = loaded.config.application,
+            request =
+                AotCacheRequest(
+                    appDir = appImage.appDir,
+                    javaHome = javaHome,
+                    jdkMajorVersion = jdkInfo.featureVersion,
+                ),
+            services = services,
         )
     }
 
