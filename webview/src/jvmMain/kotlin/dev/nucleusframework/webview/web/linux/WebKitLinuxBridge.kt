@@ -1,6 +1,8 @@
 package dev.nucleusframework.webview.web.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.webview.permission.WebPermissionRequest
+import dev.nucleusframework.webview.permission.WebPermissionResource
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.WebViewError
 import kotlinx.serialization.json.Json
@@ -8,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -27,9 +30,14 @@ internal object WebKitLinuxBridge {
         val complete: (Any?) -> Unit,
     )
 
+    private const val PERMISSION_CAMERA = 1 shl 0
+    private const val PERMISSION_MICROPHONE = 1 shl 1
+    private const val PERMISSION_DISPLAY_CAPTURE = 1 shl 2
+
     private val nextRequest = AtomicLong(1)
     private val pending = ConcurrentHashMap<Long, Pending>()
     private val navigateListeners = ConcurrentHashMap<Long, CopyOnWriteArrayList<(String) -> Boolean>>()
+    private val permissionHandlers = ConcurrentHashMap<Long, (WebPermissionRequest) -> Unit>()
     private val ipcQueues = ConcurrentHashMap<Long, ConcurrentLinkedQueue<String>>()
     private val loadErrors = ConcurrentHashMap<Long, ConcurrentLinkedQueue<Pair<Long, WebViewError>>>()
 
@@ -67,6 +75,17 @@ internal object WebKitLinuxBridge {
         navigateListeners[handle]?.remove(listener)
     }
 
+    fun setPermissionHandler(
+        handle: Long,
+        handler: ((WebPermissionRequest) -> Unit)?,
+    ) {
+        if (handler != null) {
+            permissionHandlers[handle] = handler
+        } else {
+            permissionHandlers.remove(handle)
+        }
+    }
+
     fun drainIpcMessages(handle: Long): List<String> {
         val queue = ipcQueues[handle] ?: return emptyList()
         return buildList {
@@ -84,6 +103,7 @@ internal object WebKitLinuxBridge {
     /** Forgets [handle] and answers every request still waiting on it. */
     fun clearHandle(handle: Long) {
         navigateListeners.remove(handle)
+        permissionHandlers.remove(handle)
         ipcQueues.remove(handle)
         loadErrors.remove(handle)
         pending.entries
@@ -106,6 +126,53 @@ internal object WebKitLinuxBridge {
                 .getOrDefault(true)
         }
     }
+
+    /**
+     * Dispatches a WebKitGTK media permission request to the registered handler; returns false
+     * when no handler is installed or no recognized resource was requested (WebKitGTK denies it).
+     */
+    @JvmStatic
+    fun nativeOnPermissionRequest(
+        handle: Long,
+        requestId: Long,
+        origin: String,
+        resourcesMask: Int,
+    ): Boolean {
+        val handler = permissionHandlers[handle] ?: return false
+        val resources = decodePermissionResources(resourcesMask)
+        if (resources.isEmpty()) return false
+        val request =
+            object : WebPermissionRequest {
+                private val decided = AtomicBoolean(false)
+
+                override val origin: String = origin
+                override val resources: Set<WebPermissionResource> = resources
+
+                override fun grant() {
+                    if (decided.compareAndSet(false, true)) {
+                        nativeRespondPermissionRequest(handle, requestId, true)
+                    }
+                }
+
+                override fun deny() {
+                    if (decided.compareAndSet(false, true)) {
+                        nativeRespondPermissionRequest(handle, requestId, false)
+                    }
+                }
+            }
+        runCatching { handler(request) }.onFailure {
+            KLogger.e(it, tag = "WebKitGTK") { "a permission request handler threw for $origin" }
+            request.deny()
+        }
+        return true
+    }
+
+    internal fun decodePermissionResources(mask: Int): Set<WebPermissionResource> =
+        buildSet {
+            if (mask and PERMISSION_CAMERA != 0) add(WebPermissionResource.Camera)
+            if (mask and PERMISSION_MICROPHONE != 0) add(WebPermissionResource.Microphone)
+            if (mask and PERMISSION_DISPLAY_CAPTURE != 0) add(WebPermissionResource.DisplayCapture)
+        }
 
     /**
      * [json] is what the page passed to `window.ipc.postMessage`, as JSON: JavaScriptCore escapes
@@ -266,5 +333,11 @@ internal object WebKitLinuxBridge {
     @JvmStatic external fun nativeCaptureScreenshot(
         handle: Long,
         requestId: Long,
+    )
+
+    @JvmStatic external fun nativeRespondPermissionRequest(
+        handle: Long,
+        requestId: Long,
+        granted: Boolean,
     )
 }

@@ -24,6 +24,7 @@ internal val linuxScenarios: Map<String, (Harness, Random, Int) -> Unit> =
         "context-menu" to { h, _, _ -> contextMenu(h) },
         "visible" to { h, _, _ -> visible(h) },
         "exit-focused" to { h, _, _ -> exitFocused(h) },
+        "webrtc" to { h, _, _ -> webrtc(h) },
     )
 
 /**
@@ -42,6 +43,211 @@ private fun exitFocused(h: Harness) {
     check(clicksOf(h, slot) == 0, "and the page does not (${clicksOf(h, slot)})")
     dev.nucleusframework.webview.torture
         .onMain { h.scope.exitApplication() }
+}
+
+/**
+ * WebRTC and media streams are enabled on WebKitGTK and media permission requests can be
+ * intercepted, denied, and granted (Nucleus#1001).
+ */
+@Suppress("LongMethod")
+private fun webrtc(h: Harness) {
+    val server =
+        com.sun.net.httpserver.HttpServer
+            .create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+    val port = server.address.port
+    val html = page(1, "#fafafa").toByteArray(Charsets.UTF_8)
+    server.createContext("/") { exchange ->
+        exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
+        exchange.sendResponseHeaders(200, html.size.toLong())
+        exchange.responseBody.use { it.write(html) }
+    }
+    server.start()
+    try {
+        val origin = "http://127.0.0.1:$port"
+        val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 400, 300))
+        check(h.ready(slot), "WebView finished loading")
+        dev.nucleusframework.webview.torture.onMain {
+            slot.state.webView!!.loadUrl("$origin/")
+        }
+        check(
+            waitFor(10_000) { h.jsString(slot, "window.location.origin") == origin },
+            "loaded local secure origin $origin",
+        )
+        val hasMedia = h.jsString(slot, "typeof (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)")
+        check(hasMedia == "function", "navigator.mediaDevices.getUserMedia is available ($hasMedia)")
+
+        // RTCPeerConnection requires WebKitGTK compiled with ENABLE_WEB_RTC=ON (some distro
+        // packages such as Ubuntu compile it out; when present, verify peer connections work).
+        val hasRtc = h.jsString(slot, "typeof RTCPeerConnection")
+        if (hasRtc == "function") {
+            h.js(
+                slot,
+                "window.__offer='';" +
+                    "(async function(){" +
+                    "try{var pc=new RTCPeerConnection();pc.createDataChannel('c');" +
+                    "var o=await pc.createOffer();window.__offer=o&&o.type||'empty';pc.close();}" +
+                    "catch(e){window.__offer='err:'+e.name+':'+e.message;}" +
+                    "})()",
+            )
+            check(
+                waitFor(5000) { h.jsString(slot, "window.__offer")?.isNotEmpty() == true },
+                "RTCPeerConnection.createOffer settled (${h.jsString(slot, "window.__offer")})",
+            )
+            check(
+                h.jsString(slot, "window.__offer") == "offer",
+                "RTCPeerConnection.createOffer returned an offer (${h.jsString(slot, "window.__offer")})",
+            )
+        } else {
+            dev.nucleusframework.webview.torture.log(
+                "host WebKitGTK built without ENABLE_WEB_RTC (RTCPeerConnection=$hasRtc); skipping peer connection check",
+            )
+        }
+
+        fun requestMedia(constraints: String): String? {
+            h.js(
+                slot,
+                "window.__gum='';" +
+                    "(async function(){" +
+                    "try{var s=await navigator.mediaDevices.getUserMedia($constraints);" +
+                    "s.getTracks().forEach(function(t){t.stop();});window.__gum='granted:'+s.getTracks().length;}" +
+                    "catch(e){window.__gum='err:'+e.name;}" +
+                    "})()",
+            )
+            waitFor(5000) { h.jsString(slot, "window.__gum")?.isNotEmpty() == true }
+            return h.jsString(slot, "window.__gum")
+        }
+
+        // 1. Default (onPermissionRequest == null): denied.
+        val defaultResult = requestMedia("{audio:true}")
+        dev.nucleusframework.webview.torture
+            .log("webrtc default getUserMedia(audio)=$defaultResult")
+        check(defaultResult == "err:NotAllowedError", "unhandled getUserMedia is denied ($defaultResult)")
+
+        // 2. Synchronous deny: handler receives origin & resources, second call is ignored.
+        val seenOrigin =
+            java.util.concurrent.atomic
+                .AtomicReference<String>()
+        val seenResources =
+            java.util.concurrent.atomic.AtomicReference<
+                Set<dev.nucleusframework.webview.permission.WebPermissionResource>,
+            >()
+        dev.nucleusframework.webview.torture.onMain {
+            slot.state.onPermissionRequest = { req ->
+                seenOrigin.set(req.origin)
+                seenResources.set(req.resources)
+                req.deny()
+                req.grant() // idempotent: second call must be ignored
+            }
+        }
+        val deniedResult = requestMedia("{audio:true}")
+        check(deniedResult == "err:NotAllowedError", "synchronous deny rejects with NotAllowedError ($deniedResult)")
+        check(seenOrigin.get() == origin, "permission request reports page origin (${seenOrigin.get()}, want $origin)")
+        check(
+            seenResources.get() == setOf(dev.nucleusframework.webview.permission.WebPermissionResource.Microphone),
+            "permission request reports Microphone (${seenResources.get()})",
+        )
+
+        // 3. Asynchronous off-thread deny (simulates a confirmation dialog).
+        val asyncDenySeen = java.util.concurrent.CountDownLatch(1)
+        dev.nucleusframework.webview.torture.onMain {
+            slot.state.onPermissionRequest = { req ->
+                asyncDenySeen.countDown()
+                Thread {
+                    Thread.sleep(150)
+                    req.deny()
+                }.start()
+            }
+        }
+        val asyncDenied = requestMedia("{audio:true}")
+        check(asyncDenySeen.await(5, java.util.concurrent.TimeUnit.SECONDS), "async deny handler invoked")
+        check(asyncDenied == "err:NotAllowedError", "async off-thread deny rejects with NotAllowedError ($asyncDenied)")
+
+        // 4. Throwing handler: caught, logged, request denied safely.
+        dev.nucleusframework.webview.torture.onMain {
+            slot.state.onPermissionRequest = { error("handler boom") }
+        }
+        val thrownResult = requestMedia("{audio:true}")
+        check(thrownResult == "err:NotAllowedError", "throwing permission handler denies safely ($thrownResult)")
+
+        // 5. Asynchronous off-thread grant: request is allowed (not NotAllowedError).
+        val asyncGrantSeen = java.util.concurrent.CountDownLatch(1)
+        dev.nucleusframework.webview.torture.onMain {
+            slot.state.onPermissionRequest = { req ->
+                asyncGrantSeen.countDown()
+                Thread {
+                    Thread.sleep(150)
+                    req.grant()
+                }.start()
+            }
+        }
+        val asyncGranted = requestMedia("{audio:true}")
+        dev.nucleusframework.webview.torture
+            .log("webrtc async-grant result=$asyncGranted")
+        check(asyncGrantSeen.await(5, java.util.concurrent.TimeUnit.SECONDS), "async grant handler invoked")
+        check(
+            asyncGranted != null && asyncGranted != "err:NotAllowedError",
+            "async granted getUserMedia is not rejected with NotAllowedError ($asyncGranted)",
+        )
+
+        // 6. Unanswered pending permission request when WebView is disposed: teardown denies cleanly.
+        val pendingSlot = h.add(Slot(2, page(2, "#fafafa"), 420, 10, 300, 200))
+        check(h.ready(pendingSlot), "second WebView finished loading")
+        dev.nucleusframework.webview.torture.onMain {
+            pendingSlot.state.webView!!.loadUrl("$origin/")
+        }
+        check(
+            waitFor(10_000) { h.jsString(pendingSlot, "window.location.origin") == origin },
+            "second WebView loaded local secure origin",
+        )
+        val pendingHeld =
+            java.util.concurrent.atomic
+                .AtomicReference<dev.nucleusframework.webview.permission.WebPermissionRequest>()
+        val pendingLatch = java.util.concurrent.CountDownLatch(1)
+        dev.nucleusframework.webview.torture.onMain {
+            pendingSlot.state.onPermissionRequest = { req ->
+                pendingHeld.set(req)
+                pendingLatch.countDown()
+            }
+        }
+        h.js(pendingSlot, "navigator.mediaDevices.getUserMedia({audio:true}).catch(function(){})")
+        check(
+            pendingLatch.await(5, java.util.concurrent.TimeUnit.SECONDS),
+            "pending permission request arrived before dispose",
+        )
+        h.remove(pendingSlot)
+        Thread.sleep(300)
+        // Answering a stale request after teardown must be a safe no-op.
+        pendingHeld.get()?.grant()
+        Thread.sleep(200)
+        check(true, "disposing a WebView with an unanswered permission request is safe")
+
+        // 7. Re-entrancy: disposing a WebView synchronously inside onPermissionRequest is safe.
+        val reentrantSlot = h.add(Slot(3, page(3, "#fafafa"), 420, 230, 300, 200))
+        check(h.ready(reentrantSlot), "third WebView finished loading")
+        dev.nucleusframework.webview.torture.onMain {
+            reentrantSlot.state.webView!!.loadUrl("$origin/")
+        }
+        check(
+            waitFor(10_000) { h.jsString(reentrantSlot, "window.location.origin") == origin },
+            "third WebView loaded local secure origin",
+        )
+        val reentrantLatch = java.util.concurrent.CountDownLatch(1)
+        dev.nucleusframework.webview.torture.onMain {
+            reentrantSlot.state.onPermissionRequest = {
+                h.slots.remove(reentrantSlot)
+                reentrantLatch.countDown()
+            }
+        }
+        h.js(reentrantSlot, "navigator.mediaDevices.getUserMedia({audio:true}).catch(function(){})")
+        check(
+            reentrantLatch.await(5, java.util.concurrent.TimeUnit.SECONDS),
+            "re-entrant permission handler ran and removed its own WebView",
+        )
+        Thread.sleep(300)
+        check(h.jsString(slot, "document.title") == "T1", "first WebView still answers after re-entrant teardown")
+    } finally {
+        server.stop(0)
+    }
 }
 
 private fun near(

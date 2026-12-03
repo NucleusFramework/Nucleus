@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -109,7 +110,8 @@ private fun AndroidWebViewContainer(
             val layoutParams = FrameLayout.LayoutParams(width, height)
             val client = remember { AndroidWebViewClient(state, navigator) }
             val fileChooser = rememberAndroidFileChooser()
-            val chromeClient = remember { AndroidWebChromeClient(state, navigator, fileChooser) }
+            val permissions = remember { AndroidPermissionRequests() }
+            val chromeClient = remember { AndroidWebChromeClient(state, navigator, fileChooser, permissions) }
             val scope = rememberCoroutineScope()
 
             AndroidView(
@@ -136,6 +138,7 @@ private fun AndroidWebViewContainer(
                     webView.setBackgroundColor(state.webSettings.backgroundColor.toArgb())
                 },
                 onRelease = { webView ->
+                    permissions.denyAll()
                     state.webView = null
                     webViewJsBridge?.webView = null
                     webView.stopLoading()
@@ -279,8 +282,17 @@ private class AndroidWebChromeClient(
     private val state: WebViewState,
     private val navigator: WebViewNavigator,
     private val fileChooser: AndroidFileChooser,
+    private val permissions: AndroidPermissionRequests,
 ) : WebChromeClient() {
     private var lastUrl: String? = null
+
+    override fun onPermissionRequest(request: PermissionRequest) {
+        permissions.handle(request, state.onPermissionRequest)
+    }
+
+    override fun onPermissionRequestCanceled(request: PermissionRequest) {
+        permissions.cancel(request)
+    }
 
     override fun onShowFileChooser(
         webView: WebView,

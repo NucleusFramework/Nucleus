@@ -3,6 +3,7 @@ package dev.nucleusframework.webview.web.linux
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import dev.nucleusframework.core.runtime.NucleusApp
+import dev.nucleusframework.webview.permission.WebPermissionRequest
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.window.tao.NucleusPlatformView
@@ -148,6 +149,14 @@ internal class LinuxWebKitNativeWebView(
 
     override fun removeNavigateListener(listener: (String) -> Boolean) {
         if (handle != 0L) WebKitLinuxBridge.removeNavigateListener(handle, listener)
+    }
+
+    override fun setPermissionRequestHandler(handler: ((WebPermissionRequest) -> Unit)?) {
+        if (handler != null && live()) {
+            WebKitLinuxBridge.setPermissionHandler(handle, handler)
+        } else if (handle != 0L) {
+            WebKitLinuxBridge.setPermissionHandler(handle, null)
+        }
     }
 
     override fun captureScreenshotNative(): ByteArray? = null

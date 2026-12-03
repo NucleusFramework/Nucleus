@@ -296,6 +296,82 @@ static gboolean on_decide_policy(WebKitWebView *wv, WebKitPolicyDecision *decisi
     return TRUE;
 }
 
+static gchar *extract_origin(const gchar *uri_str) {
+    if (uri_str == NULL || uri_str[0] == '\0') return g_strdup("");
+    GUri *uri = g_uri_parse(uri_str, G_URI_FLAGS_NONE, NULL);
+    if (uri == NULL) return g_strdup(uri_str);
+    const gchar *scheme = g_uri_get_scheme(uri);
+    const gchar *host = g_uri_get_host(uri);
+    gint port = g_uri_get_port(uri);
+    gchar *origin;
+    if (scheme != NULL && host != NULL && host[0] != '\0') {
+        gboolean ipv6 = strchr(host, ':') != NULL;
+        if (port > 0) {
+            origin = g_strdup_printf(ipv6 ? "%s://[%s]:%d" : "%s://%s:%d", scheme, host, port);
+        } else {
+            origin = g_strdup_printf(ipv6 ? "%s://[%s]" : "%s://%s", scheme, host);
+        }
+    } else {
+        origin = g_strdup(uri_str);
+    }
+    g_uri_unref(uri);
+    return origin;
+}
+
+/*
+ * Media permission requests (camera, microphone, display capture; Nucleus#1001). The request is
+ * stored under an id before calling into Kotlin so a handler can answer it either synchronously
+ * inside the callback or asynchronously later from any thread. Unhandled requests return FALSE
+ * (WebKitGTK denies them); unanswered requests left at teardown are denied and released there.
+ */
+static gboolean on_permission_request(WebKitWebView *wv, WebKitPermissionRequest *request, NucleusWebView *view) {
+    if (view->web_view == NULL || !WEBKIT_IS_USER_MEDIA_PERMISSION_REQUEST(request)) {
+        return FALSE;
+    }
+    WebKitUserMediaPermissionRequest *media = WEBKIT_USER_MEDIA_PERMISSION_REQUEST(request);
+    jint resources = 0;
+    if (webkit_user_media_permission_is_for_display_device(media)) {
+        resources |= WEBVIEW_PERMISSION_DISPLAY_CAPTURE;
+    } else if (webkit_user_media_permission_is_for_video_device(media)) {
+        resources |= WEBVIEW_PERMISSION_CAMERA;
+    }
+    if (webkit_user_media_permission_is_for_audio_device(media)) {
+        resources |= WEBVIEW_PERMISSION_MICROPHONE;
+    }
+    if (resources == 0) return FALSE;
+
+    if (view->pending_permissions == NULL) {
+        view->pending_permissions = g_hash_table_new_full(g_int64_hash, g_int64_equal, g_free, NULL);
+    }
+    jlong request_id = ++view->next_permission_id;
+    jlong *key = g_new(jlong, 1);
+    *key = request_id;
+    g_hash_table_insert(view->pending_permissions, key, g_object_ref(request));
+
+    // A handler may release this view synchronously; keep everything alive across the callback.
+    g_object_ref(request);
+    g_object_ref(wv);
+    g_atomic_int_inc(&view->ref_count);
+
+    gchar *origin = extract_origin(webkit_web_view_get_uri(wv));
+    gboolean handled = webview_call_permission_request(view->handle, request_id, origin, resources);
+    g_free(origin);
+
+    gboolean result = TRUE;
+    if (!handled && view->pending_permissions != NULL) {
+        WebKitPermissionRequest *pending = g_hash_table_lookup(view->pending_permissions, &request_id);
+        if (pending != NULL) {
+            g_hash_table_remove(view->pending_permissions, &request_id);
+            g_object_unref(pending);
+            result = FALSE;
+        }
+    }
+    webview_unref(view);
+    g_object_unref(wv);
+    g_object_unref(request);
+    return result;
+}
+
 static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, NucleusWebView *view) {
     (void)wv;
     switch (event) {
@@ -490,6 +566,10 @@ JNIEXPORT jlong JNICALL BRIDGE(nativeCreate)(JNIEnv *env, jclass clazz, jstring 
     webkit_settings_set_enable_developer_extras(settings, enable_devtools ? TRUE : FALSE);
     webkit_settings_set_javascript_can_access_clipboard(settings, TRUE);
     webkit_settings_set_enable_write_console_messages_to_stdout(settings, FALSE);
+    webkit_settings_set_enable_media_stream(settings, TRUE);
+    if (g_object_class_find_property(G_OBJECT_GET_CLASS(settings), "enable-webrtc") != NULL) {
+        g_object_set(settings, "enable-webrtc", TRUE, NULL);
+    }
     gchar *ua = webview_utf8(env, user_agent, FALSE);
     if (ua != NULL && ua[0] != '\0') webkit_settings_set_user_agent(settings, ua);
     g_free(ua);
@@ -532,6 +612,7 @@ JNIEXPORT jlong JNICALL BRIDGE(nativeCreate)(JNIEnv *env, jclass clazz, jstring 
     g_signal_connect(content, "script-message-received::ipc", G_CALLBACK(on_script_message), view);
     webkit_user_content_manager_register_script_message_handler(content, "ipc");
     g_signal_connect(wv, "decide-policy", G_CALLBACK(on_decide_policy), view);
+    g_signal_connect(wv, "permission-request", G_CALLBACK(on_permission_request), view);
     g_signal_connect(wv, "load-changed", G_CALLBACK(on_load_changed), view);
     g_signal_connect(wv, "load-failed", G_CALLBACK(on_load_failed), view);
     g_signal_connect(wv, "notify::uri", G_CALLBACK(on_notify), view);
@@ -566,6 +647,19 @@ static void teardown(NucleusWebView *view) {
     g_mutex_unlock(&view->lock);
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(wv), view);
     g_signal_handlers_disconnect_by_data(wv, view);
+    if (view->pending_permissions != NULL) {
+        GHashTable *pending = view->pending_permissions;
+        view->pending_permissions = NULL;
+        GHashTableIter iter;
+        gpointer key, value;
+        g_hash_table_iter_init(&iter, pending);
+        while (g_hash_table_iter_next(&iter, &key, &value)) {
+            WebKitPermissionRequest *req = value;
+            webkit_permission_request_deny(req);
+            g_object_unref(req);
+        }
+        g_hash_table_destroy(pending);
+    }
     if (view->content != NULL) {
         g_signal_handlers_disconnect_by_data(view->content, view);
         webkit_user_content_manager_unregister_script_message_handler(view->content, "ipc");
@@ -631,4 +725,34 @@ JNIEXPORT void JNICALL BRIDGE(nativeReleaseWidget)(JNIEnv *env, jclass clazz, jl
     } else {
         post_to_gtk(unref_source, (gpointer)(uintptr_t)widget, NULL);
     }
+}
+
+typedef struct {
+    jlong request_id;
+    gboolean granted;
+} PermissionReply;
+
+static void respond_permission_work(NucleusWebView *view, gpointer data) {
+    PermissionReply *reply = data;
+    if (view->pending_permissions == NULL) return;
+    WebKitPermissionRequest *req = g_hash_table_lookup(view->pending_permissions, &reply->request_id);
+    if (req == NULL) return;
+    g_hash_table_remove(view->pending_permissions, &reply->request_id);
+    if (reply->granted) {
+        webkit_permission_request_allow(req);
+    } else {
+        webkit_permission_request_deny(req);
+    }
+    g_object_unref(req);
+}
+
+/* Any thread: answers a pending WebKitPermissionRequest on the GTK thread. */
+JNIEXPORT void JNICALL BRIDGE(nativeRespondPermissionRequest)(JNIEnv *env, jclass clazz, jlong handle, jlong request_id,
+                                                              jboolean granted) {
+    (void)env;
+    (void)clazz;
+    PermissionReply *reply = g_new0(PermissionReply, 1);
+    reply->request_id = request_id;
+    reply->granted = granted ? TRUE : FALSE;
+    webview_with_view(handle, respond_permission_work, NULL, reply, g_free);
 }

@@ -75,6 +75,8 @@ class LinuxWebViewTortureTest :
 
     @Test fun `a right click opens the context menu without crashing`() = scenario("context-menu")
 
+    @Test fun `media streams and permission requests work on WebKitGTK`() = scenario("webrtc")
+
     @Test fun `the app exits cleanly while Compose holds the keyboard over a WebView`() =
         scenario("exit-focused", timeoutS = 60) { exitCode, _ ->
             assertTrue(exitCode == 0, "the JVM exited with $exitCode")
