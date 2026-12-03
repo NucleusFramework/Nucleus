@@ -27,6 +27,14 @@ public enum class TargetOs(
 }
 
 @OptIn(ExperimentalNucleusPackagingApi::class)
+internal fun TargetOs.toInternalOs(): OS =
+    when (this) {
+        TargetOs.Linux -> OS.Linux
+        TargetOs.Windows -> OS.Windows
+        TargetOs.MacOS -> OS.MacOS
+    }
+
+@OptIn(ExperimentalNucleusPackagingApi::class)
 internal fun OS.toTargetOs(): TargetOs =
     when (this) {
         OS.Linux -> TargetOs.Linux

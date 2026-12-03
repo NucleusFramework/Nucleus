@@ -2,6 +2,7 @@ package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.packaging.AppXConfig
+import dev.nucleusframework.packaging.DebugConfig
 import dev.nucleusframework.packaging.DistributionsConfig
 import dev.nucleusframework.packaging.LinuxConfig
 import dev.nucleusframework.packaging.MacOSConfig
@@ -36,6 +37,14 @@ internal fun JvmApplicationData.toPackagingConfig(): PackagingConfig =
                 lastJdk = nucleusOptimizationSettings.lastJdk,
                 partialRedraw = nucleusOptimizationSettings.partialRedraw,
                 mallocArenas = nucleusOptimizationSettings.mallocArenas,
+            ),
+        debug =
+            DebugConfig(
+                partialRedrawTint = debug.partialRedraw.tint,
+                partialRedrawStats = debug.partialRedraw.stats,
+                partialRedrawVerify = debug.partialRedraw.verify,
+                recompositionOverlay = debug.recomposition.enabled,
+                recompositionTop = debug.recomposition.top,
             ),
         nativeDistributions = nativeDistributions.toDistributionsConfig(),
     )
@@ -73,6 +82,7 @@ private fun JvmApplicationDistributions.toMacOSConfig(): MacOSConfig =
         packageBuildVersion = macOS.packageBuildVersion,
         dmgPackageVersion = macOS.dmgPackageVersion,
         dmgPackageBuildVersion = macOS.dmgPackageBuildVersion,
+        iconFile = macOS.iconFile.orNull?.asFile?.absolutePath,
     )
 
 private fun JvmApplicationDistributions.toWindowsConfig(): WindowsConfig =

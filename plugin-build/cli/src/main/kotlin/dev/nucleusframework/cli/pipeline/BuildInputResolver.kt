@@ -2,7 +2,7 @@ package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.LoadedConfig
-import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.NucleusCliException
@@ -10,7 +10,6 @@ import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.desktop.application.internal.EffectiveOptimizations
-import dev.nucleusframework.desktop.application.internal.NucleusOptimization
 import dev.nucleusframework.desktop.application.internal.files.cleanDir
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.OS
@@ -82,7 +81,7 @@ internal object BuildInputResolver {
         val dist = cfg.application.nativeDistributions
         val packageName = dist.packageName ?: mainJar?.nameWithoutExtension ?: projectDir.name
         val appName = dist.appName ?: packageName
-        val effectiveJvmArgs = buildEffectiveJvmArgs(cfg.application, optimizations)
+        val effectiveJvmArgs = NucleusPackaging.effectiveJvmArgs(cfg.application)
 
         return ResolvedInputs(
             mainClass = mainClass,
@@ -271,25 +270,5 @@ internal object BuildInputResolver {
             failIfMissing = true,
         )
         return targetDir
-    }
-
-    internal fun buildEffectiveJvmArgs(
-        app: PackagingConfig,
-        opt: EffectiveOptimizations,
-    ): List<String> {
-        val result = mutableListOf<String>()
-        val explicitArgs = app.jvmArgs
-
-        // HotSpot GC selection (explicit garbageCollector wins, then optimization.serialGc).
-        val hasExplicitGcFlag = explicitArgs.any { it.startsWith("-XX:+Use") && it.endsWith("GC") }
-        if (!hasExplicitGcFlag) {
-            NucleusOptimization.resolveGarbageCollector(app.garbageCollector, opt)?.let {
-                result.addAll(it.jvmArgs)
-            }
-        }
-
-        result.addAll(NucleusOptimization.optimizationJvmFlags(opt, explicitArgs))
-        result.addAll(explicitArgs)
-        return result
     }
 }

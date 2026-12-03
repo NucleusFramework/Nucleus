@@ -74,10 +74,19 @@ public data class OptimizationConfig(
 @Serializable
 public data class DebugConfig(
     val partialRedrawTint: Boolean = false,
+    val partialRedrawStats: Boolean = false,
+    val partialRedrawVerify: Boolean = false,
     val recompositionOverlay: Boolean = false,
+    val recompositionTop: Int = DEFAULT_RECOMPOSITION_TOP,
     val allowNucleusRuntimeLogging: Boolean = false,
     val nucleusLoggingLevel: String = "INFO",
-)
+) {
+    /** Defaults for [DebugConfig]. */
+    public companion object {
+        /** Default number of top recomposing composables printed per report. */
+        public const val DEFAULT_RECOMPOSITION_TOP: Int = 10
+    }
+}
 
 /** Extra launcher packaged alongside the primary application binary. */
 @ExperimentalNucleusPackagingApi

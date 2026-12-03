@@ -15,6 +15,7 @@ import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
 import dev.nucleusframework.packaging.AppPropertiesRequest
 import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.RunJvmArgsRequest
 import dev.nucleusframework.packaging.TargetOs
 import dev.nucleusframework.desktop.application.internal.transforms.configureLayerDamageTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLcdTextDefaultTransform
@@ -56,7 +57,6 @@ import dev.nucleusframework.internal.utils.dir
 import dev.nucleusframework.internal.utils.excludeTransitiveDependencies
 import dev.nucleusframework.internal.utils.file
 import dev.nucleusframework.internal.utils.ioFile
-import dev.nucleusframework.internal.utils.ioFileOrNull
 import dev.nucleusframework.internal.utils.javaExecutable
 import dev.nucleusframework.internal.utils.jdkArch
 import dev.nucleusframework.internal.utils.provider
@@ -1406,38 +1406,21 @@ private fun JvmApplicationContext.configureRunTask(
  */
 private fun JvmApplicationContext.devJvmArgs(prepareAppResources: TaskProvider<Sync>): List<String> =
     arrayListOf<String>().apply {
-        addAll(defaultJvmArgs)
-        // Same collector in dev as in the packaged app; before app.jvmArgs so an
-        // explicit -XX:+Use…GC there still wins.
-        app.garbageCollector?.let { addAll(it.jvmArgs) }
-        add("-D$APP_EXECUTABLE_TYPE=$EXECUTABLE_TYPE_DEV")
-        add("-D$APP_ID=${resolvedAppIdProvider().get()}")
-        // ./gradlew run -Pnucleus.updater.simulate=update / -Pnucleus.updater.feedUrl=<dir or url>
-        UpdaterLaunchSettings.systemProperties(project.providers).forEach { (key, value) -> add("-D$key=$value") }
-
-        if (currentOS == OS.MacOS) {
-            val dockName =
-                app.nativeDistributions.appName
-                    ?: app.nativeDistributions.packageName
-                    ?: project.name
-            add("-Dapple.awt.application.name=$dockName")
-            val file = app.nativeDistributions.macOS.iconFile.ioFileOrNull
-            if (file != null) add("-Xdock:icon=$file")
-        }
-
-        addAll(app.jvmArgs)
-        // debug { } and -Pnucleus.debug: the run task only, never a package
         val debugProperty = project.providers.gradleProperty(NUCLEUS_DEBUG_GRADLE_PROPERTY).orNull
-        addAll(nucleusDebugJvmArgs(app, debugProperty, project.logger))
-        val appResourcesDir = prepareAppResources.get().destinationDir
-        add("-D$APP_RESOURCES_DIR=${appResourcesDir.absolutePath}")
-
-        app.nativeDistributions.splashImage?.let { splash ->
-            val splashFile = appResourcesDir.resolve(splash)
-            if (splashFile.exists()) {
-                add("-splash:${splashFile.absolutePath}")
-            }
-        }
+        addAll(
+            NucleusPackaging.runJvmArgs(
+                config = app.toPackagingConfig(),
+                request =
+                    RunJvmArgsRequest(
+                        fallbackAppName = project.name,
+                        projectDir = project.projectDir,
+                        appResourcesDir = prepareAppResources.get().destinationDir,
+                        debugSwitches = NucleusDebugFlags.parseSwitches(debugProperty),
+                        extraSystemProperties = UpdaterLaunchSettings.systemProperties(project.providers),
+                    ),
+                services = gradlePackagingServices(project.logger),
+            ),
+        )
 
         // Dev mode AOT: ./gradlew run -Paot=train|on|auto|off
         val aotCacheDir =

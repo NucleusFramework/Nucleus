@@ -51,4 +51,23 @@ public object NucleusPackaging {
             createMetadataJar = request.createMetadataJar,
             services = services,
         )
+
+    /**
+     * Computes the effective JVM arguments (selected GC, optimization heap/runtime flags, and
+     * user-supplied [PackagingConfig.jvmArgs]) without duplicating or clobbering explicit user
+     * flags.
+     */
+    public fun effectiveJvmArgs(config: PackagingConfig): List<String> = RunJvmArgsStep.effectiveJvmArgs(config)
+
+    /**
+     * Computes the complete list of JVM arguments and system properties to inject into a
+     * build-tool development `run` task (default desktop opens/native-access flags, GC,
+     * `nucleus.executable.type=dev`, `nucleus.app.id`, macOS Dock name/icon, optimization flags,
+     * user `jvmArgs`, debug switches, `compose.application.resources.dir`, and optional `-splash`).
+     */
+    public fun runJvmArgs(
+        config: PackagingConfig,
+        request: RunJvmArgsRequest,
+        services: PackagingServices = PackagingServices(),
+    ): List<String> = RunJvmArgsStep.computeRunJvmArgs(config, request, services)
 }
