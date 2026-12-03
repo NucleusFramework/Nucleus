@@ -13,9 +13,9 @@ import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.cli.pipeline.AppIdentityResolver
 import dev.nucleusframework.cli.pipeline.FlathubEngine
-import dev.nucleusframework.cli.pipeline.NotarizationEngine
 import dev.nucleusframework.cli.pipeline.PipelineOrchestrator
 import dev.nucleusframework.cli.pipeline.UpdateFeedEngine
+import dev.nucleusframework.packaging.NotarizeRequest
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
@@ -261,12 +261,14 @@ internal object NucleusCliApp {
                         "No DMG, PKG, or ZIP artifact found in ${pkgRoot.absolutePath} (or pass --file <path>)",
                     )
             }
-        NotarizationEngine.notarize(
-            packageFile = targetFile,
-            config = loaded.config.application.nativeDistributions.macOS.notarization,
-            baseDir = loaded.projectDir,
-            logger = logger,
-            runner = runner,
+        NucleusPackaging.notarize(
+            config = loaded.config.application,
+            request =
+                NotarizeRequest(
+                    packageFile = targetFile,
+                    projectDir = loaded.projectDir,
+                ),
+            services = CoreBridge.asPackagingServices(logger, runner),
         )
     }
 

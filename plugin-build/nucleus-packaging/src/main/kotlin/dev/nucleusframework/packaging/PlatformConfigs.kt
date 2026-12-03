@@ -64,6 +64,7 @@ public data class MacOSNotarizationConfig(
     val apiKeyId: String? = null,
     val apiIssuer: String? = null,
     val keychainProfile: String? = null,
+    val keychainPath: String? = null,
 )
 
 /** macOS DMG content item placement. */

@@ -234,4 +234,27 @@ public object NucleusPackaging {
         request: AotCacheRequest,
         services: PackagingServices = PackagingServices(),
     ): File = AotCacheStep.generate(config, request, services)
+
+    /**
+     * Packages an app-image into a distributable installer or archive for
+     * [PackageInstallerRequest.targetFormat] via `electron-builder` (including Linux icon sets,
+     * Polkit policies, Flathub `tar.gz` metadata, AppX assets, DEB XZ recompression, GPG signing,
+     * and auto-update manifest generation).
+     */
+    public fun packageInstaller(
+        config: PackagingConfig,
+        request: PackageInstallerRequest,
+        services: PackagingServices = PackagingServices(),
+    ): PackageInstallerResult = InstallerStep.packageInstaller(config, request, services)
+
+    /**
+     * Submits a signed macOS package (`.dmg`, `.pkg`, or `.zip`) to Apple's notarization service
+     * (`xcrun notarytool`), staples non-ZIP artifacts, and refreshes SHA-512/size checksums in
+     * adjacent auto-update manifests.
+     */
+    public fun notarize(
+        config: PackagingConfig,
+        request: NotarizeRequest,
+        services: PackagingServices = PackagingServices(),
+    ): NotarizeResult = NotarizationStep.notarize(config, request, services)
 }
