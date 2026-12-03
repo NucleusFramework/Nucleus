@@ -160,9 +160,9 @@ public object SecureStorage {
         val backend = platformSecretBackend
         return try {
             backend.probe(options)
-            SecureStorageAvailability(backend.backend, null)
+            SecureStorageAvailability(backend.backendFor(options), null)
         } catch (e: SecureStorageException) {
-            SecureStorageAvailability(backend.backend, e.error, e.message)
+            SecureStorageAvailability(backend.backendFor(options), e.error, e.message)
         }
     }
 }
@@ -170,6 +170,9 @@ public object SecureStorage {
 /** What each platform implements. Names are validated before any call. */
 internal interface SecretBackend {
     val backend: SecureStorageBackend
+
+    /** The store [options] select (macOS: the legacy or the Data Protection keychain). */
+    fun backendFor(options: SecretStoreOptions): SecureStorageBackend = backend
 
     /** @throws SecureStorageException when the store cannot be used */
     suspend fun probe(options: SecretStoreOptions)
