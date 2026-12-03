@@ -1,0 +1,89 @@
+package dev.nucleusframework.cli.commands
+
+import dev.nucleusframework.cli.config.GraalvmToolchainConfig
+import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.HostOs
+import dev.nucleusframework.cli.core.LogMode
+import dev.nucleusframework.cli.core.OsUtils
+import dev.nucleusframework.cli.core.ProcessRunner
+import dev.nucleusframework.cli.core.ProcessSpec
+import dev.nucleusframework.cli.toolchains.CachePaths
+import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
+import dev.nucleusframework.cli.toolchains.JdkProvisioner
+import java.util.Locale
+
+/**
+ * Implements `nucleus doctor` — inspects the host OS, JDK toolchain (`jlink`, `jpackage`, `jdeps`),
+ * Node.js/npm, GraalVM (`native-image`), local Nucleus caches, and OS-native packaging tools.
+ */
+internal object DoctorCommand {
+    /** Runs environment diagnostics and prints a concise summary table. */
+    fun run(
+        javaHomeOverride: String?,
+        logger: CliLogger,
+        runner: ProcessRunner,
+    ) {
+        logger.lifecycle("Nucleus CLI Environment Check")
+        logger.lifecycle("  OS / Arch       : ${OsUtils.currentOs.id} / ${OsUtils.currentArch.id}")
+        logger.lifecycle("  Nucleus cache   : ${CachePaths.rootDir.absolutePath}")
+
+        val javaHome =
+            runCatching { JdkProvisioner.resolveJavaHome(javaHomeOverride, false, logger, runner) }.getOrNull()
+        if (javaHome != null) {
+            val info = JdkProvisioner.probe(javaHome, runner)
+            logger.lifecycle(
+                "  JDK             : [OK] Java ${info.featureVersion} (${info.rawVersion}) " +
+                    "at ${javaHome.absolutePath}",
+            )
+            for (tool in listOf("jlink", "jpackage", "jdeps", "keytool")) {
+                val f = OsUtils.jvmTool(javaHome, tool)
+                val status = if (f.isFile) "[OK]" else "[MISSING]"
+                logger.lifecycle("    %-14s: %s".format(Locale.ROOT, tool, status))
+            }
+        } else {
+            logger.lifecycle("  JDK             : [MISSING] Set JAVA_HOME or --java-home")
+        }
+
+        val node = OsUtils.findInPath("node")
+        val npm = OsUtils.findInPath("npm")
+        if (node != null && npm != null) {
+            val ver =
+                runner
+                    .run(ProcessSpec(node, listOf("--version"), checkExitCode = false, logMode = LogMode.Never))
+                    .stdout
+                    .trim()
+            logger.lifecycle("  Node.js         : [OK] $ver (${node.absolutePath})")
+        } else {
+            logger.lifecycle("  Node.js         : [AUTO] Not on PATH (will auto-download when packaging)")
+        }
+
+        val graal =
+            runCatching {
+                GraalvmProvisioner.resolve(GraalvmToolchainConfig(autoDownload = false), logger, runner)
+            }.getOrNull()
+        if (graal != null) {
+            val kind = if (graal.isOracle) "Oracle" else "Community"
+            val ver = graal.graalvmVersion.orEmpty()
+            logger.lifecycle("  GraalVM         : [OK] $kind $ver (${graal.home.absolutePath})")
+        } else {
+            logger.lifecycle(
+                "  GraalVM         : [AUTO] Not installed locally (will auto-download when building native)",
+            )
+        }
+
+        val osTools =
+            when (OsUtils.currentOs) {
+                HostOs.Linux ->
+                    listOf("dpkg-deb", "rpmbuild", "flatpak-builder", "gpg", "patchelf", "strip", "xvfb-run")
+                HostOs.MacOS -> listOf("codesign", "xcrun", "hdiutil", "productbuild", "pkgbuild", "sips")
+                HostOs.Windows -> listOf("signtool", "makeappx", "rc")
+            }
+        logger.lifecycle("  OS Tools        :")
+        for (tool in osTools) {
+            val found = OsUtils.findInPath(tool)
+            val detail = found?.absolutePath ?: "not installed"
+            val tag = if (found != null) "[OK]" else "[--]"
+            logger.lifecycle("    %-15s %s %s".format(Locale.ROOT, tool, tag, detail))
+        }
+    }
+}

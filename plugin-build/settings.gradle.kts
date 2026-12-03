@@ -34,3 +34,4 @@ develocity {
 rootProject.name = ("NucleusPlugin")
 
 include(":plugin")
+include(":cli")
