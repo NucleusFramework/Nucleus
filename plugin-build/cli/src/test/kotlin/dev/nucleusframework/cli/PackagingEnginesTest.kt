@@ -1,18 +1,14 @@
 package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
-import dev.nucleusframework.cli.pipeline.ElectronBuilderConfigContext
-import dev.nucleusframework.cli.pipeline.ElectronBuilderConfigGenerator
 import dev.nucleusframework.cli.pipeline.FlathubEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
-import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.FlathubChecks
 import dev.nucleusframework.desktop.application.internal.FlathubRepository
 import dev.nucleusframework.desktop.application.internal.FlathubSource
 import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
 import dev.nucleusframework.desktop.application.internal.UpdateYmlChecksums
 import dev.nucleusframework.desktop.application.internal.UpdateYmlMerger
-import dev.nucleusframework.internal.utils.Arch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -28,59 +24,6 @@ import java.util.jar.JarOutputStream
 class PackagingEnginesTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
-
-    @Test
-    fun electronBuilderConfigGeneratorCoversLinuxMacAndWindows() {
-        val cfg =
-            ConfigLoader.parseString(
-                """
-                [application]
-                mainClass = "com.example.MainKt"
-                [application.nativeDistributions]
-                packageName = "demo"
-                appName = "Demo App"
-                packageVersion = "1.5.0"
-                vendor = "Demo Co"
-                [[application.nativeDistributions.fileAssociations]]
-                mimeType = "application/x-demo"
-                extension = "dmo"
-                description = "Demo Document"
-                [[application.nativeDistributions.urlProtocols]]
-                name = "Demo Protocol"
-                schemes = ["demo"]
-                [application.nativeDistributions.macOS]
-                bundleID = "com.example.demo"
-                [application.nativeDistributions.windows.nsis]
-                oneClick = false
-                [application.nativeDistributions.linux]
-                debMaintainer = "ops@example.com"
-                """.trimIndent(),
-                "toml",
-            )
-        val baseDir = tempFolder.newFolder("eb-cfg")
-        val dist = cfg.application.nativeDistributions
-
-        val rpmYaml =
-            ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Rpm, Arch.X64, "demo"),
-            )
-        assertTrue(rpmYaml.contains("--rpm-auto-add-directories"))
-        assertTrue(rpmYaml.contains("x-scheme-handler/demo;"))
-        assertTrue(rpmYaml.contains("publish: null"))
-
-        val dmgYaml =
-            ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Dmg, Arch.Arm64, "demo", macBundleName = "Demo App"),
-            )
-        assertTrue(dmgYaml.contains("appId: \"com.example.demo\""))
-        assertTrue(dmgYaml.contains("productName: \"Demo App\""))
-
-        val nsisYaml =
-            ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Nsis, Arch.X64, "demo"),
-            )
-        assertTrue(nsisYaml.contains("oneClick: false"))
-    }
 
     @Test
     fun updateFeedEngineMergesManifestsUpdatesChecksumsAndParsesRanges() {

@@ -1,7 +1,5 @@
-package dev.nucleusframework.cli.pipeline
+package dev.nucleusframework.packaging
 
-import dev.nucleusframework.packaging.DistributionsConfig
-import dev.nucleusframework.packaging.PublishConfig
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderConfigGenerator
@@ -29,19 +27,17 @@ import dev.nucleusframework.desktop.application.internal.electronbuilder.EbWindo
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderSpec
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.desktop.application.internal.files.sanitizeFileName
-import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
-import dev.nucleusframework.internal.utils.currentArch
 import java.io.File
 
 private const val DEFAULT_ARTIFACT_TEMPLATE = "\${productName}-\${version}-\${arch}.\${ext}"
 
-/** Parameters handed to [ElectronBuilderConfigGenerator.generate]. */
+@OptIn(ExperimentalNucleusPackagingApi::class)
 internal data class ElectronBuilderConfigContext(
     val dist: DistributionsConfig,
-    val baseDir: File,
+    val projectDir: File?,
     val targetFormat: TargetFormat,
-    val targetArch: Arch = currentArch,
+    val targetArch: TargetArch,
     val executableName: String,
     val macBundleName: String? = null,
     val startupWMClass: String? = null,
@@ -53,12 +49,8 @@ internal data class ElectronBuilderConfigContext(
     val appxManifestTemplate: File? = null,
 )
 
-/**
- * Maps CLI [ElectronBuilderConfigContext] into `:core`'s [ElectronBuilderSpec] and delegates
- * `electron-builder.yml` generation to [CoreElectronBuilderConfigGenerator].
- */
-internal object ElectronBuilderConfigGenerator {
-    /** Renders the complete electron-builder YAML configuration for [ctx]. */
+@OptIn(ExperimentalNucleusPackagingApi::class)
+internal object ElectronBuilderConfigBuilder {
     fun generate(ctx: ElectronBuilderConfigContext): String {
         val dist = ctx.dist
         val targetOs = ctx.targetFormat.targetOS
@@ -81,14 +73,14 @@ internal object ElectronBuilderConfigGenerator {
         val spec =
             ElectronBuilderSpec(
                 targetFormat = ctx.targetFormat,
-                targetArch = ctx.targetArch,
+                targetArch = ctx.targetArch.toInternalArch(),
                 productName = productName,
                 appId = appId,
                 copyright = dist.copyright?.takeIf { it.isNotBlank() },
                 homepage = dist.homepage?.takeIf { it.isNotBlank() },
                 compressionId = resolveCompression(dist, ctx.targetFormat)?.id,
                 artifactName = dist.artifactName?.takeIf { it.isNotBlank() } ?: DEFAULT_ARTIFACT_TEMPLATE,
-                fileAssociations = toFileAssociations(dist, ctx.targetFormat, ctx.baseDir),
+                fileAssociations = toFileAssociations(dist, ctx.targetFormat, ctx.projectDir),
                 protocols = toProtocols(dist, targetOs),
                 mac = if (targetOs == OS.MacOS) toMacSpec(ctx) else EbMacSpec(),
                 windows = if (targetOs == OS.Windows) toWindowsSpec(ctx) else EbWindowsSpec(),
@@ -99,6 +91,12 @@ internal object ElectronBuilderConfigGenerator {
     }
 }
 
+private fun resolveRel(
+    projectDir: File?,
+    path: String,
+): File = if (projectDir != null) resolvePath(projectDir, path) else File(path)
+
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun resolveCompression(
     dist: DistributionsConfig,
     format: TargetFormat,
@@ -109,10 +107,11 @@ private fun resolveCompression(
         else -> dist.compressionLevel
     }
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun toFileAssociations(
     dist: DistributionsConfig,
     format: TargetFormat,
-    baseDir: File,
+    projectDir: File?,
 ): List<EbFileAssociationSpec> {
     val platformSpecific =
         when (format.targetOS) {
@@ -127,11 +126,12 @@ private fun toFileAssociations(
                 extension = assoc.extension,
                 description = assoc.description.takeIf { it.isNotBlank() },
                 mimeType = assoc.mimeType.takeIf { it.isNotBlank() },
-                iconPath = assoc.iconFile?.let { resolvePath(baseDir, it).absolutePath },
+                iconPath = assoc.iconFile?.let { resolveRel(projectDir, it).absolutePath },
             )
         }
 }
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun toProtocols(
     dist: DistributionsConfig,
     targetOs: OS,
@@ -147,11 +147,12 @@ private fun toProtocols(
         .map { EbProtocolSpec(it.name, it.schemes) }
 }
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun toMacSpec(ctx: ElectronBuilderConfigContext): EbMacSpec {
     val mac = ctx.dist.macOS
     val dmg = mac.dmg
     val pkg = mac.pkg
-    val iconPath = mac.iconFile?.let { resolvePath(ctx.baseDir, it).absolutePath }
+    val iconPath = mac.iconFile?.let { resolveRel(ctx.projectDir, it).absolutePath }
     return EbMacSpec(
         category = mac.appCategory?.takeIf { it.isNotBlank() },
         iconPath = iconPath,
@@ -159,7 +160,7 @@ private fun toMacSpec(ctx: ElectronBuilderConfigContext): EbMacSpec {
         signed = mac.signing.sign,
         dmg =
             EbDmgSpec(
-                backgroundPath = dmg.background?.let { resolvePath(ctx.baseDir, it).absolutePath },
+                backgroundPath = dmg.background?.let { resolveRel(ctx.projectDir, it).absolutePath },
                 backgroundColor = dmg.backgroundColor?.takeIf { it.isNotBlank() },
                 iconSize = dmg.iconSize,
                 iconTextSize = dmg.iconTextSize,
@@ -190,17 +191,17 @@ private fun toMacSpec(ctx: ElectronBuilderConfigContext): EbMacSpec {
     )
 }
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun toWindowsSpec(ctx: ElectronBuilderConfigContext): EbWindowsSpec {
     val dist = ctx.dist
     val win = dist.windows
-    val iconFile =
-        ctx.windowsIconOverride ?: win.iconFile?.let { resolvePath(ctx.baseDir, it) }
+    val iconFile = ctx.windowsIconOverride ?: win.iconFile?.let { resolveRel(ctx.projectDir, it) }
     val signing = win.signing
     val nsis = win.nsis
     val appx = win.appx
     val includePath =
         ctx.nsisInclude?.absolutePath
-            ?: nsis.include?.let { resolvePath(ctx.baseDir, it).absolutePath }
+            ?: nsis.include?.let { resolveRel(ctx.projectDir, it).absolutePath }
     return EbWindowsSpec(
         executableName = ctx.executableName,
         iconPath = iconFile?.absolutePath,
@@ -208,8 +209,7 @@ private fun toWindowsSpec(ctx: ElectronBuilderConfigContext): EbWindowsSpec {
             if (signing.enabled) {
                 EbWindowsSigningSpec(
                     enabled = true,
-                    certificateFile =
-                        signing.certificateFile?.let { resolvePath(ctx.baseDir, it).absolutePath },
+                    certificateFile = signing.certificateFile?.let { resolveRel(ctx.projectDir, it).absolutePath },
                     certificatePassword = signing.certificatePassword?.takeIf { it.isNotBlank() },
                     certificateSha1 = signing.certificateSha1?.takeIf { it.isNotBlank() },
                     certificateSubjectName = signing.certificateSubjectName?.takeIf { it.isNotBlank() },
@@ -236,15 +236,12 @@ private fun toWindowsSpec(ctx: ElectronBuilderConfigContext): EbWindowsSpec {
                 menuCategory = (nsis.menuCategory ?: win.menuGroup)?.takeIf { it.isNotBlank() },
                 shortcutName = nsis.shortcutName?.takeIf { it.isNotBlank() },
                 deleteAppDataOnUninstall = nsis.deleteAppDataOnUninstall,
-                installerIconPath = nsis.installerIcon?.let { resolvePath(ctx.baseDir, it).absolutePath },
-                uninstallerIconPath =
-                    nsis.uninstallerIcon?.let { resolvePath(ctx.baseDir, it).absolutePath },
-                licensePath = nsis.license?.let { resolvePath(ctx.baseDir, it).absolutePath },
+                installerIconPath = nsis.installerIcon?.let { resolveRel(ctx.projectDir, it).absolutePath },
+                uninstallerIconPath = nsis.uninstallerIcon?.let { resolveRel(ctx.projectDir, it).absolutePath },
+                licensePath = nsis.license?.let { resolveRel(ctx.projectDir, it).absolutePath },
                 includePath = includePath,
-                installerHeaderPath =
-                    nsis.installerHeaderIcon?.let { resolvePath(ctx.baseDir, it).absolutePath },
-                installerSidebarPath =
-                    nsis.installerSidebar?.let { resolvePath(ctx.baseDir, it).absolutePath },
+                installerHeaderPath = nsis.installerHeaderIcon?.let { resolveRel(ctx.projectDir, it).absolutePath },
+                installerSidebarPath = nsis.installerSidebar?.let { resolveRel(ctx.projectDir, it).absolutePath },
             ),
         msi =
             EbMsiSpec(
@@ -272,20 +269,20 @@ private fun toWindowsSpec(ctx: ElectronBuilderConfigContext): EbWindowsSpec {
             ),
         portable =
             EbPortableSpec(
-                splashImage =
-                    win.portable.splashImage?.let { resolvePath(ctx.baseDir, it).absolutePath },
+                splashImage = win.portable.splashImage?.let { resolveRel(ctx.projectDir, it).absolutePath },
                 unpackDirName = win.portable.unpackDirName?.takeIf { it.isNotBlank() },
                 requestExecutionLevel = win.portable.requestExecutionLevel.takeIf { it.isNotBlank() },
             ),
     )
 }
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun toLinuxSpec(ctx: ElectronBuilderConfigContext): EbLinuxSpec {
     val dist = ctx.dist
     val linux = dist.linux
     val iconPath =
         ctx.linuxIconOverride?.absolutePath
-            ?: linux.iconFile?.let { resolvePath(ctx.baseDir, it).absolutePath }
+            ?: linux.iconFile?.let { resolveRel(ctx.projectDir, it).absolutePath }
     val desktopEntries =
         CoreElectronBuilderConfigGenerator.buildLinuxDesktopEntries(
             explicitEntries = emptyMap(),
@@ -298,14 +295,14 @@ private fun toLinuxSpec(ctx: ElectronBuilderConfigContext): EbLinuxSpec {
         buildList {
             if (ctx.targetFormat == TargetFormat.Rpm) add("--rpm-auto-add-directories")
             linux.beforeInstall?.let {
-                val f = resolvePath(ctx.baseDir, it)
+                val f = resolveRel(ctx.projectDir, it)
                 if (f.isFile) {
                     add("--before-install")
                     add(f.absolutePath)
                 }
             }
             linux.beforeRemove?.let {
-                val f = resolvePath(ctx.baseDir, it)
+                val f = resolveRel(ctx.projectDir, it)
                 if (f.isFile) {
                     add("--before-remove")
                     add(f.absolutePath)
@@ -344,12 +341,13 @@ private fun toLinuxSpec(ctx: ElectronBuilderConfigContext): EbLinuxSpec {
                 runtimeVersion = linux.flatpak.runtimeVersion,
                 sdk = linux.flatpak.sdk,
                 branch = linux.flatpak.branch,
-                licensePath = linux.flatpak.license?.let { resolvePath(ctx.baseDir, it).absolutePath },
+                licensePath = linux.flatpak.license?.let { resolveRel(ctx.projectDir, it).absolutePath },
                 finishArgs = linux.flatpak.finishArgs,
             ),
     )
 }
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 private fun toPublishSpec(publish: PublishConfig): EbPublishSpec =
     EbPublishSpec(
         github =

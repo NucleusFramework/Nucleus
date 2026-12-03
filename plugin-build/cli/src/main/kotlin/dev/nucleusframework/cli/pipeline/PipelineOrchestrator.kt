@@ -15,11 +15,14 @@ import dev.nucleusframework.cli.pipeline.graalvm.GraalvmCompileOptions
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataBundle
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmPgoRequest
+import dev.nucleusframework.cli.toolchains.CachePaths
 import dev.nucleusframework.cli.toolchains.JdkProvisioner
+import dev.nucleusframework.cli.toolchains.NodeProvisioner
 import dev.nucleusframework.cli.toolchains.ProguardProvisioner
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
+import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.packaging.AotCacheRequest
@@ -30,6 +33,8 @@ import dev.nucleusframework.packaging.CheckRuntimeRequest
 import dev.nucleusframework.packaging.FlattenJarsRequest
 import dev.nucleusframework.packaging.JdkRuntimeInfo
 import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackageInstallerRequest
+import dev.nucleusframework.packaging.PackageInstallerResult
 import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.packaging.PrepareJarsRequest
 import dev.nucleusframework.packaging.RuntimeImageRequest
@@ -263,7 +268,7 @@ internal class PipelineOrchestrator(
         loaded: LoadedConfig,
         release: Boolean,
         publishOverride: PublishMode?,
-    ): List<PackagedFormatResult> {
+    ): List<PackageInstallerResult> {
         val dist = loaded.config.application.nativeDistributions
         val requested = dist.targetFormats.ifEmpty { listOf(TargetFormat.RawAppImage) }
         val compatible = requested.filter { it.isCompatibleWithCurrentOS }
@@ -274,7 +279,7 @@ internal class PipelineOrchestrator(
         }
 
         val outputDir = resolvePath(loaded.projectDir, loaded.config.build.outputDir)
-        val results = mutableListOf<PackagedFormatResult>()
+        val results = mutableListOf<PackageInstallerResult>()
         val cache = mutableMapOf<Boolean, AppImageResult>()
 
         fun getAppImage(sandboxed: Boolean): AppImageResult =
@@ -282,27 +287,37 @@ internal class PipelineOrchestrator(
                 createAppImage(loaded, release = release, sandboxed = sandboxed)
             }
 
+        val needsNode = compatible.any { it != TargetFormat.RawAppImage }
+        val node = if (needsNode) NodeProvisioner.resolveNode(dist.nodeJs, logger, runner) else null
+        val ebCacheDir = CachePaths.electronBuilderDir(ElectronBuilderToolManager.ELECTRON_BUILDER_VERSION)
+        val fallbackName = AppIdentityResolver.resolvePackageName(dist)
+
         for (format in compatible) {
             if (format == TargetFormat.RawAppImage) {
                 val img = getAppImage(sandboxed = false)
-                results += PackagedFormatResult(format, img.appImageRoot, listOf(img.launcherExecutable))
+                results += PackageInstallerResult(format, img.appImageRoot, listOf(img.launcherExecutable))
                 continue
             }
             val sandboxed = dist.isSandboxed(format)
             val appImg = getAppImage(sandboxed)
             val formatOutDir = outputDir.resolve("packages/${format.outputDirName}")
+            val resolvedNode = checkNotNull(node)
             results +=
-                ElectronBuilderEngine.packageFormat(
-                    PackageFormatRequest(
-                        config = loaded.config,
-                        baseDir = loaded.projectDir,
-                        appImageRoot = appImg.appImageRoot,
-                        outputDir = formatOutDir,
-                        targetFormat = format,
-                        publishOverride = publishOverride,
-                    ),
-                    logger = logger,
-                    runner = runner,
+                NucleusPackaging.packageInstaller(
+                    config = loaded.config.application,
+                    request =
+                        PackageInstallerRequest(
+                            appImageRoot = appImg.appImageRoot,
+                            outputDir = formatOutDir,
+                            targetFormat = format,
+                            nodeExecutable = resolvedNode.node,
+                            npmExecutable = resolvedNode.npm,
+                            electronBuilderCacheDir = ebCacheDir,
+                            fallbackPackageName = fallbackName,
+                            projectDir = loaded.projectDir,
+                            publishMode = publishOverride,
+                        ),
+                    services = services,
                 )
         }
 
@@ -394,27 +409,36 @@ internal class PipelineOrchestrator(
     fun graalvmPackage(
         loaded: LoadedConfig,
         publishOverride: PublishMode?,
-    ): List<PackagedFormatResult> {
+    ): List<PackageInstallerResult> {
         val built = graalvmBuild(loaded, quickBuild = false)
         val dist = loaded.config.application.nativeDistributions
         val formats = dist.targetFormats.filter { it.isCompatibleWithCurrentOS && it != TargetFormat.RawAppImage }
         if (formats.isEmpty()) {
-            return listOf(PackagedFormatResult(TargetFormat.RawAppImage, built.distributableDir, listOf(built.binary)))
+            return listOf(
+                PackageInstallerResult(TargetFormat.RawAppImage, built.distributableDir, listOf(built.binary)),
+            )
         }
+        val node = NodeProvisioner.resolveNode(dist.nodeJs, logger, runner)
+        val ebCacheDir = CachePaths.electronBuilderDir(ElectronBuilderToolManager.ELECTRON_BUILDER_VERSION)
+        val fallbackName = AppIdentityResolver.resolvePackageName(dist)
         val baseOut =
             resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("graalvm/packages")
         return formats.map { format ->
-            ElectronBuilderEngine.packageFormat(
-                PackageFormatRequest(
-                    config = loaded.config,
-                    baseDir = loaded.projectDir,
-                    appImageRoot = built.distributableDir.parentFile,
-                    outputDir = baseOut.resolve(format.outputDirName),
-                    targetFormat = format,
-                    publishOverride = publishOverride,
-                ),
-                logger = logger,
-                runner = runner,
+            NucleusPackaging.packageInstaller(
+                config = loaded.config.application,
+                request =
+                    PackageInstallerRequest(
+                        appImageRoot = built.distributableDir.parentFile,
+                        outputDir = baseOut.resolve(format.outputDirName),
+                        targetFormat = format,
+                        nodeExecutable = node.node,
+                        npmExecutable = node.npm,
+                        electronBuilderCacheDir = ebCacheDir,
+                        fallbackPackageName = fallbackName,
+                        projectDir = loaded.projectDir,
+                        publishMode = publishOverride,
+                    ),
+                services = services,
             )
         }
     }

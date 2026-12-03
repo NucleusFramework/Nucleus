@@ -9,17 +9,22 @@ import dev.nucleusframework.desktop.application.dsl.MacOSNotarizationSettings
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.CoreNotarization
 import dev.nucleusframework.desktop.application.internal.NOTARIZATION_REQUEST_INFO_FILE_NAME
+import dev.nucleusframework.desktop.application.internal.NotarizationAuth
 import dev.nucleusframework.desktop.application.internal.NotarizationRequestInfo
-import dev.nucleusframework.desktop.application.internal.asNucleusLogger
+import dev.nucleusframework.desktop.application.internal.asCoreExec
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.application.internal.files.checkExistingFile
 import dev.nucleusframework.desktop.application.internal.files.findOutputFileOrDir
-import dev.nucleusframework.desktop.application.internal.toNotaryToolArgs
-import dev.nucleusframework.desktop.application.internal.toNotaryToolCredentialValues
-import dev.nucleusframework.desktop.application.internal.validation.ValidatedMacOSNotarizationSettings
 import dev.nucleusframework.desktop.application.internal.validation.validate
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
-import dev.nucleusframework.internal.utils.MacUtils
 import dev.nucleusframework.internal.utils.ioFile
+import dev.nucleusframework.packaging.DistributionsConfig
+import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
+import dev.nucleusframework.packaging.MacOSConfig
+import dev.nucleusframework.packaging.MacOSNotarizationConfig
+import dev.nucleusframework.packaging.NotarizeRequest
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
@@ -29,7 +34,6 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
-import java.io.File
 import javax.inject.Inject
 
 /**
@@ -60,102 +64,50 @@ abstract class AbstractNotarizationTask
         }
 
         /** Submits, staples and updates the update metadata of the package. */
+        @OptIn(ExperimentalNucleusPackagingApi::class)
         @TaskAction
         fun run() {
             val notarization = nonValidatedNotarizationSettings.validate()
             val packageFile = findOutputFileOrDir(inputDir.ioFile, targetFormat).checkExistingFile()
-
-            notarize(notarization, packageFile)
-            staple(packageFile)
-            CoreNotarization.refreshUpdateMetadata(packageFile, logger.asNucleusLogger())
-        }
-
-        private fun notarize(
-            notarization: ValidatedMacOSNotarizationSettings,
-            packageFile: File,
-        ) {
-            logger.lifecycle("Uploading '${packageFile.name}' for notarization")
-            val (authArgs, stdin) = notarization.auth.toNotaryToolArgs()
-            val args =
-                buildList {
-                    add("notarytool")
-                    add("submit")
-                    add("--wait")
-                    addAll(authArgs)
-                    add(packageFile.absolutePath)
+            val notarizationConfig =
+                when (val auth = notarization.auth) {
+                    is NotarizationAuth.KeychainProfile ->
+                        MacOSNotarizationConfig(
+                            keychainProfile = auth.profileName,
+                            keychainPath = auth.keychainPath,
+                        )
+                    is NotarizationAuth.ApiKey ->
+                        MacOSNotarizationConfig(
+                            apiKeyFile = auth.keyPath,
+                            apiKeyId = auth.keyId,
+                            apiIssuer = auth.issuerId,
+                        )
+                    is NotarizationAuth.AppleId ->
+                        MacOSNotarizationConfig(
+                            appleID = auth.appleID,
+                            password = auth.password,
+                            teamID = auth.teamID,
+                        )
                 }
-
-            var submissionId: String? = null
-            var stdout = ""
-
+            val config =
+                PackagingConfig(
+                    nativeDistributions =
+                        DistributionsConfig(
+                            macOS = MacOSConfig(notarization = notarizationConfig),
+                        ),
+                )
             val result =
-                runExternalTool(
-                    tool = MacUtils.xcrun,
-                    args = args,
-                    stdinStr = stdin,
-                    checkExitCodeIsNormal = false,
-                    processStdout = { output ->
-                        stdout = output
-                        submissionId = CoreNotarization.extractSubmissionId(output)
-                    },
+                NucleusPackaging.notarize(
+                    config = config,
+                    request = NotarizeRequest(packageFile = packageFile),
+                    services = logger.asPackagingServices(runExternalTool.asCoreExec()),
                 )
-
-            submissionId?.let { id ->
-                logger.lifecycle("Notarization submission ID: $id (file: ${packageFile.name})")
-                saveNotarizationRequestInfo(id)
+            result.submissionId?.let { id ->
+                val info = NotarizationRequestInfo(uuid = id)
+                val propsFile = temporaryDir.resolve(NOTARIZATION_REQUEST_INFO_FILE_NAME)
+                info.saveTo(propsFile)
+                logger.info("Saved notarization request info to ${propsFile.absolutePath}")
             }
-
-            if (CoreNotarization.isSubmissionInvalid(result.exitValue, stdout)) {
-                val appleLog = fetchNotarizationLog(notarization, submissionId)
-                error(CoreNotarization.failureMessage(packageFile.name, submissionId, result.exitValue, appleLog))
-            }
-        }
-
-        private fun saveNotarizationRequestInfo(submissionId: String) {
-            val info = NotarizationRequestInfo(uuid = submissionId)
-            val propsFile = temporaryDir.resolve(NOTARIZATION_REQUEST_INFO_FILE_NAME)
-            info.saveTo(propsFile)
-            logger.info("Saved notarization request info to ${propsFile.absolutePath}")
-        }
-
-        private fun fetchNotarizationLog(
-            notarization: ValidatedMacOSNotarizationSettings,
-            submissionId: String?,
-        ): String? {
-            if (submissionId == null) return null
-
-            val (authArgs, stdin) = notarization.auth.toNotaryToolArgs()
-            return try {
-                var logContent = ""
-                runExternalTool(
-                    tool = MacUtils.xcrun,
-                    args =
-                        buildList {
-                            add("notarytool")
-                            add("log")
-                            add(submissionId)
-                            addAll(authArgs)
-                        },
-                    stdinStr = stdin,
-                    processStdout = { logContent = it },
-                    sensitiveArgs = notarization.auth.toNotaryToolCredentialValues(),
-                )
-                logContent.ifEmpty { null }
-            } catch (e: IllegalStateException) {
-                logger.warn("Could not fetch notarization log: ${e.message}")
-                null
-            }
-        }
-
-        private fun staple(packageFile: File) {
-            if (packageFile.extension.equals("zip", ignoreCase = true)) {
-                logger.lifecycle("Skipping staple for ${packageFile.name} (ZIP auto-update artifact)")
-                return
-            }
-            runExternalTool(
-                tool = MacUtils.xcrun,
-                args = listOf("stapler", "staple", packageFile.absolutePath),
-            )
         }
     }
 
