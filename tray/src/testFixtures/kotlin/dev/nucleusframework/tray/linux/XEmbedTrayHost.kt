@@ -86,7 +86,7 @@ public class XEmbedTrayHost(
     val embedded = CopyOnWriteArrayList<Long>()
 
     @Volatile private var closed = false
-    private val dpy: Pointer = x.XOpenDisplay(display) ?: error("cannot open $display")
+    private val dpy: Pointer = openDisplay(display) ?: error("cannot open $display")
     private val root = x.XDefaultRootWindow(dpy)
 
     @Volatile private var container = 0L
@@ -261,7 +261,7 @@ public class XEmbedTrayHost(
 
         fun dpy(name: String): Pointer {
             if (display != name) {
-                dpy = x.XOpenDisplay(name) ?: error("cannot open $name")
+                dpy = openDisplay(name) ?: error("cannot open $name")
                 display = name
             }
             return dpy!!
@@ -276,7 +276,9 @@ public class XEmbedTrayHost(
             if (x.XGetWindowAttributes(d, window, attrs) == 0) return null
             val rx = IntByReference()
             val ry = IntByReference()
-            x.XTranslateCoordinates(d, window, x.XDefaultRootWindow(d), 0, 0, rx, ry, LongByReference())
+            if (x.XTranslateCoordinates(d, window, x.XDefaultRootWindow(d), 0, 0, rx, ry, LongByReference()) == 0) {
+                return null
+            }
             return X11Probe.Box(rx.value, ry.value, attrs.getInt(8), attrs.getInt(12))
         }
 
@@ -290,7 +292,12 @@ public class XEmbedTrayHost(
             val children = PointerByReference()
             val count = IntByReference()
             if (x.XQueryTree(d, x.XDefaultRootWindow(d), root, parent, children, count) == 0) return emptyList()
-            val ids = if (count.value == 0) LongArray(0) else children.value.getLongArray(0, count.value)
+            val ids =
+                if (count.value == 0 || children.value == null) {
+                    LongArray(0)
+                } else {
+                    children.value.getLongArray(0, count.value)
+                }
             children.value?.let { x.XFree(it) }
             return ids
                 .filter { id ->
@@ -304,7 +311,15 @@ public class XEmbedTrayHost(
 
     @Suppress("FunctionName", "ktlint:standard:function-naming")
     private interface Xlib : Library {
+        fun XInitThreads(): Int
+
         fun XOpenDisplay(name: String?): Pointer?
+
+        fun XESetWireToError(
+            display: Pointer,
+            errorNumber: Int,
+            proc: XWireToError,
+        ): Pointer?
 
         fun XCloseDisplay(display: Pointer): Int
 
@@ -505,10 +520,20 @@ public class XEmbedTrayHost(
     }
 
     public companion object {
-        private val x by lazy { Native.load("X11", Xlib::class.java) }
+        private val x by lazy { Native.load("X11", Xlib::class.java).also { it.XInitThreads() } }
         private val xtst by lazy { Native.load("Xtst", Xtst::class.java) }
+        private val dropError = XWireToError { _, _, _ -> 0 }
 
-        internal fun openDisplay(name: String): Pointer? = x.XOpenDisplay(name)
+        /**
+         * Opens an X display with a per-display wire-to-error converter that drops every X error
+         * code so racing against a concurrently destroyed window (e.g. `BadWindow` on
+         * `XGetWindowAttributes` after `XQueryTree`) returns failure instead of hitting Xlib's
+         * default error handler and exiting the test JVM.
+         */
+        internal fun openDisplay(name: String): Pointer? =
+            x.XOpenDisplay(name)?.also { dpy ->
+                for (code in 1..MAX_ERROR_CODE) x.XESetWireToError(dpy, code, dropError)
+            }
 
         /** Xvfb and libXtst are there: the XEmbed tests can run. */
         val isAvailable: Boolean by lazy { PrivateXServer.isAvailable && runCatching { xtst }.isSuccess }
@@ -520,6 +545,7 @@ public class XEmbedTrayHost(
         const val XK_RIGHT: Long = 0xff53
         const val XK_LEFT: Long = 0xff51
 
+        private const val MAX_ERROR_CODE = 255
         private const val XEVENT_SIZE = 192L
         private const val ATTRS_SIZE = 136L
         private const val SET_ATTRS_SIZE = 112L
