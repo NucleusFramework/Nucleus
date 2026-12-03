@@ -66,6 +66,10 @@ project(":plugin") {
     configurePluginBuildQuality()
 }
 
+project(":cli") {
+    configurePluginBuildQuality()
+}
+
 lighthouse {
     enableTestCoverageCheck.set(false)
 }
