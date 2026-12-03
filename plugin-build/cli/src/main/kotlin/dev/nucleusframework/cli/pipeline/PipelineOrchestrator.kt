@@ -8,15 +8,8 @@ import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
-import dev.nucleusframework.cli.toolchains.CachePaths
-import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
-import dev.nucleusframework.cli.toolchains.HttpDownloader
-import dev.nucleusframework.cli.toolchains.JdkProvisioner
-import dev.nucleusframework.cli.toolchains.NodeProvisioner
-import dev.nucleusframework.cli.toolchains.ProguardProvisioner
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.packaging.AotCacheRequest
@@ -32,14 +25,20 @@ import dev.nucleusframework.packaging.GraalvmMetadataRequest
 import dev.nucleusframework.packaging.GraalvmNativeImageRequest
 import dev.nucleusframework.packaging.GraalvmNativeImageResult
 import dev.nucleusframework.packaging.GraalvmPgoRequest
+import dev.nucleusframework.packaging.GraalvmResolveRequest
 import dev.nucleusframework.packaging.GraalvmToolchainInfo
+import dev.nucleusframework.packaging.JdkResolveRequest
 import dev.nucleusframework.packaging.JdkRuntimeInfo
 import dev.nucleusframework.packaging.MergeUpdateYmlRequest
+import dev.nucleusframework.packaging.NodeResolveRequest
 import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.NucleusToolchains
+import dev.nucleusframework.packaging.OracleMetadataRepoRequest
 import dev.nucleusframework.packaging.PackageInstallerRequest
 import dev.nucleusframework.packaging.PackageInstallerResult
 import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.packaging.PrepareJarsRequest
+import dev.nucleusframework.packaging.ProguardResolveRequest
 import dev.nucleusframework.packaging.RuntimeImageRequest
 import java.io.File
 
@@ -66,7 +65,15 @@ internal class PipelineOrchestrator(
     fun resolveJdk(loaded: LoadedConfig): Pair<File, JdkRuntimeInfo> {
         val app = loaded.config.application
         val opt = ConfigLoader.resolveOptimizations(app)
-        val javaHome = JdkProvisioner.resolveJavaHome(app.javaHome, opt.lastJdk, logger, runner)
+        val javaHome =
+            NucleusToolchains.resolveJdk(
+                request =
+                    JdkResolveRequest(
+                        configuredJavaHome = app.javaHome?.takeIf { it.isNotBlank() }?.let(::File),
+                        autoDownloadLatest = opt.lastJdk,
+                    ),
+                services = services,
+            )
         val info =
             NucleusPackaging.checkRuntime(
                 request = CheckRuntimeRequest(javaHome = javaHome, checkJdkVendor = false),
@@ -117,7 +124,10 @@ internal class PipelineOrchestrator(
         val javaHome = if (runProguard) resolveJdk(loaded).first else null
         val proguardClasspath =
             if (runProguard) {
-                ProguardProvisioner.resolveClasspath(pgConfig, loaded.projectDir, logger)
+                NucleusToolchains.resolveProguard(
+                    request = ProguardResolveRequest(config = pgConfig, projectDir = loaded.projectDir),
+                    services = services,
+                )
             } else {
                 emptyList()
             }
@@ -291,8 +301,13 @@ internal class PipelineOrchestrator(
             }
 
         val needsNode = compatible.any { it != TargetFormat.RawAppImage }
-        val node = if (needsNode) NodeProvisioner.resolveNode(dist.nodeJs, logger, runner) else null
-        val ebCacheDir = CachePaths.electronBuilderDir(ElectronBuilderToolManager.ELECTRON_BUILDER_VERSION)
+        val node =
+            if (needsNode) {
+                NucleusToolchains.resolveNode(NodeResolveRequest(config = dist.nodeJs), services = services)
+            } else {
+                null
+            }
+        val ebCacheDir = NucleusToolchains.defaultElectronBuilderCacheDir()
         val fallbackName = AppIdentityResolver.resolvePackageName(dist)
 
         for (format in compatible) {
@@ -435,8 +450,8 @@ internal class PipelineOrchestrator(
                 PackageInstallerResult(TargetFormat.RawAppImage, built.distributableDir, listOf(built.binary)),
             )
         }
-        val node = NodeProvisioner.resolveNode(dist.nodeJs, logger, runner)
-        val ebCacheDir = CachePaths.electronBuilderDir(ElectronBuilderToolManager.ELECTRON_BUILDER_VERSION)
+        val node = NucleusToolchains.resolveNode(NodeResolveRequest(config = dist.nodeJs), services = services)
+        val ebCacheDir = NucleusToolchains.defaultElectronBuilderCacheDir()
         val fallbackName = AppIdentityResolver.resolvePackageName(dist)
         val baseOut =
             resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("graalvm/packages")
@@ -543,15 +558,15 @@ internal class PipelineOrchestrator(
         )
     }
 
-    private fun resolveGraalvmToolchain(gcfg: GraalvmConfig): GraalvmToolchainInfo {
-        val graal = GraalvmProvisioner.resolve(gcfg.toolchain, logger, runner)
-        return GraalvmToolchainInfo(
-            home = graal.home,
-            nativeImage = graal.nativeImage,
-            isOracle = graal.isOracle,
-            version = graal.graalvmVersion,
+    private fun resolveGraalvmToolchain(gcfg: GraalvmConfig): GraalvmToolchainInfo =
+        NucleusToolchains.resolveGraalvm(
+            request =
+                GraalvmResolveRequest(
+                    config = gcfg.toolchain,
+                    additionalSearchRoots = listOf(NucleusToolchains.gradleCacheRoot().resolve("graalvm")),
+                ),
+            services = services,
         )
-    }
 
     private fun resolveConfiguredAppResourcesDir(loaded: LoadedConfig): File? =
         loaded.config.build.appResourcesDir
@@ -559,27 +574,9 @@ internal class PipelineOrchestrator(
             ?.let { resolvePath(loaded.projectDir, it) }
             ?.takeIf { it.isDirectory }
 
-    private fun resolveOracleRepoZip(gcfg: GraalvmConfig): File? {
-        val repoCfg = gcfg.metadataRepository
-        if (!repoCfg.enabled) return null
-        val local = repoCfg.localZip?.takeIf { it.isNotBlank() }?.let(::File)
-        if (local != null) return local.takeIf { it.isFile }
-        val cached =
-            CachePaths
-                .metadataRepoDir(repoCfg.version)
-                .resolve("graalvm-reachability-metadata-${repoCfg.version}.zip")
-        if (!cached.isFile) {
-            val url =
-                "https://github.com/oracle/graalvm-reachability-metadata/releases/download/" +
-                    "${repoCfg.version}/graalvm-reachability-metadata-${repoCfg.version}.zip"
-            runCatching {
-                logger.lifecycle("Downloading Oracle GraalVM metadata repository v${repoCfg.version}...")
-                HttpDownloader.downloadFile(url, cached, logger)
-            }.onFailure { err ->
-                logger.warn("Could not download Oracle metadata repository (${err.message}); continuing without L2")
-                return null
-            }
-        }
-        return cached.takeIf { it.isFile }
-    }
+    private fun resolveOracleRepoZip(gcfg: GraalvmConfig): File? =
+        NucleusToolchains.resolveOracleMetadataRepo(
+            request = OracleMetadataRepoRequest(config = gcfg.metadataRepository),
+            services = services,
+        )
 }

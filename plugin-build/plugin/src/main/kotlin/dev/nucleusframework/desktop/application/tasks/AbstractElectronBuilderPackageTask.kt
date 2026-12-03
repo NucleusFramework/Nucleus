@@ -33,10 +33,7 @@ import dev.nucleusframework.desktop.application.internal.MacDmgLzma
 import dev.nucleusframework.desktop.application.internal.MacAppLinks
 import dev.nucleusframework.desktop.application.internal.MacSigner
 import dev.nucleusframework.desktop.application.internal.MacSignerImpl
-import dev.nucleusframework.desktop.application.internal.NodeToolchainProvisioner
-import dev.nucleusframework.desktop.application.internal.NodeToolchainRequest
 import dev.nucleusframework.desktop.application.internal.asCoreExec
-import dev.nucleusframework.desktop.application.internal.NucleusProperties
 import dev.nucleusframework.desktop.application.internal.NoCertificateSigner
 import dev.nucleusframework.desktop.application.internal.WindowsAppImageSigner
 import dev.nucleusframework.desktop.application.internal.WindowsKitsLocator
@@ -44,7 +41,10 @@ import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreEle
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderConfigGenerator
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderInvocation
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
-import dev.nucleusframework.desktop.application.internal.electronbuilder.NodeJsDetector
+import dev.nucleusframework.packaging.NodeJsConfig
+import dev.nucleusframework.packaging.NodeResolveRequest
+import dev.nucleusframework.packaging.NucleusToolchains
+import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.desktop.application.internal.files.copyTree
 import dev.nucleusframework.desktop.application.internal.files.deleteRecursivelySafe
 import dev.nucleusframework.desktop.application.internal.files.isDylibPath
@@ -390,8 +390,9 @@ abstract class AbstractElectronBuilderPackageTask
             ensureMacAdHocSigning(workingAppDir, targetFormat)
             val appxManifest = stageAppXManifest(dist, workingAppDir, outputDir)
 
-            val (node, npm) = resolveNodeJs()
-            validateNodeVersion(node)
+            val nodeToolchain = resolveNodeJs()
+            val node = nodeToolchain.node
+            val npm = nodeToolchain.npm
 
             val linuxIconOverride = prepareLinuxIconSet(outputDir)
             val windowsIconOverride = resolveWindowsIcon()
@@ -509,68 +510,29 @@ abstract class AbstractElectronBuilderPackageTask
         }
 
         /**
-         * Resolves the `node` and `npm` electron-builder runs with: the explicitly configured
-         * installation, else the one the plugin provisions itself, else whatever is on `PATH`.
+         * Resolves the `node` and `npm` electron-builder runs with via [NucleusToolchains.resolveNode]:
+         * explicitly configured installation, else the one the plugin provisions itself, else `PATH`.
          */
-        private fun resolveNodeJs(): Pair<File, File> {
-            customNodePath.orNull?.let { return detectOnPath(it) }
-            if (!nodeAutoDownload.get()) return detectOnPath(customNodePath = null)
-
-            val provisioned =
-                runCatching {
-                    NodeToolchainProvisioner.provision(
-                        request =
-                            NodeToolchainRequest(
+        private fun resolveNodeJs() =
+            NucleusToolchains.resolveNode(
+                request =
+                    NodeResolveRequest(
+                        config =
+                            NodeJsConfig(
                                 version = nodeVersion.get(),
-                                os = currentOS,
-                                arch = currentArch,
-                                installBaseDir = File(nodeInstallDir.get()),
+                                autoDownload = nodeAutoDownload.get(),
+                                installDir = nodeInstallDir.get(),
+                                customPath = customNodePath.orNull,
                             ),
-                        exec = execOperations.asCoreExec(),
+                        preferSystemPath = false,
+                        fallbackToSystemPathOnDownloadError = true,
+                    ),
+                services =
+                    PackagingServices(
                         logger = logger.asNucleusLogger(),
-                    )
-                }
-            val failure = provisioned.exceptionOrNull()
-            return if (failure != null) {
-                // An offline machine with a usable Node.js installed should still package.
-                logger.warn(
-                    "Could not provision Node.js ($failure) — falling back to the one on PATH. " +
-                        "Set nativeDistributions { nodejs { autoDownload = false } } to silence this.",
-                )
-                detectOnPath(customNodePath = null)
-            } else {
-                val installation = provisioned.getOrThrow()
-                installation.node to installation.npm
-            }
-        }
-
-        private fun detectOnPath(customNodePath: String?): Pair<File, File> {
-            val node =
-                NodeJsDetector.detectNode(customNodePath, logger.asNucleusLogger()) ?: throw GradleException(
-                    "node not found. Node.js 18+ is required for electron-builder packaging. " +
-                        "Enable nativeDistributions { nodejs { autoDownload } } to let the plugin " +
-                        "download one, install Node.js, or set the " +
-                        "'${NucleusProperties.ELECTRON_BUILDER_NODE_PATH}' Gradle property.",
-                )
-            val npm =
-                NodeJsDetector.detectNpm(customNodePath, logger.asNucleusLogger()) ?: throw GradleException(
-                    "npm not found next to ${node.absolutePath}. It provisions the pinned " +
-                        "electron-builder toolchain from the plugin's package-lock.json. Install " +
-                        "Node.js 18+ (npm ships with it) or set the " +
-                        "'${NucleusProperties.ELECTRON_BUILDER_NODE_PATH}' Gradle property.",
-                )
-            return node to npm
-        }
-
-        private fun validateNodeVersion(node: File) {
-            val version = NodeJsDetector.getNodeVersion(node) ?: return
-            if (!NodeJsDetector.isNodeVersionSupported(version)) {
-                throw GradleException(
-                    "Node.js $version is not supported. Version 18+ is required for electron-builder.",
-                )
-            }
-            logger.info("Using Node.js: ${node.absolutePath} ($version)")
-        }
+                        processExecutor = execOperations.asCoreExec(),
+                    ),
+            )
 
         private class PackagingInputs(
             val settings: String,
