@@ -56,7 +56,7 @@ Each line is the Nucleus surface that project actually depends on:
 - [Keyguard](https://github.com/AChep/keyguard-app) ![stars](https://img.shields.io/github/stars/AChep/keyguard-app?style=social) — tray
 - [CrossPaste](https://github.com/CrossPaste/crosspaste-desktop) ![stars](https://img.shields.io/github/stars/CrossPaste/crosspaste-desktop?style=social) — tray
 - [Husi](https://github.com/xchacha20-poly1305/husi) ![stars](https://img.shields.io/github/stars/xchacha20-poly1305/husi?style=social) — notifications, autolaunch, darkmode-detector, scheduler, core-runtime, tray
-- [Flare](https://github.com/DimensionDev/Flare) ![stars](https://img.shields.io/github/stars/DimensionDev/Flare?style=social) — packaging plugin, JNI window backend, darkmode-detector, aot-runtime
+- [Flare](https://github.com/flaresocialapp/Flare) ![stars](https://img.shields.io/github/stars/flaresocialapp/Flare?style=social) — packaging plugin, JNI window backend, darkmode-detector, aot-runtime
 - [miuix](https://github.com/compose-miuix-ui/miuix) ![stars](https://img.shields.io/github/stars/compose-miuix-ui/miuix?style=social) — packaging plugin, Tao backend, nucleus-application, window-core, core-runtime, darkmode-detector, aot-runtime, graalvm-runtime, energy-manager, linux-hidpi, menu-macos, sf-symbols, spellcheck
 - [Amethyst (Nostr)](https://github.com/vitorpamplona/amethyst) ![stars](https://img.shields.io/github/stars/vitorpamplona/amethyst?style=social) — notifications, core-runtime, darkmode-detector, tray
 - [FileKit](https://github.com/vinceglb/FileKit) ![stars](https://img.shields.io/github/stars/vinceglb/FileKit?style=social) — packaging plugin, Tao backend, nucleus-application, core-runtime
@@ -72,12 +72,32 @@ Each line is the Nucleus surface that project actually depends on:
 - [Hachimi World](https://github.com/HachimiWorld/hachimi-world-client) ![stars](https://img.shields.io/github/stars/HachimiWorld/hachimi-world-client?style=social) — tray
 - [ZonePane](https://zonepane.com/) — packaging plugin, Tao backend
 - [WG Tunnel](https://github.com/wgtunnel/desktop) — packaging plugin, Tao backend, nucleus-application, window-material3, core-runtime, darkmode-detector, system-color, energy-manager, system-info, updater, graalvm-runtime, tray
-- [Zayit](https://github.com/kdroidFilter/Zayit) — packaging plugin, Tao backend, nucleus-application, window-core, window-jewel, core-runtime, darkmode-detector, system-color, system-info, energy-manager, notifications, updater, aot-runtime, graalvm-runtime, native-http, launcher, menu-macos, taskbar-progress-tao, sf-symbols
-- [NOMM](https://github.com/Combat787/NOMM) — packaging plugin, Tao backend, nucleus-application, window-material3, core-runtime, darkmode-detector, notifications, taskbar-progress, updater, aot-runtime, native-http, fs-watcher
+- [YPtun](https://github.com/yanisplugg/yptun) — tray
 - [FuoEvolve](https://github.com/feeluown/FuoEvolve) — packaging plugin, Tao backend, nucleus-application, graalvm-runtime, media-control, notifications, launcher, tray
+- [Zayit](https://github.com/kdroidFilter/Zayit) — packaging plugin, Tao backend, nucleus-application, window-core, window-jewel, core-runtime, darkmode-detector, system-color, system-info, energy-manager, notifications, updater, aot-runtime, graalvm-runtime, native-http, launcher, menu-macos, taskbar-progress-tao, sf-symbols
+- [v2whitelist](https://github.com/NullCoreDeveloper/v2whitelist) — tray
+- [SchildiChat Revenge](https://github.com/SchildiChat/schildi-revenge) — tray
+- [Lampcord](https://github.com/l6t9/Lampcord) — packaging plugin, Tao backend, nucleus-application, darkmode-detector, system-color, energy-manager, notifications, native-http-ktor, tray, webview
+- [git-writer](https://github.com/jotalac/git-writer) — spellcheck
+- [NOMM](https://github.com/Combat787/NOMM) — packaging plugin, Tao backend, nucleus-application, window-material3, core-runtime, darkmode-detector, notifications, taskbar-progress, updater, aot-runtime, native-http, fs-watcher
+- [ArkAscendedServerManager](https://github.com/JensvandeWiel/ArkAscendedServerManager) — packaging plugin, JNI window backend, window-jewel, darkmode-detector, system-color, updater
+- [PixelSafe](https://github.com/StefanOltmann/pixelsafe) — packaging plugin, JNI window backend, aot-runtime
+- [SHTTPS](https://github.com/truefedex/shttps) — core-runtime, tray
+- [KittyTuneDesktop](https://github.com/alan7383/KittyTuneDesktop) — packaging plugin, Tao backend, nucleus-application, notifications, menu-macos, tray
 - [CozySpace](https://github.com/terrakok/CozySpace) — packaging plugin, Tao backend, nucleus-application, window-core, darkmode-detector, tray
 - [Amethyst](https://github.com/anthonyhfm/Amethyst) — packaging plugin, Tao backend, nucleus-application, updater, menu-macos, global-hotkey, system-info
 - [GitVantage](https://github.com/rocketraman/gitvantage) — packaging plugin, Tao backend, nucleus-application, darkmode-detector, notifications, fs-watcher
+- [CacheLinker](https://github.com/taomoe/CacheLinker) — packaging plugin, Tao backend, nucleus-application
+- [kc](https://github.com/domo-domino-desu/kc) — packaging plugin, Tao backend, nucleus-application, window-material3, core-runtime, webview
+- [MiWuX](https://github.com/sky130/MiWuX) — packaging plugin, Tao backend, nucleus-application, tray, tray-app
+- [CPPlayer-KMP](https://github.com/Aurora-Nasa-1/CPPlayer-KMP) — packaging plugin, Tao backend, nucleus-application, graalvm-runtime, notifications, tray
+- [Just Chatting](https://github.com/outadoc/just-chatting) — packaging plugin, core-runtime, darkmode-detector, updater
+- [Mach-O-viewer](https://github.com/terrakok/Mach-O-viewer) — packaging plugin, JNI window backend, window-jewel, core-runtime, darkmode-detector, system-color, aot-runtime
+- [CopyManga_Neo](https://github.com/rchdliang/CopyManga_Neo) — packaging plugin, Tao backend, nucleus-application, taskbar-progress-tao, notifications, tray
+- [ScrcpyViewerV2](https://github.com/jakepurple13/ScrcpyViewerV2) — packaging plugin, Tao backend, nucleus-application, window-material3, taskbar-progress-tao, updater, tray
+- [PakkuDesktop](https://github.com/juraj-hrivnak/PakkuDesktop) — packaging plugin, Tao backend, nucleus-application, window-core, window-jewel, core-runtime, darkmode-detector, graalvm-runtime, updater
+- [Warlock 3](https://github.com/sproctor/warlock3) — packaging plugin, Tao backend, nucleus-application, core-runtime, updater
+- [PaltaSound](https://github.com/AndresTarma1/PaltaSound) — packaging plugin, Tao backend, nucleus-application, window-material3, graalvm-runtime, notifications, global-hotkey, media-control, autolaunch, updater, tray
 
 ## Showcase
 
