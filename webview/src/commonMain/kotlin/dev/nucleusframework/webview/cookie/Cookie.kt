@@ -2,6 +2,9 @@ package dev.nucleusframework.webview.cookie
 
 /**
  * Cookie data class.
+ *
+ * @property expiresDate Expiration timestamp in milliseconds since the Unix epoch, or `null` for a
+ *   session cookie.
  */
 public data class Cookie(
     val name: String,
