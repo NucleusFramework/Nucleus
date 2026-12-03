@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.toolchains
 
-import dev.nucleusframework.cli.config.ProguardConfig
+import dev.nucleusframework.packaging.ProguardConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.NucleusCliException
 import java.io.File

@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.AotCacheConfig
+import dev.nucleusframework.packaging.AotCacheConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner

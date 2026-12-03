@@ -1,7 +1,7 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.AdditionalLauncherConfig
 import dev.nucleusframework.cli.config.NucleusConfig
+import dev.nucleusframework.packaging.AdditionalLauncherConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.EmbeddedResources
 import dev.nucleusframework.cli.core.LogMode

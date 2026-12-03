@@ -1,8 +1,8 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.DistributionsConfig
-import dev.nucleusframework.cli.config.GraalvmConfig
 import dev.nucleusframework.cli.config.NucleusConfig
+import dev.nucleusframework.packaging.DistributionsConfig
+import dev.nucleusframework.packaging.GraalvmConfig
 import dev.nucleusframework.cli.core.NucleusCliException
 import dev.nucleusframework.desktop.application.internal.files.copyTree
 import dev.nucleusframework.desktop.application.internal.files.resolvePath

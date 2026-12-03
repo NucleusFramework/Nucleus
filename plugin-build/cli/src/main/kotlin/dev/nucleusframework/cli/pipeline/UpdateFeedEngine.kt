@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.S3PublishConfig
+import dev.nucleusframework.packaging.S3PublishConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.desktop.application.internal.S3UploadConfig

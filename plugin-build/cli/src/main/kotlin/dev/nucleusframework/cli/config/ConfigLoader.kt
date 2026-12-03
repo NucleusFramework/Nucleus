@@ -5,6 +5,7 @@ import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.EffectiveOptimizations
 import dev.nucleusframework.desktop.application.internal.NucleusOptimization
+import dev.nucleusframework.packaging.PackagingConfig
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -91,7 +92,7 @@ object ConfigLoader {
     }
 
     /** Resolves effective per-knob [EffectiveOptimizations] respecting the master switch. */
-    fun resolveOptimizations(app: ApplicationConfig): EffectiveOptimizations {
+    fun resolveOptimizations(app: PackagingConfig): EffectiveOptimizations {
         val opt = app.optimization
         return NucleusOptimization.resolve(
             master = app.nucleusOptimization,

@@ -1,7 +1,7 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.DistributionsConfig
-import dev.nucleusframework.cli.config.PublishConfig
+import dev.nucleusframework.packaging.DistributionsConfig
+import dev.nucleusframework.packaging.PublishConfig
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderConfigGenerator

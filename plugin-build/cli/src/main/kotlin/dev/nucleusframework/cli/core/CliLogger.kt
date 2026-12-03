@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.core
 
-import dev.nucleusframework.core.NucleusLogger
+import dev.nucleusframework.packaging.NucleusLogger
 import java.io.PrintStream
 
 /**

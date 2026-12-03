@@ -2,12 +2,12 @@
 
 package dev.nucleusframework.desktop.application.internal
 
-import dev.nucleusframework.core.CoreExec
-import dev.nucleusframework.core.CoreExecResult
-import dev.nucleusframework.core.NucleusLogger
 import dev.nucleusframework.desktop.application.dsl.LaunchAgentDefinition
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.packaging.NucleusLogger
+import dev.nucleusframework.packaging.ProcessExecutor
+import dev.nucleusframework.packaging.ProcessResult
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
@@ -16,7 +16,7 @@ import org.gradle.process.ExecOperations
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** Adapts a Gradle [Logger] to the Gradle-free [NucleusLogger] interface used by `:core`. */
+/** Adapts a Gradle [Logger] to the Gradle-free [NucleusLogger] interface used by `nucleus-packaging`. */
 internal fun Logger.asNucleusLogger(): NucleusLogger =
     object : NucleusLogger {
         override fun debug(message: String) = this@asNucleusLogger.debug(message)
@@ -30,9 +30,9 @@ internal fun Logger.asNucleusLogger(): NucleusLogger =
         override fun error(message: String) = this@asNucleusLogger.error(message)
     }
 
-/** Adapts Gradle [ExecOperations] to the Gradle-free [CoreExec] interface used by `:core`. */
-internal fun ExecOperations.asCoreExec(): CoreExec =
-    CoreExec { command, workingDir, environment ->
+/** Adapts Gradle [ExecOperations] to the Gradle-free [ProcessExecutor] interface used by `nucleus-packaging`. */
+internal fun ExecOperations.asCoreExec(): ProcessExecutor =
+    ProcessExecutor { command, workingDir, environment ->
         val stdout = ByteArrayOutputStream()
         val stderr = ByteArrayOutputStream()
         val result =
@@ -54,12 +54,12 @@ internal fun ExecOperations.asCoreExec(): CoreExec =
                     append(errStr)
                 }
             }
-        CoreExecResult(result.exitValue, output = merged, stdout = outStr, stderr = errStr)
+        ProcessResult(result.exitValue, output = merged, stdout = outStr, stderr = errStr)
     }
 
-/** Adapts [ExternalToolRunner] to the Gradle-free [CoreExec] interface used by `:core`. */
-internal fun ExternalToolRunner.asCoreExec(): CoreExec =
-    CoreExec { command, workingDir, environment ->
+/** Adapts [ExternalToolRunner] to the Gradle-free [ProcessExecutor] interface used by `nucleus-packaging`. */
+internal fun ExternalToolRunner.asCoreExec(): ProcessExecutor =
+    ProcessExecutor { command, workingDir, environment ->
         var capturedStdout = ""
         val result =
             this(
@@ -71,7 +71,7 @@ internal fun ExternalToolRunner.asCoreExec(): CoreExec =
                 processStdout = { capturedStdout = it },
                 logToConsole = ExternalToolRunner.LogToConsole.Never,
             )
-        CoreExecResult(result.exitValue, output = capturedStdout, stdout = capturedStdout, stderr = "")
+        ProcessResult(result.exitValue, output = capturedStdout, stdout = capturedStdout, stderr = "")
     }
 
 /** Gradle factory for `:core`'s [LinuxSigner] backed by [ExternalToolRunner] and Gradle [Logger]. */
