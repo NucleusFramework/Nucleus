@@ -299,4 +299,45 @@ public object NucleusPackaging {
         request: GraalvmPgoRequest,
         services: PackagingServices = PackagingServices(),
     ): GraalvmNativeImageResult = GraalvmNativeImageStep.runPgo(config, request, services)
+
+    /**
+     * Merges per-format `<channel>*.yml` auto-update manifests into unified manifests and
+     * optionally uploads them to S3 according to `config.nativeDistributions.publish.s3`.
+     */
+    public fun mergeUpdateYml(
+        config: PackagingConfig,
+        request: MergeUpdateYmlRequest,
+        services: PackagingServices = PackagingServices(),
+    ): MergeUpdateYmlResult = UpdateFeedStep.merge(config, request, services)
+
+    /**
+     * Serves merged auto-update manifests and companion installer artifacts over a local loopback
+     * HTTP server supporting HTTP Range requests, throttling, and latency simulation.
+     */
+    public fun serveUpdateFeed(
+        request: ServeUpdateFeedRequest,
+        services: PackagingServices = PackagingServices(),
+    ): Unit = UpdateFeedStep.serve(request, services)
+
+    /**
+     * Generates a Flathub submission repository (`<appId>.yml` and optional `flathub.json`) from a
+     * local `tar.gz` archive or remote release URLs configured under `nativeDistributions.linux.flathub`.
+     */
+    public fun generateFlathubRepository(
+        config: PackagingConfig,
+        request: FlathubRepositoryRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = FlathubStep.generate(config, request, services)
+
+    /**
+     * High-level end-to-end JVM desktop packaging orchestrator composing runtime validation,
+     * `jlink` runtime creation, JAR preparation, `jpackage` app-image creation, optional AOT cache
+     * training, `electron-builder` installer packaging, multi-format update manifest merging, and
+     * optional macOS notarization.
+     */
+    public fun packageAll(
+        config: PackagingConfig,
+        request: PackageAllRequest,
+        services: PackagingServices = PackagingServices(),
+    ): PackageAllResult = PackageAllStep.packageAll(config, request, services)
 }

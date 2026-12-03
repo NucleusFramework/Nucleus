@@ -1,11 +1,13 @@
 package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
-import dev.nucleusframework.desktop.application.internal.UpdateFeedServerOptions
-import dev.nucleusframework.desktop.application.internal.asNucleusLogger
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.notNullProperty
 import dev.nucleusframework.internal.utils.nullableProperty
+import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.ServeUpdateFeedRequest
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.provider.Property
@@ -41,26 +43,26 @@ abstract class AbstractServeUpdateFeedTask : AbstractNucleusTask() {
     val timeoutSeconds: Property<Long> = objects.nullableProperty()
 
     /** Serves the merged manifests and the artifacts on the loopback interface until cancelled or timed out. */
+    @OptIn(ExperimentalNucleusPackagingApi::class)
     @TaskAction
     fun serve() {
-        val options =
-            UpdateFeedServerOptions(
-                port = port.get(),
-                throttleBytesPerSecond = throttleBytesPerSecond.orNull,
-                latencyMillis = latencyMillis.orNull,
-                timeoutSeconds = timeoutSeconds.orNull,
-            )
         try {
-            UpdateFeedServer.serve(
-                outputDirs = perFormatOutputDirs.files.toList(),
-                options = options,
-                logger = logger.asNucleusLogger(),
-                extraBannerLines = { url ->
-                    listOf(
-                        "  (an installed app must set UpdaterConfig.allowLaunchOverrides; " +
-                            "./gradlew run -Pnucleus.updater.feedUrl=$url always works)",
-                    )
-                },
+            NucleusPackaging.serveUpdateFeed(
+                request =
+                    ServeUpdateFeedRequest(
+                        inputDirs = perFormatOutputDirs.files.toList(),
+                        port = port.get(),
+                        throttleBytesPerSecond = throttleBytesPerSecond.orNull,
+                        latencyMillis = latencyMillis.orNull,
+                        timeoutSeconds = timeoutSeconds.orNull,
+                        extraBannerLines = { url ->
+                            listOf(
+                                "  (an installed app must set UpdaterConfig.allowLaunchOverrides; " +
+                                    "./gradlew run -Pnucleus.updater.feedUrl=$url always works)",
+                            )
+                        },
+                    ),
+                services = logger.asPackagingServices(),
             )
         } catch (e: IllegalStateException) {
             throw GradleException(e.message ?: "Failed to start update feed server", e)

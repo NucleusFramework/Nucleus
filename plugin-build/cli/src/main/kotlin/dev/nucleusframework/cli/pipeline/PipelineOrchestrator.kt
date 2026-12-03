@@ -16,7 +16,6 @@ import dev.nucleusframework.cli.toolchains.NodeProvisioner
 import dev.nucleusframework.cli.toolchains.ProguardProvisioner
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentOS
@@ -35,6 +34,7 @@ import dev.nucleusframework.packaging.GraalvmNativeImageResult
 import dev.nucleusframework.packaging.GraalvmPgoRequest
 import dev.nucleusframework.packaging.GraalvmToolchainInfo
 import dev.nucleusframework.packaging.JdkRuntimeInfo
+import dev.nucleusframework.packaging.MergeUpdateYmlRequest
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.PackageInstallerRequest
 import dev.nucleusframework.packaging.PackageInstallerResult
@@ -326,12 +326,17 @@ internal class PipelineOrchestrator(
 
         val updateDirs = results.filter { it.format.producesUpdateManifest }.map { it.outputDir }.distinct()
         if (updateDirs.size > 1) {
-            val merged = UpdateYmlPublish.discoverAndMerge(updateDirs.filter(File::isDirectory))
-            val mergedDir = outputDir.resolve("packages/merged-update-yml").apply { mkdirs() }
-            for (m in merged) {
-                mergedDir.resolve(m.fileName).writeText(m.content)
-                logger.lifecycle("Merged multi-format update manifest: ${mergedDir.resolve(m.fileName).absolutePath}")
-            }
+            NucleusPackaging.mergeUpdateYml(
+                config = loaded.config.application,
+                request =
+                    MergeUpdateYmlRequest(
+                        inputDirs = updateDirs,
+                        outputDir = outputDir.resolve("packages/merged-update-yml"),
+                        uploadToS3 = false,
+                        failWhenEmpty = false,
+                    ),
+                services = services,
+            )
         }
         return results
     }

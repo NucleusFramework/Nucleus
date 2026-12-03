@@ -12,17 +12,17 @@ import dev.nucleusframework.cli.core.NucleusCliException
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.cli.pipeline.AppIdentityResolver
-import dev.nucleusframework.cli.pipeline.FlathubEngine
 import dev.nucleusframework.cli.pipeline.PipelineOrchestrator
-import dev.nucleusframework.cli.pipeline.UpdateFeedEngine
-import dev.nucleusframework.packaging.NotarizeRequest
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
-import dev.nucleusframework.desktop.application.internal.UpdateFeedServerOptions
-import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.packaging.FlathubRepositoryRequest
+import dev.nucleusframework.packaging.MergeUpdateYmlRequest
+import dev.nucleusframework.packaging.NotarizeRequest
 import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.PackagingServices
+import dev.nucleusframework.packaging.ServeUpdateFeedRequest
 import dev.nucleusframework.packaging.SuggestModulesRequest
 import java.io.File
 import java.util.Locale
@@ -281,24 +281,23 @@ internal object NucleusCliApp {
         val dirs = resolveUpdateDirs(parsed, workingDir)
         when (sub) {
             "merge" -> {
-                val merged = UpdateYmlPublish.discoverAndMerge(dirs.filter(File::isDirectory))
-                if (merged.isEmpty()) {
-                    throw NucleusCliException("No update manifests (<channel>*.yml) found in ${dirs.joinToString()}")
-                }
                 val outDir =
                     parsed.opt("--out", "--output-dir")?.let { resolvePath(workingDir, it) }
                         ?: workingDir.resolve("build/nucleus/packages/merged-update-yml")
-                outDir.mkdirs()
-                for (m in merged) {
-                    val f = outDir.resolve(m.fileName)
-                    f.writeText(m.content)
-                    logger.lifecycle("Merged ${f.absolutePath}")
-                }
-                if (parsed.hasFlag("--upload-s3")) {
-                    val loaded = loadConfig(parsed, workingDir)
-                    val s3 = loaded.config.application.nativeDistributions.publish.s3
-                    UpdateFeedEngine.uploadToS3(merged, s3, logger)
-                }
+                val uploadS3 = parsed.hasFlag("--upload-s3")
+                val config =
+                    if (uploadS3) loadConfig(parsed, workingDir).config.application else PackagingConfig()
+                NucleusPackaging.mergeUpdateYml(
+                    config = config,
+                    request =
+                        MergeUpdateYmlRequest(
+                            inputDirs = dirs,
+                            outputDir = outDir,
+                            uploadToS3 = uploadS3,
+                            failWhenEmpty = true,
+                        ),
+                    services = PackagingServices(logger = logger),
+                )
             }
             "serve" -> serveUpdateFeed(dirs, parsed, logger)
             else -> throw NucleusCliException("Usage: nucleus update-yml <merge|serve> [options]")
@@ -339,7 +338,16 @@ internal object NucleusCliApp {
                 ?: resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("flathub")
         val localArchive = parsed.opt("--local-archive")?.let { resolvePath(workingDir, it) }
         val execName = AppIdentityResolver.resolveLinuxExecutableName(dist)
-        FlathubEngine.generateRepository(dist, outDir, execName, localArchive, logger)
+        NucleusPackaging.generateFlathubRepository(
+            config = loaded.config.application,
+            request =
+                FlathubRepositoryRequest(
+                    outputDir = outDir,
+                    fallbackExecutableName = execName,
+                    localArchive = localArchive,
+                ),
+            services = PackagingServices(logger = logger),
+        )
     }
 
     private fun handleGraalvm(
@@ -457,15 +465,18 @@ private fun serveUpdateFeed(
     parsed: ParsedCli,
     logger: CliLogger,
 ) {
-    val options =
-        UpdateFeedServerOptions(
-            port = parsed.opt("--port")?.toIntOrNull() ?: 8421,
-            throttleBytesPerSecond = parsed.opt("--throttle")?.toLongOrNull(),
-            latencyMillis = parsed.opt("--latency")?.toLongOrNull(),
-            timeoutSeconds = parsed.opt("--timeout")?.toLongOrNull(),
-        )
     try {
-        UpdateFeedServer.serve(dirs, options, logger)
+        NucleusPackaging.serveUpdateFeed(
+            request =
+                ServeUpdateFeedRequest(
+                    inputDirs = dirs,
+                    port = parsed.opt("--port")?.toIntOrNull() ?: 8421,
+                    throttleBytesPerSecond = parsed.opt("--throttle")?.toLongOrNull(),
+                    latencyMillis = parsed.opt("--latency")?.toLongOrNull(),
+                    timeoutSeconds = parsed.opt("--timeout")?.toLongOrNull(),
+                ),
+            services = PackagingServices(logger = logger),
+        )
     } catch (e: IllegalStateException) {
         cliFail(e.message ?: "Failed to serve update feed")
     }
