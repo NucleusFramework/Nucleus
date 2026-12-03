@@ -11,17 +11,9 @@ dependencies {
     implementation(project(":nucleus-packaging"))
     implementation(kotlin("stdlib"))
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.asm)
-    implementation(libs.thumbnailator)
-
-    // S3 auto-update manifest upload (same lightweight URLConnection client as :plugin).
-    implementation(libs.aws.s3) {
-        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
-        exclude(group = "software.amazon.awssdk", module = "apache-client")
-    }
-    implementation(libs.aws.url.connection.client)
 
     testImplementation(libs.junit)
+    testImplementation(libs.asm)
 }
 
 java {
@@ -158,7 +150,7 @@ tasks.register("nativeBinary") {
 
         // Reuse Nucleus's own curated AWT / Graphics2D / platform GraalVM reachability metadata so
         // headless ImageIO + Thumbnailator (icon resizing for Linux/Flathub/AppX/DMG) works natively.
-        val graalResDir = project(":plugin").file("src/main/resources/nucleus/graalvm")
+        val graalResDir = rootProject.file("plugin/src/main/resources/nucleus/graalvm")
         val platformJsonName =
             when {
                 isWindows -> "windows-reachability-metadata.json"
