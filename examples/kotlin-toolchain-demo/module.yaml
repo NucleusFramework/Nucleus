@@ -1,0 +1,14 @@
+product: jvm/app
+
+dependencies:
+  - $compose.desktop.currentOs
+  - org.jetbrains.compose.material3:material3:1.13.0
+  - dev.nucleusframework:nucleus.nucleus-application:3.0.1
+  - dev.nucleusframework:nucleus.window-material3:3.0.1
+
+settings:
+  compose:
+    enabled: true
+    version: 1.13.0
+  jvm:
+    release: 17

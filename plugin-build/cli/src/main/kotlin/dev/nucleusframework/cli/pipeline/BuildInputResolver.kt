@@ -55,7 +55,7 @@ internal object BuildInputResolver {
 
         runBuildCommandIfConfigured(cfg.build.command, cfg.build.workingDir, projectDir, logger, runner)
 
-        val (jars, explicitMainJar, isUberJar) = collectJars(loaded)
+        val (jars, explicitMainJar, isUberJar) = collectJars(loaded, workDir, logger)
         if (requireJars && jars.isEmpty()) {
             throw NucleusCliException(
                 "No input JARs found. Configure build.uberJar, build.classpathDir, build.classpathFile, " +
@@ -126,15 +126,22 @@ internal object BuildInputResolver {
         )
     }
 
-    private fun collectJars(loaded: LoadedConfig): Triple<List<File>, File?, Boolean> {
+    private fun collectJars(
+        loaded: LoadedConfig,
+        workDir: File,
+        logger: CliLogger,
+    ): Triple<List<File>, File?, Boolean> {
         val build = loaded.config.build
         val projectDir = loaded.projectDir
 
-        // Mode 1: Uber / Fat / Deploy JAR
+        // Mode 1: Uber / Fat / Deploy / Nested Boot Executable JAR (e.g. Kotlin Toolchain `kotlin package`)
         if (!build.uberJar.isNullOrBlank()) {
             val uber = FileUtils.resolvePath(projectDir, build.uberJar)
             if (!uber.isFile) {
                 dev.nucleusframework.cli.core.cliFail("Configured build.uberJar not found: ${uber.absolutePath}")
+            }
+            if (NestedBootJarUnpacker.isNestedBootJar(uber)) {
+                return NestedBootJarUnpacker.unpack(uber, workDir.resolve("boot-unpack"), logger)
             }
             return Triple(listOf(uber), uber, true)
         }
@@ -146,45 +153,66 @@ internal object BuildInputResolver {
                 if (!f.isFile) {
                     dev.nucleusframework.cli.core.cliFail("Configured build.mainJar not found: ${f.absolutePath}")
                 }
-                collected += f.canonicalFile
-                f.canonicalFile
+                f.canonicalFile.also { collected += it }
             }
+        collectFromClasspathDir(build.classpathDir, projectDir, collected)
+        collectFromClasspathFile(build.classpathFile, projectDir, collected)
+        collectFromClasspathList(build.classpath, projectDir, collected)
 
-        // Mode 2: Directory of JARs
-        build.classpathDir?.takeIf { it.isNotBlank() }?.let { dirPath ->
-            val dir = FileUtils.resolvePath(projectDir, dirPath)
-            if (!dir.isDirectory) {
-                dev.nucleusframework.cli.core.cliFail(
-                    "Configured build.classpathDir is not a directory: ${dir.absolutePath}",
-                )
-            }
-            dir
-                .walkTopDown()
-                .filter { it.isFile && it.extension.equals("jar", ignoreCase = true) }
-                .sortedBy { it.name }
-                .forEach { collected += it.canonicalFile }
+        val jarList = collected.toList()
+        if (jarList.size == 1 && NestedBootJarUnpacker.isNestedBootJar(jarList.first())) {
+            return NestedBootJarUnpacker.unpack(jarList.first(), workDir.resolve("boot-unpack"), logger)
         }
+        return Triple(jarList, explicitMain, false)
+    }
 
-        // Mode 3: Classpath file (newline / ':' / ';' separated)
-        build.classpathFile?.takeIf { it.isNotBlank() }?.let { cpFilePath ->
-            val cpFile = FileUtils.resolvePath(projectDir, cpFilePath)
-            if (!cpFile.isFile) {
-                dev.nucleusframework.cli.core.cliFail(
-                    "Configured build.classpathFile not found: ${cpFile.absolutePath}",
-                )
-            }
-            val raw = cpFile.readText(Charsets.UTF_8)
-            val tokens = raw.split('\n', '\r', File.pathSeparatorChar, ';').map { it.trim() }.filter { it.isNotEmpty() }
-            for (token in tokens) {
-                val entry = FileUtils.resolvePath(projectDir, token)
-                if (entry.isFile && entry.extension.equals("jar", ignoreCase = true)) {
-                    collected += entry.canonicalFile
-                }
-            }
+    private fun collectFromClasspathDir(
+        dirPath: String?,
+        projectDir: File,
+        collected: MutableSet<File>,
+    ) {
+        val path = dirPath?.takeIf { it.isNotBlank() } ?: return
+        val dir = FileUtils.resolvePath(projectDir, path)
+        if (!dir.isDirectory) {
+            dev.nucleusframework.cli.core.cliFail(
+                "Configured build.classpathDir is not a directory: ${dir.absolutePath}",
+            )
         }
+        dir
+            .walkTopDown()
+            .filter { it.isFile && it.extension.equals("jar", ignoreCase = true) }
+            .sortedBy { it.name }
+            .forEach { collected += it.canonicalFile }
+    }
 
-        // Mode 4: Explicit classpath list
-        for (item in build.classpath) {
+    private fun collectFromClasspathFile(
+        cpFilePath: String?,
+        projectDir: File,
+        collected: MutableSet<File>,
+    ) {
+        val path = cpFilePath?.takeIf { it.isNotBlank() } ?: return
+        val cpFile = FileUtils.resolvePath(projectDir, path)
+        if (!cpFile.isFile) {
+            dev.nucleusframework.cli.core.cliFail(
+                "Configured build.classpathFile not found: ${cpFile.absolutePath}",
+            )
+        }
+        cpFile
+            .readText(Charsets.UTF_8)
+            .split('\n', '\r', File.pathSeparatorChar, ';')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { FileUtils.resolvePath(projectDir, it) }
+            .filter { it.isFile && it.extension.equals("jar", ignoreCase = true) }
+            .forEach { collected += it.canonicalFile }
+    }
+
+    private fun collectFromClasspathList(
+        items: List<String>,
+        projectDir: File,
+        collected: MutableSet<File>,
+    ) {
+        for (item in items) {
             val f = FileUtils.resolvePath(projectDir, item)
             when {
                 f.isFile && f.extension.equals("jar", ignoreCase = true) -> collected += f.canonicalFile
@@ -195,8 +223,6 @@ internal object BuildInputResolver {
                         .forEach { collected += it.canonicalFile }
             }
         }
-
-        return Triple(collected.toList(), explicitMain, false)
     }
 
     private fun resolveMainJar(
@@ -223,7 +249,10 @@ internal object BuildInputResolver {
     internal fun readManifestMainClass(jar: File): String? =
         runCatching {
             JarFile(jar).use { jf ->
-                jf.manifest?.mainAttributes?.getValue("Main-Class")?.trim()?.takeIf { it.isNotEmpty() }
+                val attrs = jf.manifest?.mainAttributes ?: return@use null
+                // Spring Boot / Kotlin Toolchain nested JARs declare the real app entry point in Start-Class.
+                val startClass = attrs.getValue("Start-Class")?.trim()?.takeIf { it.isNotEmpty() }
+                startClass ?: attrs.getValue("Main-Class")?.trim()?.takeIf { it.isNotEmpty() }
             }
         }.getOrNull()
 

@@ -143,8 +143,19 @@ class ConfigParsingTest {
         val mavenDir = tempFolder.newFolder("maven-app").apply { File(this, "pom.xml").writeText("<project/>") }
         assertEquals("Apache Maven", InitCommand.detectBuildSystem(mavenDir).name)
 
-        val amperDir = tempFolder.newFolder("amper-app").apply { File(this, "module.yaml").writeText("product: jvm/app") }
-        assertEquals("JetBrains Amper", InitCommand.detectBuildSystem(amperDir).name)
+        val ktDir = tempFolder.newFolder("kt-app").apply { File(this, "module.yaml").writeText("product: jvm/app") }
+        val ktDetected = InitCommand.detectBuildSystem(ktDir)
+        assertEquals("Kotlin Toolchain (Amper)", ktDetected.name)
+        assertEquals("./kotlin package", ktDetected.buildCommand)
+        assertEquals("uberJar", ktDetected.inputField)
+        assertTrue(ktDetected.inputValue.endsWith("kt-app-jvm-executable.jar"))
+
+        val legacyAmperDir =
+            tempFolder.newFolder("amper-app").apply {
+                File(this, "module.yaml").writeText("product: jvm/app")
+                File(this, "amper").writeText("#!/bin/sh")
+            }
+        assertEquals("JetBrains Amper", InitCommand.detectBuildSystem(legacyAmperDir).name)
 
         val bazelDir = tempFolder.newFolder("bazel-app").apply { File(this, "MODULE.bazel").writeText("module(name='x')") }
         assertEquals("Bazel", InitCommand.detectBuildSystem(bazelDir).name)
@@ -154,5 +165,59 @@ class ConfigParsingTest {
 
         val sbtDir = tempFolder.newFolder("sbt-app").apply { File(this, "build.sbt").writeText("") }
         assertEquals("sbt", InitCommand.detectBuildSystem(sbtDir).name)
+    }
+
+    @Test
+    fun buildInputResolverUnpacksKotlinToolchainNestedExecutableJar() {
+        val projDir = tempFolder.newFolder("kt-boot-unpack")
+        val nestedJar = File(projDir, "app-jvm-executable.jar")
+        val fakeLibBytes =
+            java.io.ByteArrayOutputStream().also { baos ->
+                java.util.jar.JarOutputStream(baos).use { libJos ->
+                    libJos.putNextEntry(java.util.jar.JarEntry("com/dep/Helper.class"))
+                    libJos.write(byteArrayOf(1, 2, 3, 4))
+                    libJos.closeEntry()
+                }
+            }.toByteArray()
+
+        java.util.jar.JarOutputStream(nestedJar.outputStream().buffered()).use { jos ->
+            jos.putNextEntry(java.util.jar.JarEntry("META-INF/MANIFEST.MF"))
+            jos.write(
+                (
+                    "Manifest-Version: 1.0\n" +
+                        "Main-Class: org.springframework.boot.loader.launch.JarLauncher\n" +
+                        "Start-Class: com.example.DesktopAppKt\n"
+                ).toByteArray(Charsets.UTF_8),
+            )
+            jos.closeEntry()
+            jos.putNextEntry(java.util.jar.JarEntry("BOOT-INF/classes/com/example/DesktopAppKt.class"))
+            jos.write(byteArrayOf(5, 6, 7, 8))
+            jos.closeEntry()
+            jos.putNextEntry(java.util.jar.JarEntry("BOOT-INF/lib/helper-1.0.jar"))
+            jos.write(fakeLibBytes)
+            jos.closeEntry()
+        }
+
+        assertTrue(dev.nucleusframework.cli.pipeline.NestedBootJarUnpacker.isNestedBootJar(nestedJar))
+        assertEquals(
+            "com.example.DesktopAppKt",
+            dev.nucleusframework.cli.pipeline.BuildInputResolver.readManifestMainClass(nestedJar),
+        )
+
+        val unpackDir = File(projDir, "work/boot-unpack")
+        val (jars, mainJar, isUber) =
+            dev.nucleusframework.cli.pipeline.NestedBootJarUnpacker.unpack(
+                nestedJar,
+                unpackDir,
+                dev.nucleusframework.cli.core.CliLogger(quiet = true),
+            )
+        assertFalse(isUber)
+        assertEquals(2, jars.size)
+        assertEquals("app-jvm-executable-classes.jar", mainJar.name)
+        assertEquals(
+            "com.example.DesktopAppKt",
+            dev.nucleusframework.cli.pipeline.BuildInputResolver.readManifestMainClass(mainJar),
+        )
+        assertTrue(jars.any { it.name == "helper-1.0.jar" })
     }
 }

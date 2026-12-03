@@ -128,10 +128,17 @@ internal object CoreBridge {
 
     fun asCoreExec(runner: ProcessRunner): CoreExec =
         CoreExec { command, workingDir, environment ->
+            val rawExe = command.first()
+            val exeFile =
+                if (!rawExe.contains('/') && !rawExe.contains('\\')) {
+                    OsUtils.findInPath(rawExe) ?: File(rawExe)
+                } else {
+                    File(rawExe)
+                }
             val result =
                 runner.run(
                     ProcessSpec(
-                        executable = File(command.first()),
+                        executable = exeFile,
                         args = command.drop(1),
                         workingDir = workingDir,
                         environment = environment,

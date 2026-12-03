@@ -1,0 +1,130 @@
+{
+  "resources": [
+    { "glob": "default-compose-desktop-icon-linux.png" },
+    { "glob": "default-compose-desktop-icon-mac.icns" },
+    { "glob": "default-compose-desktop-icon-windows.ico" },
+    { "glob": "default-entitlements.plist" },
+    { "glob": "default-sandbox-entitlements.plist" },
+    { "glob": "default-sandbox-runtime-entitlements.plist" },
+    { "glob": "nucleus-default-compose-desktop-rules.pro" },
+    { "glob": "nucleus-obfuscation-safety-rules.pro" },
+    { "glob": "nucleus/**" },
+    { "glob": "META-INF/services/**" }
+  ],
+  "reflection": [
+    {
+      "type": "java.awt.Color",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "java.awt.image.BufferedImage",
+      "jniAccessible": true,
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "sun.awt.image.ByteComponentRaster",
+      "jniAccessible": true,
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "sun.awt.image.ShortComponentRaster",
+      "jniAccessible": true,
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "sun.awt.image.BytePackedRaster",
+      "jniAccessible": true,
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "sun.awt.image.SunWritableRaster",
+      "jniAccessible": true,
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "sun.awt.image.ImagingLib",
+      "jniAccessible": true,
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "javax.imageio.ImageIO",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.png.PNGImageReaderSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.png.PNGImageWriterSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.jpeg.JPEGImageReaderSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.jpeg.JPEGImageWriterSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.bmp.BMPImageReaderSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.tiff.TIFFImageReaderSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.plugins.tiff.TIFFImageWriterSpi",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.imageio.spi.FileImageInputStreamSpi",
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.imageio.spi.FileImageOutputStreamSpi",
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.imageio.spi.InputStreamImageInputStreamSpi",
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.imageio.spi.OutputStreamImageOutputStreamSpi",
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.imageio.spi.RAFImageInputStreamSpi",
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.imageio.spi.RAFImageOutputStreamSpi",
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "sun.net.httpserver.DefaultHttpServerProvider",
+      "allDeclaredConstructors": true
+    }
+  ]
+}

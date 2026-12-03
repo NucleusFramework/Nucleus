@@ -256,7 +256,7 @@ internal class PipelineOrchestrator(
             )
         }
 
-        val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = false)
+        val outputDir = FileUtils.resolvePath(loaded.projectDir, loaded.config.build.outputDir)
         val results = mutableListOf<PackagedFormatResult>()
         val cache = mutableMapOf<Boolean, AppImageResult>()
 
@@ -273,7 +273,7 @@ internal class PipelineOrchestrator(
             }
             val sandboxed = dist.isSandboxed(format)
             val appImg = getAppImage(sandboxed)
-            val formatOutDir = inputs.outputDir.resolve("packages/${format.outputDirName}")
+            val formatOutDir = outputDir.resolve("packages/${format.outputDirName}")
             results +=
                 ElectronBuilderEngine.packageFormat(
                     PackageFormatRequest(
@@ -292,7 +292,7 @@ internal class PipelineOrchestrator(
         val updateDirs = results.filter { it.format.producesUpdateManifest }.map { it.outputDir }.distinct()
         if (updateDirs.size > 1) {
             val merged = UpdateFeedEngine.discoverAndMerge(updateDirs)
-            val mergedDir = inputs.outputDir.resolve("packages/merged-update-yml").apply { mkdirs() }
+            val mergedDir = outputDir.resolve("packages/merged-update-yml").apply { mkdirs() }
             for (m in merged) {
                 mergedDir.resolve(m.fileName).writeText(m.content)
                 logger.lifecycle("Merged multi-format update manifest: ${mergedDir.resolve(m.fileName).absolutePath}")
