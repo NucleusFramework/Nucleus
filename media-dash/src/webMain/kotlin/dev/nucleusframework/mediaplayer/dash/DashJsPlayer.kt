@@ -2,6 +2,7 @@
 
 package dev.nucleusframework.mediaplayer.dash
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
@@ -18,10 +19,10 @@ import kotlin.js.js
 
 /**
  * MPEG-DASH through dash.js over MSE (no browser plays an `.mpd` itself). dash.js is imported on
- * the first `.mpd` only.
+ * the first DASH stream.
  */
 internal object DashJsPlayer : WebStreamingPlayer {
-    override val mimeType: String = "application/dash+xml"
+    override val format: AdaptiveFormat = AdaptiveFormat.DASH
 
     override fun handles(uri: String): Boolean =
         uri.substringBefore('#').substringBefore('?').endsWith(".mpd", ignoreCase = true)

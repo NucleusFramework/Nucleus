@@ -283,11 +283,15 @@ internal class IosPlaybackSession(
         // of the asset, HLS playlists and segments included).
         val options = mutableMapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to true)
         if (source.headers.isNotEmpty()) options["AVURLAssetHTTPHeaderFieldsKey"] = source.headers
-        val format = AdaptiveFormat.fromMimeType(source.mimeType)
+        val format = source.format
         if (format != null &&
             NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(cValue { majorVersion = MIME_OVERRIDE_IOS })
         ) {
-            options[AVURLAssetOverrideMIMETypeKey] = format.mimeType
+            options[AVURLAssetOverrideMIMETypeKey] =
+                when (format) {
+                    AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
+                    AdaptiveFormat.DASH -> "application/dash+xml"
+                }
         }
         val asset = AVURLAsset.URLAssetWithURL(url, options)
         val newItem = AVPlayerItem(asset = asset)

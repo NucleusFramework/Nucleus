@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
@@ -51,13 +52,13 @@ class PlaylistContractTest {
     }
 
     @Test
-    fun openUriKeepsTheHintAndHeadersOnTheSignedUrl() =
+    fun openUriKeepsTheFormatAndHeadersOnTheSignedUrl() =
         contract { player, engine, _ ->
             val uri = "https://example.org/media?sig=a%2Fb"
             val headers = mapOf("Authorization" to "Bearer token")
-            player.openUri(uri, mimeType = "application/dash+xml", headers = headers)
+            player.openUri(uri, format = AdaptiveFormat.DASH, headers = headers)
             runCurrent()
-            assertEquals(MediaItem(uri, headers = headers, mimeType = "application/dash+xml"), engine.last.item)
+            assertEquals(MediaItem(uri, headers = headers, format = AdaptiveFormat.DASH), engine.last.item)
             player.openUri(uri)
             runCurrent()
             assertEquals(MediaItem(uri), engine.last.item)
@@ -66,8 +67,8 @@ class PlaylistContractTest {
     @Test
     fun preparedAndGaplessItemsCarryTheirOwnFormat() =
         contract { player, engine, _ ->
-            val hls = MediaItem("https://example.org/watch?sig=1", mimeType = "application/x-mpegURL")
-            val dash = hls.copy(uri = "https://example.org/watch?sig=2", mimeType = "application/dash+xml")
+            val hls = MediaItem("https://example.org/watch?sig=1", format = AdaptiveFormat.HLS)
+            val dash = hls.copy(uri = "https://example.org/watch?sig=2", format = AdaptiveFormat.DASH)
             for (gapless in listOf(false, true)) {
                 player.setPlaylist(listOf(hls, dash))
                 runCurrent()

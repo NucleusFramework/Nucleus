@@ -747,7 +747,7 @@ private val HTTP_CLIENT_ERRORS = HTTP_CLIENT_ERROR_FIRST..HTTP_CLIENT_ERROR_LAST
 
 private fun MediaItem.toExoMediaItem(): ExoMediaItem {
     val type =
-        when (AdaptiveFormat.fromMimeType(mimeType)) {
+        when (format) {
             AdaptiveFormat.HLS -> MimeTypes.APPLICATION_M3U8
             AdaptiveFormat.DASH -> MimeTypes.APPLICATION_MPD
             null -> null

@@ -2,6 +2,7 @@
 
 package dev.nucleusframework.mediaplayer.hls
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
@@ -19,10 +20,10 @@ import kotlin.js.js
 /**
  * HLS through hls.js over MSE, the same in every browser that has MSE (Chrome's own HLS has no
  * usable live support, Firefox has none); the element plays it natively where there is no MSE.
- * hls.js is imported on the first `.m3u8` only.
+ * hls.js is imported on the first HLS stream.
  */
 internal object HlsJsPlayer : WebStreamingPlayer {
-    override val mimeType: String = "application/vnd.apple.mpegurl"
+    override val format: AdaptiveFormat = AdaptiveFormat.HLS
 
     override fun handles(uri: String): Boolean =
         uri.substringBefore('#').substringBefore('?').endsWith(".m3u8", ignoreCase = true)

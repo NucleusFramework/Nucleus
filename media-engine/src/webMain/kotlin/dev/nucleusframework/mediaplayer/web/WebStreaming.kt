@@ -15,8 +15,8 @@ import org.w3c.dom.HTMLVideoElement
  */
 @InternalMediaPlayerApi
 public interface WebStreamingPlayer {
-    /** Canonical manifest MIME type handled by this module, if it accepts explicit hints. */
-    public val mimeType: String? get() = null
+    /** The explicit streaming format this module handles, or null for URI-based selection only. */
+    public val format: AdaptiveFormat? get() = null
 
     /** Whether [uri] is this format (an `.m3u8`, an `.mpd`, …). */
     public fun handles(uri: String): Boolean
@@ -113,12 +113,8 @@ public object WebStreaming {
     internal fun playerFor(
         uri: String,
         format: AdaptiveFormat?,
-    ): WebStreamingPlayer? =
-        if (format !=
-            null
-        ) {
-            players.firstOrNull { it.mimeType == format.mimeType }
-        } else {
-            players.firstOrNull { it.handles(uri) }
-        }
+    ): WebStreamingPlayer? {
+        if (format == null) return players.firstOrNull { it.handles(uri) }
+        return players.firstOrNull { it.format == format }
+    }
 }

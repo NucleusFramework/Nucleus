@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.conformance
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.VideoPlayerState
 import kotlinx.coroutines.delay
@@ -12,7 +13,7 @@ import kotlinx.coroutines.delay
  */
 internal val hlsScenarios: List<PlayerConformance.Scenario> =
     listOf(
-        PlayerConformance.Scenario("mime-hls") { signedManifestPlays(SIGNED_HLS, "application/x-mpegURL") },
+        PlayerConformance.Scenario("mime-hls") { signedManifestPlays(SIGNED_HLS, AdaptiveFormat.HLS) },
         PlayerConformance.Scenario("hls-open-plays") { streamOpenPlays(VOD) },
         PlayerConformance.Scenario("hls-seek-frame-exact") { streamSeekFrameExact(VOD) },
         PlayerConformance.Scenario("hls-end-stops-once") { streamEndStopsOnce(VOD) },
@@ -33,17 +34,17 @@ private const val HLS_DURATION_MAX_S = 6.05
 internal suspend fun Conformance.openedStream(
     playlist: String,
     initial: InitialPlayerState = InitialPlayerState.PLAY,
-    mimeType: String? = null,
+    format: AdaptiveFormat? = null,
 ): VideoPlayerState? {
-    val authenticated = mimeType != null && host.checksHeaders
+    val authenticated = format != null && host.checksHeaders
     val path = if (authenticated) AUTH_PREFIX + playlist else playlist
     val uri = host.httpFixtureUri(path) ?: return null.also { skip("no HTTP server") }
     val p = player()
-    if (mimeType == null) {
+    if (format == null) {
         p.openUri(uri, initial)
     } else {
         val headers = if (authenticated) mapOf(AUTH_HEADER to AUTH_TOKEN) else emptyMap()
-        p.openUri(uri, mimeType, headers, initial)
+        p.openUri(uri, format, headers, initial)
     }
     check(p.isLoading && !p.hasMedia) { "openUri: loading at once" }
     val ms = awaitTrue(OPEN_TIMEOUT_MS, "$playlist opens (error=${p.error})") { p.hasMedia || p.error != null }
@@ -55,9 +56,9 @@ internal suspend fun Conformance.openedStream(
 /** An opaque manifest must reach its relative media segments and decode video past the first one. */
 internal suspend fun Conformance.signedManifestPlays(
     manifest: String,
-    mimeType: String,
+    format: AdaptiveFormat,
 ) {
-    val player = openedStream(manifest, mimeType = mimeType) ?: return
+    val player = openedStream(manifest, format = format) ?: return
     awaitTrue(END_TIMEOUT_MS, "decoded video in the second segment") {
         player.error != null || (player.currentTime > 2.5 && player.stats.renderedFrames > 0)
     }

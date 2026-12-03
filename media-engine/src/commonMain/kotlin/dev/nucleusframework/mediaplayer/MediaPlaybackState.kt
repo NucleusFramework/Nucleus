@@ -486,14 +486,17 @@ public class MediaPlaybackState internal constructor(
         setPlaylist(listOf(MediaItem(uri, headers = headers)), 0, initializeplayerState)
     }
 
-    /** Opens [uri] with a manifest [mimeType] (see [MediaItem.mimeType]) and optional HTTP [headers]. */
+    /**
+     * Opens [uri] as [format] with optional HTTP [headers], for example
+     * `openUri(signedUrl, format = AdaptiveFormat.HLS)`. See [MediaItem.format].
+     */
     public fun openUri(
         uri: String,
-        mimeType: String,
+        format: AdaptiveFormat,
         headers: Map<String, String> = emptyMap(),
         initializeplayerState: InitialPlayerState = InitialPlayerState.PLAY,
     ) {
-        setPlaylist(listOf(MediaItem(uri, headers = headers, mimeType = mimeType)), 0, initializeplayerState)
+        setPlaylist(listOf(MediaItem(uri, headers = headers, format = format)), 0, initializeplayerState)
     }
 
     /**

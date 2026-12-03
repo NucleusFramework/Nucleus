@@ -13,9 +13,8 @@ import androidx.compose.runtime.Immutable
  * @param headers HTTP request headers sent with every request for [uri] (and, for HLS / DASH,
  *   its playlists and segments): `Authorization`, `Cookie`, `User-Agent`, … See
  *   `docs/internals/media-player.md` for what each platform can send.
- * @param mimeType optional manifest type for a URL without a useful extension, such as
- *   `application/vnd.apple.mpegurl` (HLS) or `application/dash+xml` (DASH). A recognized hint
- *   takes precedence over the extension. AVFoundation plays HLS and accepts explicit hints on
+ * @param format optional streaming format that takes precedence over the URI extension.
+ *   Leave it null for automatic detection. AVFoundation accepts an explicit HLS format on
  *   iOS 17+ and macOS 14+. DASH requires a DASH-capable engine.
  */
 @Immutable
@@ -26,24 +25,16 @@ public data class MediaItem(
     val artist: String? = null,
     val artworkUri: String? = null,
     val headers: Map<String, String> = emptyMap(),
-    @IntroducedAt("3.1") val mimeType: String? = null,
+    @IntroducedAt("3.1") val format: AdaptiveFormat? = null,
 )
 
-internal enum class AdaptiveFormat(
-    val mimeType: String,
-) {
-    HLS("application/vnd.apple.mpegurl"),
-    DASH("application/dash+xml"),
-    ;
+/** The adaptive streaming format of a [MediaItem] whose URI may omit the manifest extension. */
+public enum class AdaptiveFormat {
+    /** HTTP Live Streaming, using an M3U8 playlist. */
+    HLS,
 
-    companion object {
-        fun fromMimeType(value: String?): AdaptiveFormat? =
-            when (value?.substringBefore(';')?.trim()?.lowercase()) {
-                HLS.mimeType, "application/x-mpegurl", "application/mpegurl", "audio/mpegurl", "audio/x-mpegurl" -> HLS
-                DASH.mimeType -> DASH
-                else -> null
-            }
-    }
+    /** MPEG Dynamic Adaptive Streaming over HTTP, using an MPD manifest. */
+    DASH,
 }
 
 /** What happens at the end of an item. */

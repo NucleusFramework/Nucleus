@@ -49,7 +49,7 @@ internal class LinuxPlaybackEngine(
         LinuxMediaBridge.nOpen(session.id, engineUri, videoSink == null)
         AdaptiveVariants.read(
             engineUri,
-            AdaptiveFormat.fromMimeType(item.mimeType),
+            item.format,
             video = videoSink != null,
         ) { manifest -> session.setManifest(manifest) }
         return session

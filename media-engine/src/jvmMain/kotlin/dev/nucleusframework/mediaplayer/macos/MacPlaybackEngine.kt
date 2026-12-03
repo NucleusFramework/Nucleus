@@ -33,7 +33,12 @@ internal class MacPlaybackEngine(
         }
         val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener, videoSink) }
         val uri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
-        val mimeType = AdaptiveFormat.fromMimeType(item.mimeType)?.mimeType
+        val mimeType =
+            when (item.format) {
+                AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
+                AdaptiveFormat.DASH -> "application/dash+xml"
+                null -> null
+            }
         if (mimeType == null) {
             MacMediaBridge.nOpen(session.id, uri, videoSink == null)
         } else {

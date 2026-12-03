@@ -53,7 +53,7 @@ internal class WebPlaybackSession(
     private val listener: SessionListener,
     private val audioOnly: Boolean = false,
 ) : PlaybackSession {
-    private val format = AdaptiveFormat.fromMimeType(item.mimeType)
+    private val format = item.format
     private val storedScope = CoroutineScope(Dispatchers.Default)
 
     // The object URLs of a stored media's copy, revoked with the session.
@@ -225,10 +225,14 @@ internal class WebPlaybackSession(
             videoOutput.src = uri
         } else {
             val source = document.createElement("source").unsafeCast<HTMLSourceElement>()
-            source.type = format.mimeType
+            source.type =
+                when (format) {
+                    AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
+                    AdaptiveFormat.DASH -> "application/dash+xml"
+                }
             source.src = uri
             source.addEventListener("error", {
-                if (!released) listener.onError(SessionErrorKind.Source, "Cannot play ${format.mimeType}")
+                if (!released) listener.onError(SessionErrorKind.Source, "Cannot play $format")
             })
             nativeSource = source
             videoOutput.appendChild(source)
