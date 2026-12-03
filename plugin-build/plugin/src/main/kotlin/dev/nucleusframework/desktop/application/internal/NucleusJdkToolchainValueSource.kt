@@ -1,7 +1,8 @@
 package dev.nucleusframework.desktop.application.internal
 
-import dev.nucleusframework.internal.utils.currentArch
-import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.JdkResolveRequest
+import dev.nucleusframework.packaging.NucleusToolchains
+import dev.nucleusframework.packaging.PackagingServices
 import org.gradle.api.logging.Logging
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.ValueSource
@@ -11,7 +12,7 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * Configuration-cache-safe entry point to [NucleusJdkToolchainProvisioner].
+ * Configuration-cache-safe entry point to [NucleusToolchains.resolveJdk].
  * Stays lazy so `gradlew tasks` / an IDE sync never downloads the JDK.
  */
 internal abstract class NucleusJdkToolchainValueSource :
@@ -23,18 +24,18 @@ internal abstract class NucleusJdkToolchainValueSource :
     @get:Inject
     abstract val execOperations: ExecOperations
 
-    override fun obtain(): String {
-        val request =
-            NucleusJdkToolchainRequest(
-                os = currentOS,
-                arch = currentArch,
-                installBaseDir = File(parameters.installBaseDir.get()),
-            )
-        return NucleusJdkToolchainProvisioner
-            .provision(
-                request,
-                execOperations.asCoreExec(),
-                Logging.getLogger(NucleusJdkToolchainProvisioner::class.java).asNucleusLogger(),
+    override fun obtain(): String =
+        NucleusToolchains
+            .resolveJdk(
+                request =
+                    JdkResolveRequest(
+                        autoDownloadLatest = true,
+                        installBaseDir = File(parameters.installBaseDir.get()),
+                    ),
+                services =
+                    PackagingServices(
+                        logger = Logging.getLogger(NucleusJdkToolchainProvisioner::class.java).asNucleusLogger(),
+                        processExecutor = execOperations.asCoreExec(),
+                    ),
             ).absolutePath
-    }
 }

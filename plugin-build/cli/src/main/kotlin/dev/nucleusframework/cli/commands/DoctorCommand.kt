@@ -5,16 +5,17 @@ import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
-import dev.nucleusframework.cli.toolchains.CachePaths
-import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
-import dev.nucleusframework.cli.toolchains.JdkProvisioner
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.internal.utils.findExecutableInPath
 import dev.nucleusframework.internal.utils.jvmToolPath
+import dev.nucleusframework.packaging.GraalvmResolveRequest
 import dev.nucleusframework.packaging.GraalvmToolchainConfig
+import dev.nucleusframework.packaging.JdkResolveRequest
 import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.NucleusToolchains
+import java.io.File
 import java.util.Locale
 
 /**
@@ -28,14 +29,24 @@ internal object DoctorCommand {
         logger: CliLogger,
         runner: ProcessRunner,
     ) {
+        val services = CoreBridge.asPackagingServices(logger, runner)
         logger.lifecycle("Nucleus CLI Environment Check")
         logger.lifecycle("  OS / Arch       : ${currentOS.id} / ${currentArch.id}")
-        logger.lifecycle("  Nucleus cache   : ${CachePaths.rootDir.absolutePath}")
+        logger.lifecycle("  Nucleus cache   : ${NucleusToolchains.defaultCacheRoot().absolutePath}")
 
         val javaHome =
-            runCatching { JdkProvisioner.resolveJavaHome(javaHomeOverride, false, logger, runner) }.getOrNull()
+            runCatching {
+                NucleusToolchains.resolveJdk(
+                    request =
+                        JdkResolveRequest(
+                            configuredJavaHome = javaHomeOverride?.takeIf { it.isNotBlank() }?.let(::File),
+                            autoDownloadLatest = false,
+                        ),
+                    services = services,
+                )
+            }.getOrNull()
         if (javaHome != null) {
-            val info = NucleusPackaging.probeRuntime(javaHome, CoreBridge.asPackagingServices(logger, runner))
+            val info = NucleusPackaging.probeRuntime(javaHome, services)
             logger.lifecycle(
                 "  JDK             : [OK] Java ${info.featureVersion} (${info.rawVersion}) " +
                     "at ${javaHome.absolutePath}",
@@ -64,11 +75,18 @@ internal object DoctorCommand {
 
         val graal =
             runCatching {
-                GraalvmProvisioner.resolve(GraalvmToolchainConfig(autoDownload = false), logger, runner)
+                NucleusToolchains.resolveGraalvm(
+                    request =
+                        GraalvmResolveRequest(
+                            config = GraalvmToolchainConfig(autoDownload = false),
+                            additionalSearchRoots = listOf(NucleusToolchains.gradleCacheRoot().resolve("graalvm")),
+                        ),
+                    services = services,
+                )
             }.getOrNull()
         if (graal != null) {
             val kind = if (graal.isOracle) "Oracle" else "Community"
-            val ver = graal.graalvmVersion.orEmpty()
+            val ver = graal.version.orEmpty()
             logger.lifecycle("  GraalVM         : [OK] $kind $ver (${graal.home.absolutePath})")
         } else {
             logger.lifecycle(

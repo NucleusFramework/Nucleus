@@ -1562,6 +1562,29 @@ public final class dev/nucleusframework/packaging/GraalvmPgoRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/packaging/GraalvmResolveRequest {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ljava/io/File;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ljava/io/File;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component6 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun copy (Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ljava/io/File;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/GraalvmResolveRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmResolveRequest;Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ljava/io/File;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmResolveRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdditionalSearchRoots ()Ljava/util/List;
+	public final fun getConfig ()Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public final fun getInstallBaseDir ()Ljava/io/File;
+	public final fun getMacosIntelFallback ()Z
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/GraalvmToolchainConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/GraalvmToolchainConfig$Companion;
 	public fun <init> ()V
@@ -1616,6 +1639,27 @@ public final class dev/nucleusframework/packaging/GraalvmToolchainInfo {
 	public final fun getVersion ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun isOracle ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/JdkResolveRequest {
+	public fun <init> ()V
+	public fun <init> (Ljava/io/File;ZLjava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ljava/io/File;ZLjava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/io/File;
+	public final fun component4 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component5 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun copy (Ljava/io/File;ZLjava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/JdkResolveRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/JdkResolveRequest;Ljava/io/File;ZLjava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/JdkResolveRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoDownloadLatest ()Z
+	public final fun getConfiguredJavaHome ()Ljava/io/File;
+	public final fun getInstallBaseDir ()Ljava/io/File;
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2151,6 +2195,44 @@ public final class dev/nucleusframework/packaging/NodeJsConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/NodeResolveRequest {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/NodeJsConfig;Ljava/io/File;ZZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/NodeJsConfig;Ljava/io/File;ZZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/NodeJsConfig;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component6 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun copy (Ldev/nucleusframework/packaging/NodeJsConfig;Ljava/io/File;ZZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/NodeResolveRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/NodeResolveRequest;Ldev/nucleusframework/packaging/NodeJsConfig;Ljava/io/File;ZZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/NodeResolveRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfig ()Ldev/nucleusframework/packaging/NodeJsConfig;
+	public final fun getFallbackToSystemPathOnDownloadError ()Z
+	public final fun getInstallBaseDir ()Ljava/io/File;
+	public final fun getPreferSystemPath ()Z
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/NodeToolchainInfo {
+	public fun <init> (Ljava/io/File;Ljava/io/File;Ljava/io/File;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/io/File;
+	public final fun copy (Ljava/io/File;Ljava/io/File;Ljava/io/File;)Ldev/nucleusframework/packaging/NodeToolchainInfo;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/NodeToolchainInfo;Ljava/io/File;Ljava/io/File;Ljava/io/File;ILjava/lang/Object;)Ldev/nucleusframework/packaging/NodeToolchainInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHome ()Ljava/io/File;
+	public final fun getNode ()Ljava/io/File;
+	public final fun getNpm ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/NoopNucleusLogger : dev/nucleusframework/packaging/NucleusLogger {
 	public static final field INSTANCE Ldev/nucleusframework/packaging/NoopNucleusLogger;
 	public fun debug (Ljava/lang/String;)V
@@ -2322,6 +2404,25 @@ public final class dev/nucleusframework/packaging/NucleusPackaging {
 	public static synthetic fun writeAppProperties$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/ResolvedAppProperties;Ljava/io/File;ZLdev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppPropertiesResult;
 }
 
+public final class dev/nucleusframework/packaging/NucleusToolchains {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/NucleusToolchains;
+	public final fun defaultCacheRoot ()Ljava/io/File;
+	public final fun defaultElectronBuilderCacheDir (Ljava/io/File;)Ljava/io/File;
+	public static synthetic fun defaultElectronBuilderCacheDir$default (Ldev/nucleusframework/packaging/NucleusToolchains;Ljava/io/File;ILjava/lang/Object;)Ljava/io/File;
+	public final fun gradleCacheRoot ()Ljava/io/File;
+	public final fun inspectGraalvm (Ljava/io/File;)Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun resolveGraalvm (Ldev/nucleusframework/packaging/GraalvmResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public static synthetic fun resolveGraalvm$default (Ldev/nucleusframework/packaging/NucleusToolchains;Ldev/nucleusframework/packaging/GraalvmResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun resolveJdk (Ldev/nucleusframework/packaging/JdkResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/io/File;
+	public static synthetic fun resolveJdk$default (Ldev/nucleusframework/packaging/NucleusToolchains;Ldev/nucleusframework/packaging/JdkResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/io/File;
+	public final fun resolveNode (Ldev/nucleusframework/packaging/NodeResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/NodeToolchainInfo;
+	public static synthetic fun resolveNode$default (Ldev/nucleusframework/packaging/NucleusToolchains;Ldev/nucleusframework/packaging/NodeResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/NodeToolchainInfo;
+	public final fun resolveOracleMetadataRepo (Ldev/nucleusframework/packaging/OracleMetadataRepoRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/io/File;
+	public static synthetic fun resolveOracleMetadataRepo$default (Ldev/nucleusframework/packaging/NucleusToolchains;Ldev/nucleusframework/packaging/OracleMetadataRepoRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/io/File;
+	public final fun resolveProguard (Ldev/nucleusframework/packaging/ProguardResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/util/List;
+	public static synthetic fun resolveProguard$default (Ldev/nucleusframework/packaging/NucleusToolchains;Ldev/nucleusframework/packaging/ProguardResolveRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/util/List;
+}
+
 public final class dev/nucleusframework/packaging/OptimizationConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/OptimizationConfig$Companion;
 	public fun <init> ()V
@@ -2361,6 +2462,23 @@ public final synthetic class dev/nucleusframework/packaging/OptimizationConfig$$
 
 public final class dev/nucleusframework/packaging/OptimizationConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/OracleMetadataRepoRequest {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/io/File;Ljava/io/File;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/io/File;Ljava/io/File;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/io/File;
+	public final fun copy (Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/io/File;Ljava/io/File;)Ldev/nucleusframework/packaging/OracleMetadataRepoRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/OracleMetadataRepoRequest;Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/io/File;Ljava/io/File;ILjava/lang/Object;)Ldev/nucleusframework/packaging/OracleMetadataRepoRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheDir ()Ljava/io/File;
+	public final fun getConfig ()Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public final fun getProjectDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/packaging/PackageAllRequest {
@@ -2834,6 +2952,27 @@ public final synthetic class dev/nucleusframework/packaging/ProguardConfig$$seri
 
 public final class dev/nucleusframework/packaging/ProguardConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/ProguardResolveRequest {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/ProguardConfig;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/ProguardConfig;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/ProguardConfig;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/io/File;
+	public final fun component4 ()Ljava/io/File;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ldev/nucleusframework/packaging/ProguardConfig;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;)Ldev/nucleusframework/packaging/ProguardResolveRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/ProguardResolveRequest;Ldev/nucleusframework/packaging/ProguardConfig;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/ProguardResolveRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheDir ()Ljava/io/File;
+	public final fun getConfig ()Ldev/nucleusframework/packaging/ProguardConfig;
+	public final fun getLocalMavenRepoDir ()Ljava/io/File;
+	public final fun getMavenRepoBaseUrl ()Ljava/lang/String;
+	public final fun getProjectDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/packaging/ProguardStepRequest {

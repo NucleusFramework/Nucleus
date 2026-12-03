@@ -1,8 +1,10 @@
 package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.desktop.application.dsl.GraalvmDistribution
-import dev.nucleusframework.internal.utils.currentArch
-import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.GraalvmResolveRequest
+import dev.nucleusframework.packaging.GraalvmToolchainConfig
+import dev.nucleusframework.packaging.NucleusToolchains
+import dev.nucleusframework.packaging.PackagingServices
 import org.gradle.api.logging.Logging
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.ValueSource
@@ -12,7 +14,7 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * Configuration-cache-safe entry point to [GraalvmToolchainProvisioner]. Provisioning runs
+ * Configuration-cache-safe entry point to [NucleusToolchains.resolveGraalvm]. Provisioning runs
  * at configuration time (the resolved home feeds `Exec.executable` and `Copy.from`), and a
  * [ValueSource] with injected [ExecOperations] is Gradle's sanctioned way to start external
  * processes (`tar`) there. The value is also re-checked on configuration-cache hits, so a
@@ -30,21 +32,25 @@ internal abstract class GraalvmToolchainValueSource :
     @get:Inject
     abstract val execOperations: ExecOperations
 
-    override fun obtain(): String {
-        val request =
-            GraalvmToolchainRequest(
-                distribution = parameters.distribution.get(),
-                version = parameters.version.get(),
-                os = currentOS,
-                arch = currentArch,
-                macosIntelFallback = parameters.macosIntelFallback.get(),
-                installBaseDir = File(parameters.installBaseDir.get()),
-            )
-        return GraalvmToolchainProvisioner
-            .provision(
-                request,
-                execOperations.asCoreExec(),
-                Logging.getLogger(GraalvmToolchainProvisioner::class.java).asNucleusLogger(),
-            ).absolutePath
-    }
+    override fun obtain(): String =
+        NucleusToolchains
+            .resolveGraalvm(
+                request =
+                    GraalvmResolveRequest(
+                        config =
+                            GraalvmToolchainConfig(
+                                distribution = parameters.distribution.get(),
+                                version = parameters.version.get(),
+                                autoDownload = true,
+                            ),
+                        installBaseDir = File(parameters.installBaseDir.get()),
+                        macosIntelFallback = parameters.macosIntelFallback.get(),
+                    ),
+                services =
+                    PackagingServices(
+                        logger = Logging.getLogger(GraalvmToolchainProvisioner::class.java).asNucleusLogger(),
+                        processExecutor = execOperations.asCoreExec(),
+                    ),
+            ).home
+            .absolutePath
 }
