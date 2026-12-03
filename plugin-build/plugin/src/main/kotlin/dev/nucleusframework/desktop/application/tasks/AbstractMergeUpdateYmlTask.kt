@@ -5,14 +5,19 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.S3UploadConfig
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
-import dev.nucleusframework.desktop.application.internal.UpdateYmlS3Uploader
-import dev.nucleusframework.desktop.application.internal.asNucleusLogger
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.ioFile
 import dev.nucleusframework.internal.utils.notNullProperty
 import dev.nucleusframework.internal.utils.nullableProperty
+import dev.nucleusframework.packaging.DistributionsConfig
+import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
+import dev.nucleusframework.packaging.MergeUpdateYmlRequest
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.PublishConfig
+import dev.nucleusframework.packaging.S3PublishConfig
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -67,52 +72,45 @@ abstract class AbstractMergeUpdateYmlTask : AbstractNucleusTask() {
     val destinationDir: DirectoryProperty = objects.directoryProperty()
 
     /** Merges the per-format update manifests into [destinationDir] and uploads them to S3 when publishing. */
+    @OptIn(ExperimentalNucleusPackagingApi::class)
     @TaskAction
     fun run() {
-        val dirs = perFormatOutputDirs.files.filter { it.isDirectory }
-        val merged = UpdateYmlPublish.discoverAndMerge(dirs)
         val willUpload = shouldUploadToS3()
-
-        if (merged.isEmpty()) {
-            if (willUpload) {
-                throw GradleException(
-                    "Expected per-format '<channel>' update manifests in the package output directories " +
-                        "to merge and upload to S3, but found none in: " +
-                        "${dirs.joinToString { it.absolutePath }}. Check the electron-builder output.",
-                )
-            }
-            logger.info("No update manifests found in ${dirs.size} format output dir(s); nothing to merge.")
-            return
-        }
-
-        val outDir = destinationDir.ioFile.apply { mkdirs() }
-        val writtenFiles =
-            merged.map { manifest ->
-                val file = outDir.resolve(manifest.fileName)
-                file.writeText(manifest.content)
-                logger.lifecycle("Merged update manifest written to ${file.canonicalPath}")
-                file
-            }
-
-        if (willUpload) {
-            val bucket = s3Bucket.orNull.orEmpty()
-            try {
-                UpdateYmlS3Uploader.upload(
-                    files = writtenFiles,
-                    config =
-                        S3UploadConfig(
-                            bucket = bucket,
-                            region = s3Region.orNull,
-                            pathPrefix = s3Path.orNull,
-                            acl = s3Acl.orNull,
+        val config =
+            PackagingConfig(
+                nativeDistributions =
+                    DistributionsConfig(
+                        publish =
+                            PublishConfig(
+                                s3 =
+                                    S3PublishConfig(
+                                        enabled = s3Enabled.getOrElse(false),
+                                        bucket = s3Bucket.orNull,
+                                        region = s3Region.orNull,
+                                        path = s3Path.orNull,
+                                        acl = s3Acl.orNull,
+                                    ),
+                            ),
+                    ),
+            )
+        try {
+            val result =
+                NucleusPackaging.mergeUpdateYml(
+                    config = config,
+                    request =
+                        MergeUpdateYmlRequest(
+                            inputDirs = perFormatOutputDirs.files.toList(),
+                            outputDir = destinationDir.ioFile,
+                            uploadToS3 = willUpload,
+                            failWhenEmpty = willUpload,
                         ),
-                    logger = logger.asNucleusLogger(),
+                    services = logger.asPackagingServices(),
                 )
-            } catch (e: IllegalStateException) {
-                throw GradleException(e.message ?: "Failed to upload merged update manifest to S3", e)
+            if (result.writtenFiles.isNotEmpty() && !result.uploadedToS3) {
+                logger.info("Not publishing in this build; merged manifest(s) written locally only.")
             }
-        } else {
-            logger.info("Not publishing in this build; merged manifest(s) written locally only.")
+        } catch (e: IllegalStateException) {
+            throw GradleException(e.message ?: "Failed to merge or upload update manifests", e)
         }
     }
 

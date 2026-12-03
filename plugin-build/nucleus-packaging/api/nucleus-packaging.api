@@ -1060,6 +1060,26 @@ public final class dev/nucleusframework/packaging/FlathubConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/FlathubRepositoryRequest {
+	public fun <init> (Ljava/io/File;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ljava/io/File;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/io/File;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun copy (Ljava/io/File;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/FlathubRepositoryRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/FlathubRepositoryRequest;Ljava/io/File;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/FlathubRepositoryRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArchiveUrlOverride ()Ljava/lang/String;
+	public final fun getFallbackExecutableName ()Ljava/lang/String;
+	public final fun getLocalArchive ()Ljava/io/File;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/FlathubScreenshotConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/FlathubScreenshotConfig$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
@@ -2022,6 +2042,37 @@ public final class dev/nucleusframework/packaging/MacWidgetsConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/MergeUpdateYmlRequest {
+	public fun <init> (Ljava/util/List;Ljava/io/File;ZZ)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/io/File;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (Ljava/util/List;Ljava/io/File;ZZ)Ldev/nucleusframework/packaging/MergeUpdateYmlRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MergeUpdateYmlRequest;Ljava/util/List;Ljava/io/File;ZZILjava/lang/Object;)Ldev/nucleusframework/packaging/MergeUpdateYmlRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailWhenEmpty ()Z
+	public final fun getInputDirs ()Ljava/util/List;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getUploadToS3 ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/MergeUpdateYmlResult {
+	public fun <init> (Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/util/List;Z)Ldev/nucleusframework/packaging/MergeUpdateYmlResult;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MergeUpdateYmlResult;Ljava/util/List;ZILjava/lang/Object;)Ldev/nucleusframework/packaging/MergeUpdateYmlResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUploadedToS3 ()Z
+	public final fun getWrittenFiles ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/MsiConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/MsiConfig$Companion;
 	public fun <init> ()V
@@ -2228,8 +2279,14 @@ public final class dev/nucleusframework/packaging/NucleusPackaging {
 	public static synthetic fun generateAotCache$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AotCacheRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/io/File;
 	public final fun generateAppProperties (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AppPropertiesRequest;Ljava/io/File;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/AppPropertiesResult;
 	public static synthetic fun generateAppProperties$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AppPropertiesRequest;Ljava/io/File;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppPropertiesResult;
+	public final fun generateFlathubRepository (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/FlathubRepositoryRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/io/File;
+	public static synthetic fun generateFlathubRepository$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/FlathubRepositoryRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/io/File;
+	public final fun mergeUpdateYml (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/MergeUpdateYmlRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/MergeUpdateYmlResult;
+	public static synthetic fun mergeUpdateYml$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/MergeUpdateYmlRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MergeUpdateYmlResult;
 	public final fun notarize (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/NotarizeRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/NotarizeResult;
 	public static synthetic fun notarize$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/NotarizeRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/NotarizeResult;
+	public final fun packageAll (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PackageAllRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/PackageAllResult;
+	public static synthetic fun packageAll$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PackageAllRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageAllResult;
 	public final fun packageInstaller (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PackageInstallerRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/PackageInstallerResult;
 	public static synthetic fun packageInstaller$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PackageInstallerRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageInstallerResult;
 	public final fun patchCaCertificates (Ldev/nucleusframework/packaging/PatchCaCertificatesRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/io/File;
@@ -2251,6 +2308,8 @@ public final class dev/nucleusframework/packaging/NucleusPackaging {
 	public static synthetic fun runJvmArgs$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/RunJvmArgsRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/util/List;
 	public final fun runProguard (Ldev/nucleusframework/packaging/ProguardStepRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/ProguardStepResult;
 	public static synthetic fun runProguard$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/ProguardStepRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/ProguardStepResult;
+	public final fun serveUpdateFeed (Ldev/nucleusframework/packaging/ServeUpdateFeedRequest;Ldev/nucleusframework/packaging/PackagingServices;)V
+	public static synthetic fun serveUpdateFeed$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/ServeUpdateFeedRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)V
 	public final fun stageAppResources (Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ljava/io/File;
 	public static synthetic fun stageAppResources$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ljava/io/File;
 	public final fun suggestRuntimeModules (Ldev/nucleusframework/packaging/SuggestModulesRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/util/List;
@@ -2302,6 +2361,67 @@ public final synthetic class dev/nucleusframework/packaging/OptimizationConfig$$
 
 public final class dev/nucleusframework/packaging/OptimizationConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PackageAllRequest {
+	public fun <init> (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/PackagingInputs;
+	public final fun component10 ()Ljava/io/File;
+	public final fun component11 ()Ljava/io/File;
+	public final fun component12 ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Z
+	public final fun component15 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component16 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/io/File;
+	public final fun component4 ()Ljava/io/File;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/io/File;
+	public final fun component8 ()Ljava/io/File;
+	public final fun component9 ()Ljava/io/File;
+	public final fun copy (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/PackageAllRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackageAllRequest;Ldev/nucleusframework/packaging/PackagingInputs;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/lang/String;ZLjava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ljava/util/List;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageAllRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElectronBuilderCacheDir ()Ljava/io/File;
+	public final fun getFallbackAppName ()Ljava/lang/String;
+	public final fun getFormats ()Ljava/util/List;
+	public final fun getInputs ()Ldev/nucleusframework/packaging/PackagingInputs;
+	public final fun getJavaHome ()Ljava/io/File;
+	public final fun getNodeExecutable ()Ljava/io/File;
+	public final fun getNotarize ()Z
+	public final fun getNpmExecutable ()Ljava/io/File;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getProguardJar ()Ljava/io/File;
+	public final fun getProjectDir ()Ljava/io/File;
+	public final fun getPublishMode ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public final fun getRelease ()Z
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun getWorkDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/PackageAllResult {
+	public fun <init> (Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/PackageAllResult;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackageAllResult;Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageAllResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppImages ()Ljava/util/List;
+	public final fun getInstallers ()Ljava/util/List;
+	public final fun getMergedUpdateManifests ()Ljava/util/List;
+	public final fun getNotarized ()Ljava/util/List;
+	public final fun getRuntimeImageDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/packaging/PackageInstallerRequest {
@@ -3050,6 +3170,28 @@ public final synthetic class dev/nucleusframework/packaging/SandboxingConfig$$se
 
 public final class dev/nucleusframework/packaging/SandboxingConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/ServeUpdateFeedRequest {
+	public fun <init> (Ljava/util/List;ILjava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/util/List;ILjava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()Ljava/lang/Long;
+	public final fun component6 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ljava/util/List;ILjava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Lkotlin/jvm/functions/Function1;)Ldev/nucleusframework/packaging/ServeUpdateFeedRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/ServeUpdateFeedRequest;Ljava/util/List;ILjava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/nucleusframework/packaging/ServeUpdateFeedRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExtraBannerLines ()Lkotlin/jvm/functions/Function1;
+	public final fun getInputDirs ()Ljava/util/List;
+	public final fun getLatencyMillis ()Ljava/lang/Long;
+	public final fun getPort ()I
+	public final fun getThrottleBytesPerSecond ()Ljava/lang/Long;
+	public final fun getTimeoutSeconds ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/packaging/SnapConfig {
