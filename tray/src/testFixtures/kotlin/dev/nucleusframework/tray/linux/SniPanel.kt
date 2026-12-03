@@ -45,6 +45,13 @@ public class SniPanel(
     }
 
     val registrations = CopyOnWriteArrayList<Registration>()
+
+    /**
+     * What the watcher answers to `IsStatusNotifierHostRegistered`: false plays a watcher with no
+     * panel drawing its items (kded without plasmashell).
+     */
+    @Volatile var hostRegistered: Boolean = true
+        private set
     private var watcher: SdBus? = null
     val host: SdBus = SdBus.connect(address, "host")
     private val idOfService = ConcurrentHashMap<String, String>()
@@ -71,7 +78,7 @@ public class SniPanel(
                 }
                 iface == "org.freedesktop.DBus.Properties" && member == "Get" ->
                     when (args[1]) {
-                        "IsStatusNotifierHostRegistered" -> "v" to listOf(Variant("b", true))
+                        "IsStatusNotifierHostRegistered" -> "v" to listOf(Variant("b", hostRegistered))
                         "ProtocolVersion" -> "v" to listOf(Variant("i", 0))
                         "RegisteredStatusNotifierItems" ->
                             "v" to listOf(Variant("as", registrations.map { it.service }.distinct()))
@@ -82,6 +89,16 @@ public class SniPanel(
         }
         bus.requestName(WATCHER_BUS)
         watcher = bus
+    }
+
+    /**
+     * Sets [hostRegistered] and emits `StatusNotifierHostRegistered` / `StatusNotifierHostUnregistered`
+     * from the watcher, as a panel (the host) starting or quitting does.
+     */
+    fun setHostRegistered(registered: Boolean) {
+        hostRegistered = registered
+        val member = if (registered) "StatusNotifierHostRegistered" else "StatusNotifierHostUnregistered"
+        watcher?.emit(WATCHER_PATH, WATCHER_BUS, member)
     }
 
     /** Stops the watcher: the panel crashed. Its name leaves the bus. */

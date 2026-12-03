@@ -1,7 +1,8 @@
 #!/bin/bash
 
-# Build libnucleus_tray.so – Linux system tray (StatusNotifierItem + DBusMenu over sd-bus, JNI).
-# Dependencies: libsystemd-dev (for sd-bus), JDK (for jni.h)
+# Build libnucleus_tray.so – Linux system tray (StatusNotifierItem + DBusMenu over sd-bus, JNI),
+# with its XEmbed system tray fallback (libX11 / libXft dlopen'd at run time: headers only).
+# Dependencies: libsystemd-dev (for sd-bus), libx11-dev (headers), JDK (for jni.h)
 
 set -e
 
@@ -39,6 +40,13 @@ fi
 SDBUS_CFLAGS=$(pkg-config --cflags libsystemd)
 SDBUS_LIBS=$(pkg-config --libs libsystemd)
 
+# X11 headers for the XEmbed fallback; nothing is linked against X11.
+if ! pkg-config --exists x11 2>/dev/null; then
+    echo "ERROR: libx11-dev not found. Install it: sudo apt install libx11-dev"
+    exit 1
+fi
+X11_CFLAGS=$(pkg-config --cflags x11)
+
 # Detect host architecture
 UNAME_ARCH="$(uname -m)"
 case "$UNAME_ARCH" in
@@ -51,17 +59,19 @@ echo "Detected platform: $PLATFORM_DIR"
 
 mkdir -p "$OUTPUT_DIR/$PLATFORM_DIR"
 
-# One translation unit: the tray, its D-Bus interfaces, stb_image and the JNI bridge.
-echo "Compiling nucleus_tray_linux.c..."
+# The tray, its D-Bus interfaces, stb_image and the JNI bridge; the XEmbed fallback.
+echo "Compiling nucleus_tray_linux.c nucleus_tray_xembed.c..."
 gcc -shared -o "$OUTPUT_DIR/$PLATFORM_DIR/libnucleus_tray.so" \
     -fPIC -O2 -Wall -Wextra -Wno-unused-parameter -Wno-unused-function \
     -I "$SCRIPT_DIR" \
     -I "$JNI_INCLUDE" \
     -I "$JNI_INCLUDE_LINUX" \
     $SDBUS_CFLAGS \
+    $X11_CFLAGS \
     "$SCRIPT_DIR/nucleus_tray_linux.c" \
+    "$SCRIPT_DIR/nucleus_tray_xembed.c" \
     $SDBUS_LIBS \
-    -lpthread -lm
+    -ldl -lpthread -lm
 
 # Strip debug symbols for smaller binary
 strip --strip-unneeded "$OUTPUT_DIR/$PLATFORM_DIR/libnucleus_tray.so"

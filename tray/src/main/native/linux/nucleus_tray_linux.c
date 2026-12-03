@@ -15,6 +15,10 @@
  *     Kotlin side hands them off to another thread at once.
  *   - nativeDispose only marks the tray closing and wakes the loop; the loop closes the
  *     connection (the host drops the item), frees everything and detaches. It never waits.
+ *   - While no StatusNotifierItem host is on the bus (no watcher, or a watcher answering false to
+ *     IsStatusNotifierHostRegistered, or no session bus at all), the same thread also shows the
+ *     state as an XEmbed system tray icon (nucleus_tray_xembed.c), and drops it as soon as a host
+ *     registers. The SNI item stays exported and registered all along.
  */
 
 #include <jni.h>
@@ -32,6 +36,8 @@
 
 #include <systemd/sd-bus.h>
 
+#include "nucleus_tray_linux.h"
+#include "nucleus_tray_xembed.h"
 #include "sni.h"
 #include "../shared/jni_utf8.h"
 #include "../../../../../native-common/nucleus_jni.h"
@@ -55,23 +61,14 @@
 #define WATCHER_PATH  "/StatusNotifierWatcher"
 #define WATCHER_IFACE "org.kde.StatusNotifierWatcher"
 
-/* Menu entry flags (LinuxNativeBridge.FLAG_*). */
-#define NT_DISABLED  1u
-#define NT_CHECKED   2u
-#define NT_SEPARATOR 4u
-#define NT_CHECKABLE 8u
-#define NT_SUBMENU   16u
-
-/* Shortcut modifiers (LinuxNativeBridge.MOD_*). */
-#define NT_MOD_CTRL  1u
-#define NT_MOD_SHIFT 2u
-#define NT_MOD_ALT   4u
-#define NT_MOD_SUPER 8u
-
 /* An AboutToShow that follows one of our layout updates this closely is the host refreshing an
  * open menu, not the user opening it; one menu opening also arrives as both AboutToShow and
  * Event("opened") on some hosts. */
 #define OPENED_DEBOUNCE_MS 300
+
+/* How long "no SNI host" must last before the XEmbed icon is shown: a watcher that starts before
+ * its panel registers as host, or a panel restarting, does not flash an XEmbed icon. */
+#define XEMBED_GRACE_MS 250
 
 /* ========================================================================== */
 /*  JVM                                                                       */
@@ -127,18 +124,6 @@ static int64_t now_ms(void) {
 /* ========================================================================== */
 /*  Icons                                                                     */
 /* ========================================================================== */
-
-typedef struct {
-    int      width;
-    int      height;
-    uint8_t *argb;     /* ARGB32, network byte order */
-    size_t   len;
-} nt_pixmap;
-
-typedef struct {
-    nt_pixmap *levels;
-    int        count;
-} nt_icon;
 
 static void free_icon(nt_icon *icon) {
     for (int i = 0; i < icon->count; i++) free(icon->levels[i].argb);
@@ -209,6 +194,26 @@ static uint8_t *read_file(const char *path, size_t *len) {
     return buf;
 }
 
+uint8_t *nt_image_rgba(const uint8_t *bytes, size_t len, int *w, int *h) {
+    int channels;
+    if (!bytes || len == 0 || len > INT32_MAX) return NULL;
+    return stbi_load_from_memory(bytes, (int)len, w, h, &channels, 4);
+}
+
+uint8_t *nt_image_resize(const uint8_t *src, int w, int h, int dw, int dh) {
+    if (!src || w <= 0 || h <= 0 || dw <= 0 || dh <= 0) return NULL;
+    uint8_t *out = malloc((size_t)dw * dh * 4);
+    if (out && !stbir_resize_uint8_linear(src, w, h, w * 4, out, dw, dh, dw * 4, STBIR_RGBA)) {
+        free(out);
+        out = NULL;
+    }
+    return out;
+}
+
+void nt_image_free(uint8_t *rgba) {
+    stbi_image_free(rgba);
+}
+
 static int is_png(const uint8_t *bytes, size_t len) {
     static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     return bytes && len > 8 && memcmp(bytes, sig, 8) == 0;
@@ -217,35 +222,6 @@ static int is_png(const uint8_t *bytes, size_t len) {
 /* ========================================================================== */
 /*  States                                                                    */
 /* ========================================================================== */
-
-/* One menu entry. Its DBusMenu id is its pre-order index + 1 (the root is 0), so an unchanged
- * menu keeps its ids and a host's cache stays valid across submits. */
-typedef struct {
-    char     *label;         /* DBusMenu label, encoded so the host shows it literally (escape_label) */
-    uint32_t  flags;
-    int       depth;
-    int32_t   parent;        /* id of the parent entry, 0 for top level */
-    int32_t   first_child;   /* id, 0 = none */
-    int32_t   next_sibling;  /* id, 0 = none */
-    uint8_t  *png;           /* icon-data (PNG only) */
-    size_t    png_len;
-    char     *key;           /* shortcut key name, NULL = no shortcut */
-    uint32_t  mods;
-    jobject   callback;      /* Runnable, global ref, may be NULL */
-} nt_item;
-
-typedef struct {
-    int       keep_icon;     /* the icon did not load: keep showing the current one */
-    uint8_t  *icon_src;      /* the icon file's bytes, to tell a new icon from the same one */
-    size_t    icon_src_len;
-    nt_icon   icon;
-    char     *tooltip;
-    jobject   click;         /* ClickCallback, global ref, NULL = no primary action */
-    jobject   menu_opened;   /* Runnable, global ref, may be NULL */
-    int       count;
-    nt_item  *items;         /* items[i] has id i + 1 */
-    int32_t   root_first;    /* id of the first top-level entry, 0 = empty menu */
-} nt_state;
 
 static void free_state(JNIEnv *env, nt_state *s) {
     if (!s) return;
@@ -256,6 +232,7 @@ static void free_state(JNIEnv *env, nt_state *s) {
     delete_global(env, s->menu_opened);
     for (int i = 0; i < s->count; i++) {
         free(s->items[i].label);
+        free(s->items[i].text);
         free(s->items[i].png);
         free(s->items[i].key);
         delete_global(env, s->items[i].callback);
@@ -335,6 +312,13 @@ typedef struct nt_tray {
     const char     *menu_path;
     int64_t         last_layout_ms;
     int64_t         last_opened_ms;
+
+    /* XEmbed fallback (loop thread). */
+    int             host;            /* SNI host: -1 not known yet, 0 none, 1 there */
+    int64_t         host_absent_ms;  /* since when there is none */
+    nt_xembed      *xembed;
+    int             xembed_failed;   /* no X display / tray connection lost: retried when the host goes again */
+    nt_xembed_events xembed_events;
 } nt_tray;
 
 static void wake(nt_tray *t) {
@@ -802,13 +786,59 @@ static void register_with_watcher(nt_tray *t) {
                              "RegisterStatusNotifierItem", registered_reply, t, "s", t->registered_name);
 }
 
-/* A panel that (re)starts brings a new watcher, which knows nothing of us: register again. */
+/* Whether something draws SNI items: a watcher alone (kded without plasmashell) shows nothing. */
+static void set_host(nt_tray *t, int present) {
+    if (present) {
+        t->host = 1;
+    } else if (t->host != 0) {
+        t->host = 0;
+        t->host_absent_ms = now_ms();
+        t->xembed_failed = 0;
+    }
+}
+
+static int host_reply(sd_bus_message *m, void *userdata, sd_bus_error *error) {
+    (void)error;
+    nt_tray *t = userdata;
+    int present = 0;
+    /* An error is "no watcher" (ServiceUnknown) or a watcher without the property: no host. */
+    if (!sd_bus_message_is_method_error(m, NULL) && sd_bus_message_read(m, "v", "b", &present) < 0) present = 0;
+    set_host(t, present);
+    return 0;
+}
+
+static void query_host(nt_tray *t) {
+    sd_bus_call_method_async(t->bus, NULL, WATCHER_BUS, WATCHER_PATH, "org.freedesktop.DBus.Properties", "Get",
+                             host_reply, t, "ss", WATCHER_IFACE, "IsStatusNotifierHostRegistered");
+}
+
+static int host_registered(sd_bus_message *m, void *userdata, sd_bus_error *error) {
+    (void)m; (void)error;
+    set_host(userdata, 1);
+    return 0;
+}
+
+/* One host left; there may be others. */
+static int host_unregistered(sd_bus_message *m, void *userdata, sd_bus_error *error) {
+    (void)m; (void)error;
+    query_host(userdata);
+    return 0;
+}
+
+/* A panel that (re)starts brings a new watcher, which knows nothing of us: register again. A
+ * watcher that leaves takes every host with it. */
 static int watcher_owner_changed(sd_bus_message *m, void *userdata, sd_bus_error *error) {
     (void)error;
     nt_tray *t = userdata;
     const char *name, *old_owner, *new_owner;
     if (sd_bus_message_read(m, "sss", &name, &old_owner, &new_owner) < 0) return 0;
-    if (!strcmp(name, WATCHER_BUS) && new_owner && *new_owner) register_with_watcher(t);
+    if (strcmp(name, WATCHER_BUS) != 0) return 0;
+    if (new_owner && *new_owner) {
+        register_with_watcher(t);
+        query_host(t);
+    } else {
+        set_host(t, 0);
+    }
     return 0;
 }
 
@@ -887,6 +917,7 @@ static void apply_state(nt_tray *t, nt_state *now) {
         old->icon_src_len = 0;
     }
     t->current = now;
+    if (t->xembed) nt_xembed_show(t->xembed, old, now);
     if (!t->bus || t->bus_dead) {
         free_state(t->env, old);
         return;
@@ -951,8 +982,9 @@ static int take_name(nt_tray *t) {
 static int open_bus(nt_tray *t) {
     int r = sd_bus_open_user(&t->bus);
     if (r < 0) {
-        fprintf(stderr, "nucleus_tray: no session bus (%s); the tray icon cannot be shown\n", strerror(-r));
+        fprintf(stderr, "nucleus_tray: no session bus (%s); only an XEmbed tray can show the icon\n", strerror(-r));
         t->bus = NULL;
+        set_host(t, 0);
         return r;
     }
     r = sd_bus_add_object_vtable(t->bus, NULL, SNI_PATH, SNI_IFACE, sni_vtable, t);
@@ -961,12 +993,22 @@ static int open_bus(nt_tray *t) {
     if (r >= 0)
         r = sd_bus_match_signal(t->bus, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus",
                                 "org.freedesktop.DBus", "NameOwnerChanged", watcher_owner_changed, t);
+    /* No sender in these matches: sd-bus would compare the watcher's well-known name with the
+     * signal's unique sender and drop every one. */
+    if (r >= 0)
+        r = sd_bus_match_signal(t->bus, NULL, NULL, WATCHER_PATH, WATCHER_IFACE, "StatusNotifierHostRegistered",
+                                host_registered, t);
+    if (r >= 0)
+        r = sd_bus_match_signal(t->bus, NULL, NULL, WATCHER_PATH, WATCHER_IFACE, "StatusNotifierHostUnregistered",
+                                host_unregistered, t);
     if (r < 0) {
         fprintf(stderr, "nucleus_tray: cannot export the tray on the session bus (%s)\n", strerror(-r));
         t->bus = sd_bus_flush_close_unref(t->bus);
+        set_host(t, 0);
         return r;
     }
     register_with_watcher(t);
+    query_host(t);
     return 0;
 }
 
@@ -979,6 +1021,63 @@ static int poll_timeout_ms(sd_bus *bus) {
     if (until <= now) return 0;
     uint64_t ms = (until - now + 999) / 1000;
     return ms > 60000 ? 60000 : (int)ms;
+}
+
+/* ---- XEmbed fallback ----------------------------------------------------- */
+
+static void xembed_primary(void *owner, int x, int y) { call_click(owner, x, y); }
+static void xembed_item(void *owner, int32_t id) { menu_clicked(owner, id); }
+
+static void xembed_opened(void *owner) {
+    nt_tray *t = owner;
+    if (t->current) call_runnable(t, t->current->menu_opened);
+}
+
+/* NUCLEUS_TRAY_XEMBED=0 turns the fallback off. */
+static int xembed_allowed(void) {
+    const char *v = getenv("NUCLEUS_TRAY_XEMBED");
+    return !(v && !strcmp(v, "0"));
+}
+
+static void close_xembed(nt_tray *t) {
+    if (!t->xembed) return;
+    nt_xembed_close(t->xembed);
+    t->xembed = NULL;
+}
+
+/* Milliseconds until the fallback is due, -1 when it is not waiting. */
+static int xembed_due_ms(nt_tray *t) {
+    if (t->host != 0 || t->xembed || t->xembed_failed || !t->current || !xembed_allowed()) return -1;
+    int64_t left = t->host_absent_ms + XEMBED_GRACE_MS - now_ms();
+    return left <= 0 ? 0 : (int)left;
+}
+
+static void update_xembed(nt_tray *t) {
+    static atomic_int warned;
+    if (t->host != 0) {
+        close_xembed(t);
+        return;
+    }
+    if (t->xembed && nt_xembed_broken(t->xembed)) {
+        fprintf(stderr, "nucleus_tray: X connection lost; the XEmbed tray icon is gone\n");
+        close_xembed(t);
+        t->xembed_failed = 1;
+    }
+    if (xembed_due_ms(t) != 0) return;
+    t->xembed = nt_xembed_open(&t->xembed_events, t->item_id);
+    if (!t->xembed) {
+        t->xembed_failed = 1;
+        if (!atomic_exchange(&warned, 1))
+            fprintf(stderr, "nucleus_tray: no StatusNotifierItem host and no X display; the tray icon cannot be shown\n");
+        return;
+    }
+    nt_xembed_show(t->xembed, NULL, t->current);
+}
+
+static int min_timeout(int a, int b) {
+    if (a < 0) return b;
+    if (b < 0) return a;
+    return a < b ? a : b;
 }
 
 static void *tray_loop(void *arg) {
@@ -1007,29 +1106,41 @@ static void *tray_loop(void *arg) {
             int r;
             while ((r = sd_bus_process(t->bus, NULL)) > 0) { }
             if (r < 0) {
-                /* The session bus went away: nothing to show the icon on any more. */
+                /* The session bus went away: no SNI host to show the icon any more. */
                 fprintf(stderr, "nucleus_tray: session bus lost (%s)\n", strerror(-r));
                 t->bus_dead = 1;
+                set_host(t, 0);
             }
         }
 
-        struct pollfd fds[2] = {{t->wake_fd, POLLIN, 0}, {-1, 0, 0}};
-        int nfds = 1, timeout = -1;
+        update_xembed(t);
+        if (t->xembed) nt_xembed_dispatch(t->xembed);
+
+        struct pollfd fds[3] = {{t->wake_fd, POLLIN, 0}, {-1, 0, 0}, {-1, 0, 0}};
+        nfds_t nfds = 1;
+        int timeout = xembed_due_ms(t);
         if (t->bus && !t->bus_dead) {
-            fds[1].fd = sd_bus_get_fd(t->bus);
+            fds[nfds].fd = sd_bus_get_fd(t->bus);
             int events = sd_bus_get_events(t->bus);
-            fds[1].events = (short)(events > 0 ? events : POLLIN);
-            nfds = 2;
-            timeout = poll_timeout_ms(t->bus);
+            fds[nfds].events = (short)(events > 0 ? events : POLLIN);
+            nfds++;
+            timeout = min_timeout(timeout, poll_timeout_ms(t->bus));
         }
-        if (poll(fds, (nfds_t)nfds, timeout) < 0 && errno != EINTR) break;
+        if (t->xembed && nt_xembed_fd(t->xembed) >= 0) {
+            fds[nfds].fd = nt_xembed_fd(t->xembed);
+            fds[nfds].events = POLLIN;
+            nfds++;
+            timeout = min_timeout(timeout, nt_xembed_timeout_ms(t->xembed));
+        }
+        if (poll(fds, nfds, timeout) < 0 && errno != EINTR) break;
         if (fds[0].revents & POLLIN) {
             uint64_t count;
             if (read(t->wake_fd, &count, sizeof(count)) < 0) { /* drained */ }
         }
     }
 
-    /* Closing the connection drops the name: the host removes the item at once. */
+    /* Closing the connections drops the name and the icon window: the hosts remove them at once. */
+    close_xembed(t);
     if (t->bus) sd_bus_flush_close_unref(t->bus);
     t->bus = NULL;
     free_state(t->env, t->current);
@@ -1059,6 +1170,11 @@ JNIEXPORT jlong JNICALL BRIDGE(nativeCreate)(JNIEnv *env, jclass clazz, jstring 
     t->item_id = jni_utf8_dup(env, itemId);
     t->revision = 1;
     t->menu_path = MENU_PATH;
+    t->host = -1;
+    t->xembed_events.owner = t;
+    t->xembed_events.primary = xembed_primary;
+    t->xembed_events.item_clicked = xembed_item;
+    t->xembed_events.menu_opened = xembed_opened;
     snprintf(t->bus_name, sizeof(t->bus_name), "org.kde.StatusNotifierItem-%d-%u",
              (int)getpid(), atomic_fetch_add(&g_next_tray, 1) + 1);
 
@@ -1154,7 +1270,7 @@ JNIEXPORT void JNICALL BRIDGE(nativeSubmit)(
         if (!(it->flags & NT_SEPARATOR)) {
             char *label = string_element(env, labels, i);
             it->label = escape_label(label);
-            free(label);
+            it->text = label ? label : strdup("");
             if (!it->label) it->label = strdup("");
             char *icon_path = string_element(env, iconPaths, i);
             it->png = read_file(icon_path, &it->png_len);
