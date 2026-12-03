@@ -70,4 +70,72 @@ public object NucleusPackaging {
         request: RunJvmArgsRequest,
         services: PackagingServices = PackagingServices(),
     ): List<String> = RunJvmArgsStep.computeRunJvmArgs(config, request, services)
+
+    /**
+     * Applies Nucleus build-time Compose Desktop bytecode transforms (Windows LCD/ClearType text
+     * default and partial redraw layer damage hooks) to applicable [jars], writing patched copies
+     * into [outputDir] and leaving untouched JARs in place.
+     */
+    public fun transformComposeBytecode(
+        jars: List<File>,
+        outputDir: File,
+        enableLcdText: Boolean = true,
+        enablePartialRedraw: Boolean = false,
+        services: PackagingServices = PackagingServices(),
+    ): List<File> =
+        PrepareJarsStep.transformComposeBytecode(jars, outputDir, enableLcdText, enablePartialRedraw, services)
+
+    /**
+     * Strips foreign native libraries (`.so`, `.dll`, `.dylib`, `.jnilib`) built for operating
+     * systems or CPU architectures other than [targetOs]/[targetArch] from [jars], writing cleaned
+     * copies into [outputDir].
+     */
+    public fun cleanNativeLibs(
+        jars: List<File>,
+        outputDir: File,
+        targetOs: TargetOs = TargetOs.current(),
+        targetArch: TargetArch = TargetArch.current(),
+        services: PackagingServices = PackagingServices(),
+    ): List<File> = PrepareJarsStep.cleanNativeLibs(jars, outputDir, targetOs, targetArch, services)
+
+    /**
+     * Rewrites dependency JARs for store sandboxing (Mac App Store / Flatpak): replaces embedded
+     * native libraries with deterministic markers, rewrites `System.load` / `Runtime.load` call
+     * sites to route through the runtime sandbox shim, injects the shim JAR, and writes the
+     * redirect manifest.
+     */
+    public fun prepareSandboxedJars(
+        request: SandboxJarsRequest,
+        services: PackagingServices = PackagingServices(),
+    ): SandboxJarsResult = PrepareJarsStep.prepareSandboxedJars(request, services)
+
+    /**
+     * Runs ProGuard to shrink, optimize, and optionally obfuscate the application classpath,
+     * including default Compose rules, allowlisted consumer rules, and JEP 493 `jimage` extraction
+     * on JDK 25+ distributions without `jmods/`.
+     */
+    public fun runProguard(
+        request: ProguardStepRequest,
+        services: PackagingServices = PackagingServices(),
+    ): ProguardStepResult = PrepareJarsStep.runProguard(request, services)
+
+    /**
+     * Flattens multiple input JARs (and optional loose files) into a single uber JAR, merging
+     * `META-INF/services/` descriptors and optionally setting `Main-Class`.
+     */
+    public fun flattenJars(
+        request: FlattenJarsRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = PrepareJarsStep.flattenJars(request, services)
+
+    /**
+     * Runs the complete Nucleus JAR preparation pipeline: `nucleus-app-metadata.jar` generation,
+     * Compose bytecode transforms, foreign native library cleanup, optional store sandboxing,
+     * optional ProGuard, and optional `singleJar` flattening.
+     */
+    public fun prepareJars(
+        config: PackagingConfig,
+        request: PrepareJarsRequest,
+        services: PackagingServices = PackagingServices(),
+    ): PrepareJarsResult = PrepareJarsStep.prepareJars(config, request, services)
 }

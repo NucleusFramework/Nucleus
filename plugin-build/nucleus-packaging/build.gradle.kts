@@ -37,9 +37,10 @@ kotlin {
     }
 }
 
-// Make shared packaging resources available during unit tests without duplicating files
-// or moving plugin/src/main/resources (referenced by CI workflows).
-tasks.named<ProcessResources>("processTestResources") {
+// Ship shared packaging resources (default ProGuard rules, icons, entitlements, electron-builder
+// lockfile, GraalVM L1/L3 metadata, AppX manifest) inside the published nucleus-packaging JAR
+// without duplicating files or moving plugin/src/main/resources (referenced by CI workflows).
+tasks.named<ProcessResources>("processResources") {
     from(rootProject.file("plugin/src/main/resources"))
 }
 

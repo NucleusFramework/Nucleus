@@ -17,16 +17,17 @@ import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmPgoRequest
 import dev.nucleusframework.cli.toolchains.JdkInfo
 import dev.nucleusframework.cli.toolchains.JdkProvisioner
+import dev.nucleusframework.cli.toolchains.ProguardProvisioner
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
-import dev.nucleusframework.desktop.application.internal.files.cleanDir
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
-import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.FlattenJarsRequest
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.PackagingServices
+import dev.nucleusframework.packaging.PrepareJarsRequest
 import java.io.File
 
 /** Output of [PipelineOrchestrator.prepareJars]. */
@@ -92,95 +93,44 @@ internal class PipelineOrchestrator(
         sandboxed: Boolean,
     ): PreparedJarsResult {
         val cfg = loaded.config
-        val dist = cfg.application.nativeDistributions
         val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = true)
-        val stageDir = cleanDir(inputs.workDir.resolve(if (sandboxed) "jars-sandbox" else "jars"))
-
-        val metadataJar =
-            requireNotNull(
-                NucleusPackaging
-                    .generateAppProperties(
-                        config = cfg.application,
-                        request =
-                            AppPropertiesRequest(
-                                fallbackAppName = inputs.packageName,
-                                mainClass = inputs.mainClass.takeIf { it.isNotBlank() },
-                                createMetadataJar = true,
-                            ),
-                        outputDir = stageDir.resolve("app-properties"),
-                        services = services,
-                    ).metadataJar,
-            )
-        var currentJars = inputs.runtimeJars + metadataJar
-        var mainJar = inputs.mainJar
-
-        val lcdEnabled = System.getProperty("nucleus.text.lcd.patch") != "false"
-        currentJars =
-            BytecodeTransformsProcessor.process(
-                jars = currentJars,
-                outputDir = stageDir.resolve("transformed"),
-                enableLcdText = lcdEnabled,
-                enablePartialRedraw = inputs.optimizations.partialRedraw,
-                logger = logger,
-            )
-
-        if (dist.cleanupNativeLibs) {
-            currentJars =
-                CleanNativeLibsProcessor.process(
-                    jars = currentJars,
-                    targetOs = currentOS,
-                    targetArch = currentArch,
-                    outputDir = stageDir.resolve("cleaned-natives"),
-                    logger = logger,
-                )
-        }
-
-        var sandboxNativesDir: File? = null
-        if (sandboxed) {
-            val sbResult =
-                SandboxJarProcessor.process(
-                    jars = currentJars,
-                    mainJar = mainJar,
-                    keepNativeLibsInJar = dist.sandboxing.keepNativeLibsInJar,
-                    workDir = stageDir.resolve("sandbox"),
-                    logger = logger,
-                )
-            currentJars = sbResult.rewrittenJars
-            mainJar = sbResult.mainJar
-            sandboxNativesDir = sbResult.extractedNativesDir
-        }
-
+        val stageDir = inputs.workDir.resolve(if (sandboxed) "jars-sandbox" else "jars")
         val pgConfig = cfg.application.buildTypes.release.proguard
-        if (release && pgConfig.isEnabled) {
-            val (javaHome, _) = resolveJdk(loaded)
-            val pgResult =
-                ProguardProcessor.process(
-                    ProguardRequest(
-                        jars = currentJars,
-                        mainJar = mainJar,
+        val runProguard = release && pgConfig.isEnabled
+        val javaHome = if (runProguard) resolveJdk(loaded).first else null
+        val proguardClasspath =
+            if (runProguard) {
+                ProguardProvisioner.resolveClasspath(pgConfig, loaded.projectDir, logger)
+            } else {
+                emptyList()
+            }
+
+        val prepared =
+            NucleusPackaging.prepareJars(
+                config = cfg.application,
+                request =
+                    PrepareJarsRequest(
+                        runtimeJars = inputs.runtimeJars,
+                        mainJar = inputs.mainJar,
                         mainClass = inputs.mainClass,
-                        config = pgConfig,
-                        forceJoinOutputJars = inputs.optimizations.singleJar,
-                        javaHome = javaHome,
+                        fallbackAppName = inputs.packageName,
+                        workDir = stageDir,
                         projectDir = loaded.projectDir,
-                        workDir = stageDir.resolve("proguard"),
+                        release = release,
+                        sandboxed = sandboxed,
+                        javaHome = javaHome,
+                        proguardClasspath = proguardClasspath,
+                        verbose = logger.verbose,
                     ),
-                    logger = logger,
-                    runner = runner,
-                )
-            currentJars = pgResult.outputJars
-            mainJar = pgResult.mainJar
-        }
-
-        if (inputs.optimizations.singleJar && currentJars.size > 1) {
-            val flatJar = stageDir.resolve("${inputs.packageName}-single.jar")
-            JarFlattener.flatten(currentJars, flatJar, inputs.mainClass, logger)
-            currentJars = listOf(flatJar)
-            mainJar = flatJar
-        }
-
-        logger.lifecycle("Prepared ${currentJars.size} JAR(s) in ${stageDir.absolutePath}")
-        return PreparedJarsResult(inputs, currentJars, mainJar, metadataJar, sandboxNativesDir)
+                services = services,
+            )
+        return PreparedJarsResult(
+            inputs = inputs,
+            jars = prepared.jars,
+            mainJar = prepared.mainJar,
+            metadataJar = requireNotNull(prepared.metadataJar),
+            sandboxNativesDir = prepared.sandboxNativesDir,
+        )
     }
 
     /** Creates a flattened uber JAR from prepared runtime JARs. */
@@ -191,8 +141,15 @@ internal class PipelineOrchestrator(
     ): File {
         val prepared = prepareJars(loaded, release = release, sandboxed = sandboxed)
         val uberOut = prepared.inputs.outputDir.resolve("uber-jar/${prepared.inputs.packageName}-uber.jar")
-        JarFlattener.flatten(prepared.jars, uberOut, prepared.inputs.mainClass, logger)
-        return uberOut
+        return NucleusPackaging.flattenJars(
+            request =
+                FlattenJarsRequest(
+                    jars = prepared.jars,
+                    outputJar = uberOut,
+                    mainClass = prepared.inputs.mainClass,
+                ),
+            services = services,
+        )
     }
 
     /** Builds the custom JRE via `jlink`. */
@@ -382,7 +339,10 @@ internal class PipelineOrchestrator(
     ): GraalvmBuildResult {
         val prepared = prepareJars(loaded, release = false, sandboxed = false)
         val uberJar = prepared.inputs.outputDir.resolve("graalvm/${prepared.inputs.packageName}-uber.jar")
-        JarFlattener.flatten(prepared.jars, uberJar, prepared.inputs.mainClass, logger)
+        NucleusPackaging.flattenJars(
+            FlattenJarsRequest(prepared.jars, uberJar, prepared.inputs.mainClass),
+            services,
+        )
         val outDir = prepared.inputs.outputDir.resolve("graalvm")
         val profile =
             loaded.config.application.graalvm.pgo.profile?.let { resolvePath(loaded.projectDir, it) }
@@ -461,7 +421,10 @@ internal class PipelineOrchestrator(
     ) {
         val prepared = prepareJars(loaded, release = false, sandboxed = false)
         val uberJar = prepared.inputs.outputDir.resolve("graalvm/${prepared.inputs.packageName}-agent-uber.jar")
-        JarFlattener.flatten(prepared.jars, uberJar, prepared.inputs.mainClass, logger)
+        NucleusPackaging.flattenJars(
+            FlattenJarsRequest(prepared.jars, uberJar, prepared.inputs.mainClass),
+            services,
+        )
         val targetDir =
             AppIdentityResolver.resolveGraalvmTargetMetadataDir(
                 gcfg = loaded.config.application.graalvm,
@@ -478,7 +441,10 @@ internal class PipelineOrchestrator(
     ): GraalvmBuildResult {
         val prepared = prepareJars(loaded, release = false, sandboxed = false)
         val uberJar = prepared.inputs.outputDir.resolve("graalvm/${prepared.inputs.packageName}-uber.jar")
-        JarFlattener.flatten(prepared.jars, uberJar, prepared.inputs.mainClass, logger)
+        NucleusPackaging.flattenJars(
+            FlattenJarsRequest(prepared.jars, uberJar, prepared.inputs.mainClass),
+            services,
+        )
         return GraalvmBuildEngine.runPgo(
             GraalvmPgoRequest(
                 config = loaded.config,
