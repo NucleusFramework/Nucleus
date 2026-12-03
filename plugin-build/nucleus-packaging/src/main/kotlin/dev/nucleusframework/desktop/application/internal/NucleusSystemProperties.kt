@@ -31,13 +31,14 @@ public const val APP_ID: String = "nucleus.app.id"
 public fun defaultDesktopJvmArgs(
     includeNativeAccess: Boolean = true,
     existingArgs: Collection<String> = emptyList(),
+    targetOS: OS = currentOS,
 ): List<String> =
     buildList {
         add("-D$CONFIGURE_SWING_GLOBALS=true")
         if (includeNativeAccess && existingArgs.none { it.startsWith("--enable-native-access=") }) {
             add("--enable-native-access=ALL-UNNAMED")
         }
-        if (currentOS == OS.MacOS) {
+        if (targetOS == OS.MacOS) {
             add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
             add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
             add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
