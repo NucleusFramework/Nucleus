@@ -9,7 +9,8 @@ import dev.nucleusframework.desktop.application.dsl.PolkitActionDefinition
 import java.io.File
 
 /**
- * Passwordless, signature-verified self-update for signed Linux DEB/RPM installs (issue #158).
+ * Passwordless, signature-verified self-update for signed Linux DEB/RPM installs (issue #158),
+ * plus shared Linux `after-install` / `after-remove` maintainer script composition.
  *
  * Install model (single source of truth):
  * - **Package payload** ships [HELPER_FILE_NAME] next to the launcher and
@@ -18,34 +19,85 @@ import java.io.File
  * - **afterInstall** only hardens permissions and installs a polkit policy scoped to that
  *   helper path (`allow_active=yes`). It must not rewrite the helper.
  * - **afterRemove** deletes that polkit policy on uninstall (not on an upgrade).
- *
- * Runtime: the app downloads `<pkg>.asc` next to the package and runs
- * `pkexec /opt/<app>/nucleus-update-helper <pkg>` (see updater `PlatformInstaller`).
- *
- * Exit codes of the helper: 2 usage, 3 package mismatch, 4 missing key/signature,
- * gpgv's own non-zero on a failed signature.
- *
- * The helper file name is mirrored in `updater-runtime` (`PlatformInstaller.UPDATE_HELPER_NAME`);
- * keep both in sync.
  */
-internal object LinuxUpdateHelper {
+@Suppress("MaxLineLength") // Embedded bash script templates use long readable command lines.
+object LinuxUpdateHelper {
     const val HELPER_FILE_NAME: String = "nucleus-update-helper"
     const val PUBLIC_KEY_RELATIVE_PATH: String = "resources/nucleus-update.pub.asc"
+
+    /**
+     * Standard electron-builder Linux `afterInstall` body (alternatives symlink, chrome-sandbox
+     * permissions, mime/desktop database refresh, Ubuntu 24+ AppArmor profile installation).
+     */
+    val BASE_AFTER_INSTALL_SCRIPT: String =
+        $$"""
+        #!/bin/bash
+
+        if type update-alternatives >/dev/null 2>&1; then
+            # Remove previous link if it doesn't use update-alternatives
+            if [ -L '/usr/bin/${executable}' -a -e '/usr/bin/${executable}' -a "`readlink '/usr/bin/${executable}'`" != '/etc/alternatives/${executable}' ]; then
+                rm -f '/usr/bin/${executable}'
+            fi
+            update-alternatives --install '/usr/bin/${executable}' '${executable}' '/opt/${sanitizedProductName}/${executable}' 100 || ln -sf '/opt/${sanitizedProductName}/${executable}' '/usr/bin/${executable}'
+        else
+            ln -sf '/opt/${sanitizedProductName}/${executable}' '/usr/bin/${executable}'
+        fi
+
+        SANDBOX_PATH='/opt/${sanitizedProductName}/chrome-sandbox'
+        if [ -e "$SANDBOX_PATH" ]; then
+            # Check if user namespaces are supported by the kernel and working with a quick test:
+            if ! { [[ -L /proc/self/ns/user ]] && unshare --user true; }; then
+                # Use SUID chrome-sandbox only on systems without user namespaces:
+                chmod 4755 "$SANDBOX_PATH" || true
+            else
+                chmod 0755 "$SANDBOX_PATH" || true
+            fi
+        fi
+
+        if hash update-mime-database 2>/dev/null; then
+            update-mime-database /usr/share/mime || true
+        fi
+
+        if hash update-desktop-database 2>/dev/null; then
+            update-desktop-database /usr/share/applications || true
+        fi
+
+        # Install apparmor profile. (Ubuntu 24+)
+        # First check if the version of AppArmor running on the device supports our profile.
+        # This is in order to keep backwards compatibility with Ubuntu 22.04 which does not support abi/4.0.
+        # In that case, we just skip installing the profile since the app runs fine without it on 22.04.
+        #
+        # Those apparmor_parser flags are akin to performing a dry run of loading a profile.
+        # https://wiki.debian.org/AppArmor/HowToUse#Dumping_profiles
+        #
+        # Unfortunately, at the moment AppArmor doesn't have a good story for backwards compatibility.
+        # https://askubuntu.com/questions/1517272/writing-a-backwards-compatible-apparmor-profile
+        if apparmor_status --enabled > /dev/null 2>&1; then
+          APPARMOR_PROFILE_SOURCE='/opt/${sanitizedProductName}/resources/apparmor-profile'
+          APPARMOR_PROFILE_TARGET='/etc/apparmor.d/${executable}'
+          if apparmor_parser --skip-kernel-load --debug "$APPARMOR_PROFILE_SOURCE" > /dev/null 2>&1; then
+            cp -f "$APPARMOR_PROFILE_SOURCE" "$APPARMOR_PROFILE_TARGET"
+
+            # Updating the current AppArmor profile is not possible and probably not meaningful in a chroot'ed environment.
+            # Use cases are for example environments where images for clients are maintained.
+            # There, AppArmor might correctly be installed, but live updating makes no sense.
+            if ! { [ -x '/usr/bin/ischroot' ] && /usr/bin/ischroot; } && hash apparmor_parser 2>/dev/null; then
+              # Extra flags taken from dh_apparmor:
+              # > By using '-W -T' we ensure that any abstraction updates are also pulled in.
+              # https://wiki.debian.org/AppArmor/Contribute/FirstTimeProfileImport
+              apparmor_parser --replace --write-cache --skip-read-cache "$APPARMOR_PROFILE_TARGET"
+            fi
+          else
+            echo "Skipping the installation of the AppArmor profile as this version of AppArmor does not seem to support the bundled profile"
+          fi
+        fi
+        """.trimIndent() + "\n"
 
     /**
      * Self-contained bash helper: copy the caller-supplied package and signature into a
      * root-owned working directory, verify the detached signature of that copy against the
      * bundled public key, ensure the package upgrades only the app that owns this helper and is
      * not a downgrade, then `dpkg -i` / `rpm -U` the verified copy.
-     *
-     * Security notes:
-     * - The helper runs as **root** via pkexec, but the caller-supplied path is writable by the
-     *   unprivileged invoking user. Verifying that path and then re-opening it for install would
-     *   be a TOCTOU: the bytes could be swapped between `gpg --verify` and `dpkg -i`. Copying into
-     *   a root-owned dir *before* verifying, then installing the copy, removes that window.
-     * - `dpkg -i` will install an older, still-validly-signed release (a rollback to a known-
-     *   vulnerable version), so the deb path refuses anything that is not a strict version
-     *   increase. `rpm -U` (without `--oldpackage`) already refuses downgrades.
      */
     val SCRIPT: String =
         $$"""
@@ -119,9 +171,6 @@ internal object LinuxUpdateHelper {
     /**
      * afterInstall fragment: harden the **already packaged** helper and install a polkit policy
      * that lets an active local session run only that path without a password.
-     *
-     * Uses electron-builder macros `${sanitizedProductName}` / `${executable}` —
-     * substituted at package time. Does **not** rewrite the helper body.
      */
     fun polkitAfterInstallFragment(): String =
         $$"""
@@ -164,7 +213,6 @@ internal object LinuxUpdateHelper {
 
     /**
      * afterRemove fragment: drop the polkit policy installed by [polkitAfterInstallFragment].
-     * The helper binary is removed with the package payload; only the policy lives outside `/opt`.
      * Kept on an upgrade, see [LinuxPolkitActions.removeUnlessUpgrade].
      */
     fun polkitAfterRemoveFragment(): String =
@@ -174,12 +222,11 @@ internal object LinuxUpdateHelper {
             )
 
     /**
-     * Concatenates Nucleus's after-install template, the optional polkit helper fragment,
-     * the `linux.polkitActions` policies and a user-supplied script. User content always runs
-     * last so it can rely on the `/usr/bin` symlink and `/opt` payload already being in place.
+     * Concatenates [baseScript], the optional polkit helper fragment,
+     * the `linux.polkitActions` policies and a user-supplied script.
      */
     fun composeAfterInstallScript(
-        baseScript: String,
+        baseScript: String = BASE_AFTER_INSTALL_SCRIPT,
         silentUpdate: Boolean,
         userScript: String?,
         polkitActions: List<PolkitActionDefinition> = emptyList(),

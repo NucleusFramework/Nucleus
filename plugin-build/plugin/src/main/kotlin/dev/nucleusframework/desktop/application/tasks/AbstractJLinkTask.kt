@@ -5,6 +5,7 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
+import dev.nucleusframework.desktop.application.internal.CoreRuntimeImage
 import dev.nucleusframework.desktop.application.internal.JvmRuntimeProperties
 import dev.nucleusframework.desktop.application.internal.RuntimeCompressionLevel
 import dev.nucleusframework.desktop.application.internal.cliArg
@@ -65,14 +66,16 @@ abstract class AbstractJLinkTask : AbstractJvmToolOperationTask("jlink") {
     override fun makeArgs(tmpDir: File): MutableList<String> =
         super.makeArgs(tmpDir).apply {
             val modulesToInclude =
-                if (includeAllModules.get()) {
-                    // JEP 493 JDKs (no jmods/) refuse to link an image containing jdk.jlink,
-                    // and a shipped app never needs it (#673).
-                    JvmRuntimeProperties.readFromFile(javaRuntimePropertiesFile.ioFile).availableModules
-                        .filterNot { it == "jdk.jlink" }
-                } else {
-                    modules.get()
-                }
+                CoreRuntimeImage.resolveJlinkModules(
+                    includeAllModules = includeAllModules.get(),
+                    availableModules =
+                        if (includeAllModules.get()) {
+                            JvmRuntimeProperties.readFromFile(javaRuntimePropertiesFile.ioFile).availableModules
+                        } else {
+                            emptyList()
+                        },
+                    configuredModules = modules.get(),
+                )
             modulesToInclude.forEach { m ->
                 cliArg("--add-modules", m)
             }

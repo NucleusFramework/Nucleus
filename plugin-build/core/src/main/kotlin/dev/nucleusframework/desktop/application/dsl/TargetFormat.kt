@@ -139,4 +139,23 @@ enum class TargetFormat(
                 RawAppImage -> error("RawAppImage uses jpackage, not electron-builder")
                 else -> id
             }
+
+    /** Companion parser for CLI flags and config tokens. */
+    companion object {
+        /** Parses a format token such as `deb`, `tar.gz`, `tar`, `appimage`, `dmg`, `nsis`. */
+        fun parse(token: String): TargetFormat {
+            val normalized = token.trim().lowercase()
+            return when (normalized) {
+                "rawappimage", "app-image", "appimage-raw" -> RawAppImage
+                "tar", "tar.gz", "targz" -> Tar
+                "7z", "sevenz" -> SevenZ
+                "nsis-web", "nsisweb" -> NsisWeb
+                else ->
+                    entries.firstOrNull {
+                        it.id.equals(normalized, ignoreCase = true) ||
+                            it.name.equals(normalized, ignoreCase = true)
+                    } ?: error("Unknown target format '$token'. Valid: ${entries.joinToString { it.id }}")
+            }
+        }
+    }
 }

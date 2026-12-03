@@ -37,6 +37,7 @@ import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_BUNDLED_N
 import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_NATIVE_LIBRARY_PATH
 import dev.nucleusframework.desktop.application.internal.files.SimpleFileCopyingProcessor
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeEntries
+import dev.nucleusframework.desktop.application.internal.files.copyTree
 import dev.nucleusframework.desktop.application.internal.files.copyZipEntry
 import dev.nucleusframework.desktop.application.internal.files.findOutputFileOrDir
 import dev.nucleusframework.desktop.application.internal.files.hasZipEntry
@@ -47,6 +48,7 @@ import dev.nucleusframework.desktop.application.internal.files.normalizedPath
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
 import dev.nucleusframework.desktop.application.internal.files.transformJar
 import dev.nucleusframework.desktop.application.internal.files.nucleusPackagingOnlyEntries
+import dev.nucleusframework.desktop.application.internal.files.uniqueFileName
 import dev.nucleusframework.desktop.application.internal.files.unpackNucleusNativeLibs
 import dev.nucleusframework.desktop.application.internal.installInfoPlistLocalizations
 import dev.nucleusframework.desktop.application.internal.plistDocumentTypes
@@ -592,16 +594,10 @@ abstract class AbstractJPackageTask
             }
         }
 
-        /** Returns [icon]'s name, or `name (n).ext` with the first free `n`, and records it in [usedNames]. */
         private fun uniqueIconName(
             icon: File,
             usedNames: MutableSet<String>,
-        ): String {
-            if (usedNames.add(icon.name)) return icon.name
-            return generateSequence(1UL) { it + 1UL }
-                .map { n -> "${icon.nameWithoutExtension} ($n).${icon.extension}" }
-                .first { usedNames.add(it) }
-        }
+        ): String = uniqueFileName(icon, usedNames)
 
         private fun jarCopyingProcessor(): FileCopyingProcessor =
             if (currentOS == OS.MacOS) {
@@ -701,15 +697,7 @@ abstract class AbstractJPackageTask
             val destResourcesDir = packagedResourcesDir.ioFile
             val appResourcesDir = appResourcesDir.ioFileOrNull
             if (appResourcesDir != null) {
-                for (file in appResourcesDir.walk()) {
-                    val relPath = file.relativeTo(appResourcesDir).path
-                    val destFile = destResourcesDir.resolve(relPath)
-                    if (file.isDirectory) {
-                        fileOperations.mkdirs(destFile)
-                    } else {
-                        file.copyTo(destFile)
-                    }
-                }
+                copyTree(appResourcesDir, destResourcesDir)
             }
 
             // When sandboxing is enabled, Skiko's native DLL is in resources/ but its companion

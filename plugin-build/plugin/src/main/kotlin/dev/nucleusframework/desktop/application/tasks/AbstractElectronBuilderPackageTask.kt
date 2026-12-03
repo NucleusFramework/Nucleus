@@ -5,6 +5,7 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
+import dev.nucleusframework.core.CoreJson
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.MacAppExtension
@@ -14,7 +15,6 @@ import dev.nucleusframework.desktop.application.dsl.ReleaseChannel
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateYmlChecksums
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
-import dev.nucleusframework.desktop.application.internal.UpdateYmlGenerator
 import dev.nucleusframework.desktop.application.internal.asNucleusLogger
 import dev.nucleusframework.desktop.application.internal.AotJarTimestamps
 import dev.nucleusframework.desktop.application.internal.AppLinkHosts
@@ -40,20 +40,22 @@ import dev.nucleusframework.desktop.application.internal.NucleusProperties
 import dev.nucleusframework.desktop.application.internal.NoCertificateSigner
 import dev.nucleusframework.desktop.application.internal.WindowsAppImageSigner
 import dev.nucleusframework.desktop.application.internal.WindowsKitsLocator
+import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderConfigGenerator
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderInvocation
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
 import dev.nucleusframework.desktop.application.internal.electronbuilder.NodeJsDetector
+import dev.nucleusframework.desktop.application.internal.files.copyTree
+import dev.nucleusframework.desktop.application.internal.files.deleteRecursivelySafe
 import dev.nucleusframework.desktop.application.internal.files.isDylibPath
 import dev.nucleusframework.desktop.application.internal.MACOS_DMG_TITLE_BAR_HEIGHT
 import dev.nucleusframework.desktop.application.internal.padDmgBackgroundForTitleBar
 import dev.nucleusframework.desktop.application.internal.readImageDimensions
-import dev.nucleusframework.desktop.application.internal.readIconImage
 import dev.nucleusframework.desktop.application.internal.WindowsHotUpdateLayout
 import dev.nucleusframework.desktop.application.internal.WindowsHotUpdateNsis
 import dev.nucleusframework.desktop.application.internal.sanitizeFileName
+import dev.nucleusframework.desktop.application.internal.stageAppXAssets
 import dev.nucleusframework.desktop.application.internal.updateExecutableTypeInAppImage
-import dev.nucleusframework.desktop.application.internal.writeAppXAssets
 import dev.nucleusframework.desktop.application.internal.validation.ValidatedMacOSSigningSettings
 import dev.nucleusframework.desktop.application.internal.validation.validate
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
@@ -64,7 +66,6 @@ import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.internal.utils.ioFile
 import dev.nucleusframework.internal.utils.notNullProperty
 import dev.nucleusframework.internal.utils.nullableProperty
-import net.coobird.thumbnailator.Thumbnails
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -82,20 +83,12 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
-import java.awt.image.BufferedImage
+import org.gradle.api.tasks.TaskAction
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.nio.file.FileVisitResult
-import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.StandardCopyOption
-import java.nio.file.attribute.BasicFileAttributes
 import java.util.Locale
-import javax.imageio.ImageIO
 import javax.inject.Inject
 import kotlin.io.path.isExecutable
 import kotlin.io.path.isRegularFile
@@ -482,19 +475,13 @@ abstract class AbstractElectronBuilderPackageTask
         private fun generateUpdateYmlIfNeeded(
             outputDir: File,
             dist: JvmApplicationDistributions,
-        ) {
-            val extension = targetFormat.updateArtifactExtension ?: return
-            val channel = resolveUpdateChannel(dist)
-            val ymlFilename = targetFormat.updateYmlFilename(channel)
-            val version = packageVersion.orNull ?: "0.0.0"
-            UpdateYmlGenerator.generateIfMissing(
-                outputDir,
-                ymlFilename,
-                version,
-                logger.asNucleusLogger(),
-                artifactExtension = extension,
-            )
-        }
+        ) = CoreElectronBuilderPackaging.generateMissingUpdateYml(
+            outputDir = outputDir,
+            targetFormat = targetFormat,
+            channel = resolveUpdateChannel(dist),
+            version = packageVersion.orNull ?: "0.0.0",
+            logger = logger.asNucleusLogger(),
+        )
 
         private fun resolveUpdateChannel(dist: JvmApplicationDistributions): ReleaseChannel {
             val publish = dist.publish
@@ -1009,8 +996,11 @@ abstract class AbstractElectronBuilderPackageTask
         ) {
             val mac = distributions.macOS
             val appId =
-                mac.bundleID?.takeIf { it.isNotBlank() }
-                    ?: distributions.packageName?.let { "com.app.$it" }
+                CoreElectronBuilderPackaging.resolveAppId(
+                    targetOS = OS.MacOS,
+                    macBundleId = mac.bundleID,
+                    fallbackPackageName = distributions.packageName,
+                )
             val sign = mac.signing.sign.orNull == true
             val dmg = mac.dmg
 
@@ -1032,8 +1022,13 @@ abstract class AbstractElectronBuilderPackageTask
                     // Mirrors the config generator: the bundle name wins so a DMG rebuilt from this
                     // metadata on another machine stages the same .app the ZIP already ships.
                     val resolvedProductName =
-                        macBundleName.orNull?.takeIf { it.isNotBlank() }
-                            ?: distributions.appName ?: distributions.packageName ?: executableName.orNull
+                        CoreElectronBuilderPackaging.resolveProductName(
+                            targetOS = OS.MacOS,
+                            macBundleName = macBundleName.orNull,
+                            executableName = executableName.orNull,
+                            appName = distributions.appName,
+                            packageName = distributions.packageName,
+                        )
                     appendLine("  \"productName\": ${jsonStr(resolvedProductName)},")
                     appendLine("  \"appId\": ${jsonStr(appId)},")
                     appendLine("  \"copyright\": ${jsonStr(distributions.copyright)},")
@@ -1065,8 +1060,8 @@ abstract class AbstractElectronBuilderPackageTask
                                 add("\"x\": ${entry.x}")
                                 add("\"y\": ${entry.y}")
                                 entry.type?.let { add("\"type\": \"${it.id}\"") }
-                                entry.name?.let { add("\"name\": \"${it.escapeForJson()}\"") }
-                                entry.path?.let { add("\"path\": \"${it.escapeForJson()}\"") }
+                                entry.name?.let { add("\"name\": ${jsonStr(it)}") }
+                                entry.path?.let { add("\"path\": ${jsonStr(it)}") }
                             }
                         appendLine("      {${parts.joinToString(", ")}}$comma")
                     }
@@ -1101,7 +1096,7 @@ abstract class AbstractElectronBuilderPackageTask
             return "dmg-assets/${dest.name}"
         }
 
-        private fun jsonStr(value: String?): String = value?.let { "\"${it.escapeForJson()}\"" } ?: "null"
+        private fun jsonStr(value: String?): String = CoreJson.toJson(value)
 
         private fun ensureResourcesDirForElectronBuilder(appDir: File) {
             if (currentOS == OS.MacOS) return
@@ -1707,164 +1702,14 @@ abstract class AbstractElectronBuilderPackageTask
         private fun recompressDebWithXz(
             outputDir: File,
             dist: JvmApplicationDistributions,
-        ) {
-            if (currentOS != OS.Linux) return
-            if (targetFormat != TargetFormat.Deb) return
-            if (dist.compressionLevel != CompressionLevel.Ultra) return
-            if (resolvePublishFlag() != "never") {
-                logger.warn(
-                    "Skipping xz deb recompression: electron-builder is publishing inline " +
-                        "(publish != never), so the .deb has already been uploaded. Use a separate " +
-                        "upload step (publish = never) to benefit from recompression.",
-                )
-                return
-            }
-
-            val dpkgDeb = findExecutableInPath("dpkg-deb")
-            if (dpkgDeb == null) {
-                logger.info("dpkg-deb not found in PATH; skipping xz deb recompression")
-                return
-            }
-
-            val debs =
-                outputDir
-                    .listFiles { f -> f.isFile && f.extension.equals("deb", ignoreCase = true) }
-                    ?.toList()
-                    .orEmpty()
-            if (debs.isEmpty()) {
-                logger.info("No .deb artifact found to recompress in ${outputDir.absolutePath}")
-                return
-            }
-            for (deb in debs) {
-                recompressSingleDeb(deb, dpkgDeb)
-            }
-        }
-
-        private fun recompressSingleDeb(
-            deb: File,
-            dpkgDeb: File,
-        ) {
-            val sizeBefore = deb.length()
-            val extractDir = File(deb.parentFile, "${deb.nameWithoutExtension}.xz-repack")
-            val rebuilt = File(deb.parentFile, "${deb.nameWithoutExtension}.xz.deb")
-            try {
-                extractDir.deleteRecursively()
-                if (rebuilt.exists()) rebuilt.delete()
-
-                logger.lifecycle("Recompressing ${deb.name} with xz -9e…")
-                // Raw-extract preserves the DEBIAN/ control files, permissions, symlinks and conffiles.
-                execOperations.exec { spec ->
-                    spec.executable = dpkgDeb.absolutePath
-                    spec.args = listOf("--raw-extract", deb.absolutePath, extractDir.absolutePath)
-                    spec.isIgnoreExitValue = false
-                }
-                execOperations.exec { spec ->
-                    spec.executable = dpkgDeb.absolutePath
-                    // --root-owner-group forces uid/gid 0:0; without it the rebuilt archive would
-                    // record the build user's ownership instead of the root:root that fpm emits.
-                    spec.args =
-                        listOf(
-                            "--root-owner-group",
-                            "--build",
-                            "-Zxz",
-                            "-z9",
-                            "-Sextreme",
-                            extractDir.absolutePath,
-                            rebuilt.absolutePath,
-                        )
-                    spec.isIgnoreExitValue = false
-                }
-                if (!rebuilt.isFile) {
-                    throw GradleException("xz deb recompression produced no output: ${rebuilt.absolutePath}")
-                }
-                verifyDeb(dpkgDeb, rebuilt)
-
-                if (rebuilt.length() >= sizeBefore) {
-                    logger.lifecycle(
-                        "Recompressed ${deb.name} is not smaller " +
-                            "(${rebuilt.length()} ≥ $sizeBefore bytes); keeping the original",
-                    )
-                    return
-                }
-
-                if (!deb.delete()) throw GradleException("Could not replace original deb: ${deb.absolutePath}")
-                if (!rebuilt.renameTo(deb)) {
-                    rebuilt.copyTo(deb, overwrite = true)
-                    rebuilt.delete()
-                }
-
-                refreshDebMetadata(deb)
-
-                val sizeAfter = deb.length()
-                val savedPct = if (sizeBefore > 0) (sizeBefore - sizeAfter) * PERCENT / sizeBefore else 0.0
-                logger.lifecycle(
-                    String.format(
-                        Locale.ROOT,
-                        "xz recompression: %s  %,d → %,d bytes (−%.1f%%)",
-                        deb.name,
-                        sizeBefore,
-                        sizeAfter,
-                        savedPct,
-                    ),
-                )
-            } finally {
-                extractDir.deleteRecursively()
-                if (rebuilt.exists()) rebuilt.delete()
-            }
-        }
-
-        /** Verifies the rebuilt [deb] is a well-formed archive before it replaces the original. */
-        private fun verifyDeb(
-            dpkgDeb: File,
-            deb: File,
-        ) {
-            execOperations.exec { spec ->
-                spec.executable = dpkgDeb.absolutePath
-                spec.args = listOf("--info", deb.absolutePath)
-                spec.isIgnoreExitValue = false
-                spec.standardOutput = ByteArrayOutputStream()
-            }
-            execOperations.exec { spec ->
-                spec.executable = dpkgDeb.absolutePath
-                spec.args = listOf("--contents", deb.absolutePath)
-                spec.isIgnoreExitValue = false
-                spec.standardOutput = ByteArrayOutputStream()
-            }
-        }
-
-        /**
-         * Refreshes auto-update metadata after a deb is recompressed: drops the now-stale blockmap
-         * (updaters fall back to a full download) and rewrites the sha512/size of any manifest entry
-         * that references [deb]. Mirrors [refreshDmgMetadata]; a no-op in the common publish = never
-         * case where no manifest exists yet (it is generated afterwards from the recompressed file).
-         */
-        private fun refreshDebMetadata(deb: File) {
-            val blockmap = File(deb.parentFile, "${deb.name}.blockmap")
-            if (blockmap.exists()) blockmap.delete()
-
-            val newHash = UpdateYmlChecksums.sha512Base64(deb)
-            val newSize = deb.length()
-            val ymls =
-                deb.parentFile.listFiles { f ->
-                    f.isFile && (f.extension == "yml" || f.extension == "yaml")
-                } ?: return
-            for (yml in ymls) {
-                val content = yml.readText()
-                if (!content.contains(deb.name)) continue
-                val updated = UpdateYmlChecksums.updateYamlEntry(content, deb.name, newHash, newSize, null)
-                if (updated != content) {
-                    yml.writeText(updated)
-                    logger.lifecycle("Updated auto-update manifest ${yml.name} for ${deb.name}")
-                }
-            }
-        }
-
-        private fun findExecutableInPath(executableName: String): File? {
-            val pathEnv = System.getenv("PATH") ?: return null
-            return pathEnv.split(File.pathSeparator).firstNotNullOfOrNull { dir ->
-                File(dir, executableName).takeIf { it.isFile && it.canExecute() }
-            }
-        }
+        ) = CoreElectronBuilderPackaging.recompressDebWithXz(
+            outputDir = outputDir,
+            targetFormat = targetFormat,
+            compressionLevel = dist.compressionLevel,
+            publishFlag = resolvePublishFlag(),
+            exec = execOperations.asCoreExec(),
+            logger = logger.asNucleusLogger(),
+        )
 
         /**
          * Signs the produced `.deb`/`.rpm` with a GPG key and exports the public key next to
@@ -1990,41 +1835,12 @@ abstract class AbstractElectronBuilderPackageTask
             )
         }
 
-        private fun prepareLinuxIconSet(outputDir: File): File? {
-            if (currentOS != OS.Linux) return null
-
-            val iconFile = linuxIconFile.orNull?.asFile ?: return null
-            if (!iconFile.isFile) {
-                logger.warn("Linux icon file not found: ${iconFile.absolutePath}")
-                return null
-            }
-
-            val extension = iconFile.extension.lowercase(Locale.ROOT)
-            if (extension != "png") {
-                // Let electron-builder handle non-PNG icons as-is.
-                return iconFile
-            }
-
-            val source = ImageIO.read(iconFile)
-            if (source == null) {
-                logger.warn("Unable to read Linux icon: ${iconFile.absolutePath}")
-                return iconFile
-            }
-
-            val iconsDir = outputDir.resolve("linux-icons")
-            if (iconsDir.exists()) iconsDir.deleteRecursively()
-            iconsDir.mkdirs()
-
-            @Suppress("MagicNumber")
-            val sizes = listOf(16, 32, 48, 64, 128, 256, 512)
-            for (size in sizes) {
-                val resized = resizeIcon(source, size, size)
-                val target = iconsDir.resolve("${size}x$size.png")
-                ImageIO.write(resized, "png", target)
-            }
-            logger.info("Generated Linux icon set at: ${iconsDir.absolutePath}")
-            return iconsDir
-        }
+        private fun prepareLinuxIconSet(outputDir: File): File? =
+            CoreElectronBuilderPackaging.prepareLinuxIconSet(
+                iconFile = linuxIconFile.orNull?.asFile,
+                outputDir = outputDir,
+                logger = logger.asNucleusLogger(),
+            )
 
         private fun resolveWindowsIcon(): File? {
             if (currentOS != OS.Windows) return null
@@ -2100,47 +1916,22 @@ abstract class AbstractElectronBuilderPackageTask
             outputDir: File,
             windowsIconOverride: File?,
         ) {
-            val stagedAssetsDir = outputDir.resolve("build").resolve("appx")
-            stagedAssetsDir.deleteRecursively()
-
-            val sources =
+            val logoFiles =
                 mapOf(
                     AppXLogo.StoreLogo to appxStoreLogo,
                     AppXLogo.Square44x44Logo to appxSquare44x44Logo,
                     AppXLogo.Square150x150Logo to appxSquare150x150Logo,
                     AppXLogo.Wide310x150Logo to appxWide310x150Logo,
                 ).mapValues { (_, property) -> property.orNull?.asFile }
-            for (source in sources.values.filterNotNull()) {
-                if (!source.isFile) throw GradleException("AppX asset file not found: ${source.absolutePath}")
-            }
-            val fallbackImage by lazy {
-                readIconImage(windowsIconOverride) ?: readIconImage(linuxIconFile.orNull?.asFile)
-            }
-
-            for ((logo, file) in sources) {
-                val image =
-                    if (file != null) {
-                        readIconImage(file)
-                            ?: throw GradleException("AppX asset is not a readable image: ${file.absolutePath}")
-                    } else {
-                        fallbackImage
-                    }
-                if (image == null) {
-                    logger.warn(
-                        "No AppX ${logo.baseName} and no readable app icon to make it from: the package gets " +
-                            "electron-builder's sample logo, which the Microsoft Store rejects. Set " +
-                            "windows { appx { ${logo.name.replaceFirstChar { it.lowercase() }}.set(...) } }.",
-                    )
-                    continue
-                }
-                val enlarged = writeAppXAssets(logo, image, stagedAssetsDir)
-                if (enlarged.isNotEmpty()) {
-                    logger.warn(
-                        "AppX ${logo.baseName}: the ${image.width}x${image.height} source is enlarged for " +
-                            "${enlarged.joinToString { it.fileName }}. Provide a larger image for a sharp logo " +
-                            "at high display scaling.",
-                    )
-                }
+            try {
+                stageAppXAssets(
+                    assetsDir = outputDir.resolve("build").resolve("appx"),
+                    logoFiles = logoFiles,
+                    fallbackIcons = listOf(windowsIconOverride, linuxIconFile.orNull?.asFile),
+                    onWarn = logger::warn,
+                )
+            } catch (e: IllegalStateException) {
+                throw GradleException(e.message.orEmpty(), e)
             }
         }
 
@@ -2200,132 +1991,29 @@ abstract class AbstractElectronBuilderPackageTask
             outputDir: File,
             silentUpdate: Boolean,
             polkitActions: List<PolkitActionDefinition>,
-        ): File? {
-            if (currentOS != OS.Linux) return null
-            if (targetFormat != TargetFormat.Deb &&
-                targetFormat != TargetFormat.Rpm &&
-                targetFormat != TargetFormat.Pacman
-            ) {
-                return null
-            }
-
-            val templateFile = outputDir.resolve("after-install-nucleus.tpl")
-            val script =
-                $$"""
-                #!/bin/bash
-
-                if type update-alternatives >/dev/null 2>&1; then
-                    # Remove previous link if it doesn't use update-alternatives
-                    if [ -L '/usr/bin/${executable}' -a -e '/usr/bin/${executable}' -a "`readlink '/usr/bin/${executable}'`" != '/etc/alternatives/${executable}' ]; then
-                        rm -f '/usr/bin/${executable}'
-                    fi
-                    update-alternatives --install '/usr/bin/${executable}' '${executable}' '/opt/${sanitizedProductName}/${executable}' 100 || ln -sf '/opt/${sanitizedProductName}/${executable}' '/usr/bin/${executable}'
-                else
-                    ln -sf '/opt/${sanitizedProductName}/${executable}' '/usr/bin/${executable}'
-                fi
-
-                SANDBOX_PATH='/opt/${sanitizedProductName}/chrome-sandbox'
-                if [ -e "$SANDBOX_PATH" ]; then
-                    # Check if user namespaces are supported by the kernel and working with a quick test:
-                    if ! { [[ -L /proc/self/ns/user ]] && unshare --user true; }; then
-                        # Use SUID chrome-sandbox only on systems without user namespaces:
-                        chmod 4755 "$SANDBOX_PATH" || true
-                    else
-                        chmod 0755 "$SANDBOX_PATH" || true
-                    fi
-                fi
-
-                if hash update-mime-database 2>/dev/null; then
-                    update-mime-database /usr/share/mime || true
-                fi
-
-                if hash update-desktop-database 2>/dev/null; then
-                    update-desktop-database /usr/share/applications || true
-                fi
-
-                # Install apparmor profile. (Ubuntu 24+)
-                # First check if the version of AppArmor running on the device supports our profile.
-                # This is in order to keep backwards compatibility with Ubuntu 22.04 which does not support abi/4.0.
-                # In that case, we just skip installing the profile since the app runs fine without it on 22.04.
-                #
-                # Those apparmor_parser flags are akin to performing a dry run of loading a profile.
-                # https://wiki.debian.org/AppArmor/HowToUse#Dumping_profiles
-                #
-                # Unfortunately, at the moment AppArmor doesn't have a good story for backwards compatibility.
-                # https://askubuntu.com/questions/1517272/writing-a-backwards-compatible-apparmor-profile
-                if apparmor_status --enabled > /dev/null 2>&1; then
-                  APPARMOR_PROFILE_SOURCE='/opt/${sanitizedProductName}/resources/apparmor-profile'
-                  APPARMOR_PROFILE_TARGET='/etc/apparmor.d/${executable}'
-                  if apparmor_parser --skip-kernel-load --debug "$APPARMOR_PROFILE_SOURCE" > /dev/null 2>&1; then
-                    cp -f "$APPARMOR_PROFILE_SOURCE" "$APPARMOR_PROFILE_TARGET"
-
-                    # Updating the current AppArmor profile is not possible and probably not meaningful in a chroot'ed environment.
-                    # Use cases are for example environments where images for clients are maintained.
-                    # There, AppArmor might correctly be installed, but live updating makes no sense.
-                    if ! { [ -x '/usr/bin/ischroot' ] && /usr/bin/ischroot; } && hash apparmor_parser 2>/dev/null; then
-                      # Extra flags taken from dh_apparmor:
-                      # > By using '-W -T' we ensure that any abstraction updates are also pulled in.
-                      # https://wiki.debian.org/AppArmor/Contribute/FirstTimeProfileImport
-                      apparmor_parser --replace --write-cache --skip-read-cache "$APPARMOR_PROFILE_TARGET"
-                    fi
-                  else
-                    echo "Skipping the installation of the AppArmor profile as this version of AppArmor does not seem to support the bundled profile"
-                  fi
-                fi
-                """.trimIndent() + "\n"
-
-            val userScript =
-                linuxAfterInstall.orNull
-                    ?.asFile
-                    ?.takeIf { it.isFile }
-                    ?.readText()
-            templateFile.writeText(
-                LinuxUpdateHelper.composeAfterInstallScript(script, silentUpdate, userScript, polkitActions),
+        ): File? =
+            CoreElectronBuilderPackaging.prepareLinuxAfterInstallTemplate(
+                outputDir = outputDir,
+                targetFormat = targetFormat,
+                silentUpdate = silentUpdate,
+                polkitActions = polkitActions,
+                userScript = linuxAfterInstall.orNull?.asFile?.takeIf { it.isFile }?.readText(),
+                logger = logger.asNucleusLogger(),
             )
-            logger.info("Generated Linux after-install template at: ${templateFile.absolutePath}")
-            return templateFile
-        }
 
-        /**
-         * afterRemove template: removes the polkit policies of silent update and of
-         * `linux.polkitActions`, then appends any user after-remove script. Omitted when none is
-         * present so electron-builder keeps its default unlink behaviour.
-         */
         private fun prepareLinuxAfterRemoveTemplate(
             outputDir: File,
             silentUpdate: Boolean,
             polkitActions: List<PolkitActionDefinition>,
-        ): File? {
-            if (currentOS != OS.Linux) return null
-            if (targetFormat != TargetFormat.Deb &&
-                targetFormat != TargetFormat.Rpm &&
-                targetFormat != TargetFormat.Pacman
-            ) {
-                return null
-            }
-            val userScript =
-                linuxAfterRemove.orNull
-                    ?.asFile
-                    ?.takeIf { it.isFile }
-                    ?.readText()
-            val composed =
-                LinuxUpdateHelper.composeAfterRemoveScript(silentUpdate, userScript, polkitActions) ?: return null
-            val templateFile = outputDir.resolve("after-remove-nucleus.tpl")
-            templateFile.writeText(composed)
-            logger.info("Generated Linux after-remove template at: ${templateFile.absolutePath}")
-            return templateFile
-        }
-
-        private fun resizeIcon(
-            source: BufferedImage,
-            width: Int,
-            height: Int,
-        ): BufferedImage =
-            Thumbnails
-                .of(source)
-                .forceSize(width, height)
-                .imageType(BufferedImage.TYPE_INT_ARGB)
-                .asBufferedImage()
+        ): File? =
+            CoreElectronBuilderPackaging.prepareLinuxAfterRemoveTemplate(
+                outputDir = outputDir,
+                targetFormat = targetFormat,
+                silentUpdate = silentUpdate,
+                polkitActions = polkitActions,
+                userScript = linuxAfterRemove.orNull?.asFile?.takeIf { it.isFile }?.readText(),
+                logger = logger.asNucleusLogger(),
+            )
 
         private fun resolveExecutableName(): String? =
             resolveLinuxExecutableName(
@@ -2334,133 +2022,34 @@ abstract class AbstractElectronBuilderPackageTask
                 executableName = executableName.orNull,
             )
 
-        private fun ensureLinuxExecutableAlias(appDir: File) {
-            if (currentOS != OS.Linux) return
-
-            val launcherName = packageName.get()
-
-            // jpackage layout: bin/{packageName}
-            val jpackageLauncher = appDir.resolve("bin").resolve(launcherName)
-
-            // GraalVM native image layout: executable directly in appDir/
-            // The binary name may differ from packageName (e.g. imageName), so
-            // look for any executable file in appDir root.
-            val graalvmLauncher =
-                if (!jpackageLauncher.isFile) {
-                    appDir.listFiles()?.firstOrNull { it.isFile && it.canExecute() }
-                } else {
-                    null
-                }
-
-            val launcher = jpackageLauncher.takeIf { it.isFile } ?: graalvmLauncher
-            if (launcher == null) {
-                logger.warn(
-                    "Expected launcher not found at ${jpackageLauncher.absolutePath}. " +
-                        "Skipping Linux executable alias creation.",
-                )
-                return
-            }
-
-            val relativePath = launcher.relativeTo(appDir).path
-
-            val aliasName = resolveExecutableName() ?: launcherName.toNpmPackageName()
-            val aliasFile = appDir.resolve(aliasName)
-            if (aliasFile.exists()) return
-
-            val script =
-                $$"""
-                #!/usr/bin/env sh
-                SCRIPT="$0"
-                while [ -L "$SCRIPT" ]; do
-                  TARGET="$(readlink "$SCRIPT")"
-                  case "$TARGET" in
-                    /*) SCRIPT="$TARGET" ;;
-                    *) SCRIPT="$(dirname "$SCRIPT")/$TARGET" ;;
-                  esac
-                done
-                DIR="$(cd "$(dirname "$SCRIPT")" && pwd)"
-                # electron-builder's AppImage AppRun injects --no-sandbox when unprivileged user
-                # namespaces are unavailable (the Ubuntu 24.04+ default), on the assumption the
-                # binary is Chromium/Electron. This is a JVM/native app with no such sandbox, and
-                # its launcher may abort on the unknown option, so drop the flag before delegating.
-                for arg in "$@"; do
-                  shift
-                  [ "$arg" = "--no-sandbox" ] && continue
-                  set -- "$@" "$arg"
-                done
-                exec "$DIR/$$relativePath" "$@"
-                """.trimIndent() + "\n"
-
-            aliasFile.writeText(script)
-            // Ensure mode is effectively 0755 to keep launcher visible/runnable for non-root users.
-            aliasFile.setReadable(true, false)
-            aliasFile.setWritable(false, false)
-            aliasFile.setWritable(true, true)
-            aliasFile.setExecutable(true, false)
-            logger.info("Created Linux launcher alias: ${aliasFile.absolutePath}")
-        }
+        private fun ensureLinuxExecutableAlias(appDir: File) =
+            CoreElectronBuilderPackaging.createLinuxExecutableAlias(
+                appDir = appDir,
+                packageName = packageName.get(),
+                executableName = resolveExecutableName(),
+                logger = logger.asNucleusLogger(),
+            )
 
         private fun ensureProjectPackageMetadata(
             outputDir: File,
             distributions: JvmApplicationDistributions,
         ) {
-            // Always rewritten: the file is ours, and electron-builder derives the npm name (installer
-            // file name, the %APPDATA% dir NSIS deleteAppDataOnUninstall removes) from it, so a copy
-            // left by an earlier build would keep a stale packageName.
-            val packageJson = File(outputDir, "package.json")
-
-            val normalizedName = (executableName.orNull ?: packageName.get()).toNpmPackageName()
-            val normalizedVersion = packageVersion.orNull?.takeIf { it.isNotBlank() } ?: "1.0.0"
-            val normalizedDescription =
-                distributions.description?.takeIf { it.isNotBlank() }
-                    ?: "Packaged desktop application"
-            val normalizedAuthor =
-                distributions.vendor?.takeIf { it.isNotBlank() }
-                    ?: "Unknown"
-            val repositoryUrl =
-                distributions.publish.github
-                    .takeIf { it.enabled }
-                    ?.let { github ->
-                        val owner = github.owner?.takeIf { value -> value.isNotBlank() }
-                        val repo = github.repo?.takeIf { value -> value.isNotBlank() }
-                        if (owner != null && repo != null) {
-                            "https://github.com/$owner/$repo.git"
-                        } else {
-                            null
-                        }
-                    }
-            val repositoryField =
-                repositoryUrl
-                    ?.let { value ->
-                        ",\n  \"repository\": \"${value.escapeForJson()}\""
-                    }.orEmpty()
-
-            packageJson.writeText(
-                """
-                {
-                  "name": "${normalizedName.escapeForJson()}",
-                  "version": "${normalizedVersion.escapeForJson()}",
-                  "description": "${normalizedDescription.escapeForJson()}",
-                  "author": "${normalizedAuthor.escapeForJson()}",
-                  "private": true$repositoryField
-                }
-                """.trimIndent(),
-            )
+            val github = distributions.publish.github.takeIf { it.enabled }
+            val packageJson =
+                CoreElectronBuilderPackaging.writePackageJson(
+                    outputDir = outputDir,
+                    metadata =
+                        CoreElectronBuilderPackaging.PackageJsonMetadata(
+                            rawName = executableName.orNull ?: packageName.get(),
+                            version = packageVersion.orNull,
+                            description = distributions.description,
+                            vendor = distributions.vendor,
+                            githubOwner = github?.owner,
+                            githubRepo = github?.repo,
+                        ),
+                )
             logger.info("Generated package metadata for electron-builder: ${packageJson.absolutePath}")
         }
-
-        private fun String.toNpmPackageName(): String =
-            lowercase(Locale.ROOT)
-                .replace(Regex("[^a-z0-9._-]"), "-")
-                .trim('-')
-                .ifBlank { "app" }
-
-        private fun String.escapeForJson(): String =
-            replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t")
 
         /**
          * Removes parasitic executable files that electron-builder may copy from the app-image
@@ -2508,92 +2097,37 @@ abstract class AbstractElectronBuilderPackageTask
             File(outputDir, ".npmrc-global").delete()
         }
 
-        /**
-         * Resolves the actual app directory inside the jpackage app-image output.
-         *
-         * jpackage produces: `<destinationDir>/<packageName>` on Linux/Windows
-         *                  or `<destinationDir>/<macBundleName>.app` on macOS.
-         */
         private fun resolveAppImageDir(): File {
             val root = appImageRoot.ioFile
             if (!root.isDirectory) {
                 throw GradleException("App image directory not found: ${root.absolutePath}")
             }
-
             val name = packageName.get()
             val bundleName = macBundleName.orNull?.takeIf { it.isNotBlank() }
-
-            // Try the macOS bundle name, then the platform-specific name, then the plain name,
-            // then fall back to the single child directory.
-            val resolved =
-                when {
-                    currentOS == OS.MacOS && bundleName != null && root.resolve("$bundleName.app").isDirectory ->
-                        root.resolve("$bundleName.app")
-                    currentOS == OS.MacOS && root.resolve("$name.app").isDirectory ->
-                        root.resolve("$name.app")
-                    root.resolve(name).isDirectory -> root.resolve(name)
-                    else -> root.listFiles()?.singleOrNull { it.isDirectory }
-                }
-
-            return resolved ?: throw GradleException(
+            return CoreElectronBuilderPackaging.resolveAppImageDir(
+                appImageRoot = root,
+                packageName = name,
+                macBundleName = bundleName,
+                allowDirectRoot = false,
+            ) ?: throw GradleException(
                 "Unable to locate app image directory. " +
                     "Expected '$name' or '${bundleName ?: name}.app' inside: ${root.absolutePath}",
             )
         }
 
-        /**
-         * Name the task-private copy of the app image must carry.
-         *
-         * On macOS this is `<macBundleName>.app`, which electron-builder's ZIP target archives
-         * verbatim and its DMG target reproduces via `productFilename`. Elsewhere the source name is
-         * kept as-is.
-         */
-        private fun resolveWorkingAppDirName(source: File): String {
-            if (currentOS != OS.MacOS) return source.name
-            val bundleName = macBundleName.orNull?.takeIf { it.isNotBlank() } ?: return source.name
-            return "$bundleName.app"
-        }
+        private fun resolveWorkingAppDirName(source: File): String =
+            CoreElectronBuilderPackaging.resolveWorkingAppDirName(source, macBundleName.orNull)
 
-        /**
-         * Builds the electron-builder CLI target arguments based on the current OS and target format.
-         *
-         * electron-builder uses platform flags: `--linux`, `--win`, `--mac`
-         * followed by the target type (e.g., `deb`, `nsis`, `dmg`).
-         */
-        private fun buildElectronBuilderTargets(): List<String> {
-            val platformFlag =
-                when (currentOS) {
-                    OS.Linux -> "--linux"
-                    OS.Windows -> "--win"
-                    OS.MacOS -> "--mac"
-                }
-
-            return listOf(platformFlag, targetFormat.electronBuilderTarget)
-        }
+        private fun buildElectronBuilderTargets(): List<String> =
+            CoreElectronBuilderPackaging.buildElectronBuilderTargets(targetFormat, includeArchFlag = false)
     }
 
-/**
- * Resolves the Linux `executableName` handed to electron-builder.
- *
- * For the Snap target, a non-blank [snapName] takes precedence: electron-builder 26.x derives the
- * snap name (`meta/snap.yaml` `name:` and the Snap Store namespace) from the executable name, so it
- * is the only lever that renames the snap independently of `packageName`. See issue #244.
- */
 internal fun resolveLinuxExecutableName(
     targetFormat: TargetFormat,
     snapName: String?,
     executableName: String?,
-): String? =
-    if (targetFormat == TargetFormat.Snap && !snapName.isNullOrBlank()) snapName else executableName
+): String? = CoreElectronBuilderPackaging.resolveLinuxExecutableName(targetFormat, snapName, executableName)
 
-/**
- * Creates a task-private copy of the app image directory so that parallel
- * packaging tasks do not interfere with each other when modifying .cfg files,
- * signing the bundle, or when electron-builder writes into the prepackaged dir.
- *
- * The copy is placed under `<outputDir>/.app-image/<appDirName>` and is cleaned
- * up by [AbstractElectronBuilderPackageTask.cleanupParasiticFiles] after electron-builder finishes.
- */
 private fun copyAppImage(
     source: File,
     outputDir: File,
@@ -2605,44 +2139,8 @@ private fun copyAppImage(
     if (destination.exists()) {
         deleteWithRetry(destination, logger)
     }
-
     logger.info("Copying app image to task-private working directory: ${destination.absolutePath}")
-    val srcPath = source.toPath()
-    val destPath = destination.toPath()
-
-    Files.walkFileTree(
-        srcPath,
-        emptySet(),
-        Int.MAX_VALUE,
-        object : SimpleFileVisitor<Path>() {
-            override fun preVisitDirectory(
-                dir: Path,
-                attrs: BasicFileAttributes,
-            ): FileVisitResult {
-                Files.createDirectories(destPath.resolve(srcPath.relativize(dir)))
-                return FileVisitResult.CONTINUE
-            }
-
-            override fun visitFile(
-                file: Path,
-                attrs: BasicFileAttributes,
-            ): FileVisitResult {
-                val target = destPath.resolve(srcPath.relativize(file))
-                if (Files.isSymbolicLink(file)) {
-                    Files.createSymbolicLink(target, Files.readSymbolicLink(file))
-                } else {
-                    Files.copy(
-                        file,
-                        target,
-                        StandardCopyOption.COPY_ATTRIBUTES,
-                        StandardCopyOption.REPLACE_EXISTING,
-                        LinkOption.NOFOLLOW_LINKS,
-                    )
-                }
-                return FileVisitResult.CONTINUE
-            }
-        },
-    )
+    copyTree(source, destination)
     return destination
 }
 
@@ -2798,10 +2296,8 @@ internal fun StringBuilder.appendAppDataRemoval(dirName: String) {
  * failed to replace it. Symbolic links are left alone: clearing the flag would follow them.
  */
 internal fun File.deleteRecursivelyClearingReadOnly(): Boolean {
-    walkBottomUp()
-        .filter { !Files.isSymbolicLink(it.toPath()) && !it.canWrite() }
-        .forEach { it.setWritable(true) }
-    return deleteRecursively()
+    deleteRecursivelySafe(this)
+    return !exists()
 }
 
 /**

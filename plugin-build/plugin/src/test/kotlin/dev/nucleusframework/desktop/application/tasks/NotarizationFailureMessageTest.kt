@@ -1,8 +1,8 @@
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.validation.NotarizationAuth
-import dev.nucleusframework.desktop.application.internal.validation.toNotaryToolArgs
-import dev.nucleusframework.desktop.application.internal.validation.toNotaryToolCredentialValues
+import dev.nucleusframework.desktop.application.internal.NotarizationAuth
+import dev.nucleusframework.desktop.application.internal.toNotaryToolArgs
+import dev.nucleusframework.desktop.application.internal.toNotaryToolCredentialValues
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

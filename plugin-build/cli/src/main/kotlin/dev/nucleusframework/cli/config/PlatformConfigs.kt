@@ -1,6 +1,28 @@
+@file:UseSerializers(
+    CompressionLevelSerializer::class,
+    SigningAlgorithmSerializer::class,
+    DmgFormatSerializer::class,
+    DmgContentTypeSerializer::class,
+    SnapConfinementSerializer::class,
+    SnapGradeSerializer::class,
+    SnapCompressionSerializer::class,
+    FlathubArchSerializer::class,
+    PolkitAuthorizationSerializer::class,
+)
+
 package dev.nucleusframework.cli.config
 
+import dev.nucleusframework.desktop.application.dsl.CompressionLevel
+import dev.nucleusframework.desktop.application.dsl.DmgContentType
+import dev.nucleusframework.desktop.application.dsl.DmgFormat
+import dev.nucleusframework.desktop.application.dsl.FlathubArch
+import dev.nucleusframework.desktop.application.dsl.PolkitAuthorization
+import dev.nucleusframework.desktop.application.dsl.SigningAlgorithm
+import dev.nucleusframework.desktop.application.dsl.SnapCompression
+import dev.nucleusframework.desktop.application.dsl.SnapConfinement
+import dev.nucleusframework.desktop.application.dsl.SnapGrade
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /** File type association registered by installers across platforms. */
 @Serializable
@@ -354,7 +376,7 @@ data class FlathubConfig(
             "--device=dri",
             "--share=network",
         ),
-    val arches: List<FlathubArch> = listOf(FlathubArch.X86_64, FlathubArch.Aarch64),
+    val arches: List<FlathubArch> = listOf(FlathubArch.X86_64, FlathubArch.AARCH64),
     val archiveUrl: String? = null,
     val outputDir: String? = null,
     val releaseDate: String? = null,
@@ -378,9 +400,9 @@ data class PolkitActionConfig(
     val id: String,
     val message: String,
     val description: String? = null,
-    val allowAny: PolkitAllowance = PolkitAllowance.No,
-    val allowInactive: PolkitAllowance = PolkitAllowance.No,
-    val allowActive: PolkitAllowance = PolkitAllowance.AuthSelfKeep,
+    val allowAny: PolkitAuthorization = PolkitAuthorization.No,
+    val allowInactive: PolkitAuthorization = PolkitAuthorization.No,
+    val allowActive: PolkitAuthorization = PolkitAuthorization.AuthSelfKeep,
 )
 
 /** Complete Linux platform settings. */

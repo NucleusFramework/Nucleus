@@ -1,18 +1,37 @@
+@file:UseSerializers(
+    TargetFormatSerializer::class,
+    GarbageCollectorSerializer::class,
+    CompressionLevelSerializer::class,
+    ReleaseChannelSerializer::class,
+    ReleaseTypeSerializer::class,
+    PublishModeSerializer::class,
+    AotCacheCompatibilitySerializer::class,
+    GraalvmDistributionSerializer::class,
+    GraalvmChannelSerializer::class,
+    NativeImageMarchSerializer::class,
+    NativeImageOptimizationSerializer::class,
+    NativeImageGarbageCollectorSerializer::class,
+    ExactReachabilityKindSerializer::class,
+)
+
 package dev.nucleusframework.cli.config
 
+import dev.nucleusframework.desktop.application.dsl.AotCacheCompatibility
+import dev.nucleusframework.desktop.application.dsl.CompressionLevel
+import dev.nucleusframework.desktop.application.dsl.DEFAULT_RUNTIME_MODULES
+import dev.nucleusframework.desktop.application.dsl.ExactReachabilityMetadata
+import dev.nucleusframework.desktop.application.dsl.GarbageCollector
+import dev.nucleusframework.desktop.application.dsl.GraalvmChannel
+import dev.nucleusframework.desktop.application.dsl.GraalvmDistribution
+import dev.nucleusframework.desktop.application.dsl.NativeImageGarbageCollector
+import dev.nucleusframework.desktop.application.dsl.NativeImageMarch
+import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
+import dev.nucleusframework.desktop.application.dsl.PublishMode
+import dev.nucleusframework.desktop.application.dsl.ReleaseChannel
+import dev.nucleusframework.desktop.application.dsl.ReleaseType
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import kotlinx.serialization.Serializable
-
-/** Default JDK modules matching the Nucleus Gradle plugin. */
-val DEFAULT_RUNTIME_MODULES: List<String> =
-    listOf(
-        "java.base",
-        "java.desktop",
-        "java.logging",
-        "java.net.http",
-        "jdk.accessibility",
-        "jdk.crypto.ec",
-        "jdk.unsupported",
-    )
+import kotlinx.serialization.UseSerializers
 
 /**
  * Root declarative configuration for the Nucleus CLI (`nucleus.toml`, `nucleus.yaml`, or
@@ -86,17 +105,6 @@ data class OptimizationConfig(
     val mallocArenas: Boolean? = null,
 )
 
-/** Resolved effective booleans for the Nucleus optimization pack. */
-data class EffectiveOptimizations(
-    val serialGc: Boolean,
-    val compactHeap: Boolean,
-    val singleJar: Boolean,
-    val idleGc: Boolean,
-    val lastJdk: Boolean,
-    val partialRedraw: Boolean,
-    val mallocArenas: Boolean,
-)
-
 /** Development/runtime debug flags matching `NucleusDebugSettings`. */
 @Serializable
 data class DebugConfig(
@@ -149,7 +157,7 @@ data class ProguardConfig(
 @Serializable
 data class AotCacheConfig(
     val enabled: Boolean = false,
-    val compatibility: AotCacheCompatibility = AotCacheCompatibility.Portable,
+    val compatibility: AotCacheCompatibility = AotCacheCompatibility.COMPATIBILITY,
     val safetyTimeoutSeconds: Long = 120,
     val adapterCaching: Boolean = true,
     val extraTrainingJvmArgs: List<String> = emptyList(),
@@ -265,8 +273,8 @@ data class DistributionsConfig(
 @Serializable
 data class GraalvmToolchainConfig(
     val autoDownload: Boolean = true,
-    val distribution: GraalvmDistribution = GraalvmDistribution.Community,
-    val channel: GraalvmChannel = GraalvmChannel.Innovation,
+    val distribution: GraalvmDistribution = GraalvmDistribution.COMMUNITY,
+    val channel: GraalvmChannel = GraalvmChannel.INNOVATION,
     val version: String? = null,
     val home: String? = null,
     val installDir: String? = null,
@@ -303,7 +311,7 @@ data class GraalvmConfig(
     val maxHeapSize: String? = null,
     val maxHeapSizePercent: Int = 25,
     val garbageCollector: NativeImageGarbageCollector? = null,
-    val exactReachabilityMetadata: ExactReachabilityMode = ExactReachabilityMode.AppPackages,
+    val exactReachabilityMetadata: ExactReachabilityMetadata.Kind = ExactReachabilityMetadata.Kind.APP_PACKAGES,
     val exactReachabilityPackages: List<String> = emptyList(),
     val detectOrphanProjectClasses: Boolean = true,
     val reflectionForProjectClasses: Boolean = false,

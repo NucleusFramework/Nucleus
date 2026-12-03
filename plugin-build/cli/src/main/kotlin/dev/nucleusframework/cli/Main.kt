@@ -6,18 +6,22 @@ import dev.nucleusframework.cli.config.CliOverrides
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.JsonSchemaGenerator
 import dev.nucleusframework.cli.config.LoadedConfig
-import dev.nucleusframework.cli.config.PublishMode
-import dev.nucleusframework.cli.config.TargetFormat
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.NucleusCliException
 import dev.nucleusframework.cli.core.ProcessRunner
+import dev.nucleusframework.cli.core.cliFail
+import dev.nucleusframework.cli.pipeline.AppIdentityResolver
 import dev.nucleusframework.cli.pipeline.FlathubEngine
 import dev.nucleusframework.cli.pipeline.NotarizationEngine
 import dev.nucleusframework.cli.pipeline.PipelineOrchestrator
 import dev.nucleusframework.cli.pipeline.RuntimeImageEngine
-import dev.nucleusframework.cli.pipeline.ServeFeedOptions
 import dev.nucleusframework.cli.pipeline.UpdateFeedEngine
+import dev.nucleusframework.desktop.application.dsl.PublishMode
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
+import dev.nucleusframework.desktop.application.internal.UpdateFeedServerOptions
+import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import java.io.File
 import java.util.Locale
 import kotlin.system.exitProcess
@@ -135,7 +139,7 @@ internal object NucleusCliApp {
         val verbose = parsed.hasFlag("--verbose", "-v")
         val quiet = parsed.hasFlag("--quiet", "-q")
         val logger = CliLogger(verbose = verbose, quiet = quiet)
-        val logsDir = FileUtils.resolvePath(workingDir, parsed.opt("--output-dir") ?: "build/nucleus").resolve("logs")
+        val logsDir = resolvePath(workingDir, parsed.opt("--output-dir") ?: "build/nucleus").resolve("logs")
         val runner = ProcessRunner(logger, logsDir)
 
         return try {
@@ -218,7 +222,7 @@ internal object NucleusCliApp {
         val schema = JsonSchemaGenerator.generate()
         val out = parsed.opt("--out", "--output-dir")
         if (out != null) {
-            val file = FileUtils.resolvePath(workingDir, out)
+            val file = resolvePath(workingDir, out)
             file.parentFile?.mkdirs()
             file.writeText(schema)
             logger.lifecycle("Wrote JSON Schema to ${file.absolutePath}")
@@ -234,10 +238,10 @@ internal object NucleusCliApp {
         runner: ProcessRunner,
     ) {
         val loaded = loadConfig(parsed, workingDir)
-        val explicitFile = parsed.opt("--file")?.let { FileUtils.resolvePath(workingDir, it) }
+        val explicitFile = parsed.opt("--file")?.let { resolvePath(workingDir, it) }
         val targetFile =
             explicitFile ?: run {
-                val outRoot = FileUtils.resolvePath(loaded.projectDir, loaded.config.build.outputDir)
+                val outRoot = resolvePath(loaded.projectDir, loaded.config.build.outputDir)
                 val pkgRoot = outRoot.resolve("packages")
                 pkgRoot
                     .walkTopDown()
@@ -265,12 +269,12 @@ internal object NucleusCliApp {
         val dirs = resolveUpdateDirs(parsed, workingDir)
         when (sub) {
             "merge" -> {
-                val merged = UpdateFeedEngine.discoverAndMerge(dirs)
+                val merged = UpdateYmlPublish.discoverAndMerge(dirs.filter(File::isDirectory))
                 if (merged.isEmpty()) {
                     throw NucleusCliException("No update manifests (<channel>*.yml) found in ${dirs.joinToString()}")
                 }
                 val outDir =
-                    parsed.opt("--out", "--output-dir")?.let { FileUtils.resolvePath(workingDir, it) }
+                    parsed.opt("--out", "--output-dir")?.let { resolvePath(workingDir, it) }
                         ?: workingDir.resolve("build/nucleus/packages/merged-update-yml")
                 outDir.mkdirs()
                 for (m in merged) {
@@ -284,16 +288,7 @@ internal object NucleusCliApp {
                     UpdateFeedEngine.uploadToS3(merged, s3, logger)
                 }
             }
-            "serve" -> {
-                val options =
-                    ServeFeedOptions(
-                        port = parsed.opt("--port")?.toIntOrNull() ?: 8421,
-                        throttleBytesPerSecond = parsed.opt("--throttle")?.toLongOrNull(),
-                        latencyMillis = parsed.opt("--latency")?.toLongOrNull(),
-                        timeoutSeconds = parsed.opt("--timeout")?.toLongOrNull(),
-                    )
-                UpdateFeedEngine.serve(dirs, options, logger)
-            }
+            "serve" -> serveUpdateFeed(dirs, parsed, logger)
             else -> throw NucleusCliException("Usage: nucleus update-yml <merge|serve> [options]")
         }
     }
@@ -302,12 +297,12 @@ internal object NucleusCliApp {
         parsed: ParsedCli,
         workingDir: File,
     ): List<File> {
-        val explicit = parsed.optList("--dir").map { FileUtils.resolvePath(workingDir, it) }
+        val explicit = parsed.optList("--dir").map { resolvePath(workingDir, it) }
         if (explicit.isNotEmpty()) return explicit
         val loaded = runCatching { loadConfig(parsed, workingDir) }.getOrNull()
         val pkgDir =
             if (loaded != null) {
-                FileUtils.resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("packages")
+                resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("packages")
             } else {
                 workingDir.resolve("build/nucleus/packages")
             }
@@ -327,12 +322,11 @@ internal object NucleusCliApp {
         val loaded = loadConfig(parsed, workingDir)
         val dist = loaded.config.application.nativeDistributions
         val outDir =
-            parsed.opt("--out", "--output-dir")?.let { FileUtils.resolvePath(workingDir, it) }
-                ?: dist.linux.flathub.outputDir?.let { FileUtils.resolvePath(loaded.projectDir, it) }
-                ?: FileUtils.resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("flathub")
-        val localArchive = parsed.opt("--local-archive")?.let { FileUtils.resolvePath(workingDir, it) }
-        val pkgName = dist.linux.packageName ?: dist.packageName ?: dist.appName ?: "app"
-        val execName = FileUtils.sanitizeFileName(pkgName).lowercase(Locale.ROOT)
+            parsed.opt("--out", "--output-dir")?.let { resolvePath(workingDir, it) }
+                ?: dist.linux.flathub.outputDir?.let { resolvePath(loaded.projectDir, it) }
+                ?: resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("flathub")
+        val localArchive = parsed.opt("--local-archive")?.let { resolvePath(workingDir, it) }
+        val execName = AppIdentityResolver.resolveLinuxExecutableName(dist)
         FlathubEngine.generateRepository(dist, outDir, execName, localArchive, logger)
     }
 
@@ -444,4 +438,23 @@ internal object NucleusCliApp {
           --skip-build                  Skip build.command pre-packaging hook
           -v, --verbose / -q, --quiet   Adjust log verbosity
         """.trimIndent()
+}
+
+private fun serveUpdateFeed(
+    dirs: List<File>,
+    parsed: ParsedCli,
+    logger: CliLogger,
+) {
+    val options =
+        UpdateFeedServerOptions(
+            port = parsed.opt("--port")?.toIntOrNull() ?: 8421,
+            throttleBytesPerSecond = parsed.opt("--throttle")?.toLongOrNull(),
+            latencyMillis = parsed.opt("--latency")?.toLongOrNull(),
+            timeoutSeconds = parsed.opt("--timeout")?.toLongOrNull(),
+        )
+    try {
+        UpdateFeedServer.serve(dirs, options, logger)
+    } catch (e: IllegalStateException) {
+        cliFail(e.message ?: "Failed to serve update feed")
+    }
 }

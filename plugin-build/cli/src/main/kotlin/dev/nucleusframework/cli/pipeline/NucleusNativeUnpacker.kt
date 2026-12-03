@@ -1,16 +1,14 @@
 package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.CoreBridge
-import dev.nucleusframework.cli.core.HostArch
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_BUNDLED_NATIVES_MARKER
-import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_NATIVE_LIBRARY_PATH
 import dev.nucleusframework.desktop.application.internal.files.hasZipEntry
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeEntries
 import dev.nucleusframework.desktop.application.internal.files.nucleusPackagingOnlyEntries
 import dev.nucleusframework.desktop.application.internal.files.unpackNucleusNativeLibs
+import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.internal.utils.OS
 import java.io.File
 
 /** Result of unpacking Nucleus JNI native libraries out of runtime JARs. */
@@ -29,14 +27,12 @@ data class UnpackedNativesResult(
  * [unpackNucleusNativeLibs].
  */
 internal object NucleusNativeUnpacker {
-    const val NATIVE_LIBRARY_PATH_PROP: String = NUCLEUS_NATIVE_LIBRARY_PATH
-
     /** Unpacks host-platform Nucleus JNI libraries from [jars] into [nativesDir]. */
     fun unpack(
         jars: List<File>,
         mainJar: File,
-        targetOs: HostOs,
-        targetArch: HostArch,
+        targetOs: OS,
+        targetArch: Arch,
         outJarsDir: File,
         nativesDir: File,
         logger: CliLogger,
@@ -47,7 +43,7 @@ internal object NucleusNativeUnpacker {
             jars.any { jar ->
                 runCatching { jar.hasZipEntry { it == NUCLEUS_BUNDLED_NATIVES_MARKER } }.getOrDefault(false)
             }
-        val platformDir = nucleusNativeDir(CoreBridge.toCoreOs(targetOs), CoreBridge.toCoreArch(targetArch))
+        val platformDir = nucleusNativeDir(targetOs, targetArch)
 
         var extractedCount = 0
         var resolvedMain = mainJar

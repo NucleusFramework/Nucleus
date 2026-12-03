@@ -6,10 +6,9 @@
 package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
+import dev.nucleusframework.desktop.application.internal.CoreProguard
 import dev.nucleusframework.desktop.application.internal.ExternalToolRunner
-import dev.nucleusframework.desktop.application.internal.cliArg
-import dev.nucleusframework.desktop.application.internal.files.mangledName
-import dev.nucleusframework.desktop.application.internal.files.normalizedPath
+import dev.nucleusframework.desktop.application.internal.asCoreExec
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.clearDirs
 import dev.nucleusframework.internal.utils.ioFile
@@ -38,8 +37,6 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
-import java.io.Writer
-import kotlin.collections.LinkedHashMap
 
 /**
  * Shrinks, optimizes and obfuscates the application JARs with ProGuard: every input JAR is mapped to an output
@@ -132,82 +129,60 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
     /** Writes the ProGuard configuration and runs ProGuard into [destinationDir]. */
     @TaskAction
     fun execute() {
-        val javaHome = File(javaHome.get())
+        val javaHomeDir = File(javaHome.get())
 
         fileOperations.clearDirs(destinationDir, workingDir)
-        val destinationDir = destinationDir.ioFile.absoluteFile
-
-        // todo: can be cached for a jdk
-        val libraryJarsConfig = jdkLibraryJarsConfig(javaHome)
-
-        val inputToOutputJars = LinkedHashMap<File, File>()
-        // avoid mangling mainJar
-        inputToOutputJars[mainJar.ioFile] = mainJarInDestinationDir.ioFile
-        for (inputFile in inputFiles) {
-            if (inputFile.name.endsWith(".jar", ignoreCase = true)) {
-                inputToOutputJars.putIfAbsent(inputFile, destinationDir.resolve(inputFile.mangledName()))
-            } else {
-                inputFile.copyTo(destinationDir.resolve(inputFile.name))
-            }
-        }
-
-        jarsConfigurationFile.ioFile.bufferedWriter().use { writer ->
-            val toSingleOutputJar = joinOutputJars.orNull == true
-            for ((input, output) in inputToOutputJars.entries) {
-                writer.writeLn("-injars '${input.normalizedPath()}'")
-                if (!toSingleOutputJar) {
-                    writer.writeLn("-outjars '${output.normalizedPath()}'")
-                }
-            }
-            if (toSingleOutputJar) {
-                writer.writeLn("-outjars '${mainJarInDestinationDir.ioFile.normalizedPath()}'")
-            }
-
-            for (libraryJar in libraryJarsConfig) {
-                writer.writeLn(libraryJar)
-            }
-        }
-
-        rootConfigurationFile.ioFile.bufferedWriter().use { writer ->
-            if (dontobfuscate.orNull == true) {
-                writer.writeLn("-dontobfuscate")
-            }
-
-            if (dontoptimize.orNull == true) {
-                writer.writeLn("-dontoptimize")
-            }
-
-            writer.writeLn(
-                """
-                -keep public class ${mainClass.get()} {
-                    public static void main(java.lang.String[]);
-                }
-                """.trimIndent(),
+        val destination = destinationDir.ioFile.absoluteFile
+        val libraryJarsConfig =
+            CoreProguard.resolveLibraryJarsConfig(
+                javaHome = javaHomeDir,
+                modulesExtractDir = workingDir.ioFile.resolve("jdk-modules"),
+                exec = execOperations.asCoreExec(),
             )
 
-            val includeFiles =
-                sequenceOf(
-                    jarsConfigurationFile.ioFile,
-                    defaultComposeRulesFile.ioFile,
-                ) + extractConsumerRules(inputToOutputJars.keys.toList()) + configurationFiles.files.asSequence()
-            for (configFile in includeFiles.filterNotNull()) {
-                writer.writeLn("-include '${configFile.normalizedPath()}'")
-            }
-        }
+        val join = joinOutputJars.orNull == true
+        val destMainJar = mainJarInDestinationDir.ioFile
+        val jarPlan =
+            CoreProguard.planJarMappings(
+                inputFiles = inputFiles,
+                mainJar = mainJar.ioFile,
+                destinationMainJar = destMainJar,
+                destinationDir = destination,
+                joinOutputJars = join,
+            )
 
-        val javaBinary = jvmToolFile(toolName = "java", javaHome = javaHome)
-        val args =
-            arrayListOf<String>().apply {
-                val maxHeapSize = maxHeapSize.orNull
-                if (maxHeapSize != null) {
-                    add("-Xmx:$maxHeapSize")
-                }
-                cliArg("-cp", proguardFiles.map { it.normalizedPath() }.joinToString(File.pathSeparator))
-                add("proguard.ProGuard")
-                // todo: consider separate flag
-                cliArg("-verbose", verbose)
-                cliArg("-include", rootConfigurationFile)
+        CoreProguard.writeJarsConfig(
+            file = jarsConfigurationFile.ioFile,
+            plan = jarPlan,
+            destinationMainJar = destMainJar,
+            joinOutputJars = join,
+            libraryJarsConfig = libraryJarsConfig,
+        )
+
+        val includeFiles =
+            buildList {
+                add(jarsConfigurationFile.ioFile)
+                defaultComposeRulesFile.orNull?.asFile?.let(::add)
+                addAll(extractConsumerRules(jarPlan.inputToOutputJars.keys.toList()))
+                addAll(configurationFiles.files)
             }
+        CoreProguard.writeRootConfig(
+            file = rootConfigurationFile.ioFile,
+            mainClass = mainClass.get(),
+            dontObfuscate = dontobfuscate.orNull == true,
+            dontOptimize = dontoptimize.orNull == true,
+            includeFiles = includeFiles,
+        )
+
+        val javaBinary = jvmToolFile(toolName = "java", javaHome = javaHomeDir)
+        val args =
+            CoreProguard.buildJvmArgs(
+                maxHeapSize = maxHeapSize.orNull,
+                proguardClasspath = proguardFiles.files.toList(),
+                rootConfigFile = rootConfigurationFile.ioFile,
+                verbose = verbose.get(),
+                useAtArgFile = false,
+            )
 
         runExternalTool(
             tool = javaBinary,
@@ -248,50 +223,5 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
         }
         logger.info("Applying ${result.files.size} ProGuard rule file(s) embedded in the input JARs")
         return result.files.asSequence()
-    }
-
-    /**
-     * `-libraryjars` lines covering the JDK's own classes.
-     *
-     * Modular JDKs ship them as jmod files under `jmods`, but distributions built with run-time image linking
-     * (JEP 493, JDK 25+) drop that directory entirely — Temurin 25 is one of them. With no library
-     * jars ProGuard cannot resolve even `java.lang.Object` and aborts after several hundred thousand
-     * "can't find referenced class" warnings, so fall back to extracting the run-time image with
-     * `jimage` and hand ProGuard one class root per module.
-     */
-    private fun jdkLibraryJarsConfig(javaHome: File): List<String> {
-        val jmodsDir = javaHome.resolve("jmods")
-        val jmods =
-            jmodsDir
-                .walk()
-                .filter {
-                    it.isFile && it.path.endsWith("jmod", ignoreCase = true)
-                }.toList()
-        if (jmods.isNotEmpty()) {
-            return jmods.map { "-libraryjars '${it.normalizedPath()}'(!**.jar;!module-info.class)" }
-        }
-
-        val runtimeImage = javaHome.resolve("lib").resolve("modules")
-        check(runtimeImage.isFile) {
-            "Cannot resolve the JDK classes required by ProGuard: neither '$jmodsDir' nor " +
-                "'$runtimeImage' exists. Point the application's javaHome at a JDK."
-        }
-
-        val modulesDir = workingDir.ioFile.resolve("jdk-modules")
-        runExternalTool(
-            tool = jvmToolFile(toolName = "jimage", javaHome = javaHome),
-            args = listOf("extract", "--dir", modulesDir.normalizedPath(), runtimeImage.normalizedPath()),
-        ).assertNormalExitValue()
-
-        val moduleDirs = modulesDir.listFiles().orEmpty().filter { it.isDirectory }
-        check(moduleDirs.isNotEmpty()) {
-            "Extracting '$runtimeImage' produced no modules in '$modulesDir'."
-        }
-        return moduleDirs.map { "-libraryjars '${it.normalizedPath()}'(!module-info.class,**.class)" }
-    }
-
-    private fun Writer.writeLn(s: String) {
-        write(s)
-        write("\n")
     }
 }

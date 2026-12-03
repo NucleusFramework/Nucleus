@@ -5,7 +5,7 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.dsl.DEFAULT_RUNTIME_MODULES
+import dev.nucleusframework.desktop.application.internal.CoreRuntimeImage
 import dev.nucleusframework.desktop.application.internal.ExternalToolRunner
 import dev.nucleusframework.desktop.application.internal.NucleusProperties
 import dev.nucleusframework.desktop.application.internal.files.normalizedPath
@@ -83,13 +83,7 @@ abstract class AbstractSuggestModulesTask : AbstractNucleusTask() {
                 args = args,
                 logToConsole = ExternalToolRunner.LogToConsole.Never,
                 processStdout = { output ->
-                    val defaultModules = DEFAULT_RUNTIME_MODULES.toHashSet()
-                    val suggestedModules =
-                        output
-                            .splitToSequence(",")
-                            .map { it.trim() }
-                            .filter { it.isNotBlank() && it !in defaultModules }
-                            .toSortedSet()
+                    val suggestedModules = CoreRuntimeImage.parseSuggestedModules(output, excludeDefaultModules = true)
                     val suggestion = "modules(${suggestedModules.joinToString(", ") { "\"$it\"" }})"
                     logger.quiet("Suggested runtime modules to include:")
                     logger.quiet(suggestion)

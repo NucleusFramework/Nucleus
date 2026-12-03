@@ -22,6 +22,12 @@ public object SandboxMarkers {
     /** Bundled manifest filename, placed next to the extracted native libs in the app resources. */
     public const val MANIFEST_FILENAME: String = "nucleus-sandbox-manifest.properties"
 
+    /** System property pointing at the sandbox native-lib redirect manifest file. */
+    public const val MANIFEST_PATH_PROPERTY: String = "nucleus.sandbox.manifest"
+
+    /** System property pointing at the extracted sandbox native libraries directory. */
+    public const val LIBS_PATH_PROPERTY: String = "nucleus.sandbox.libs"
+
     /** Fixed name of the injected shim JAR on the app classpath. */
     public const val SHIM_JAR_NAME: String = "nucleus-sandbox-shim.jar"
 
@@ -33,6 +39,16 @@ public object SandboxMarkers {
 
     /** Descriptor of the rewritten `load(String)` call. */
     public const val LOAD_DESC: String = "(Ljava/lang/String;)V"
+
+    /** JVM flags directing JDK and JNA native loaders to [resourcesPath] in sandboxed packages. */
+    public fun sandboxingJvmArgs(resourcesPath: String): List<String> =
+        listOf(
+            "-Djava.library.path=$resourcesPath",
+            "-Djna.nounpack=true",
+            "-Djna.nosys=true",
+            "-Djna.boot.library.path=$resourcesPath",
+            "-Djna.library.path=$resourcesPath",
+        )
 
     private const val BYTE_MASK = 0xFF
     private const val FIRST_TWO_DIGIT_HEX = 0x10

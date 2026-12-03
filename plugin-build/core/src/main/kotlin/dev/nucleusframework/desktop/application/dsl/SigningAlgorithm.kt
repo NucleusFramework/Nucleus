@@ -5,10 +5,11 @@
 
 package dev.nucleusframework.desktop.application.dsl
 
-/** Snap package quality grade. */
-enum class SnapGrade(
-    internal val id: String,
+/** Windows code-signing hash algorithm. */
+enum class SigningAlgorithm(
+    val id: String,
 ) {
-    Stable("stable"),
-    Devel("devel"),
+    Sha1("sha1"),
+    Sha256("sha256"),
+    Sha512("sha512"),
 }

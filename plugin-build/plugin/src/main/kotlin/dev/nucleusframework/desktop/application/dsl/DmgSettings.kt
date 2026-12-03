@@ -73,29 +73,6 @@ abstract class DmgSettings {
     }
 }
 
-/** DMG image format passed to hdiutil / electron-builder. */
-enum class DmgFormat(
-    val id: String,
-) {
-    /** UDIF read/write image */
-    UDRW("UDRW"),
-
-    /** UDIF read-only image */
-    UDRO("UDRO"),
-
-    /** UDIF ADC-compressed image */
-    UDCO("UDCO"),
-
-    /** UDIF zlib-compressed image */
-    UDZO("UDZO"),
-
-    /** UDIF bzip2-compressed image */
-    UDBZ("UDBZ"),
-
-    /** UDIF lzfse-compressed image */
-    ULFO("ULFO"),
-}
-
 /** Position and size of the Finder window shown when the DMG is opened; `null` keeps electron-builder's default. */
 @Suppress("AbstractClassCanBeConcreteClass") // Required abstract for Gradle ObjectFactory.newInstance()
 abstract class DmgWindowSettings {
@@ -120,12 +97,3 @@ data class DmgContentEntry(
     val name: String? = null,
     val path: String? = null,
 )
-
-/** Type of content entry in DMG layout. */
-enum class DmgContentType(
-    val id: String,
-) {
-    Link("link"),
-    File("file"),
-    Dir("dir"),
-}

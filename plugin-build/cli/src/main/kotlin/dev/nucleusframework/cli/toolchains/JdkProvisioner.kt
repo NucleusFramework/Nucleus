@@ -4,12 +4,15 @@ import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.NucleusCliException
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.desktop.application.internal.NucleusJdkToolchainProvisioner
 import dev.nucleusframework.desktop.application.internal.NucleusJdkToolchainRequest
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.internal.utils.findExecutableInPath
+import dev.nucleusframework.internal.utils.jvmToolPath
 import java.io.File
 
 /** Probed capabilities and metadata of a packaging JDK. */
@@ -41,7 +44,7 @@ internal object JdkProvisioner {
     ): File {
         if (!configuredJavaHome.isNullOrBlank()) {
             val dir = File(configuredJavaHome)
-            if (!OsUtils.jvmTool(dir, "java").isFile) {
+            if (!jvmToolPath("java", dir).isFile) {
                 throw NucleusCliException("Configured javaHome does not contain bin/java: ${dir.absolutePath}")
             }
             return dir
@@ -51,8 +54,8 @@ internal object JdkProvisioner {
             return NucleusJdkToolchainProvisioner.provision(
                 request =
                     NucleusJdkToolchainRequest(
-                        os = CoreBridge.toCoreOs(OsUtils.currentOs),
-                        arch = CoreBridge.toCoreArch(OsUtils.currentArch),
+                        os = currentOS,
+                        arch = currentArch,
                         installBaseDir = CachePaths.jdkDir(),
                     ),
                 exec = CoreBridge.asCoreExec(runner),
@@ -61,18 +64,18 @@ internal object JdkProvisioner {
         }
 
         val envHome = System.getenv("JAVA_HOME")?.takeIf { it.isNotBlank() }?.let(::File)
-        if (envHome != null && OsUtils.jvmTool(envHome, "java").isFile) {
+        if (envHome != null && jvmToolPath("java", envHome).isFile) {
             return envHome
         }
         val propHome = System.getProperty("java.home")?.takeIf { it.isNotBlank() }?.let(::File)
-        if (propHome != null && OsUtils.jvmTool(propHome, "java").isFile) {
+        if (propHome != null && jvmToolPath("java", propHome).isFile) {
             return propHome
         }
         // In a GraalVM native binary `java.home` is unset; resolve via `java` on PATH (following symlinks).
-        val pathJava = OsUtils.findInPath("java")
+        val pathJava = findExecutableInPath("java")
         if (pathJava != null) {
             val resolvedHome = pathJava.canonicalFile.parentFile?.parentFile
-            if (resolvedHome != null && OsUtils.jvmTool(resolvedHome, "java").isFile) {
+            if (resolvedHome != null && jvmToolPath("java", resolvedHome).isFile) {
                 return resolvedHome
             }
         }
@@ -84,7 +87,7 @@ internal object JdkProvisioner {
         javaHome: File,
         runner: ProcessRunner,
     ): JdkInfo {
-        val javaBin = OsUtils.jvmTool(javaHome, "java")
+        val javaBin = jvmToolPath("java", javaHome)
         if (!javaBin.isFile) {
             throw NucleusCliException("Invalid javaHome (missing bin/java): ${javaHome.absolutePath}")
         }
@@ -124,10 +127,10 @@ internal object JdkProvisioner {
             featureVersion = featureVersion,
             rawVersion = rawVersion,
             availableModules = modules,
-            hasJlink = OsUtils.jvmTool(javaHome, "jlink").isFile,
-            hasJpackage = OsUtils.jvmTool(javaHome, "jpackage").isFile,
-            hasJdeps = OsUtils.jvmTool(javaHome, "jdeps").isFile,
-            hasKeytool = OsUtils.jvmTool(javaHome, "keytool").isFile,
+            hasJlink = jvmToolPath("jlink", javaHome).isFile,
+            hasJpackage = jvmToolPath("jpackage", javaHome).isFile,
+            hasJdeps = jvmToolPath("jdeps", javaHome).isFile,
+            hasKeytool = jvmToolPath("keytool", javaHome).isFile,
         )
     }
 

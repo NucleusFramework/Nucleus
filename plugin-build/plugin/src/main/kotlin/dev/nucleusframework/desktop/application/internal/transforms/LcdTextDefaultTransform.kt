@@ -24,17 +24,15 @@ internal abstract class LcdTextDefaultTransform : TransformAction<TransformParam
 
     override fun transform(outputs: TransformOutputs) {
         val input = inputArtifact.get().asFile
-        if (!input.name.startsWith(UI_TEXT_ARTIFACT_PREFIX) || input.extension != "jar") {
+        val patched =
+            ComposeBytecodePatcher.patchLcdTextIfApplicable(input) { suggestedName ->
+                outputs.file(suggestedName)
+            }
+        if (!patched) {
             outputs.file(inputArtifact)
-            return
         }
-        val output = outputs.file("${input.nameWithoutExtension}$PATCHED_JAR_SUFFIX.jar")
-        LcdTextClassPatcher.patchJar(input, output)
     }
 }
-
-private const val UI_TEXT_ARTIFACT_PREFIX = "ui-text-desktop"
-private const val PATCHED_JAR_SUFFIX = "-nucleus-lcd"
 
 private val LCD_TEXT_PATCHED: Attribute<Boolean> =
     Attribute.of("dev.nucleusframework.lcd-text-default", Boolean::class.javaObjectType)

@@ -5,6 +5,9 @@
 
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentOS
+
 /** System property pointing at the packaged application's resources directory. */
 const val APP_RESOURCES_DIR = "compose.application.resources.dir"
 
@@ -19,3 +22,24 @@ const val APP_EXECUTABLE_TYPE = "nucleus.executable.type"
 
 /** System property reporting the application id to `nucleus.core-runtime`. */
 const val APP_ID = "nucleus.app.id"
+
+/**
+ * Default JVM arguments for Compose Desktop / Nucleus applications (Swing globals, optional
+ * `--enable-native-access=ALL-UNNAMED` when not already specified in [existingArgs], and macOS
+ * `sun.awt`/`sun.lwawt` module opens required by decorated windows).
+ */
+fun defaultDesktopJvmArgs(
+    includeNativeAccess: Boolean = true,
+    existingArgs: Collection<String> = emptyList(),
+): List<String> =
+    buildList {
+        add("-D$CONFIGURE_SWING_GLOBALS=true")
+        if (includeNativeAccess && existingArgs.none { it.startsWith("--enable-native-access=") }) {
+            add("--enable-native-access=ALL-UNNAMED")
+        }
+        if (currentOS == OS.MacOS) {
+            add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
+            add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
+            add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
+        }
+    }

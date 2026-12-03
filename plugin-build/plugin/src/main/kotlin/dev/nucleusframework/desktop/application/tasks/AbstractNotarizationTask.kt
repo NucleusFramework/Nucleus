@@ -7,14 +7,15 @@ package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.dsl.MacOSNotarizationSettings
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.CoreNotarization
 import dev.nucleusframework.desktop.application.internal.NOTARIZATION_REQUEST_INFO_FILE_NAME
 import dev.nucleusframework.desktop.application.internal.NotarizationRequestInfo
-import dev.nucleusframework.desktop.application.internal.UpdateYmlChecksums
+import dev.nucleusframework.desktop.application.internal.asNucleusLogger
 import dev.nucleusframework.desktop.application.internal.files.checkExistingFile
 import dev.nucleusframework.desktop.application.internal.files.findOutputFileOrDir
+import dev.nucleusframework.desktop.application.internal.toNotaryToolArgs
+import dev.nucleusframework.desktop.application.internal.toNotaryToolCredentialValues
 import dev.nucleusframework.desktop.application.internal.validation.ValidatedMacOSNotarizationSettings
-import dev.nucleusframework.desktop.application.internal.validation.toNotaryToolArgs
-import dev.nucleusframework.desktop.application.internal.validation.toNotaryToolCredentialValues
 import dev.nucleusframework.desktop.application.internal.validation.validate
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.MacUtils
@@ -66,7 +67,7 @@ abstract class AbstractNotarizationTask
 
             notarize(notarization, packageFile)
             staple(packageFile)
-            updateMetadataFiles(packageFile)
+            CoreNotarization.refreshUpdateMetadata(packageFile, logger.asNucleusLogger())
         }
 
         private fun notarize(
@@ -95,7 +96,7 @@ abstract class AbstractNotarizationTask
                     checkExitCodeIsNormal = false,
                     processStdout = { output ->
                         stdout = output
-                        submissionId = SUBMISSION_ID_REGEX.find(output)?.groupValues?.get(1)
+                        submissionId = CoreNotarization.extractSubmissionId(output)
                     },
                 )
 
@@ -104,9 +105,9 @@ abstract class AbstractNotarizationTask
                 saveNotarizationRequestInfo(id)
             }
 
-            if (result.exitValue != 0 || stdout.contains("status: Invalid")) {
+            if (CoreNotarization.isSubmissionInvalid(result.exitValue, stdout)) {
                 val appleLog = fetchNotarizationLog(notarization, submissionId)
-                error(notarizationFailureMessage(packageFile.name, submissionId, result.exitValue, appleLog))
+                error(CoreNotarization.failureMessage(packageFile.name, submissionId, result.exitValue, appleLog))
             }
         }
 
@@ -117,10 +118,6 @@ abstract class AbstractNotarizationTask
             logger.info("Saved notarization request info to ${propsFile.absolutePath}")
         }
 
-        /**
-         * Attempts to fetch the notarization log from Apple.
-         * Returns the log content on success, or null if it cannot be retrieved.
-         */
         private fun fetchNotarizationLog(
             notarization: ValidatedMacOSNotarizationSettings,
             submissionId: String?,
@@ -141,7 +138,6 @@ abstract class AbstractNotarizationTask
                         },
                     stdinStr = stdin,
                     processStdout = { logContent = it },
-                    // A failure throws the command line back at us, and that message is logged below.
                     sensitiveArgs = notarization.auth.toNotaryToolCredentialValues(),
                 )
                 logContent.ifEmpty { null }
@@ -153,9 +149,6 @@ abstract class AbstractNotarizationTask
 
         private fun staple(packageFile: File) {
             if (packageFile.extension.equals("zip", ignoreCase = true)) {
-                // ZIP files used for auto-update are not stapled: re-zipping after stapling
-                // would invalidate the blockmap and break differential updates.
-                // Notarization is still verified online by Gatekeeper without stapling.
                 logger.lifecycle("Skipping staple for ${packageFile.name} (ZIP auto-update artifact)")
                 return
             }
@@ -164,30 +157,6 @@ abstract class AbstractNotarizationTask
                 args = listOf("stapler", "staple", packageFile.absolutePath),
             )
         }
-
-        private fun updateMetadataFiles(packageFile: File) {
-            val dir = packageFile.parentFile ?: return
-            val fileName = packageFile.name
-            val newSize = packageFile.length()
-            val newHash = UpdateYmlChecksums.sha512Base64(packageFile)
-
-            val ymlFiles = dir.listFiles { f -> f.extension == "yml" || f.extension == "yaml" } ?: return
-            for (ymlFile in ymlFiles) {
-                val content = ymlFile.readText()
-                if (!content.contains(fileName)) continue
-
-                val updated = UpdateYmlChecksums.updateYamlEntry(content, fileName, newHash, newSize)
-                if (updated != content) {
-                    ymlFile.writeText(updated)
-                    logger.lifecycle("Updated checksums in ${ymlFile.name} for $fileName")
-                }
-            }
-        }
-
-        /** Holds the `notarytool` output parser. */
-        companion object {
-            private val SUBMISSION_ID_REGEX = Regex("""^\s*id:\s*([0-9a-fA-F-]+)\s*$""", RegexOption.MULTILINE)
-        }
     }
 
 internal fun notarizationFailureMessage(
@@ -195,20 +164,4 @@ internal fun notarizationFailureMessage(
     submissionId: String?,
     exitCode: Int,
     appleLog: String?,
-): String =
-    buildString {
-        appendLine("Notarization failed for '$packageFileName'")
-        if (submissionId != null) {
-            appendLine("Submission ID: $submissionId")
-        }
-        appendLine("Exit code: $exitCode")
-        if (appleLog != null) {
-            appendLine("Apple notarization log:")
-            appendLine(appleLog)
-        } else if (submissionId != null) {
-            // Spelled out rather than filled in: the auth arguments carry the Apple ID, team,
-            // keychain profile and API key identifiers, and build logs are kept.
-            appendLine("To fetch the log manually run:")
-            appendLine("  xcrun notarytool log $submissionId <the credentials this build notarizes with>")
-        }
-    }
+): String = CoreNotarization.failureMessage(packageFileName, submissionId, exitCode, appleLog)

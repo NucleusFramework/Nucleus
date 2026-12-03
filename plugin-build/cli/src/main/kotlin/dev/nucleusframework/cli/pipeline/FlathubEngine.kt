@@ -2,11 +2,7 @@ package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.config.DistributionsConfig
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.EmbeddedResources
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.HostArch
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.cli.toolchains.HttpDownloader
 import dev.nucleusframework.desktop.application.dsl.FlathubArch
@@ -17,6 +13,13 @@ import dev.nucleusframework.desktop.application.internal.FlathubMimeType
 import dev.nucleusframework.desktop.application.internal.FlathubRepository
 import dev.nucleusframework.desktop.application.internal.FlathubSource
 import dev.nucleusframework.desktop.application.internal.FlathubSpec
+import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.desktop.application.internal.files.sanitizeFileName
+import dev.nucleusframework.desktop.application.internal.files.sha256Hex
+import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentArch
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -25,8 +28,6 @@ import java.time.ZoneOffset
  * CLI facade over `:core`'s shared [FlathubRepository], [FlathubChecks], and [FlathubArchive].
  */
 internal object FlathubEngine {
-    const val ICON_SIZE = FlathubRepository.ICON_SIZE
-
     /** Resolves a `:core` [FlathubSpec] from [dist] (or null if `linux.flathub.enabled` is false). */
     fun resolveSpec(
         dist: DistributionsConfig,
@@ -34,10 +35,15 @@ internal object FlathubEngine {
     ): FlathubSpec? {
         val fh = dist.linux.flathub
         if (!fh.enabled) return null
+        val fallbackName = sanitizeFileName(dist.packageName ?: executableName)
         val appId =
-            fh.appId?.takeIf { it.isNotBlank() }
-                ?: dist.linux.flatpak.appId?.takeIf { it.isNotBlank() }
-                ?: "com.app.${FileUtils.sanitizeFileName(dist.packageName ?: executableName)}"
+            checkNotNull(
+                CoreElectronBuilderPackaging.resolveAppId(
+                    targetOS = OS.Linux,
+                    linuxAppId = fh.appId?.takeIf { it.isNotBlank() } ?: dist.linux.flatpak.appId,
+                    fallbackPackageName = fallbackName,
+                ),
+            ) { "Could not resolve Flathub appId from '$fallbackName'" }
         val version = fh.version?.takeIf { it.isNotBlank() } ?: dist.packageVersion
         val releaseDate = fh.releaseDate?.takeIf { it.isNotBlank() } ?: LocalDate.now(ZoneOffset.UTC).toString()
         val categories =
@@ -78,18 +84,9 @@ internal object FlathubEngine {
             screenshots = fh.screenshots.map { FlathubScreenshot(it.url, it.caption) },
             mimeTypes = mimes,
             urlSchemes = schemes,
-            arches = fh.arches.map(CoreBridge::toCoreFlathubArch),
+            arches = fh.arches,
         )
     }
-
-    /** Returns Flathub review/linter validation problems for [spec], empty when valid. */
-    fun validateSpec(spec: FlathubSpec): List<String> = FlathubChecks.problems(spec)
-
-    /** Returns the metadata files to ship inside the Linux `tar.gz` under `share/`. */
-    fun archiveFiles(
-        spec: FlathubSpec,
-        iconPng: ByteArray,
-    ): Map<String, ByteArray> = FlathubRepository.archiveFiles(spec, iconPng)
 
     /**
      * Generates the Flathub repository directory (`<appId>.yml` and optional `flathub.json`) from
@@ -138,25 +135,13 @@ internal object FlathubEngine {
         dist: DistributionsConfig,
         baseDir: File,
     ): ByteArray {
-        val configured = dist.linux.iconFile?.let { FileUtils.resolvePath(baseDir, it) }
+        val configured = dist.linux.iconFile?.let { resolvePath(baseDir, it) }
         return if (configured != null && configured.isFile) {
             configured.readBytes()
         } else {
             EmbeddedResources.readBytes(EmbeddedResources.DEFAULT_ICON_LINUX)
         }
     }
-
-    /** Renders `<appId>.yml` via `:core` [FlathubRepository]. */
-    internal fun renderManifest(
-        spec: FlathubSpec,
-        sources: List<FlathubSource>,
-    ): String = FlathubRepository.manifest(spec, sources)
-
-    /** Renders `flathub.json` via `:core` [FlathubRepository]. */
-    internal fun renderFlathubJson(spec: FlathubSpec): String? = FlathubRepository.flathubJson(spec)
-
-    /** Renders AppStream `<appId>.metainfo.xml` via `:core` [FlathubRepository]. */
-    internal fun metainfoXml(spec: FlathubSpec): String = FlathubRepository.metainfo(spec)
 }
 
 private fun resolveFlathubSources(
@@ -170,7 +155,7 @@ private fun resolveFlathubSources(
         if (!localArchive.isFile) {
             cliFail("Local Flathub archive not found: ${localArchive.absolutePath}")
         }
-        val arch = if (OsUtils.currentArch == HostArch.Arm64) FlathubArch.AARCH64 else FlathubArch.X86_64
+        val arch = if (currentArch == Arch.Arm64) FlathubArch.AARCH64 else FlathubArch.X86_64
         val sha = inspectAndHashArchive(localArchive, spec)
         val destArchive = outputDir.apply { mkdirs() }.resolve(localArchive.name)
         if (localArchive.canonicalFile != destArchive.canonicalFile) {
@@ -215,5 +200,5 @@ private fun inspectAndHashArchive(
                 "Build the tar.gz with linux.flathub.enabled = true first.",
         )
     }
-    return FileUtils.sha256Hex(archive)
+    return sha256Hex(archive)
 }

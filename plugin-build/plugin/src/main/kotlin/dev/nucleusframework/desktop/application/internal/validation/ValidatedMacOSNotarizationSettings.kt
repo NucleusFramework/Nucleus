@@ -6,61 +6,10 @@
 package dev.nucleusframework.desktop.application.internal.validation
 
 import dev.nucleusframework.desktop.application.dsl.MacOSNotarizationSettings
+import dev.nucleusframework.desktop.application.internal.NotarizationAuth
 import dev.nucleusframework.desktop.application.internal.NucleusProperties
 
-internal sealed class NotarizationAuth {
-    data class AppleId(
-        val appleID: String,
-        val password: String,
-        val teamID: String,
-    ) : NotarizationAuth()
-
-    data class KeychainProfile(
-        val profileName: String,
-        val keychainPath: String?,
-    ) : NotarizationAuth()
-
-    data class ApiKey(
-        val keyPath: String,
-        val keyId: String,
-        val issuerId: String,
-    ) : NotarizationAuth()
-}
-
 internal data class ValidatedMacOSNotarizationSettings(val auth: NotarizationAuth)
-
-/**
- * Builds the `notarytool` authentication arguments and an optional stdin payload
- * (the Apple ID password is fed via stdin to keep it off the command line).
- */
-internal fun NotarizationAuth.toNotaryToolArgs(): Pair<List<String>, String?> =
-    when (this) {
-        is NotarizationAuth.AppleId ->
-            listOf("--apple-id", appleID, "--team-id", teamID) to password
-        is NotarizationAuth.KeychainProfile ->
-            buildList {
-                add("--keychain-profile")
-                add(profileName)
-                keychainPath?.let {
-                    add("--keychain")
-                    add(it)
-                }
-            } to null
-        is NotarizationAuth.ApiKey ->
-            listOf(
-                "--key", keyPath,
-                "--key-id", keyId,
-                "--issuer", issuerId,
-            ) to null
-    }
-
-/** Every credential value of [toNotaryToolArgs], masked when a failed command line is reported. */
-internal fun NotarizationAuth.toNotaryToolCredentialValues(): Set<String> =
-    when (this) {
-        is NotarizationAuth.AppleId -> setOf(appleID, password, teamID)
-        is NotarizationAuth.KeychainProfile -> setOfNotNull(profileName, keychainPath)
-        is NotarizationAuth.ApiKey -> setOf(keyPath, keyId, issuerId)
-    }
 
 internal fun MacOSNotarizationSettings?.validate(): ValidatedMacOSNotarizationSettings {
     checkNotNull(this) {

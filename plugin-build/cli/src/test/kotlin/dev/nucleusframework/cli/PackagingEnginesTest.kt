@@ -1,14 +1,18 @@
 package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
-import dev.nucleusframework.cli.config.TargetFormat
-import dev.nucleusframework.cli.core.HostArch
 import dev.nucleusframework.cli.pipeline.ElectronBuilderConfigContext
 import dev.nucleusframework.cli.pipeline.ElectronBuilderConfigGenerator
 import dev.nucleusframework.cli.pipeline.FlathubEngine
-import dev.nucleusframework.cli.pipeline.UpdateFeedEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.FlathubChecks
+import dev.nucleusframework.desktop.application.internal.FlathubRepository
 import dev.nucleusframework.desktop.application.internal.FlathubSource
+import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
+import dev.nucleusframework.desktop.application.internal.UpdateYmlChecksums
+import dev.nucleusframework.desktop.application.internal.UpdateYmlMerger
+import dev.nucleusframework.internal.utils.Arch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -58,7 +62,7 @@ class PackagingEnginesTest {
 
         val rpmYaml =
             ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Rpm, HostArch.X64, "demo"),
+                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Rpm, Arch.X64, "demo"),
             )
         assertTrue(rpmYaml.contains("--rpm-auto-add-directories"))
         assertTrue(rpmYaml.contains("x-scheme-handler/demo;"))
@@ -66,14 +70,14 @@ class PackagingEnginesTest {
 
         val dmgYaml =
             ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Dmg, HostArch.Arm64, "demo", macBundleName = "Demo App"),
+                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Dmg, Arch.Arm64, "demo", macBundleName = "Demo App"),
             )
         assertTrue(dmgYaml.contains("appId: \"com.example.demo\""))
         assertTrue(dmgYaml.contains("productName: \"Demo App\""))
 
         val nsisYaml =
             ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Nsis, HostArch.X64, "demo"),
+                ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Nsis, Arch.X64, "demo"),
             )
         assertTrue(nsisYaml.contains("oneClick: false"))
     }
@@ -103,17 +107,17 @@ class PackagingEnginesTest {
             releaseDate: '2026-01-01T12:00:00.000Z'
             """.trimIndent()
 
-        val merged = UpdateFeedEngine.merge(listOf(debYml, appImageYml))
+        val merged = UpdateYmlMerger.merge(listOf(debYml, appImageYml))
         assertTrue(merged.contains("demo-2.0.0-x64.AppImage"))
         assertTrue(merged.contains("demo-2.0.0-x64.deb"))
         assertTrue(merged.contains("2026-01-01T12:00:00.000Z"))
 
-        val updated = UpdateFeedEngine.updateYamlEntry(merged, "demo-2.0.0-x64.deb", "NEW_HASH", 1234)
+        val updated = UpdateYmlChecksums.updateYamlEntry(merged, "demo-2.0.0-x64.deb", "NEW_HASH", 1234)
         assertTrue(updated.contains("sha512: NEW_HASH"))
         assertTrue(updated.contains("size: 1234"))
 
-        assertEquals(0L to 15L, UpdateFeedEngine.parseRange("bytes=0-15", 100))
-        assertEquals(90L to 99L, UpdateFeedEngine.parseRange("bytes=-10", 100))
+        assertEquals(0L to 15L, UpdateFeedServer.parseRange("bytes=0-15", 100))
+        assertEquals(90L to 99L, UpdateFeedServer.parseRange("bytes=-10", 100))
     }
 
     @Test
@@ -141,21 +145,21 @@ class PackagingEnginesTest {
             )
         val spec = FlathubEngine.resolveSpec(cfg.application.nativeDistributions, "demo")
         assertNotNull(spec)
-        assertTrue(FlathubEngine.validateSpec(spec!!).isEmpty())
+        assertTrue(FlathubChecks.problems(spec!!).isEmpty())
 
-        val metainfo = FlathubEngine.metainfoXml(spec)
+        val metainfo = FlathubRepository.metainfo(spec)
         assertTrue(metainfo.contains("<id>org.example.Demo</id>"))
         assertTrue(metainfo.contains("<project_license>MIT</project_license>"))
 
         val manifest =
-            FlathubEngine.renderManifest(
+            FlathubRepository.manifest(
                 spec,
                 listOf(FlathubSource(spec.arches.first(), "demo-1.0.0.tar.gz", isUrl = false, sha256 = "deadbeef")),
             )
         assertTrue(manifest.contains("id: org.example.Demo"))
         assertTrue(manifest.contains("sha256: deadbeef"))
 
-        val flathubJson = FlathubEngine.renderFlathubJson(spec)
+        val flathubJson = FlathubRepository.flathubJson(spec)
         assertNotNull(flathubJson)
         assertTrue(flathubJson!!.contains("x86_64"))
     }

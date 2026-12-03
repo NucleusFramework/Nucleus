@@ -4,15 +4,17 @@ import dev.nucleusframework.cli.config.MacOSConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.EmbeddedResources
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.cli.core.LogMode
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.desktop.application.internal.LaunchAgentPlistGenerator
 import dev.nucleusframework.desktop.application.internal.MsvcRedistLocator
+import dev.nucleusframework.desktop.application.internal.files.copyTree
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.desktop.application.internal.patchMachOBuildVersion
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.internal.utils.findExecutableInPath
 import java.io.File
 
 /** OS-specific post-processing applied to a freshly built `jpackage` app-image, delegating to `:core`. */
@@ -24,10 +26,10 @@ internal object AppImagePostProcessor {
         runner: ProcessRunner,
     ) {
         val dist = request.config.application.nativeDistributions
-        when (OsUtils.currentOs) {
-            HostOs.MacOS -> postProcessMacOs(dist.macOS, request, appDir, logger, runner)
-            HostOs.Windows -> postProcessWindows(dist.windows.cRuntimeDlls, appDir, logger)
-            HostOs.Linux -> Unit
+        when (currentOS) {
+            OS.MacOS -> postProcessMacOs(dist.macOS, request, appDir, logger, runner)
+            OS.Windows -> postProcessWindows(dist.windows.cRuntimeDlls, appDir, logger)
+            OS.Linux -> Unit
         }
     }
 
@@ -41,7 +43,7 @@ internal object AppImagePostProcessor {
         writeMacLaunchAgents(mac, appDir)
         embedMacAppExtensions(mac, request.projectDir, appDir)
         mac.provisioningProfile?.takeIf { it.isNotBlank() }?.let { prof ->
-            val src = FileUtils.resolvePath(request.projectDir, prof)
+            val src = resolvePath(request.projectDir, prof)
             if (src.isFile) src.copyTo(appDir.resolve("Contents/embedded.provisionprofile"), overwrite = true)
         }
         patchMacSdkVersion(mac, appDir, logger)
@@ -68,9 +70,9 @@ internal object AppImagePostProcessor {
         if (mac.appExtensions.isEmpty()) return
         val plugInsDir = appDir.resolve("Contents/PlugIns").apply { mkdirs() }
         for (ext in mac.appExtensions) {
-            val src = FileUtils.resolvePath(projectDir, ext.path)
+            val src = resolvePath(projectDir, ext.path)
             if (src.isDirectory) {
-                FileUtils.copyTree(src, plugInsDir.resolve(src.name))
+                copyTree(src, plugInsDir.resolve(src.name))
             }
         }
     }
@@ -94,7 +96,7 @@ internal object AppImagePostProcessor {
         logger: CliLogger,
         runner: ProcessRunner,
     ) {
-        val codesign = OsUtils.findInPath("codesign") ?: return
+        val codesign = findExecutableInPath("codesign") ?: return
         if (!mac.signing.sign && !request.sandboxed) return
         val identity = mac.signing.identity?.takeIf { it.isNotBlank() } ?: "-"
         val defaultEnt =
@@ -104,7 +106,7 @@ internal object AppImagePostProcessor {
                 EmbeddedResources.DEFAULT_ENTITLEMENTS
             }
         val entFile =
-            mac.entitlementsFile?.let { FileUtils.resolvePath(request.projectDir, it) }
+            mac.entitlementsFile?.let { resolvePath(request.projectDir, it) }
                 ?: EmbeddedResources.extractTo(defaultEnt, request.inputs.workDir.resolve("entitlements.plist"))
         val signArgs =
             mutableListOf("--force", "--deep", "--sign", identity, "--entitlements", entFile.absolutePath)

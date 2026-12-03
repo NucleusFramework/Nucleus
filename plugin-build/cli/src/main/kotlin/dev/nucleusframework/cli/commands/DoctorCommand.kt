@@ -2,14 +2,17 @@ package dev.nucleusframework.cli.commands
 
 import dev.nucleusframework.cli.config.GraalvmToolchainConfig
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.cli.core.LogMode
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.toolchains.CachePaths
 import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
 import dev.nucleusframework.cli.toolchains.JdkProvisioner
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.internal.utils.findExecutableInPath
+import dev.nucleusframework.internal.utils.jvmToolPath
 import java.util.Locale
 
 /**
@@ -24,7 +27,7 @@ internal object DoctorCommand {
         runner: ProcessRunner,
     ) {
         logger.lifecycle("Nucleus CLI Environment Check")
-        logger.lifecycle("  OS / Arch       : ${OsUtils.currentOs.id} / ${OsUtils.currentArch.id}")
+        logger.lifecycle("  OS / Arch       : ${currentOS.id} / ${currentArch.id}")
         logger.lifecycle("  Nucleus cache   : ${CachePaths.rootDir.absolutePath}")
 
         val javaHome =
@@ -36,7 +39,7 @@ internal object DoctorCommand {
                     "at ${javaHome.absolutePath}",
             )
             for (tool in listOf("jlink", "jpackage", "jdeps", "keytool")) {
-                val f = OsUtils.jvmTool(javaHome, tool)
+                val f = jvmToolPath(tool, javaHome)
                 val status = if (f.isFile) "[OK]" else "[MISSING]"
                 logger.lifecycle("    %-14s: %s".format(Locale.ROOT, tool, status))
             }
@@ -44,8 +47,8 @@ internal object DoctorCommand {
             logger.lifecycle("  JDK             : [MISSING] Set JAVA_HOME or --java-home")
         }
 
-        val node = OsUtils.findInPath("node")
-        val npm = OsUtils.findInPath("npm")
+        val node = findExecutableInPath("node")
+        val npm = findExecutableInPath("npm")
         if (node != null && npm != null) {
             val ver =
                 runner
@@ -72,15 +75,15 @@ internal object DoctorCommand {
         }
 
         val osTools =
-            when (OsUtils.currentOs) {
-                HostOs.Linux ->
+            when (currentOS) {
+                OS.Linux ->
                     listOf("dpkg-deb", "rpmbuild", "flatpak-builder", "gpg", "patchelf", "strip", "xvfb-run")
-                HostOs.MacOS -> listOf("codesign", "xcrun", "hdiutil", "productbuild", "pkgbuild", "sips")
-                HostOs.Windows -> listOf("signtool", "makeappx", "rc")
+                OS.MacOS -> listOf("codesign", "xcrun", "hdiutil", "productbuild", "pkgbuild", "sips")
+                OS.Windows -> listOf("signtool", "makeappx", "rc")
             }
         logger.lifecycle("  OS Tools        :")
         for (tool in osTools) {
-            val found = OsUtils.findInPath(tool)
+            val found = findExecutableInPath(tool)
             val detail = found?.absolutePath ?: "not installed"
             val tag = if (found != null) "[OK]" else "[--]"
             logger.lifecycle("    %-15s %s %s".format(Locale.ROOT, tool, tag, detail))

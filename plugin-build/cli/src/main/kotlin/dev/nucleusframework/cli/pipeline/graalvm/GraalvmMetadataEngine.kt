@@ -2,16 +2,20 @@ package dev.nucleusframework.cli.pipeline.graalvm
 
 import dev.nucleusframework.cli.config.GraalvmConfig
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.toolchains.CachePaths
 import dev.nucleusframework.cli.toolchains.HttpDownloader
+import dev.nucleusframework.desktop.application.internal.analyzer.BytecodeAnalyzer
+import dev.nucleusframework.desktop.application.internal.analyzer.buildReachabilityMetadataJson
 import dev.nucleusframework.desktop.application.internal.discoverMavenArtifactCoordinates
+import dev.nucleusframework.desktop.application.internal.files.cleanDir
 import dev.nucleusframework.desktop.application.internal.filterLibraryMetadata
 import dev.nucleusframework.desktop.application.internal.generateProjectResourceMetadata
 import dev.nucleusframework.desktop.application.internal.resolveMetadataRepositoryFromArtifacts
 import dev.nucleusframework.desktop.application.internal.writePlatformMetadata
+import dev.nucleusframework.internal.utils.currentOS
 import java.io.File
+
+private const val DEFAULT_TARGET_JAVA_VERSION = 25
 
 /** Collected directories of GraalVM reachability metadata ready for `-H:ConfigurationFileDirectories=`. */
 data class GraalvmMetadataBundle(
@@ -52,7 +56,7 @@ internal object GraalvmMetadataEngine {
         logger: CliLogger,
         mainClass: String? = null,
     ): GraalvmMetadataBundle {
-        FileUtils.cleanDir(workDir)
+        cleanDir(workDir)
         val configDirs = mutableListOf<File>()
 
         val l1Dir = workDir.resolve("l1-library")
@@ -77,7 +81,7 @@ internal object GraalvmMetadataEngine {
 
         val l3Dir = workDir.resolve("l3-platform")
         writePlatformMetadata(
-            platform = OsUtils.currentOs.id,
+            platform = currentOS.id,
             outputDir = l3Dir,
             mainClass = mainClass,
             headless = config.headless,
@@ -88,7 +92,7 @@ internal object GraalvmMetadataEngine {
 
         val staticDir = workDir.resolve("static-analysis")
         val staticStats =
-            GraalvmStaticAnalyzer.analyze(
+            analyzeBytecode(
                 jars = jars,
                 outputDir = staticDir,
                 detectOrphanProjectClasses = config.detectOrphanProjectClasses,
@@ -128,7 +132,37 @@ internal object GraalvmMetadataEngine {
     internal fun analyzeBytecode(
         jars: List<File>,
         outputDir: File,
-    ): StaticAnalysisStats = GraalvmStaticAnalyzer.analyze(jars, outputDir)
+        projectClassDirs: Collection<File> = emptyList(),
+        detectOrphanProjectClasses: Boolean = false,
+        reflectionForProjectClasses: Boolean = false,
+        targetJavaVersion: Int = DEFAULT_TARGET_JAVA_VERSION,
+    ): StaticAnalysisStats {
+        outputDir.mkdirs()
+        val existing = jars.filter { it.exists() }
+        if (existing.isEmpty()) {
+            outputDir.resolve("reachability-metadata.json").writeText("{}\n")
+            return StaticAnalysisStats(0, 0, 0)
+        }
+        val result =
+            BytecodeAnalyzer.analyzeClasspath(
+                files = existing,
+                projectClassDirs = projectClassDirs,
+                detectOrphanProjectClasses = detectOrphanProjectClasses,
+                reflectionForProjectClasses = reflectionForProjectClasses,
+                targetJavaVersion = targetJavaVersion,
+            )
+        val reflection = result.allReflectionEntries
+        val jni = result.jniEntries
+        val resources = result.resourcePatterns
+        outputDir.resolve("reachability-metadata.json").writeText(
+            buildReachabilityMetadataJson(reflection, jni, resources),
+        )
+        return StaticAnalysisStats(
+            reflectionTypes = reflection.size,
+            jniTypes = jni.size,
+            bundles = resources.size,
+        )
+    }
 }
 
 private fun resolveOracleRepository(

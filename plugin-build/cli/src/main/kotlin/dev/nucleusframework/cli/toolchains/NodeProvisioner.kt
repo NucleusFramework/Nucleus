@@ -3,15 +3,17 @@ package dev.nucleusframework.cli.toolchains
 import dev.nucleusframework.cli.config.NodeJsConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.NucleusCliException
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.desktop.application.internal.NODE_HOME_ENV
 import dev.nucleusframework.desktop.application.internal.NodeToolchainProvisioner
 import dev.nucleusframework.desktop.application.internal.NodeToolchainRequest
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.internal.utils.findExecutableInPath
 import java.io.File
 
 /** Resolved Node.js + npm executable pair. */
@@ -53,8 +55,8 @@ internal object NodeProvisioner {
         }
 
         // 3. System PATH (fast path when Node 18+ is already installed)
-        val systemNode = OsUtils.findInPath("node")
-        val systemNpm = OsUtils.findInPath("npm")
+        val systemNode = findExecutableInPath("node")
+        val systemNpm = findExecutableInPath("npm")
         if (systemNode != null && systemNpm != null) {
             val major = probeNodeMajor(systemNode, runner)
             if (major >= MIN_NODE_MAJOR) {
@@ -74,8 +76,8 @@ internal object NodeProvisioner {
                 request =
                     NodeToolchainRequest(
                         version = config.version,
-                        os = CoreBridge.toCoreOs(OsUtils.currentOs),
-                        arch = CoreBridge.toCoreArch(OsUtils.currentArch),
+                        os = currentOS,
+                        arch = currentArch,
                         installBaseDir = CachePaths.nodeDir(config.installDir),
                     ),
                 exec = CoreBridge.asCoreExec(runner),
@@ -92,8 +94,8 @@ internal object NodeProvisioner {
 
     private fun nodePairFromBinary(nodeBin: File): NodeToolchain? {
         if (!nodeBin.isFile) return null
-        val npmName = if (OsUtils.currentOs == HostOs.Windows) "npm.cmd" else "npm"
-        val npmBin = nodeBin.parentFile?.resolve(npmName)?.takeIf { it.isFile } ?: OsUtils.findInPath("npm")
+        val npmName = if (currentOS == OS.Windows) "npm.cmd" else "npm"
+        val npmBin = nodeBin.parentFile?.resolve(npmName)?.takeIf { it.isFile } ?: findExecutableInPath("npm")
         return npmBin?.let { NodeToolchain(nodeBin, it) }
     }
 

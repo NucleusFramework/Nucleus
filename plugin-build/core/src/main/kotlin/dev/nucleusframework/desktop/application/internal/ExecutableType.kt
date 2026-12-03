@@ -45,6 +45,19 @@ val TargetFormat.executableTypeValue: String
             TargetFormat.SevenZ -> "7z"
         }
 
+/** Returns every launcher `.cfg` file (excluding `jvm.cfg`) inside [appImageDir]. */
+fun findLauncherCfgFiles(appImageDir: File): List<File> =
+    appImageDir
+        .walkTopDown()
+        .filter { it.isFile && it.extension.equals("cfg", ignoreCase = true) && it.name != "jvm.cfg" }
+        .toList()
+
+/** Returns the first launcher `.cfg` file (excluding `jvm.cfg`) inside [appImageDir], or `null`. */
+fun findLauncherCfg(appImageDir: File): File? =
+    appImageDir
+        .walkTopDown()
+        .firstOrNull { it.isFile && it.extension.equals("cfg", ignoreCase = true) && it.name != "jvm.cfg" }
+
 /**
  * Stamps [targetFormat]'s `nucleus.executable.type` into every jpackage launcher `.cfg` inside
  * [appImageDir], or writes [EXECUTABLE_TYPE_MARKER] for GraalVM native images without `.cfg` files.
@@ -55,11 +68,7 @@ fun updateExecutableTypeInAppImage(
     logger: NucleusLogger,
     appVersion: String? = null,
 ) {
-    val cfgFiles =
-        appImageDir
-            .walkTopDown()
-            .filter { it.isFile && it.extension.equals("cfg", ignoreCase = true) && it.name != "jvm.cfg" }
-            .toList()
+    val cfgFiles = findLauncherCfgFiles(appImageDir)
 
     if (cfgFiles.isEmpty()) {
         writeExecutableTypeMarker(appImageDir, targetFormat, appVersion, logger)

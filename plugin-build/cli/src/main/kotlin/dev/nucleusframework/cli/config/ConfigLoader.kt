@@ -1,6 +1,10 @@
 package dev.nucleusframework.cli.config
 
 import dev.nucleusframework.cli.core.NucleusCliException
+import dev.nucleusframework.desktop.application.dsl.PublishMode
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.EffectiveOptimizations
+import dev.nucleusframework.desktop.application.internal.NucleusOptimization
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -88,16 +92,16 @@ object ConfigLoader {
 
     /** Resolves effective per-knob [EffectiveOptimizations] respecting the master switch. */
     fun resolveOptimizations(app: ApplicationConfig): EffectiveOptimizations {
-        val master = app.nucleusOptimization
         val opt = app.optimization
-        return EffectiveOptimizations(
-            serialGc = opt.serialGc ?: master,
-            compactHeap = opt.compactHeap ?: master,
-            singleJar = opt.singleJar ?: master,
-            idleGc = opt.idleGc ?: master,
-            lastJdk = opt.lastJdk ?: master,
-            partialRedraw = opt.partialRedraw ?: master,
-            mallocArenas = opt.mallocArenas ?: master,
+        return NucleusOptimization.resolve(
+            master = app.nucleusOptimization,
+            serialGc = opt.serialGc,
+            compactHeap = opt.compactHeap,
+            singleJar = opt.singleJar,
+            idleGc = opt.idleGc,
+            lastJdk = opt.lastJdk,
+            partialRedraw = opt.partialRedraw,
+            mallocArenas = opt.mallocArenas,
         )
     }
 

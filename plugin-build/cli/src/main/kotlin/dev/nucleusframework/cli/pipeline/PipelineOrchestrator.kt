@@ -2,12 +2,8 @@ package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.LoadedConfig
-import dev.nucleusframework.cli.config.PublishMode
-import dev.nucleusframework.cli.config.TargetFormat
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.LogMode
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
@@ -20,6 +16,13 @@ import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmPgoRequest
 import dev.nucleusframework.cli.toolchains.JdkInfo
 import dev.nucleusframework.cli.toolchains.JdkProvisioner
+import dev.nucleusframework.desktop.application.dsl.PublishMode
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
+import dev.nucleusframework.desktop.application.internal.files.cleanDir
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
 import java.io.File
 
 /** Output of [PipelineOrchestrator.prepareJars]. */
@@ -71,7 +74,7 @@ internal class PipelineOrchestrator(
         val cfg = loaded.config
         val dist = cfg.application.nativeDistributions
         val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = true)
-        val stageDir = FileUtils.cleanDir(inputs.workDir.resolve(if (sandboxed) "jars-sandbox" else "jars"))
+        val stageDir = cleanDir(inputs.workDir.resolve(if (sandboxed) "jars-sandbox" else "jars"))
 
         val metadataJar = AppPropertiesGenerator.generate(cfg, inputs, stageDir.resolve("app-properties"))
         var currentJars = inputs.runtimeJars + metadataJar
@@ -91,8 +94,8 @@ internal class PipelineOrchestrator(
             currentJars =
                 CleanNativeLibsProcessor.process(
                     jars = currentJars,
-                    targetOs = OsUtils.currentOs,
-                    targetArch = OsUtils.currentArch,
+                    targetOs = currentOS,
+                    targetArch = currentArch,
                     outputDir = stageDir.resolve("cleaned-natives"),
                     logger = logger,
                 )
@@ -249,14 +252,14 @@ internal class PipelineOrchestrator(
     ): List<PackagedFormatResult> {
         val dist = loaded.config.application.nativeDistributions
         val requested = dist.targetFormats.ifEmpty { listOf(TargetFormat.RawAppImage) }
-        val compatible = requested.filter { it.isCompatibleWithCurrentOs }
+        val compatible = requested.filter { it.isCompatibleWithCurrentOS }
         if (compatible.isEmpty()) {
             cliFail(
-                "None of the targetFormats (${requested.joinToString { it.id }}) can be built on ${OsUtils.currentOs}",
+                "None of the targetFormats (${requested.joinToString { it.id }}) can be built on $currentOS",
             )
         }
 
-        val outputDir = FileUtils.resolvePath(loaded.projectDir, loaded.config.build.outputDir)
+        val outputDir = resolvePath(loaded.projectDir, loaded.config.build.outputDir)
         val results = mutableListOf<PackagedFormatResult>()
         val cache = mutableMapOf<Boolean, AppImageResult>()
 
@@ -291,7 +294,7 @@ internal class PipelineOrchestrator(
 
         val updateDirs = results.filter { it.format.producesUpdateManifest }.map { it.outputDir }.distinct()
         if (updateDirs.size > 1) {
-            val merged = UpdateFeedEngine.discoverAndMerge(updateDirs)
+            val merged = UpdateYmlPublish.discoverAndMerge(updateDirs.filter(File::isDirectory))
             val mergedDir = outputDir.resolve("packages/merged-update-yml").apply { mkdirs() }
             for (m in merged) {
                 mergedDir.resolve(m.fileName).writeText(m.content)
@@ -348,7 +351,7 @@ internal class PipelineOrchestrator(
         JarFlattener.flatten(prepared.jars, uberJar, prepared.inputs.mainClass, logger)
         val outDir = prepared.inputs.outputDir.resolve("graalvm")
         val profile =
-            loaded.config.application.graalvm.pgo.profile?.let { FileUtils.resolvePath(loaded.projectDir, it) }
+            loaded.config.application.graalvm.pgo.profile?.let { resolvePath(loaded.projectDir, it) }
                 ?: outDir.resolve("default.iprof").takeIf { it.isFile }
         val options =
             GraalvmCompileOptions(
@@ -377,12 +380,12 @@ internal class PipelineOrchestrator(
     ): List<PackagedFormatResult> {
         val built = graalvmBuild(loaded, quickBuild = false)
         val dist = loaded.config.application.nativeDistributions
-        val formats = dist.targetFormats.filter { it.isCompatibleWithCurrentOs && it != TargetFormat.RawAppImage }
+        val formats = dist.targetFormats.filter { it.isCompatibleWithCurrentOS && it != TargetFormat.RawAppImage }
         if (formats.isEmpty()) {
             return listOf(PackagedFormatResult(TargetFormat.RawAppImage, built.distributableDir, listOf(built.binary)))
         }
         val baseOut =
-            FileUtils.resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("graalvm/packages")
+            resolvePath(loaded.projectDir, loaded.config.build.outputDir).resolve("graalvm/packages")
         return formats.map { format ->
             ElectronBuilderEngine.packageFormat(
                 PackageFormatRequest(

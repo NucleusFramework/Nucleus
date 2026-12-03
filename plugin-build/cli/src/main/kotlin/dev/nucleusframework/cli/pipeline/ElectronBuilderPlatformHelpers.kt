@@ -1,33 +1,30 @@
 package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.config.DistributionsConfig
-import dev.nucleusframework.cli.config.TargetFormat
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.EmbeddedResources
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.HostOs
-import dev.nucleusframework.cli.core.LogMode
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
-import dev.nucleusframework.cli.core.ProcessSpec
+import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.DebSignMethod
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.AppXLogo
+import dev.nucleusframework.desktop.application.internal.FlathubChecks
+import dev.nucleusframework.desktop.application.internal.FlathubRepository
 import dev.nucleusframework.desktop.application.internal.LinuxPolkitActions
 import dev.nucleusframework.desktop.application.internal.LinuxSigner
-import net.coobird.thumbnailator.Thumbnails
-import java.awt.image.BufferedImage
+import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
+import dev.nucleusframework.desktop.application.internal.files.cleanDir
+import dev.nucleusframework.desktop.application.internal.files.copyTree
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.desktop.application.internal.stageAppXAssets
+import dev.nucleusframework.desktop.application.internal.updateExecutableTypeInAppImage
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentOS
 import java.io.File
 import javax.imageio.ImageIO
 
 private val POLKIT_FORMATS = setOf(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Pacman)
-private const val ICON_16 = 16
-private const val ICON_32 = 32
-private const val ICON_48 = 48
-private const val ICON_64 = 64
-private const val ICON_128 = 128
-private const val ICON_256 = 256
-private const val ICON_512 = 512
-private val LINUX_ICON_SIZES = listOf(ICON_16, ICON_32, ICON_48, ICON_64, ICON_128, ICON_256, ICON_512)
 
 /** Platform-specific asset preparation and post-packaging helpers for [ElectronBuilderEngine]. */
 internal object ElectronBuilderPlatformHelpers {
@@ -39,70 +36,21 @@ internal object ElectronBuilderPlatformHelpers {
         logger: CliLogger,
     ): File {
         val dist = request.config.application.nativeDistributions
-        val workingRoot = FileUtils.cleanDir(request.outputDir.resolve(".app-image"))
-        val workingName =
-            if (OsUtils.currentOs == HostOs.MacOS && !dist.macOS.bundleName.isNullOrBlank()) {
-                "${dist.macOS.bundleName}.app"
-            } else {
-                sourceAppDir.name
-            }
+        val workingRoot = cleanDir(request.outputDir.resolve(".app-image"))
+        val workingName = CoreElectronBuilderPackaging.resolveWorkingAppDirName(sourceAppDir, dist.macOS.bundleName)
         val workingAppDir = workingRoot.resolve(workingName)
-        FileUtils.copyTree(sourceAppDir, workingAppDir)
+        copyTree(sourceAppDir, workingAppDir)
         workingAppDir.resolve("resources").mkdirs()
         bundlePolkitPolicies(workingAppDir, dist, request.targetFormat)
         bundleFlathubMetadata(workingAppDir, dist, request.baseDir, request.targetFormat, executableName, logger)
-        ensureLinuxExecutableAlias(workingAppDir, packageName, executableName, logger)
-        ElectronBuilderEngine.injectExecutableType(
-            appDir = workingAppDir,
-            format = request.targetFormat,
+        CoreElectronBuilderPackaging.createLinuxExecutableAlias(workingAppDir, packageName, executableName, logger)
+        updateExecutableTypeInAppImage(
+            appImageDir = workingAppDir,
+            targetFormat = request.targetFormat,
             logger = logger,
             appVersion = dist.packageVersion,
         )
         return workingAppDir
-    }
-
-    fun ensureLinuxExecutableAlias(
-        appDir: File,
-        packageName: String,
-        executableName: String,
-        logger: CliLogger,
-    ) {
-        if (OsUtils.currentOs != HostOs.Linux) return
-        val jpackageLauncher = appDir.resolve("bin/$packageName").takeIf { it.isFile }
-        val graalLauncher =
-            if (jpackageLauncher == null) {
-                appDir.listFiles()?.firstOrNull { it.isFile && it.canExecute() && !it.name.endsWith(".so") }
-            } else {
-                null
-            }
-        val launcher = jpackageLauncher ?: graalLauncher ?: return
-        val relPath = FileUtils.normalizeSlashes(launcher.relativeTo(appDir).path)
-        val aliasFile = appDir.resolve(executableName)
-        if (aliasFile.exists()) return
-
-        val script =
-            buildString {
-                appendLine("#!/usr/bin/env sh")
-                appendLine("SCRIPT=\"\$0\"")
-                appendLine("while [ -L \"\$SCRIPT\" ]; do")
-                appendLine("  TARGET=\"\$(readlink \"\$SCRIPT\")\"")
-                appendLine("  case \"\$TARGET\" in")
-                appendLine("    /*) SCRIPT=\"\$TARGET\" ;;")
-                appendLine("    *) SCRIPT=\"\$(dirname \"\$SCRIPT\")/\$TARGET\" ;;")
-                appendLine("  esac")
-                appendLine("done")
-                appendLine("DIR=\"\$(cd \"\$(dirname \"\$SCRIPT\")\" && pwd)\"")
-                appendLine("for arg in \"\$@\"; do")
-                appendLine("  shift")
-                appendLine("  [ \"\$arg\" = \"--no-sandbox\" ] && continue")
-                appendLine("  set -- \"\$@\" \"\$arg\"")
-                appendLine("done")
-                appendLine("exec \"\$DIR/$relPath\" \"\$@\"")
-            }
-        aliasFile.writeText(script)
-        aliasFile.setReadable(true, false)
-        aliasFile.setExecutable(true, false)
-        logger.debug("Created Linux launcher alias: ${aliasFile.name} -> $relPath")
     }
 
     fun bundlePolkitPolicies(
@@ -110,7 +58,7 @@ internal object ElectronBuilderPlatformHelpers {
         dist: DistributionsConfig,
         format: TargetFormat,
     ) {
-        if (OsUtils.currentOs != HostOs.Linux || format !in POLKIT_FORMATS) return
+        if (currentOS != OS.Linux || format !in POLKIT_FORMATS) return
         val coreActions = dist.linux.polkitActions.map(CoreBridge::toCorePolkitAction)
         LinuxPolkitActions.writePolicies(appDir, coreActions)
     }
@@ -123,15 +71,15 @@ internal object ElectronBuilderPlatformHelpers {
         executableName: String,
         logger: CliLogger,
     ) {
-        if (OsUtils.currentOs != HostOs.Linux || format != TargetFormat.Tar) return
+        if (currentOS != OS.Linux || format != TargetFormat.Tar) return
         val spec = FlathubEngine.resolveSpec(dist, executableName) ?: return
-        val problems = FlathubEngine.validateSpec(spec)
+        val problems = FlathubChecks.problems(spec)
         if (problems.isNotEmpty()) {
             logger.warn("Flathub metadata skipped due to validation issues: ${problems.joinToString("; ")}")
             return
         }
         val iconBytes = FlathubEngine.resolveIconBytes(dist, baseDir)
-        for ((relPath, bytes) in FlathubEngine.archiveFiles(spec, iconBytes)) {
+        for ((relPath, bytes) in FlathubRepository.archiveFiles(spec, iconBytes)) {
             val target = appDir.resolve(relPath)
             target.parentFile?.mkdirs()
             target.writeBytes(bytes)
@@ -143,22 +91,21 @@ internal object ElectronBuilderPlatformHelpers {
         dist: DistributionsConfig,
         baseDir: File,
         outputDir: File,
+        logger: CliLogger,
     ): File? {
-        if (OsUtils.currentOs != HostOs.Linux) return null
-        val configured = dist.linux.iconFile?.let { FileUtils.resolvePath(baseDir, it) }
+        if (currentOS != OS.Linux) return null
+        val configured = dist.linux.iconFile?.let { resolvePath(baseDir, it) }
+        if (configured != null && configured.isFile) {
+            return CoreElectronBuilderPackaging.prepareLinuxIconSet(
+                iconFile = configured,
+                outputDir = outputDir,
+                logger = logger,
+                dirName = ".nucleus-icons",
+            )
+        }
         val sourceBytes = FlathubEngine.resolveIconBytes(dist, baseDir)
         val sourceImg = ImageIO.read(sourceBytes.inputStream()) ?: return configured
-        val iconDir = outputDir.resolve(".nucleus-icons").apply { mkdirs() }
-        for (size in LINUX_ICON_SIZES) {
-            val resized =
-                Thumbnails
-                    .of(sourceImg)
-                    .forceSize(size, size)
-                    .imageType(BufferedImage.TYPE_INT_ARGB)
-                    .asBufferedImage()
-            ImageIO.write(resized, "png", iconDir.resolve("${size}x$size.png"))
-        }
-        return iconDir
+        return CoreElectronBuilderPackaging.writeLinuxIconSet(sourceImg, outputDir, dirName = ".nucleus-icons")
     }
 
     fun resolveWindowsIcon(
@@ -166,9 +113,9 @@ internal object ElectronBuilderPlatformHelpers {
         baseDir: File,
         outputDir: File,
     ): File? {
-        if (OsUtils.currentOs != HostOs.Windows) return null
+        if (currentOS != OS.Windows) return null
         dist.windows.iconFile?.let { path ->
-            val f = FileUtils.resolvePath(baseDir, path)
+            val f = resolvePath(baseDir, path)
             if (f.isFile) return f
         }
         return EmbeddedResources.extractTo(
@@ -182,50 +129,33 @@ internal object ElectronBuilderPlatformHelpers {
         baseDir: File,
         outputDir: File,
         format: TargetFormat,
+        logger: CliLogger,
     ): Pair<File?, File?> {
-        if (OsUtils.currentOs != HostOs.Linux || format !in POLKIT_FORMATS) return null to null
+        if (currentOS != OS.Linux || format !in POLKIT_FORMATS) return null to null
         val coreActions = dist.linux.polkitActions.map(CoreBridge::toCorePolkitAction)
-        val userAfterInstall = dist.linux.afterInstall?.let { FileUtils.resolvePath(baseDir, it) }?.takeIf { it.isFile }
-        val userAfterRemove = dist.linux.afterRemove?.let { FileUtils.resolvePath(baseDir, it) }?.takeIf { it.isFile }
+        val userAfterInstall =
+            dist.linux.afterInstall?.let { resolvePath(baseDir, it) }?.takeIf { it.isFile }?.readText()
+        val userAfterRemove =
+            dist.linux.afterRemove?.let { resolvePath(baseDir, it) }?.takeIf { it.isFile }?.readText()
 
         val afterInstallFile =
-            if (coreActions.isNotEmpty() || userAfterInstall != null) {
-                val f = outputDir.resolve("after-install-nucleus.tpl")
-                val script =
-                    buildString {
-                        appendLine("#!/bin/bash")
-                        appendLine(
-                            "ln -sf '/opt/\${sanitizedProductName}/\${executable}' " +
-                                "'/usr/bin/\${executable}' || true",
-                        )
-                        appendLine(
-                            "if hash update-desktop-database 2>/dev/null; then " +
-                                "update-desktop-database /usr/share/applications || true; fi",
-                        )
-                        append(LinuxPolkitActions.afterInstallFragment(coreActions))
-                        userAfterInstall?.let { appendLine(it.readText()) }
-                    }
-                f.writeText(script)
-                f
-            } else {
-                null
-            }
-
+            CoreElectronBuilderPackaging.prepareLinuxAfterInstallTemplate(
+                outputDir = outputDir,
+                targetFormat = format,
+                silentUpdate = false,
+                polkitActions = coreActions,
+                userScript = userAfterInstall,
+                logger = logger,
+            )
         val afterRemoveFile =
-            if (coreActions.isNotEmpty() || userAfterRemove != null) {
-                val f = outputDir.resolve("after-remove-nucleus.tpl")
-                val script =
-                    buildString {
-                        appendLine("#!/bin/bash")
-                        append(LinuxPolkitActions.afterRemoveFragment(coreActions))
-                        userAfterRemove?.let { appendLine(it.readText()) }
-                    }
-                f.writeText(script)
-                f
-            } else {
-                null
-            }
-
+            CoreElectronBuilderPackaging.prepareLinuxAfterRemoveTemplate(
+                outputDir = outputDir,
+                targetFormat = format,
+                silentUpdate = false,
+                polkitActions = coreActions,
+                userScript = userAfterRemove,
+                logger = logger,
+            )
         return afterInstallFile to afterRemoveFile
     }
 
@@ -235,26 +165,25 @@ internal object ElectronBuilderPlatformHelpers {
         outputDir: File,
         format: TargetFormat,
         windowsIcon: File?,
+        logger: CliLogger,
     ): File? {
-        if (OsUtils.currentOs != HostOs.Windows || format != TargetFormat.AppX) return null
-        val appxDir = outputDir.resolve("build/appx").apply { mkdirs() }
+        if (currentOS != OS.Windows || format != TargetFormat.AppX) return null
+        val appxDir = outputDir.resolve("build/appx")
         val appx = dist.windows.appx
-        val logoMap =
+        val logoFiles =
             mapOf(
-                "StoreLogo.png" to appx.storeLogo,
-                "Square44x44Logo.png" to appx.square44x44Logo,
-                "Square150x150Logo.png" to appx.square150x150Logo,
-                "Wide310x150Logo.png" to appx.wide310x150Logo,
+                AppXLogo.StoreLogo to appx.storeLogo?.let { resolvePath(baseDir, it) },
+                AppXLogo.Square44x44Logo to appx.square44x44Logo?.let { resolvePath(baseDir, it) },
+                AppXLogo.Square150x150Logo to appx.square150x150Logo?.let { resolvePath(baseDir, it) },
+                AppXLogo.Wide310x150Logo to appx.wide310x150Logo?.let { resolvePath(baseDir, it) },
             )
-        for ((name, path) in logoMap) {
-            if (!path.isNullOrBlank()) {
-                val src = FileUtils.resolvePath(baseDir, path)
-                if (src.isFile) src.copyTo(appxDir.resolve(name), overwrite = true)
-            }
-        }
-        if (windowsIcon != null && windowsIcon.isFile) {
-            windowsIcon.copyTo(appxDir.resolve("icon.ico"), overwrite = true)
-        }
+        val linuxFallback = dist.linux.iconFile?.let { resolvePath(baseDir, it) }
+        stageAppXAssets(
+            assetsDir = appxDir,
+            logoFiles = logoFiles,
+            fallbackIcons = listOf(windowsIcon, linuxFallback),
+            onWarn = logger::warn,
+        )
         return if (dist.windows.widgets.enabled) {
             EmbeddedResources.extractTo(
                 EmbeddedResources.APPX_WIDGETS_MANIFEST,
@@ -267,38 +196,18 @@ internal object ElectronBuilderPlatformHelpers {
 
     fun recompressDebWithXz(
         outputDir: File,
+        compressionLevel: CompressionLevel?,
+        publishFlag: String,
         logger: CliLogger,
         runner: ProcessRunner,
-    ) {
-        val dpkgDeb = OsUtils.findInPath("dpkg-deb") ?: return
-        val debs = outputDir.listFiles { f -> f.isFile && f.extension.equals("deb", ignoreCase = true) }.orEmpty()
-        for (deb in debs) {
-            val extractDir = outputDir.resolve(".deb-repack-${deb.nameWithoutExtension}")
-            FileUtils.cleanDir(extractDir)
-            try {
-                runner.run(
-                    ProcessSpec(
-                        executable = dpkgDeb,
-                        args = listOf("-R", deb.absolutePath, extractDir.absolutePath),
-                        logMode = LogMode.Never,
-                    ),
-                )
-                val repacked = outputDir.resolve("${deb.name}.xz-tmp")
-                runner.run(
-                    ProcessSpec(
-                        executable = dpkgDeb,
-                        args = listOf("-Zxz", "-b", extractDir.absolutePath, repacked.absolutePath),
-                        logMode = LogMode.Never,
-                    ),
-                )
-                repacked.copyTo(deb, overwrite = true)
-                repacked.delete()
-                logger.debug("Recompressed ${deb.name} with XZ payload compression")
-            } finally {
-                FileUtils.deleteRecursivelySafe(extractDir)
-            }
-        }
-    }
+    ) = CoreElectronBuilderPackaging.recompressDebWithXz(
+        outputDir = outputDir,
+        targetFormat = TargetFormat.Deb,
+        compressionLevel = compressionLevel,
+        publishFlag = publishFlag,
+        exec = CoreBridge.asCoreExec(runner),
+        logger = logger,
+    )
 
     fun signLinuxArtifacts(
         outputDir: File,
@@ -309,7 +218,7 @@ internal object ElectronBuilderPlatformHelpers {
         runner: ProcessRunner,
     ) {
         val signing = dist.linux.signing
-        if (OsUtils.currentOs != HostOs.Linux || !signing.enabled) return
+        if (currentOS != OS.Linux || !signing.enabled) return
         val shouldSign =
             when (format) {
                 TargetFormat.Deb -> signing.signDeb
@@ -323,7 +232,7 @@ internal object ElectronBuilderPlatformHelpers {
             logger.warn("Linux signing enabled but linux.signing.keyId is not set; skipping")
             return
         }
-        val keyFile = signing.privateKeyFile?.let { FileUtils.resolvePath(baseDir, it) }?.takeIf { it.isFile }
+        val keyFile = signing.privateKeyFile?.let { resolvePath(baseDir, it) }?.takeIf { it.isFile }
         val artifacts = listPackagedArtifacts(outputDir)
         LinuxSigner(CoreBridge.asCoreExec(runner), logger).sign(
             packages = artifacts,

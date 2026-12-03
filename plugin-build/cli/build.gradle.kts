@@ -51,12 +51,11 @@ tasks.named<ProcessResources>("processResources") {
     }
 }
 
-val cliVersion = project.version.toString()
-
 val generateCliBuildConfig =
     tasks.register("generateCliBuildConfig") {
         val outputDir = layout.buildDirectory.dir("generated/buildconfig")
-        inputs.property("version", cliVersion)
+        val versionInput = project.version.toString()
+        inputs.property("version", versionInput)
         outputs.dir(outputDir)
         doLast {
             val file = outputDir.get().asFile.resolve("dev/nucleusframework/cli/CliBuildConfig.kt")
@@ -67,7 +66,7 @@ val generateCliBuildConfig =
 
                 /** Build-time constants of the Nucleus CLI. */
                 internal object CliBuildConfig {
-                    const val VERSION: String = "$cliVersion"
+                    const val VERSION: String = "$versionInput"
                 }
                 """.trimIndent() + "\n",
             )

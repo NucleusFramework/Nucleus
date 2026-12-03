@@ -4,7 +4,7 @@ import dev.nucleusframework.cli.commands.InitCommand
 import dev.nucleusframework.cli.config.CliOverrides
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.JsonSchemaGenerator
-import dev.nucleusframework.cli.config.TargetFormat
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
