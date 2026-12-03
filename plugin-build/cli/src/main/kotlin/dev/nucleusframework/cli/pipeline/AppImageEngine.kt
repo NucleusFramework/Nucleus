@@ -4,18 +4,31 @@ import dev.nucleusframework.cli.config.AdditionalLauncherConfig
 import dev.nucleusframework.cli.config.NucleusConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.EmbeddedResources
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.cli.core.LogMode
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.desktop.application.internal.APP_EXECUTABLE_TYPE
 import dev.nucleusframework.desktop.application.internal.APP_ID
 import dev.nucleusframework.desktop.application.internal.APP_RESOURCES_DIR
-import dev.nucleusframework.desktop.application.internal.CONFIGURE_SWING_GLOBALS
+import dev.nucleusframework.desktop.application.internal.EXECUTABLE_TYPE_DEV
 import dev.nucleusframework.desktop.application.internal.SKIKO_LIBRARY_PATH
+import dev.nucleusframework.desktop.application.internal.SandboxMarkers
+import dev.nucleusframework.desktop.application.internal.defaultDesktopJvmArgs
+import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
+import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_NATIVE_LIBRARY_PATH
+import dev.nucleusframework.desktop.application.internal.files.cleanDir
+import dev.nucleusframework.desktop.application.internal.files.copyTree
+import dev.nucleusframework.desktop.application.internal.files.jarContainsSkikoNative
+import dev.nucleusframework.desktop.application.internal.files.mangledName
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.desktop.application.internal.files.sanitizeFileName
+import dev.nucleusframework.desktop.application.internal.files.unpackSkikoNatives
+import dev.nucleusframework.desktop.application.internal.findLauncherCfg as findCoreLauncherCfg
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.internal.utils.jvmToolPath
 import java.io.File
 
 private const val MAX_JPACKAGE_VERSION_PARTS = 3
@@ -57,17 +70,17 @@ internal object AppImageEngine {
         runner: ProcessRunner,
     ): AppImageResult {
         val workDirName = if (request.sandboxed) "jpackage-sandbox" else "jpackage"
-        val work = FileUtils.cleanDir(request.inputs.workDir.resolve(workDirName))
-        val inputDir = FileUtils.cleanDir(work.resolve("input"))
-        val nativesDir = FileUtils.cleanDir(work.resolve("nucleus-natives"))
-        val jpackageResDir = FileUtils.cleanDir(work.resolve("jpackage-resources"))
+        val work = cleanDir(request.inputs.workDir.resolve(workDirName))
+        val inputDir = cleanDir(work.resolve("input"))
+        val nativesDir = cleanDir(work.resolve("nucleus-natives"))
+        val jpackageResDir = cleanDir(work.resolve("jpackage-resources"))
 
         val unpacked =
             NucleusNativeUnpacker.unpack(
                 jars = request.preparedJars,
                 mainJar = request.mainJar,
-                targetOs = OsUtils.currentOs,
-                targetArch = OsUtils.currentArch,
+                targetOs = currentOS,
+                targetArch = currentArch,
                 outJarsDir = work.resolve("unpacked-jars"),
                 nativesDir = nativesDir,
                 logger = logger,
@@ -85,7 +98,7 @@ internal object AppImageEngine {
         val additionalLaunchers =
             writeAdditionalLaunchers(request.config.application.additionalLaunchers, request.projectDir, work)
 
-        FileUtils.cleanDir(request.destRoot)
+        cleanDir(request.destRoot)
         val appName = resolveJpackageName(request.config, request.inputs)
         val appVersion = sanitizeJpackageVersion(request.inputs.packageVersion)
         val args =
@@ -106,7 +119,7 @@ internal object AppImageEngine {
         logger.lifecycle("Building jpackage app-image '$appName' ($appVersion)...")
         runner.run(
             ProcessSpec(
-                executable = OsUtils.jvmTool(request.javaHome, "jpackage"),
+                executable = jvmToolPath("jpackage", request.javaHome),
                 args = args,
                 logMode = LogMode.OnlyWhenVerbose,
             ),
@@ -129,37 +142,34 @@ internal object AppImageEngine {
     internal fun locateAppDir(
         destRoot: File,
         expectedName: String,
-    ): File {
-        val candidates = destRoot.listFiles()?.filter { it.isDirectory }.orEmpty()
-        return candidates.firstOrNull { it.name == "$expectedName.app" }
-            ?: candidates.firstOrNull { it.name == expectedName }
-            ?: candidates.firstOrNull()
-            ?: cliFail("jpackage produced no app-image directory inside ${destRoot.absolutePath}")
-    }
+    ): File =
+        CoreElectronBuilderPackaging.resolveAppImageDir(
+            appImageRoot = destRoot,
+            packageName = expectedName,
+            macBundleName = expectedName,
+            allowDirectRoot = false,
+        ) ?: cliFail("jpackage produced no app-image directory inside ${destRoot.absolutePath}")
 
     internal fun locateLauncher(
         appDir: File,
         appName: String,
     ): File =
-        when (OsUtils.currentOs) {
-            HostOs.Linux ->
+        when (currentOS) {
+            OS.Linux ->
                 appDir.resolve("bin/$appName").takeIf { it.isFile }
                     ?: appDir.resolve("bin").listFiles()?.firstOrNull { it.isFile && it.canExecute() }
                     ?: cliFail("No launcher binary found in ${appDir.resolve("bin").absolutePath}")
-            HostOs.MacOS ->
+            OS.MacOS ->
                 appDir.resolve("Contents/MacOS/$appName").takeIf { it.isFile }
                     ?: appDir.resolve("Contents/MacOS").listFiles()?.firstOrNull { it.isFile && it.canExecute() }
                     ?: cliFail("No macOS launcher binary found in ${appDir.absolutePath}")
-            HostOs.Windows ->
+            OS.Windows ->
                 appDir.resolve("$appName.exe").takeIf { it.isFile }
                     ?: appDir.listFiles()?.firstOrNull { it.isFile && it.extension.equals("exe", ignoreCase = true) }
                     ?: cliFail("No Windows launcher .exe found in ${appDir.absolutePath}")
         }
 
-    internal fun findLauncherCfg(appDir: File): File? =
-        appDir
-            .walkTopDown()
-            .firstOrNull { it.isFile && it.extension.equals("cfg", ignoreCase = true) && it.name != "jvm.cfg" }
+    internal fun findLauncherCfg(appDir: File): File? = findCoreLauncherCfg(appDir)
 }
 
 private data class JpackageArgsContext(
@@ -186,11 +196,11 @@ private fun stageJpackageInputs(
             if (jar.canonicalFile == unpacked.mainJar.canonicalFile) {
                 jar.name.also { stagedMainJarName = it }
             } else {
-                FileUtils.mangledJarName(jar)
+                jar.mangledName()
             }
         val destJar = inputDir.resolve(destName)
-        if (dev.nucleusframework.desktop.application.internal.files.jarContainsSkikoNative(jar)) {
-            dev.nucleusframework.desktop.application.internal.files.unpackSkikoNatives(
+        if (jarContainsSkikoNative(jar)) {
+            unpackSkikoNatives(
                 sourceJar = jar,
                 targetJar = destJar,
                 libsDir = inputDir,
@@ -202,13 +212,13 @@ private fun stageJpackageInputs(
 
     val stagedAppRes = inputDir.resolve("resources").apply { mkdirs() }
     if (request.inputs.stagedAppResourcesDir.isDirectory) {
-        FileUtils.copyTree(request.inputs.stagedAppResourcesDir, stagedAppRes)
+        copyTree(request.inputs.stagedAppResourcesDir, stagedAppRes)
     }
     if (unpacked.extractedCount > 0) {
-        FileUtils.copyTree(nativesDir, inputDir.resolve("nucleus-natives"))
+        copyTree(nativesDir, inputDir.resolve("nucleus-natives"))
     }
     if (request.sandboxNativesDir != null && request.sandboxNativesDir.isDirectory) {
-        FileUtils.copyTree(request.sandboxNativesDir, stagedAppRes)
+        copyTree(request.sandboxNativesDir, stagedAppRes)
     }
     return stagedMainJarName
 }
@@ -235,10 +245,10 @@ private fun buildJpackageArgs(ctx: JpackageArgsContext): List<String> {
     ctx.javaOptions.forEach { args += listOf("--java-options", it) }
     req.config.application.args.forEach { args += listOf("--arguments", it) }
     ctx.additionalLaunchers.forEach { (name, prop) -> args += listOf("--add-launcher", "$name=${prop.absolutePath}") }
-    if (OsUtils.currentOs == HostOs.Windows && dist.windows.console) {
+    if (currentOS == OS.Windows && dist.windows.console) {
         args += "--win-console"
     }
-    if (OsUtils.currentOs == HostOs.MacOS) {
+    if (currentOS == OS.MacOS) {
         dist.macOS.bundleID?.takeIf { it.isNotBlank() }?.let { args += listOf("--mac-package-identifier", it) }
         dist.macOS.dockName?.takeIf { it.isNotBlank() }?.let { args += listOf("--mac-package-name", it) }
     }
@@ -252,16 +262,16 @@ private fun resolveIcon(
 ): File {
     val dist = config.application.nativeDistributions
     val configured =
-        when (OsUtils.currentOs) {
-            HostOs.Linux -> dist.linux.iconFile
-            HostOs.MacOS -> dist.macOS.iconFile
-            HostOs.Windows -> dist.windows.iconFile
+        when (currentOS) {
+            OS.Linux -> dist.linux.iconFile
+            OS.MacOS -> dist.macOS.iconFile
+            OS.Windows -> dist.windows.iconFile
         }
     if (!configured.isNullOrBlank()) {
-        val file = FileUtils.resolvePath(projectDir, configured)
+        val file = resolvePath(projectDir, configured)
         if (file.isFile) return file
     }
-    val defaultRes = EmbeddedResources.defaultIconFor(OsUtils.currentOs)
+    val defaultRes = EmbeddedResources.defaultIconFor(currentOS)
     return EmbeddedResources.extractTo(defaultRes, workDir.resolve(defaultRes))
 }
 
@@ -273,26 +283,19 @@ private fun buildJavaOptions(
 ): List<String> {
     val dist = config.application.nativeDistributions
     val opts = mutableListOf<String>()
-    opts += "-D$CONFIGURE_SWING_GLOBALS=true"
-    if (inputs.effectiveJvmArgs.none { it.startsWith("--enable-native-access=") }) {
-        opts += "--enable-native-access=ALL-UNNAMED"
-    }
-    if (OsUtils.currentOs == HostOs.MacOS) {
-        opts += "--add-opens=java.desktop/sun.awt=ALL-UNNAMED"
-        opts += "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED"
-        opts += "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED"
-    }
+    opts += defaultDesktopJvmArgs(includeNativeAccess = true, existingArgs = inputs.effectiveJvmArgs)
     opts += "-D$APP_RESOURCES_DIR=\$APPDIR/resources"
     opts += "-D$SKIKO_LIBRARY_PATH=\$APPDIR"
     if (hasUnpackedNucleusNatives) {
-        opts += "-D${NucleusNativeUnpacker.NATIVE_LIBRARY_PATH_PROP}=\$APPDIR/nucleus-natives"
+        opts += "-D$NUCLEUS_NATIVE_LIBRARY_PATH=\$APPDIR/nucleus-natives"
     }
-    opts += "-D$APP_EXECUTABLE_TYPE=dev"
+    opts += "-D$APP_EXECUTABLE_TYPE=$EXECUTABLE_TYPE_DEV"
     val appId = AppIdentityResolver.resolveAppId(dist, inputs.packageName)
     opts += "-D$APP_ID=$appId"
     if (sandboxed) {
-        opts += "-Dnucleus.sandbox.manifest=\$APPDIR/resources/${SandboxJarProcessor.MANIFEST_FILENAME}"
-        opts += "-Dnucleus.sandbox.libs=\$APPDIR/resources"
+        opts += "-D${SandboxMarkers.MANIFEST_PATH_PROPERTY}=\$APPDIR/resources/${SandboxMarkers.MANIFEST_FILENAME}"
+        opts += "-D${SandboxMarkers.LIBS_PATH_PROPERTY}=\$APPDIR/resources"
+        opts += SandboxMarkers.sandboxingJvmArgs("\$APPDIR/resources")
     }
     if (!dist.splashImage.isNullOrBlank()) {
         opts += "-splash:\$APPDIR/resources/${dist.splashImage}"
@@ -307,7 +310,7 @@ private fun writeAdditionalLaunchers(
     workDir: File,
 ): List<Pair<String, File>> =
     launchers.map { launcher ->
-        val propFile = workDir.resolve("launcher-${FileUtils.sanitizeFileName(launcher.name)}.properties")
+        val propFile = workDir.resolve("launcher-${sanitizeFileName(launcher.name)}.properties")
         propFile.writeText(
             buildString {
                 appendLine("main-class=${launcher.mainClass}")
@@ -318,10 +321,10 @@ private fun writeAdditionalLaunchers(
                     appendLine("java-options=${launcher.jvmArgs.joinToString(" ")}")
                 }
                 launcher.iconFile?.let {
-                    appendLine("icon=${FileUtils.resolvePath(projectDir, it).absolutePath}")
+                    appendLine("icon=${resolvePath(projectDir, it).absolutePath}")
                 }
                 launcher.description?.let { appendLine("description=$it") }
-                if (OsUtils.currentOs == HostOs.Windows && launcher.winConsole == true) {
+                if (currentOS == OS.Windows && launcher.winConsole == true) {
                     appendLine("win-console=true")
                 }
             },
@@ -334,10 +337,10 @@ private fun resolveJpackageName(
     inputs: ResolvedInputs,
 ): String {
     val dist = config.application.nativeDistributions
-    return when (OsUtils.currentOs) {
-        HostOs.Linux -> dist.linux.packageName ?: inputs.packageName
-        HostOs.MacOS -> dist.macOS.bundleName ?: dist.macOS.packageName ?: inputs.appName
-        HostOs.Windows -> inputs.packageName
+    return when (currentOS) {
+        OS.Linux -> dist.linux.packageName ?: inputs.packageName
+        OS.MacOS -> dist.macOS.bundleName ?: dist.macOS.packageName ?: inputs.appName
+        OS.Windows -> inputs.packageName
     }
 }
 

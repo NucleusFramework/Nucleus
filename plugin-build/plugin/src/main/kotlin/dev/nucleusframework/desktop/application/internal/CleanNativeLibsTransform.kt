@@ -7,6 +7,7 @@ package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeArch
 import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeOs
+import dev.nucleusframework.desktop.application.internal.transforms.requestPatchedRuntimeVariant
 import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentArch
@@ -17,7 +18,6 @@ import org.gradle.api.artifacts.transform.TransformAction
 import org.gradle.api.artifacts.transform.TransformOutputs
 import org.gradle.api.artifacts.transform.TransformParameters
 import org.gradle.api.attributes.Attribute
-import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
@@ -67,35 +67,17 @@ internal abstract class CleanNativeLibsTransform : TransformAction<CleanNativeLi
     }
 
     private fun mapOs(os: String): NativeOs? =
-        when (os) {
-            "windows" -> NativeOs.WINDOWS
-            "linux" -> NativeOs.LINUX
-            "macos" -> NativeOs.MACOS
-            else -> null
-        }
+        OS.entries.firstOrNull { it.id == os }?.let(::nativeOsFor)
 
     private fun mapArch(arch: String): NativeArch? =
-        when (arch) {
-            "x64" -> NativeArch.X64
-            "arm64" -> NativeArch.ARM64
-            else -> null
-        }
+        Arch.entries.firstOrNull { it.id == arch }?.let(::nativeArchFor)
 }
 
 private val NATIVE_LIBS_CLEANED = Attribute.of("native-libs-cleaned", Boolean::class.javaObjectType)
 
 internal fun registerCleanNativeLibsTransform(project: Project) {
-    val osName =
-        when (currentOS) {
-            OS.Windows -> "windows"
-            OS.Linux -> "linux"
-            OS.MacOS -> "macos"
-        }
-    val archName =
-        when (currentArch) {
-            Arch.X64 -> "x64"
-            Arch.Arm64 -> "arm64"
-        }
+    val osName = currentOS.id
+    val archName = currentArch.id
 
     project.dependencies.registerTransform(CleanNativeLibsTransform::class.java) { spec ->
         spec.from.attribute(NATIVE_LIBS_CLEANED, false)
@@ -104,30 +86,5 @@ internal fun registerCleanNativeLibsTransform(project: Project) {
         spec.parameters.targetArch.set(archName)
     }
 
-    val isMultiplatform = project.plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")
-    val jarLibraryElements =
-        project.objects.named(LibraryElements::class.java, LibraryElements.JAR)
-
-    project.configurations.configureEach { configuration ->
-        val name = configuration.name
-        if (name.endsWith("RuntimeClasspath", ignoreCase = true) && !name.contains("Test", ignoreCase = true)) {
-            val isAndroid = configuration.attributes.keySet().any { it.name.startsWith("com.android") }
-            val isHotReload = name.contains("HotReload", ignoreCase = true)
-            if (!isAndroid && !isHotReload) {
-                configuration.attributes.attribute(NATIVE_LIBS_CLEANED, true)
-                if (isMultiplatform) {
-                    configuration.attributes.attribute(
-                        LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
-                        jarLibraryElements,
-                    )
-                }
-            }
-        }
-    }
-
-    project.dependencies.artifactTypes.configureEach { artifactType ->
-        if (artifactType.name == "jar") {
-            artifactType.attributes.attribute(NATIVE_LIBS_CLEANED, false)
-        }
-    }
+    requestPatchedRuntimeVariant(project, NATIVE_LIBS_CLEANED)
 }

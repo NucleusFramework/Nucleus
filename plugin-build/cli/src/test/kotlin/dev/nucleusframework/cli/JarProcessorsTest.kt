@@ -2,14 +2,16 @@ package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.HostArch
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.cli.pipeline.AppPropertiesGenerator
 import dev.nucleusframework.cli.pipeline.CleanNativeLibsProcessor
 import dev.nucleusframework.cli.pipeline.JarFlattener
-import dev.nucleusframework.cli.pipeline.ProguardProcessor
 import dev.nucleusframework.cli.pipeline.ResolvedInputs
 import dev.nucleusframework.cli.pipeline.SandboxJarProcessor
+import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
+import dev.nucleusframework.desktop.application.internal.NucleusAppPropertiesWriter
+import dev.nucleusframework.desktop.application.internal.SandboxMarkers
+import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.internal.utils.OS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -84,7 +86,7 @@ class JarProcessorsTest {
         )
 
         val outDir = tempFolder.newFolder("cleaned")
-        val cleaned = CleanNativeLibsProcessor.process(listOf(jar), HostOs.Linux, HostArch.X64, outDir, logger)
+        val cleaned = CleanNativeLibsProcessor.process(listOf(jar), OS.Linux, Arch.X64, outDir, logger)
         JarFile(cleaned.single()).use { jf ->
             assertNotNull(jf.getJarEntry("native/linux-x64/libfoo.so"))
             assertNotNull(jf.getJarEntry("com/example/Keep.txt"))
@@ -112,7 +114,7 @@ class JarProcessorsTest {
         assertTrue(result.manifestFile.isFile)
         val manifest = Properties().apply { result.manifestFile.inputStream().use(::load) }
         assertEquals(2, manifest.size)
-        assertTrue(result.rewrittenJars.any { it.name == SandboxJarProcessor.SHIM_JAR_NAME })
+        assertTrue(result.rewrittenJars.any { it.name == SandboxMarkers.SHIM_JAR_NAME })
 
         // Verify System.load call site was rewritten to NucleusSandboxLoader.load
         val rewrittenBytes =
@@ -166,7 +168,12 @@ class JarProcessorsTest {
         )
 
         val outDir = tempFolder.newFolder("consumer-pro")
-        val result = ProguardProcessor.extractConsumerRuleFiles(listOf(jarA, jarB), outDir, exclusions = listOf("excluded*"))
+        val result =
+            ConsumerProguardRules.extract(
+                jars = listOf(jarA, jarB),
+                destinationDir = outDir,
+                isExcluded = { jar -> ConsumerProguardRules.isExcluded(jar.name, listOf("excluded*")) },
+            )
         val combined = result.files.joinToString("\n") { it.readText() }
         assertTrue(combined.contains("-keep class com.lib.KeepMe"))
         assertTrue(combined.contains("-dontwarn com.lib.**"))
@@ -216,7 +223,7 @@ class JarProcessorsTest {
         val metaJar = AppPropertiesGenerator.generate(cfg, inputs, tempFolder.newFolder("meta"))
         val props = Properties()
         JarFile(metaJar).use { jf ->
-            jf.getInputStream(jf.getJarEntry(AppPropertiesGenerator.RESOURCE_ENTRY)).use(props::load)
+            jf.getInputStream(jf.getJarEntry(NucleusAppPropertiesWriter.RESOURCE_ENTRY)).use(props::load)
         }
         assertEquals("2.1.0", props["app.version"])
         assertEquals("My App", props["app.name"])
@@ -229,7 +236,7 @@ class JarProcessorsTest {
             val svcLines =
                 jf.getInputStream(jf.getJarEntry("META-INF/services/com.example.Svc")).bufferedReader().readLines()
             assertEquals(listOf("com.example.ImplA", "com.example.ImplB"), svcLines)
-            assertNotNull(jf.getJarEntry(AppPropertiesGenerator.RESOURCE_ENTRY))
+            assertNotNull(jf.getJarEntry(NucleusAppPropertiesWriter.RESOURCE_ENTRY))
         }
     }
 

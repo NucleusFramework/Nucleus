@@ -1,21 +1,15 @@
 package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.desktop.application.internal.transforms.GraphicsLayerHooksPatcher
-import dev.nucleusframework.desktop.application.internal.transforms.LayerDamageClassPatcher
-import dev.nucleusframework.desktop.application.internal.transforms.LcdTextClassPatcher
+import dev.nucleusframework.desktop.application.internal.transforms.ComposeBytecodePatcher
+import dev.nucleusframework.desktop.application.internal.transforms.ComposeBytecodePatcher.PartialRedrawOutcome
 import java.io.File
 
 /**
  * Applies Nucleus's build-time Compose Desktop bytecode transforms to resolved runtime JARs
- * by delegating to `:core`'s [LcdTextClassPatcher], [LayerDamageClassPatcher], and
- * [GraphicsLayerHooksPatcher].
+ * by delegating to `:core`'s [ComposeBytecodePatcher].
  */
 internal object BytecodeTransformsProcessor {
-    private const val UI_TEXT_PREFIX = "ui-text-desktop"
-    private const val UI_DESKTOP_PREFIX = "ui-desktop-"
-    private const val UI_GRAPHICS_PREFIX = "ui-graphics-desktop-"
-
     /** Transforms applicable JARs into [outputDir] and returns the updated JAR list. */
     fun process(
         jars: List<File>,
@@ -28,40 +22,37 @@ internal object BytecodeTransformsProcessor {
         outputDir.mkdirs()
 
         return jars.map { jar ->
-            if (!jar.isFile || !jar.extension.equals("jar", ignoreCase = true)) return@map jar
-            when {
-                enableLcdText && jar.name.startsWith(UI_TEXT_PREFIX) && LcdTextClassPatcher.hasCompanionClass(jar) -> {
-                    val out = outputDir.resolve("${jar.nameWithoutExtension}-nucleus-lcd.jar")
-                    LcdTextClassPatcher.patchJar(jar, out)
+            var resultJar = jar
+            if (enableLcdText) {
+                var target: File? = null
+                val patched =
+                    ComposeBytecodePatcher.patchLcdTextIfApplicable(
+                        resultJar,
+                        requireCompanionClass = true,
+                    ) { name ->
+                        outputDir.resolve(name).also { target = it }
+                    }
+                val patchedTarget = target
+                if (patched && patchedTarget != null) {
                     logger.debug("Patched Compose LCD text default in ${jar.name}")
-                    out
+                    resultJar = patchedTarget
                 }
-                enablePartialRedraw &&
-                    jar.name.startsWith(UI_DESKTOP_PREFIX) &&
-                    LayerDamageClassPatcher.hasLayerClass(jar) -> {
-                    val out = outputDir.resolve("${jar.nameWithoutExtension}-nucleus-damage.jar")
-                    if (LayerDamageClassPatcher.patchJar(jar, out)) {
-                        logger.debug("Patched Compose LayerDamage counter in ${jar.name}")
-                        out
-                    } else {
-                        logger.warn("Nucleus partialRedraw: ${jar.name} does not match expected Compose layer methods")
-                        jar
-                    }
-                }
-                enablePartialRedraw &&
-                    jar.name.startsWith(UI_GRAPHICS_PREFIX) &&
-                    GraphicsLayerHooksPatcher.hasGraphicsLayerClass(jar) -> {
-                    val out = outputDir.resolve("${jar.nameWithoutExtension}-nucleus-damage.jar")
-                    if (GraphicsLayerHooksPatcher.patchJar(jar, out)) {
-                        logger.debug("Patched Compose GraphicsLayer hooks in ${jar.name}")
-                        out
-                    } else {
-                        logger.warn("Nucleus partialRedraw: ${jar.name} does not match expected GraphicsLayer methods")
-                        jar
-                    }
-                }
-                else -> jar
             }
+            if (enablePartialRedraw) {
+                var target: File? = null
+                when (ComposeBytecodePatcher.patchPartialRedrawIfApplicable(resultJar) { name ->
+                    outputDir.resolve(name).also { target = it }
+                }) {
+                    PartialRedrawOutcome.PATCHED -> {
+                        logger.debug("Patched Compose partial redraw hooks in ${jar.name}")
+                        resultJar = target ?: resultJar
+                    }
+                    PartialRedrawOutcome.INCOMPATIBLE ->
+                        logger.warn("Nucleus partialRedraw: ${jar.name} does not match expected Compose methods")
+                    PartialRedrawOutcome.NOT_APPLICABLE -> Unit
+                }
+            }
+            resultJar
         }
     }
 }

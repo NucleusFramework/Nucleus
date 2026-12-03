@@ -18,6 +18,7 @@ import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
 import dev.nucleusframework.desktop.application.internal.files.skikoLibraryFileName
 import dev.nucleusframework.desktop.application.internal.files.shipsSkikoBesideExecutable
 import dev.nucleusframework.desktop.application.internal.files.skikoEntriesDroppedFromImage
+import dev.nucleusframework.desktop.application.internal.files.uniqueFileName
 import dev.nucleusframework.desktop.application.tasks.AbstractAssembleSandboxedGraalvmMacAppTask
 import dev.nucleusframework.desktop.application.tasks.AbstractExtractNativeLibsTask
 import dev.nucleusframework.desktop.application.tasks.AbstractStripNativeLibsFromJarsTask
@@ -62,28 +63,9 @@ import java.io.File
 /** FILEVERSION / PRODUCTVERSION of a Windows version resource are four numbers. */
 private const val WINDOWS_VERSION_COMPONENTS = 4
 
-private val graalvmDefaultJvmArgs: List<String> =
-    buildList {
-        add("-D$CONFIGURE_SWING_GLOBALS=true")
-        if (currentOS == OS.MacOS) {
-            add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
-            add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
-            add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
-        }
-    }
+private val graalvmDefaultJvmArgs: List<String> = CoreGraalvmPackaging.GRAALVM_DEFAULT_JVM_ARGS
 
-// Oracle GraalVM ships PGO (--pgo / --pgo-instrument); community builds (GraalVM CE, Liberica
-// NIK, Mandrel) reject those flags as unknown options. Detected from the resolved toolchain's
-// `release` file, so a GRAALVM_HOME that disagrees with the declared distribution still
-// degrades gracefully instead of failing the compile.
 private fun isOracleGraalvm(javaHome: File): Boolean = isOracleGraalvmInstallation(javaHome)
-
-// native-image reads arguments from an @argfile using the JDK argument-file syntax: tokens are
-// separated by whitespace/newlines, double quotes group a token, and backslash is an escape
-// character. Wrap every argument in double quotes and escape backslashes and quotes so Windows
-// absolute paths (C:\Users\...) survive verbatim instead of being mangled by the tokenizer.
-private fun escapeNativeImageArgFileArgument(arg: String): String =
-    "\"" + arg.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 // The GraalVM native app folder, placed under `compose/binaries/<appDirName>/graalvm-app`
 // to mirror the JVM distributable layout (`compose/binaries/<appDirName>/app`) instead of
@@ -1341,11 +1323,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                 args =
                     if (currentOS == OS.Windows) {
                         val argFile = File(outputDir, "native-image-args.txt")
-                        argFile.writeText(
-                            builtArgs.joinToString(System.lineSeparator()) { arg ->
-                                escapeNativeImageArgFileArgument(arg)
-                            },
-                        )
+                        CoreArgFile.writeArgFile(argFile, builtArgs)
                         listOf("@${argFile.absolutePath}")
                     } else {
                         builtArgs
@@ -1756,20 +1734,7 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             dependsOn(nativeImageCompile, cleanAppBundle)
             doNotTrackState("Output directory is modified by downstream strip/codesign tasks")
             from(graalvmHome.map { "$it/lib" }) {
-                include(
-                    "libawt.dylib",
-                    "libawt_lwawt.dylib",
-                    "libfontmanager.dylib",
-                    "libfreetype.dylib",
-                    "libjava.dylib",
-                    "libjavajpeg.dylib",
-                    "libjawt.dylib",
-                    "libjsound.dylib",
-                    "liblcms.dylib",
-                    "libmlib_image.dylib",
-                    "libosxapp.dylib",
-                    "libsplashscreen.dylib",
-                )
+                include(CoreGraalvmPackaging.MACOS_AWT_DYLIBS)
             }
             from(graalvmHome.map { "$it/lib/server" }) {
                 include("libjvm.dylib")
@@ -2197,25 +2162,10 @@ private fun fileAssociationIconNames(
     val usedNames = mutableSetOf(appIconFileName)
     val mapping = mutableMapOf<File, File>()
     for (icon in icons.filter { it.exists() }) {
-        val name =
-            if (usedNames.add(icon.name)) {
-                icon.name
-            } else {
-                uniqueIconName(icon, usedNames)
-            }
-        mapping[icon] = File(name)
+        mapping[icon] = File(uniqueFileName(icon, usedNames))
     }
     return mapping
 }
-
-/** First `name (n).ext` not in [usedNames], which it is added to. */
-private fun uniqueIconName(
-    icon: File,
-    usedNames: MutableSet<String>,
-): String =
-    generateSequence(1UL) { it + 1UL }
-        .map { n -> "${icon.nameWithoutExtension} ($n).${icon.extension}" }
-        .first { candidate -> usedNames.add(candidate) }
 
 /** `CFBundleURLTypes` entries: one per URL protocol (deep link) handler. */
 private fun plistUrlTypes(protocols: List<UrlProtocol>): List<InfoPlistMapValue> =
@@ -2452,23 +2402,7 @@ private fun JvmApplicationContext.registerCopyGraalvmAwtDlls(
         description = "Copy AWT DLLs into output directory"
         dependsOn(nativeImageCompile)
         from(graalvmHome.map { "$it/bin" }) {
-            include(
-                "awt.dll",
-                "java.dll",
-                "javajpeg.dll",
-                "jsound.dll",
-                "fontmanager.dll",
-                "freetype.dll",
-                "lcms.dll",
-                "mlib_image.dll",
-                "splashscreen.dll",
-                "javaaccessbridge.dll",
-                // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the
-                // executable's directory, not bin/: without this copy, AWT dies at startup
-                // under Java Access Bridge (screen readers, `jabswitch -enable`) unless some
-                // JDK on PATH happens to provide it — never the case in an MSIX install.
-                "jawt.dll",
-            )
+            include(CoreGraalvmPackaging.WINDOWS_AWT_DLLS)
         }
         into(outputDir)
     }
@@ -2662,20 +2596,7 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
             description = "Copy AWT .so libs into output directory"
             dependsOn(nativeImageCompile)
             from(graalvmHome.map { "$it/lib" }) {
-                include(
-                    "libawt.so",
-                    "libawt_headless.so",
-                    "libawt_xawt.so",
-                    "libfontmanager.so",
-                    "libfreetype.so",
-                    "libjava.so",
-                    "libjavajpeg.so",
-                    "libjawt.so",
-                    "libjsound.so",
-                    "liblcms.so",
-                    "libmlib_image.so",
-                    "libsplashscreen.so",
-                )
+                include(CoreGraalvmPackaging.LINUX_AWT_LIBS)
             }
             into(outputDir)
         }

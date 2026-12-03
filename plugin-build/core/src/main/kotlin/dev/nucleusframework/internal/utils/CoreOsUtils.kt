@@ -86,6 +86,23 @@ val currentOS: OS by lazy {
     }
 }
 
+/** Standard executable filename suffix for this OS (`.exe` on Windows, empty elsewhere). */
+val OS.executableExtension: String
+    get() = if (this == OS.Windows) ".exe" else ""
+
+/** Standard shared library file extension for this OS (without leading dot). */
+val OS.sharedLibExtension: String
+    get() =
+        when (this) {
+            OS.Linux -> "so"
+            OS.MacOS -> "dylib"
+            OS.Windows -> "dll"
+        }
+
+/** Flatpak architecture identifier (`x86_64` or `aarch64`). */
+val Arch.flatpakArch: String
+    get() = if (this == Arch.Arm64) "aarch64" else "x86_64"
+
 /** Appends `.exe` on Windows, otherwise returns [nameWithoutExtension] unchanged. */
 fun executableName(nameWithoutExtension: String): String =
     if (currentOS == OS.Windows) "$nameWithoutExtension.exe" else nameWithoutExtension
@@ -134,15 +151,42 @@ object UnixUtils {
     }
 }
 
+/** Resolves the path to a JDK tool binary inside [javaHome] without throwing if absent. */
+fun jvmToolPath(
+    toolName: String,
+    javaHome: File,
+): File = javaHome.resolve("bin/${executableName(toolName)}")
+
 /** Resolves a JDK tool binary (`jpackage`, `jlink`, `jdeps`, `java`) inside [javaHome]. */
 fun jvmToolFile(
     toolName: String,
     javaHome: File,
 ): File {
-    val jtool = javaHome.resolve("bin/${executableName(toolName)}")
+    val jtool = jvmToolPath(toolName, javaHome)
     check(jtool.isFile) {
         "Invalid JDK: $jtool is not a file! \n" +
             "Ensure JAVA_HOME or buildSettings.javaHome is set to JDK $MIN_JAVA_RUNTIME_VERSION or newer"
     }
     return jtool
+}
+
+/** Locates an executable named [name] on the system `PATH`, or returns null if absent. */
+fun findExecutableInPath(name: String): File? {
+    val pathEnv = System.getenv("PATH").orEmpty()
+    val candidates =
+        if (currentOS == OS.Windows && !name.contains('.')) {
+            listOf("$name.exe", "$name.cmd", "$name.bat", name)
+        } else {
+            listOf(name)
+        }
+    for (dir in pathEnv.split(File.pathSeparatorChar)) {
+        if (dir.isBlank()) continue
+        for (candidate in candidates) {
+            val file = File(dir, candidate)
+            if (file.isFile && (currentOS == OS.Windows || file.canExecute())) {
+                return file
+            }
+        }
+    }
+    return null
 }

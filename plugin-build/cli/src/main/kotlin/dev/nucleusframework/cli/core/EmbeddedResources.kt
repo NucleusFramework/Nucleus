@@ -1,5 +1,6 @@
 package dev.nucleusframework.cli.core
 
+import dev.nucleusframework.internal.utils.OS
 import java.io.File
 import java.io.InputStream
 
@@ -49,18 +50,18 @@ internal object EmbeddedResources {
     }
 
     /** Returns the default icon resource path for [os]. */
-    fun defaultIconFor(os: HostOs): String =
+    fun defaultIconFor(os: OS): String =
         when (os) {
-            HostOs.Linux -> DEFAULT_ICON_LINUX
-            HostOs.MacOS -> DEFAULT_ICON_MAC
-            HostOs.Windows -> DEFAULT_ICON_WINDOWS
+            OS.Linux -> DEFAULT_ICON_LINUX
+            OS.MacOS -> DEFAULT_ICON_MAC
+            OS.Windows -> DEFAULT_ICON_WINDOWS
         }
 
     /** Returns the L3 platform GraalVM metadata resource path for [os]. */
-    fun platformGraalvmMetadataFor(os: HostOs): String =
+    fun platformGraalvmMetadataFor(os: OS): String =
         when (os) {
-            HostOs.Linux -> "nucleus/graalvm/platform-metadata/linux-reachability-metadata.json"
-            HostOs.MacOS -> "nucleus/graalvm/platform-metadata/macos-reachability-metadata.json"
-            HostOs.Windows -> "nucleus/graalvm/platform-metadata/windows-reachability-metadata.json"
+            OS.Linux -> "nucleus/graalvm/platform-metadata/linux-reachability-metadata.json"
+            OS.MacOS -> "nucleus/graalvm/platform-metadata/macos-reachability-metadata.json"
+            OS.Windows -> "nucleus/graalvm/platform-metadata/windows-reachability-metadata.json"
         }
 }

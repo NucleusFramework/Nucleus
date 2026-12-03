@@ -1,16 +1,17 @@
 package dev.nucleusframework.cli.toolchains
 
-import dev.nucleusframework.cli.config.GraalvmDistribution
 import dev.nucleusframework.cli.config.GraalvmToolchainConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.NucleusCliException
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
+import dev.nucleusframework.desktop.application.dsl.GraalvmDistribution
 import dev.nucleusframework.desktop.application.internal.GraalvmToolchainProvisioner
 import dev.nucleusframework.desktop.application.internal.GraalvmToolchainRequest
 import dev.nucleusframework.desktop.application.internal.graalvmVersionOf
 import dev.nucleusframework.desktop.application.internal.isOracleGraalvmInstallation
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
 import java.io.File
 
 /** Resolved GraalVM installation together with distribution and version metadata. */
@@ -59,15 +60,15 @@ internal object GraalvmProvisioner {
         // 4. Delegate GRAALVM_HOME + cache + download/verify/extract to :core's GraalvmToolchainProvisioner.
         val resolvedVersion =
             config.version?.takeIf { it.isNotBlank() }
-                ?: CoreBridge.toCoreGraalvmChannel(config.channel).defaultVersion
+                ?: config.channel.defaultVersion
         val home =
             GraalvmToolchainProvisioner.provision(
                 request =
                     GraalvmToolchainRequest(
-                        distribution = CoreBridge.toCoreGraalvmDistribution(config.distribution),
+                        distribution = config.distribution,
                         version = resolvedVersion,
-                        os = CoreBridge.toCoreOs(OsUtils.currentOs),
-                        arch = CoreBridge.toCoreArch(OsUtils.currentArch),
+                        os = currentOS,
+                        arch = currentArch,
                         macosIntelFallback = true,
                         installBaseDir = CachePaths.graalvmDir(config.installDir),
                     ),
@@ -97,7 +98,7 @@ internal object GraalvmProvisioner {
         config: GraalvmToolchainConfig,
         logger: CliLogger,
     ): GraalvmInstallation? {
-        val wantsOracle = config.distribution == GraalvmDistribution.Oracle
+        val wantsOracle = config.distribution == GraalvmDistribution.ORACLE
         System.getenv("GRAALVM_HOME")?.takeIf { it.isNotBlank() }?.let { envHome ->
             val inst = inspectOrNull(File(envHome))
             if (inst != null) {
@@ -107,7 +108,7 @@ internal object GraalvmProvisioner {
                 }
                 logger.warn(
                     "Ignoring GRAALVM_HOME at ${inst.home.absolutePath}: distribution mismatch " +
-                        "(expected ${config.distribution.id})",
+                        "(expected ${config.distribution.label})",
                 )
             }
         }
@@ -123,7 +124,7 @@ internal object GraalvmProvisioner {
         config: GraalvmToolchainConfig,
         roots: List<File>,
     ): GraalvmInstallation? {
-        val wantsOracle = config.distribution == GraalvmDistribution.Oracle
+        val wantsOracle = config.distribution == GraalvmDistribution.ORACLE
         for (root in roots) {
             if (!root.isDirectory) continue
             val match =

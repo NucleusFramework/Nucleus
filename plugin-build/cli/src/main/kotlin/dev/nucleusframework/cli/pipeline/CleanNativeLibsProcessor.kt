@@ -1,11 +1,11 @@
 package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.HostArch
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector
-import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeArch
-import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeOs
+import dev.nucleusframework.desktop.application.internal.nativeArchFor
+import dev.nucleusframework.desktop.application.internal.nativeOsFor
+import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.internal.utils.OS
 import java.io.File
 
 /**
@@ -16,23 +16,14 @@ internal object CleanNativeLibsProcessor {
     /** Processes [jars] into [outputDir], stripping foreign binaries for [targetOs]/[targetArch]. */
     fun process(
         jars: List<File>,
-        targetOs: HostOs,
-        targetArch: HostArch,
+        targetOs: OS,
+        targetArch: Arch,
         outputDir: File,
         logger: CliLogger,
     ): List<File> {
         outputDir.mkdirs()
-        val expectedOs =
-            when (targetOs) {
-                HostOs.Linux -> NativeOs.LINUX
-                HostOs.MacOS -> NativeOs.MACOS
-                HostOs.Windows -> NativeOs.WINDOWS
-            }
-        val expectedArch =
-            when (targetArch) {
-                HostArch.X64 -> NativeArch.X64
-                HostArch.Arm64 -> NativeArch.ARM64
-            }
+        val expectedOs = nativeOsFor(targetOs)
+        val expectedArch = nativeArchFor(targetArch)
 
         var strippedTotal = 0
         val out =

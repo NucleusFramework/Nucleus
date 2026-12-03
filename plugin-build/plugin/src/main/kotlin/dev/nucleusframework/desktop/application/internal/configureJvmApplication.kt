@@ -12,6 +12,7 @@ import dev.nucleusframework.desktop.application.dsl.AotCacheSettings
 import dev.nucleusframework.desktop.application.dsl.PackagingBackend
 import dev.nucleusframework.desktop.application.dsl.PkgSettings
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
 import dev.nucleusframework.desktop.application.internal.transforms.configureLayerDamageTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLcdTextDefaultTransform
@@ -66,21 +67,7 @@ import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.jvm.tasks.Jar
 
-private val defaultJvmArgs: List<String> =
-    buildList {
-        add("-D$CONFIGURE_SWING_GLOBALS=true")
-        // Nucleus runtime modules load native libraries via JNI; without this flag
-        // JDK 24+ (JEP 472) emits warnings and future JDKs will refuse access.
-        add("--enable-native-access=ALL-UNNAMED")
-        if (currentOS == OS.MacOS) {
-            // The decorated-window module uses reflection on java.desktop internals
-            // (sun.awt.AWTAccessor) to obtain the native NSWindow pointer.
-            // These --add-opens ensure setAccessible works in modular JDKs.
-            add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
-            add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
-            add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
-        }
-    }
+private val defaultJvmArgs: List<String> = defaultDesktopJvmArgs(includeNativeAccess = true)
 internal const val NUCLEUS_TASK_GROUP = "nucleus"
 
 // todo: file associations
@@ -296,7 +283,11 @@ private fun JvmApplicationContext.registerGenerateAppProperties() {
                 ?: project.name
             appName.set(resolvedAppName)
             // AUMID must match the electron-builder appId (used in NSIS/MSI shortcut properties)
-            val resolvedAumid = app.nativeDistributions.packageName?.let { "com.app.$it" }
+            val resolvedAumid =
+                CoreElectronBuilderPackaging.resolveAppId(
+                    targetOS = OS.Windows,
+                    fallbackPackageName = app.nativeDistributions.packageName,
+                )
             resolvedAumid?.let { appAumid.set(it) }
             // The app image's version, in full: jpackage.app-version has the SemVer suffix
             // dropped on Windows and macOS, so this is the only place the app reads it from.
@@ -1063,7 +1054,7 @@ private fun JvmApplicationContext.configurePackageTask(
             }
             if (sandboxed) {
                 val nativeLibPath = if (currentOS == OS.MacOS) "\$APPDIR/../Frameworks" else "\$APPDIR/resources"
-                args = args + sandboxingJvmArgs(nativeLibPath)
+                args = args + SandboxMarkers.sandboxingJvmArgs(nativeLibPath)
             }
             args
         },
@@ -1546,25 +1537,6 @@ private fun JvmApplicationContext.configurePackageUberJarForCurrentOS(
         jar.logger.lifecycle("The jar is written to ${jar.archiveFile.ioFile.canonicalPath}")
     }
 }
-
-/**
- * Builds the list of JVM args needed for sandboxing (loading native libs from the resources directory
- * instead of extracting them at runtime).
- *
- * JNA-specific args are always included: they are harmless if JNA is not on the classpath
- * (the JVM simply ignores unknown system properties).
- *
- * Native libs are extracted flat into [resourcesPath] (no platform subdirectories),
- * so a single directory entry is sufficient for all lookup mechanisms.
- */
-private fun sandboxingJvmArgs(resourcesPath: String): List<String> =
-    listOf(
-        "-Djava.library.path=$resourcesPath",
-        "-Djna.nounpack=true",
-        "-Djna.nosys=true",
-        "-Djna.boot.library.path=$resourcesPath",
-        "-Djna.library.path=$resourcesPath",
-    )
 
 /**
  * Registers (or reuses) the per-project task that produces a vtool-patched

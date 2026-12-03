@@ -1,11 +1,12 @@
 package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.FileUtils
+import dev.nucleusframework.desktop.application.internal.files.cleanDir
 import java.io.File
 import java.util.jar.JarEntry
 import java.util.jar.JarFile
 import java.util.jar.JarOutputStream
+import java.util.jar.Manifest
 
 /**
  * Unpacks Spring Boot / Kotlin Toolchain nested executable JARs (`BOOT-INF/classes/` and
@@ -15,6 +16,16 @@ import java.util.jar.JarOutputStream
 internal object NestedBootJarUnpacker {
     private const val CLASSES_PREFIX = "BOOT-INF/classes/"
     private const val LIB_PREFIX = "BOOT-INF/lib/"
+
+    /** Reads trimmed non-blank [attributeName] from [manifest], or `null`. */
+    fun readManifestAttribute(
+        manifest: Manifest?,
+        attributeName: String,
+    ): String? = manifest?.mainAttributes?.getValue(attributeName)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** Reads `Start-Class` (Spring Boot / Kotlin Toolchain) or `Main-Class` from [manifest], or `null`. */
+    fun readEntryPointClass(manifest: Manifest?): String? =
+        readManifestAttribute(manifest, "Start-Class") ?: readManifestAttribute(manifest, "Main-Class")
 
     /** Returns `true` if [jar] contains nested JARs under `BOOT-INF/lib/`. */
     fun isNestedBootJar(jar: File): Boolean =
@@ -34,13 +45,13 @@ internal object NestedBootJarUnpacker {
         unpackDir: File,
         logger: CliLogger,
     ): Triple<List<File>, File, Boolean> {
-        FileUtils.cleanDir(unpackDir)
+        cleanDir(unpackDir)
         val libDir = unpackDir.resolve("lib").apply { mkdirs() }
         val classesJar = unpackDir.resolve("${jar.nameWithoutExtension}-classes.jar")
         val unpackedLibs = mutableListOf<File>()
 
         JarFile(jar).use { jf ->
-            val startClass = jf.manifest?.mainAttributes?.getValue("Start-Class")?.trim()?.takeIf { it.isNotEmpty() }
+            val startClass = readManifestAttribute(jf.manifest, "Start-Class")
             JarOutputStream(classesJar.outputStream().buffered()).use { jos ->
                 writeManifest(jos, startClass)
                 val seenEntries = hashSetOf("META-INF/MANIFEST.MF")

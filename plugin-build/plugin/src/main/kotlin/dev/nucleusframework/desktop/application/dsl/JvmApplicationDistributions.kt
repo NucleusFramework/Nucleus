@@ -10,25 +10,13 @@ import org.gradle.api.file.ConfigurableFileCollection
 import java.io.File
 import java.io.Serializable
 
-internal val DEFAULT_RUNTIME_MODULES =
-    arrayOf(
-        "java.base",
-        "java.desktop",
-        "java.logging",
-        "java.net.http",
-        "jdk.accessibility",
-        "jdk.crypto.ec",
-        // sun.misc.Unsafe — required by JNA, Jewel and many common libraries
-        "jdk.unsupported",
-    )
-
 /**
  * The `nativeDistributions { }` block of a JVM application: the bundled runtime image, per-platform
  * packaging (Linux, macOS, Windows), signing, file associations, URL protocols and update publishing.
  */
 abstract class JvmApplicationDistributions : AbstractDistributions() {
-    @Suppress("DoubleMutabilityForCollection", "SpreadOperator")
-    var modules = arrayListOf(*DEFAULT_RUNTIME_MODULES)
+    @Suppress("DoubleMutabilityForCollection")
+    var modules = ArrayList(DEFAULT_RUNTIME_MODULES)
 
     /** Appends JDK modules to [modules], the module list of the bundled runtime image. */
     fun modules(vararg modules: String) {

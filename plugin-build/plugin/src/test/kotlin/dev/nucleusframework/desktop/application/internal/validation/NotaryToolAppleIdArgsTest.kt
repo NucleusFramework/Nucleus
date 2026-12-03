@@ -1,5 +1,7 @@
 package dev.nucleusframework.desktop.application.internal.validation
 
+import dev.nucleusframework.desktop.application.internal.NotarizationAuth
+import dev.nucleusframework.desktop.application.internal.toNotaryToolArgs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -3,10 +3,13 @@ package dev.nucleusframework.cli.pipeline
 import dev.nucleusframework.cli.config.DistributionsConfig
 import dev.nucleusframework.cli.config.GraalvmConfig
 import dev.nucleusframework.cli.config.NucleusConfig
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.HostOs
 import dev.nucleusframework.cli.core.NucleusCliException
-import dev.nucleusframework.cli.core.OsUtils
+import dev.nucleusframework.desktop.application.internal.files.copyTree
+import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.desktop.application.internal.files.sanitizeFileName
+import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
 import java.io.File
 import java.util.Locale
 
@@ -20,22 +23,28 @@ internal object AppIdentityResolver {
         dist: DistributionsConfig,
         fallback: String = "app",
     ): String =
-        when (OsUtils.currentOs) {
-            HostOs.Linux -> dist.linux.packageName
-            HostOs.MacOS -> dist.macOS.packageName
-            HostOs.Windows -> null
+        when (currentOS) {
+            OS.Linux -> dist.linux.packageName
+            OS.MacOS -> dist.macOS.packageName
+            OS.Windows -> null
         }?.takeIf { it.isNotBlank() }
             ?: dist.packageName?.takeIf { it.isNotBlank() }
-            ?: dist.appName?.let(FileUtils::sanitizeFileName)
+            ?: dist.appName?.let(::sanitizeFileName)
             ?: fallback
+
+    /** Resolves the Linux lowercase sanitized executable name for [dist]. */
+    fun resolveLinuxExecutableName(
+        dist: DistributionsConfig,
+        packageName: String = resolvePackageName(dist),
+    ): String = sanitizeFileName(dist.linux.packageName ?: packageName).lowercase(Locale.ROOT)
 
     /** Resolves the primary executable name for [dist] on the current host OS. */
     fun resolveExecutableName(
         dist: DistributionsConfig,
         packageName: String = resolvePackageName(dist),
     ): String =
-        if (OsUtils.currentOs == HostOs.Linux) {
-            FileUtils.sanitizeFileName(dist.linux.packageName ?: packageName).lowercase(Locale.ROOT)
+        if (currentOS == OS.Linux) {
+            resolveLinuxExecutableName(dist, packageName)
         } else {
             packageName
         }
@@ -45,7 +54,7 @@ internal object AppIdentityResolver {
         config.application.graalvm.imageName?.takeIf { it.isNotBlank() }
             ?: resolvePackageName(config.application.nativeDistributions)
 
-    /** Resolves the effective application identifier across macOS, Linux, and fallback name. */
+    /** Resolves the effective application identifier across macOS, Linux, Windows AppX, and fallback name. */
     fun resolveAppId(
         dist: DistributionsConfig,
         fallbackName: String,
@@ -53,6 +62,7 @@ internal object AppIdentityResolver {
         dist.macOS.bundleID?.takeIf { it.isNotBlank() }
             ?: dist.linux.flathub.appId?.takeIf { it.isNotBlank() }
             ?: dist.linux.flatpak.appId?.takeIf { it.isNotBlank() }
+            ?: dist.windows.appx.identityName?.takeIf { it.isNotBlank() }
             ?: fallbackName
 
     /**
@@ -66,7 +76,7 @@ internal object AppIdentityResolver {
         failIfMissing: Boolean,
     ) {
         if (appResourcesDir.isNullOrBlank()) return
-        val root = FileUtils.resolvePath(baseDir, appResourcesDir)
+        val root = resolvePath(baseDir, appResourcesDir)
         if (!root.isDirectory) {
             if (failIfMissing) {
                 throw NucleusCliException("Configured build.appResourcesDir does not exist: ${root.absolutePath}")
@@ -74,17 +84,17 @@ internal object AppIdentityResolver {
             return
         }
         targetDir.mkdirs()
-        val osId = OsUtils.currentOs.id
-        val archId = OsUtils.currentArch.id
+        val osId = currentOS.id
+        val archId = currentArch.id
         val layeredSubdirs = listOf("common", osId, "$osId-$archId")
         val hasLayeredDirs = layeredSubdirs.any { root.resolve(it).isDirectory }
         if (hasLayeredDirs) {
             for (layer in layeredSubdirs) {
                 val src = root.resolve(layer)
-                if (src.isDirectory) FileUtils.copyTree(src, targetDir)
+                if (src.isDirectory) copyTree(src, targetDir)
             }
         } else {
-            FileUtils.copyTree(root, targetDir)
+            copyTree(root, targetDir)
         }
     }
 
@@ -107,13 +117,13 @@ internal object AppIdentityResolver {
         baseDir: File,
         override: String? = null,
     ): File =
-        override?.let { FileUtils.resolvePath(baseDir, it) }
-            ?: gcfg.metadataDir?.let { FileUtils.resolvePath(baseDir, it) }
+        override?.let { resolvePath(baseDir, it) }
+            ?: gcfg.metadataDir?.let { resolvePath(baseDir, it) }
             ?: baseDir.resolve("graalvm")
 
     /** Resolves `build.projectResourceDirs` relative to [baseDir]. */
     fun resolveProjectResourceDirs(
         config: NucleusConfig,
         baseDir: File,
-    ): List<File> = config.build.projectResourceDirs.map { FileUtils.resolvePath(baseDir, it) }
+    ): List<File> = config.build.projectResourceDirs.map { resolvePath(baseDir, it) }
 }

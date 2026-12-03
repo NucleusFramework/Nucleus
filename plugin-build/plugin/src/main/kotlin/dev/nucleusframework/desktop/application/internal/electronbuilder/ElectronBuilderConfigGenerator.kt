@@ -82,19 +82,19 @@ internal class ElectronBuilderConfigGenerator(
     ): String {
         val targetOS = targetFormat.targetOS
         val resolvedProductName =
-            macBundleName?.takeIf { targetOS == OS.MacOS && it.isNotBlank() }
-                ?: (if (targetOS == OS.Linux) executableName else null)
-                ?: distributions.appName ?: distributions.packageName ?: executableName
-                ?: error(
-                    "No appName, packageName, or executableName available for electron-builder config",
-                )
+            CoreElectronBuilderPackaging.resolveProductName(
+                targetOS = targetOS,
+                macBundleName = macBundleName,
+                executableName = executableName,
+                appName = distributions.appName,
+                packageName = distributions.packageName,
+            ) ?: error("No appName, packageName, or executableName available for electron-builder config")
         val appId =
-            if (targetOS == OS.MacOS) {
-                distributions.macOS.bundleID?.takeIf { it.isNotBlank() }
-                    ?: distributions.packageName?.let { "com.app.$it" }
-            } else {
-                distributions.packageName?.let { "com.app.$it" }
-            }
+            CoreElectronBuilderPackaging.resolveAppId(
+                targetOS = targetOS,
+                macBundleId = distributions.macOS.bundleID,
+                fallbackPackageName = distributions.packageName,
+            )
 
         val spec =
             ElectronBuilderSpec(

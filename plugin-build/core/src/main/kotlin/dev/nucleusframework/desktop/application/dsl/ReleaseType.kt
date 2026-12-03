@@ -5,11 +5,11 @@
 
 package dev.nucleusframework.desktop.application.dsl
 
-/** Windows code-signing hash algorithm. */
-enum class SigningAlgorithm(
-    internal val id: String,
+/** GitHub release type for publishing. */
+enum class ReleaseType(
+    val id: String,
 ) {
-    Sha1("sha1"),
-    Sha256("sha256"),
-    Sha512("sha512"),
+    Release("release"),
+    Draft("draft"),
+    Prerelease("prerelease"),
 }

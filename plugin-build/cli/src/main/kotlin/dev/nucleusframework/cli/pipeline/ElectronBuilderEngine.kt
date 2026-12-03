@@ -2,27 +2,24 @@ package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.config.DistributionsConfig
 import dev.nucleusframework.cli.config.NucleusConfig
-import dev.nucleusframework.cli.config.PolkitActionConfig
-import dev.nucleusframework.cli.config.PublishMode
-import dev.nucleusframework.cli.config.ReleaseChannel
-import dev.nucleusframework.cli.config.TargetFormat
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
-import dev.nucleusframework.cli.core.FileUtils
-import dev.nucleusframework.cli.core.HostArch
-import dev.nucleusframework.cli.core.HostOs
-import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.cli.toolchains.CachePaths
 import dev.nucleusframework.cli.toolchains.NodeProvisioner
 import dev.nucleusframework.cli.toolchains.NodeToolchain
-import dev.nucleusframework.desktop.application.internal.LinuxPolkitActions
+import dev.nucleusframework.desktop.application.dsl.PublishMode
+import dev.nucleusframework.desktop.application.dsl.ReleaseChannel
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
+import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderInvocation
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
-import dev.nucleusframework.desktop.application.internal.updateExecutableTypeInAppImage
+import dev.nucleusframework.desktop.application.internal.files.deleteRecursivelySafe
+import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.internal.utils.currentOS
 import java.io.File
-import java.util.Locale
 
 /** Input parameters for [ElectronBuilderEngine.packageFormat]. */
 internal data class PackageFormatRequest(
@@ -43,11 +40,8 @@ data class PackagedFormatResult(
 
 /**
  * Orchestrates `electron-builder` packaging for any of the 17 distributable [TargetFormat]s:
- * prepares an isolated copy of the app-image, writes `ExecutableType` markers, Linux launcher
- * aliases, Polkit `.policy` actions & lifecycle scripts, Flathub `share/` metadata (for `tar.gz`),
- * Linux icon sets, Windows AppX assets, runs pinned `electron-builder --prepackaged` via `:core`'s
- * [ElectronBuilderToolManager], performs post-processing (DEB XZ recompression, Linux GPG signing),
- * cleans build temporaries, and generates `latest-*.yml` auto-update manifests.
+ * delegates config rendering, staging, tool invocation, DEB XZ recompression, `package.json`, and
+ * update YML generation to `:core`'s [CoreElectronBuilderPackaging] and [ElectronBuilderToolManager].
  */
 internal object ElectronBuilderEngine {
     /** Packages [PackageFormatRequest.appImageRoot] into [PackageFormatRequest.outputDir]. */
@@ -57,20 +51,28 @@ internal object ElectronBuilderEngine {
         runner: ProcessRunner,
     ): PackagedFormatResult {
         val targetFormat = request.targetFormat
-        if (!targetFormat.isCompatibleWithCurrentOs) {
+        if (!targetFormat.isCompatibleWithCurrentOS) {
             cliFail(
-                "Target format '${targetFormat.id}' is for ${targetFormat.targetOs} " +
-                    "and cannot be built on ${OsUtils.currentOs}",
+                "Target format '${targetFormat.id}' is for ${targetFormat.targetOS} " +
+                    "and cannot be built on $currentOS",
             )
         }
         val dist = request.config.application.nativeDistributions
         val outputDir = request.outputDir
         val packageName = AppIdentityResolver.resolvePackageName(dist)
         val executableName = AppIdentityResolver.resolveExecutableName(dist, packageName)
-        val sourceAppDir = locateAppDir(request.appImageRoot, packageName, dist.macOS.bundleName)
+        val sourceAppDir =
+            CoreElectronBuilderPackaging.resolveAppImageDir(
+                appImageRoot = request.appImageRoot,
+                packageName = packageName,
+                macBundleName = dist.macOS.bundleName,
+            ) ?: cliFail(
+                "Could not locate app directory inside ${request.appImageRoot.absolutePath} " +
+                    "(expected '$packageName')",
+            )
 
         outputDir.mkdirs()
-        UpdateFeedEngine.deleteManifests(outputDir)
+        UpdateYmlPublish.deleteManifests(outputDir)
 
         val workingAppDir =
             ElectronBuilderPlatformHelpers.stageWorkingAppDir(
@@ -82,57 +84,42 @@ internal object ElectronBuilderEngine {
             )
 
         val node = NodeProvisioner.resolveNode(dist.nodeJs, logger, runner)
-        val linuxIconDir = ElectronBuilderPlatformHelpers.prepareLinuxIconSet(dist, request.baseDir, outputDir)
-        val windowsIcon = ElectronBuilderPlatformHelpers.resolveWindowsIcon(dist, request.baseDir, outputDir)
-        val (afterInstall, afterRemove) =
-            ElectronBuilderPlatformHelpers.prepareLinuxScripts(dist, request.baseDir, outputDir, targetFormat)
-        val appxManifest =
-            ElectronBuilderPlatformHelpers.prepareAppXAssets(
-                dist,
-                request.baseDir,
-                outputDir,
-                targetFormat,
-                windowsIcon,
+        val (ebConfigFile, afterInstall, afterRemove) =
+            stageConfigAndPackageJson(
+                request = request,
+                packageName = packageName,
+                executableName = executableName,
+                logger = logger,
             )
 
-        val ebConfigFile = outputDir.resolve("electron-builder-nucleus.yml")
-        val ebConfig =
-            ElectronBuilderConfigGenerator.generate(
-                ElectronBuilderConfigContext(
-                    dist = dist,
-                    baseDir = request.baseDir,
-                    targetFormat = targetFormat,
-                    targetArch = OsUtils.currentArch,
-                    executableName = executableName,
-                    macBundleName = dist.macOS.bundleName,
-                    startupWMClass = dist.linux.startupWMClass ?: packageName,
-                    linuxIconOverride = linuxIconDir,
-                    windowsIconOverride = windowsIcon,
-                    linuxAfterInstall = afterInstall,
-                    linuxAfterRemove = afterRemove,
-                    appxManifestTemplate = appxManifest,
-                ),
-            )
-        ebConfigFile.writeText(ebConfig)
-        writePackageJson(outputDir, dist, executableName)
-
+        val publishFlag = (request.publishOverride ?: dist.publish.publishMode).id
         logger.lifecycle("Packaging ${targetFormat.id} via electron-builder into ${outputDir.absolutePath}")
         ElectronBuilderToolManager(CoreBridge.asCoreExec(runner), logger).invoke(
             ElectronBuilderInvocation(
                 configFile = ebConfigFile,
                 prepackagedDir = workingAppDir,
                 outputDir = outputDir,
-                targets = buildElectronBuilderTargets(targetFormat),
+                targets =
+                    CoreElectronBuilderPackaging.buildElectronBuilderTargets(
+                        targetFormat = targetFormat,
+                        includeArchFlag = true,
+                    ),
                 node = node.node,
                 npm = node.npm,
                 toolDir = CachePaths.electronBuilderDir(ElectronBuilderToolManager.ELECTRON_BUILDER_VERSION),
                 environment = buildEnvironment(node, outputDir),
-                publishFlag = (request.publishOverride ?: dist.publish.publishMode).id,
+                publishFlag = publishFlag,
             ),
         )
 
         if (targetFormat == TargetFormat.Deb) {
-            ElectronBuilderPlatformHelpers.recompressDebWithXz(outputDir, logger, runner)
+            ElectronBuilderPlatformHelpers.recompressDebWithXz(
+                outputDir = outputDir,
+                compressionLevel = dist.compressionLevel,
+                publishFlag = publishFlag,
+                logger = logger,
+                runner = runner,
+            )
         }
         ElectronBuilderPlatformHelpers.signLinuxArtifacts(
             outputDir = outputDir,
@@ -144,101 +131,90 @@ internal object ElectronBuilderEngine {
         )
 
         cleanupTemporaries(outputDir, ebConfigFile, afterInstall, afterRemove)
-        generateUpdateYmlIfNeeded(outputDir, dist, targetFormat, logger)
+        CoreElectronBuilderPackaging.generateMissingUpdateYml(
+            outputDir = outputDir,
+            targetFormat = targetFormat,
+            channel = resolveUpdateChannel(dist),
+            version = dist.packageVersion,
+            logger = logger,
+        )
 
         val artifacts = listPackagedArtifacts(outputDir)
         logger.lifecycle("Packaged ${targetFormat.id}: ${artifacts.joinToString { it.name }}")
         return PackagedFormatResult(targetFormat, outputDir, artifacts)
     }
 
-    /** Injects `-Dnucleus.executable.type=<type>` into jpackage `.cfg` files or GraalVM marker via `:core`. */
-    internal fun injectExecutableType(
-        appDir: File,
-        format: TargetFormat,
+    private fun stageConfigAndPackageJson(
+        request: PackageFormatRequest,
+        packageName: String,
+        executableName: String,
         logger: CliLogger,
-        appVersion: String? = null,
-    ) = updateExecutableTypeInAppImage(
-        appImageDir = appDir,
-        targetFormat = CoreBridge.toCoreTargetFormat(format),
-        logger = logger,
-        appVersion = appVersion,
-    )
-
-    /** Renders a Polkit `.policy` XML document with CDATA-wrapped text via `:core` [LinuxPolkitActions]. */
-    internal fun renderPolkitXml(action: PolkitActionConfig): String =
-        LinuxPolkitActions.policyXml(CoreBridge.toCorePolkitAction(action))
-}
-
-private fun buildElectronBuilderTargets(targetFormat: TargetFormat): List<String> {
-    val platformFlag =
-        when (OsUtils.currentOs) {
-            HostOs.Linux -> "--linux"
-            HostOs.MacOS -> "--mac"
-            HostOs.Windows -> "--win"
-        }
-    val archFlag = if (OsUtils.currentArch == HostArch.Arm64) "--arm64" else "--x64"
-    return listOf(platformFlag, targetFormat.electronBuilderTarget, archFlag)
-}
-
-private fun locateAppDir(
-    appImageRoot: File,
-    packageName: String,
-    macBundleName: String?,
-): File {
-    if (!appImageRoot.isDirectory) {
-        cliFail("App image directory not found: ${appImageRoot.absolutePath}")
+    ): Triple<File, File?, File?> {
+        val dist = request.config.application.nativeDistributions
+        val outputDir = request.outputDir
+        val targetFormat = request.targetFormat
+        val linuxIconDir = ElectronBuilderPlatformHelpers.prepareLinuxIconSet(dist, request.baseDir, outputDir, logger)
+        val windowsIcon = ElectronBuilderPlatformHelpers.resolveWindowsIcon(dist, request.baseDir, outputDir)
+        val (afterInstall, afterRemove) =
+            ElectronBuilderPlatformHelpers.prepareLinuxScripts(
+                dist = dist,
+                baseDir = request.baseDir,
+                outputDir = outputDir,
+                format = targetFormat,
+                logger = logger,
+            )
+        val appxManifest =
+            ElectronBuilderPlatformHelpers.prepareAppXAssets(
+                dist = dist,
+                baseDir = request.baseDir,
+                outputDir = outputDir,
+                format = targetFormat,
+                windowsIcon = windowsIcon,
+                logger = logger,
+            )
+        val ebConfigFile = outputDir.resolve("electron-builder-nucleus.yml")
+        val ebConfig =
+            ElectronBuilderConfigGenerator.generate(
+                ElectronBuilderConfigContext(
+                    dist = dist,
+                    baseDir = request.baseDir,
+                    targetFormat = targetFormat,
+                    targetArch = currentArch,
+                    executableName = executableName,
+                    macBundleName = dist.macOS.bundleName,
+                    startupWMClass = dist.linux.startupWMClass ?: packageName,
+                    linuxIconOverride = linuxIconDir,
+                    windowsIconOverride = windowsIcon,
+                    linuxAfterInstall = afterInstall,
+                    linuxAfterRemove = afterRemove,
+                    appxManifestTemplate = appxManifest,
+                ),
+            )
+        ebConfigFile.writeText(ebConfig)
+        CoreElectronBuilderPackaging.writePackageJson(
+            outputDir = outputDir,
+            metadata =
+                CoreElectronBuilderPackaging.PackageJsonMetadata(
+                    rawName = executableName,
+                    version = dist.packageVersion,
+                    description = dist.description,
+                    vendor = dist.vendor,
+                    homepage = dist.homepage,
+                    githubOwner = dist.publish.github.takeIf { it.enabled }?.owner,
+                    githubRepo = dist.publish.github.takeIf { it.enabled }?.repo,
+                ),
+        )
+        return Triple(ebConfigFile, afterInstall, afterRemove)
     }
-    if (appImageRoot.resolve("bin").isDirectory || appImageRoot.resolve("Contents").isDirectory) {
-        return appImageRoot
-    }
-    val candidates =
-        buildList {
-            if (OsUtils.currentOs == HostOs.MacOS) {
-                macBundleName?.takeIf { it.isNotBlank() }?.let { add(appImageRoot.resolve("$it.app")) }
-                add(appImageRoot.resolve("$packageName.app"))
-            }
-            add(appImageRoot.resolve(packageName))
-        }
-    return candidates.firstOrNull { it.isDirectory }
-        ?: appImageRoot.listFiles()?.singleOrNull { it.isDirectory }
-        ?: cliFail("Could not locate app directory inside ${appImageRoot.absolutePath} (expected '$packageName')")
 }
 
-private fun writePackageJson(
-    outputDir: File,
-    dist: DistributionsConfig,
-    executableName: String,
-) {
-    val npmName =
-        executableName
-            .lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9._-]"), "-")
-            .trim('-')
-            .ifBlank { "app" }
-    val desc = (dist.description ?: "Packaged desktop application").replace("\"", "\\\"")
-    val author = (dist.vendor ?: "Unknown").replace("\"", "\\\"")
-    val repoLine =
-        dist.publish.github
-            .takeIf { it.enabled && !it.owner.isNullOrBlank() && !it.repo.isNullOrBlank() }
-            ?.let { ",\n  \"repository\": \"https://github.com/${it.owner}/${it.repo}.git\"" }
-            .orEmpty()
-    val homepageLine =
-        dist.homepage
-            ?.takeIf { it.isNotBlank() }
-            ?.let { ",\n  \"homepage\": \"${it.replace("\"", "\\\"")}\"" }
-            .orEmpty()
-    outputDir.resolve("package.json").writeText(
-        """
-        {
-          "name": "$npmName",
-          "version": "${dist.packageVersion}",
-          "description": "$desc",
-          "author": "$author",
-          "private": true$homepageLine$repoLine
-        }
-        """.trimIndent() + "\n",
-    )
-}
+private fun resolveUpdateChannel(dist: DistributionsConfig): ReleaseChannel =
+    when {
+        dist.publish.github.enabled -> dist.publish.github.channel
+        dist.publish.s3.enabled -> dist.publish.s3.channel
+        dist.publish.generic.enabled -> dist.publish.generic.channel
+        else -> ReleaseChannel.Latest
+    }
 
 private fun buildEnvironment(
     node: NodeToolchain,
@@ -252,24 +228,6 @@ private fun buildEnvironment(
         put("NPM_CONFIG_CACHE", outputDir.resolve(".npm-cache").absolutePath)
     }
 
-private fun generateUpdateYmlIfNeeded(
-    outputDir: File,
-    dist: DistributionsConfig,
-    format: TargetFormat,
-    logger: CliLogger,
-) {
-    val ext = format.updateArtifactExtension ?: return
-    val channel =
-        when {
-            dist.publish.github.enabled -> dist.publish.github.channel
-            dist.publish.s3.enabled -> dist.publish.s3.channel
-            dist.publish.generic.enabled -> dist.publish.generic.channel
-            else -> ReleaseChannel.Latest
-        }
-    val ymlName = format.updateYmlFilename(channel)
-    UpdateFeedEngine.generateIfMissing(outputDir, ymlName, dist.packageVersion, logger, artifactExtension = ext)
-}
-
 private fun cleanupTemporaries(
     outputDir: File,
     ebConfigFile: File,
@@ -277,7 +235,7 @@ private fun cleanupTemporaries(
     afterRemove: File?,
 ) {
     for (name in listOf(".app-image", ".npm-cache", ".nucleus-icons", "build")) {
-        FileUtils.deleteRecursivelySafe(outputDir.resolve(name))
+        deleteRecursivelySafe(outputDir.resolve(name))
     }
     ebConfigFile.delete()
     afterInstall?.delete()

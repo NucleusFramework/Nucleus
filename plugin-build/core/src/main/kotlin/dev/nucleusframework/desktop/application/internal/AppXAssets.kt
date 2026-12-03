@@ -78,6 +78,49 @@ fun writeAppXAssets(
     return files.filter { minOf(it.width.toDouble() / source.width, it.height.toDouble() / source.height) > 1.0 }
 }
 
+/**
+ * Stages all AppX logo files into [assetsDir] from [logoFiles] (falling back to the first
+ * readable image in [fallbackIcons]). Invokes [onWarn] when a logo is missing or upscaled.
+ */
+fun stageAppXAssets(
+    assetsDir: File,
+    logoFiles: Map<AppXLogo, File?>,
+    fallbackIcons: List<File?>,
+    onWarn: (String) -> Unit,
+) {
+    dev.nucleusframework.desktop.application.internal.files.deleteRecursivelySafe(assetsDir)
+    for (source in logoFiles.values.filterNotNull()) {
+        check(source.isFile) { "AppX asset file not found: ${source.absolutePath}" }
+    }
+    val fallbackImage by lazy { fallbackIcons.firstNotNullOfOrNull(::readIconImage) }
+
+    for ((logo, file) in logoFiles) {
+        val image =
+            if (file != null) {
+                readIconImage(file)
+                    ?: error("AppX asset is not a readable image: ${file.absolutePath}")
+            } else {
+                fallbackImage
+            }
+        if (image == null) {
+            onWarn(
+                "No AppX ${logo.baseName} and no readable app icon to make it from: the package gets " +
+                    "electron-builder's sample logo, which the Microsoft Store rejects. Set " +
+                    "windows.appx.${logo.name.replaceFirstChar { it.lowercase() }}.",
+            )
+            continue
+        }
+        val enlarged = writeAppXAssets(logo, image, assetsDir)
+        if (enlarged.isNotEmpty()) {
+            onWarn(
+                "AppX ${logo.baseName}: the ${image.width}x${image.height} source is enlarged for " +
+                    "${enlarged.joinToString { it.fileName }}. Provide a larger image for a sharp logo " +
+                    "at high display scaling.",
+            )
+        }
+    }
+}
+
 private fun fitToCanvas(
     source: BufferedImage,
     width: Int,

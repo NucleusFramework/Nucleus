@@ -7,13 +7,16 @@ package dev.nucleusframework.desktop.application.dsl
 
 /** Publish mode for electron-builder output. */
 enum class PublishMode(
-    internal val id: String,
+    val id: String,
 ) {
-    /** Disable auto-update publishing. latest-*.yml metadata is still generated locally for all updatable formats. */
+    /** Disable auto-update publishing. `latest-*.yml` metadata is still generated locally. */
     Never("never"),
 
     /** Publish to GitHub/S3 if configured (detects git tag). */
     Auto("onTag"),
+
+    /** Publish on git tag or draft release. */
+    OnTagOrDraft("onTagOrDraft"),
 
     /** Always publish even without git tag. */
     Always("always"),

@@ -5,6 +5,8 @@
 
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.internal.utils.OS
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -363,6 +365,21 @@ public object NativeLibArchDetector {
     private const val CPU_TYPE_X86_64 = 0x01000007
     private const val CPU_TYPE_ARM64 = 0x0100000C
 }
+
+/** Maps a core [OS] to [NativeLibArchDetector.NativeOs]. */
+public fun nativeOsFor(os: OS): NativeLibArchDetector.NativeOs =
+    when (os) {
+        OS.Linux -> NativeLibArchDetector.NativeOs.LINUX
+        OS.MacOS -> NativeLibArchDetector.NativeOs.MACOS
+        OS.Windows -> NativeLibArchDetector.NativeOs.WINDOWS
+    }
+
+/** Maps a core [Arch] to [NativeLibArchDetector.NativeArch]. */
+public fun nativeArchFor(arch: Arch): NativeLibArchDetector.NativeArch =
+    when (arch) {
+        Arch.X64 -> NativeLibArchDetector.NativeArch.X64
+        Arch.Arm64 -> NativeLibArchDetector.NativeArch.ARM64
+    }
 
 /**
  * Whether a native lib entry can be stripped from a JAR for the given target.
