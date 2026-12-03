@@ -14,6 +14,7 @@ import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.desktop.application.internal.APP_EXECUTABLE_TYPE
 import dev.nucleusframework.desktop.application.internal.APP_ID
 import dev.nucleusframework.desktop.application.internal.APP_RESOURCES_DIR
+import dev.nucleusframework.desktop.application.internal.CONFIGURE_SWING_GLOBALS
 import dev.nucleusframework.desktop.application.internal.SKIKO_LIBRARY_PATH
 import java.io.File
 
@@ -272,6 +273,15 @@ private fun buildJavaOptions(
 ): List<String> {
     val dist = config.application.nativeDistributions
     val opts = mutableListOf<String>()
+    opts += "-D$CONFIGURE_SWING_GLOBALS=true"
+    if (inputs.effectiveJvmArgs.none { it.startsWith("--enable-native-access=") }) {
+        opts += "--enable-native-access=ALL-UNNAMED"
+    }
+    if (OsUtils.currentOs == HostOs.MacOS) {
+        opts += "--add-opens=java.desktop/sun.awt=ALL-UNNAMED"
+        opts += "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED"
+        opts += "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED"
+    }
     opts += "-D$APP_RESOURCES_DIR=\$APPDIR/resources"
     opts += "-D$SKIKO_LIBRARY_PATH=\$APPDIR"
     if (hasUnpackedNucleusNatives) {

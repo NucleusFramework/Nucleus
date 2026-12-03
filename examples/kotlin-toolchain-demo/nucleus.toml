@@ -10,6 +10,11 @@ outputDir = "build/nucleus"
 mainClass = "MainKt"
 nucleusOptimization = true
 
+[application.graalvm]
+isEnabled = true
+imageName = "kotlin-toolchain-demo"
+maxHeapSizePercent = 25
+
 [application.nativeDistributions]
 packageName = "kotlin-toolchain-demo"
 appName = "Nucleus Kotlin Toolchain Demo"

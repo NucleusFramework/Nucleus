@@ -96,7 +96,7 @@ object ConfigLoader {
             singleJar = opt.singleJar ?: master,
             idleGc = opt.idleGc ?: master,
             lastJdk = opt.lastJdk ?: master,
-            partialRedraw = opt.partialRedraw ?: false,
+            partialRedraw = opt.partialRedraw ?: master,
             mallocArenas = opt.mallocArenas ?: master,
         )
     }
