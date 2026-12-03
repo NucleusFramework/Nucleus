@@ -4,6 +4,12 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoPointerIcon
 import java.awt.Cursor
+import java.util.concurrent.ConcurrentHashMap
+import java.util.logging.Level
+import java.util.logging.Logger
+
+private val cursorLogger: Logger = Logger.getLogger("dev.nucleusframework.window.tao.cursor")
+private val warnedCursorTypes: MutableSet<Class<*>> = ConcurrentHashMap.newKeySet()
 
 /**
  * Maps a Compose [PointerIcon] to the wire-format integer code consumed
@@ -38,6 +44,16 @@ internal fun PointerIcon.toTaoCursorIconCode(): Int {
             Cursor.NE_RESIZE_CURSOR, Cursor.SW_RESIZE_CURSOR -> TaoCursorIcon.NESW_RESIZE
             Cursor.NW_RESIZE_CURSOR, Cursor.SE_RESIZE_CURSOR -> TaoCursorIcon.NWSE_RESIZE
             else -> TaoCursorIcon.DEFAULT
+        }
+    }.onFailure { error ->
+        if (warnedCursorTypes.add(javaClass)) {
+            cursorLogger.log(
+                Level.WARNING,
+                "Failed to unwrap PointerIcon of type ${javaClass.name} via getCursor(); " +
+                    "falling back to the default cursor. Under ProGuard/R8, keep " +
+                    "androidx.compose.ui.input.pointer.AwtCursor#getCursor() or use TaoPointerIcons.",
+                error,
+            )
         }
     }.getOrDefault(TaoCursorIcon.DEFAULT)
 }

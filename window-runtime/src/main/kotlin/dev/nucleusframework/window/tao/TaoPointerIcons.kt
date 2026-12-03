@@ -23,8 +23,11 @@ internal class TaoPointerIcon(
  * They resolve to the platform's own shapes (AppKit `openHandCursor` /
  * `closedHandCursor`, the freedesktop `grab` / `grabbing` themed cursors, the
  * Win32 equivalents), and fall back to the arrow where a platform has none.
- * Compose Desktop's AWT-based `PointerIcon(Cursor(…))` is not usable on this
- * backend — the process runs without AWT.
+ * Prefer them over Compose Desktop's `PointerIcon(java.awt.Cursor)`: they avoid
+ * AWT and reflection altogether. Apps that still pass `PointerIcon(Cursor(…))`
+ * rely on reflective access to `androidx.compose.ui.input.pointer.AwtCursor.getCursor()`,
+ * which must be kept when shrinking with ProGuard/R8 (included in Nucleus's default
+ * and consumer ProGuard rules).
  */
 public object TaoPointerIcons {
     /** Open hand: this element can be picked up. The hover state of a drag handle. */

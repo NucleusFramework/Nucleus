@@ -13,3 +13,10 @@
 # kotlinx-coroutines' MainDispatcherLoader resolves the factory via the
 # service file — keep it from being renamed or removed.
 -keep class kotlinx.coroutines.internal.MainDispatcherFactory
+
+# TaoCursorMappingKt.toTaoCursorIconCode unwraps Compose's AwtCursor via
+# getMethod("getCursor"); without this rule ProGuard shrinks getCursor() away
+# and every PointerIcon(java.awt.Cursor) falls back to the default arrow.
+-keepclassmembers class androidx.compose.ui.input.pointer.AwtCursor {
+    public java.awt.Cursor getCursor();
+}
