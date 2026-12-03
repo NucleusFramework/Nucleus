@@ -5,16 +5,16 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.CoreRuntimeImage
-import dev.nucleusframework.desktop.application.internal.ExternalToolRunner
 import dev.nucleusframework.desktop.application.internal.NucleusProperties
-import dev.nucleusframework.desktop.application.internal.files.normalizedPath
+import dev.nucleusframework.desktop.application.internal.asCoreExec
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.clearDirs
 import dev.nucleusframework.internal.utils.delete
 import dev.nucleusframework.internal.utils.ioFile
-import dev.nucleusframework.internal.utils.jvmToolFile
 import dev.nucleusframework.internal.utils.notNullProperty
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.SuggestModulesRequest
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFileProperty
@@ -30,10 +30,12 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
+import java.io.File
 
 /**
- * Runs `jdeps --print-module-deps` over the application classpath and logs a `modules(...)` DSL line listing
- * the JDK modules it needs beyond the default runtime modules.
+ * Runs `jdeps --print-module-deps` over the application classpath via
+ * [NucleusPackaging.suggestRuntimeModules] and logs a `modules(...)` DSL line listing the JDK
+ * modules it needs beyond the default runtime modules.
  */
 @DisableCachingByDefault(because = "Depends on external jdeps tool")
 abstract class AbstractSuggestModulesTask : AbstractNucleusTask() {
@@ -63,32 +65,23 @@ abstract class AbstractSuggestModulesTask : AbstractNucleusTask() {
     /** Runs `jdeps` and logs the suggested runtime modules. */
     @TaskAction
     fun run() {
-        val jtool = jvmToolFile("jdeps", javaHome = javaHome)
-
         fileOperations.clearDirs(workingDir)
-        val args =
-            arrayListOf<String>().apply {
-                add("--print-module-deps")
-                add("--ignore-missing-deps")
-                add("--multi-release")
-                add(jvmTarget.get())
-                add("--class-path")
-                add(files.joinToString(java.io.File.pathSeparator) { it.normalizedPath() })
-                add(launcherMainJar.ioFile.normalizedPath())
-            }
-
         try {
-            runExternalTool(
-                tool = jtool,
-                args = args,
-                logToConsole = ExternalToolRunner.LogToConsole.Never,
-                processStdout = { output ->
-                    val suggestedModules = CoreRuntimeImage.parseSuggestedModules(output, excludeDefaultModules = true)
-                    val suggestion = "modules(${suggestedModules.joinToString(", ") { "\"$it\"" }})"
-                    logger.quiet("Suggested runtime modules to include:")
-                    logger.quiet(suggestion)
-                },
-            )
+            val suggestedModules =
+                NucleusPackaging.suggestRuntimeModules(
+                    request =
+                        SuggestModulesRequest(
+                            javaHome = File(javaHome.get()),
+                            jdkFeatureVersion = jvmTarget.get().toIntOrNull() ?: MIN_JAVA_RUNTIME_VERSION,
+                            jars = files.files.toList(),
+                            mainJar = launcherMainJar.ioFile,
+                            excludeDefaultModules = true,
+                        ),
+                    services = logger.asPackagingServices(processExecutor = execOperations.asCoreExec()),
+                )
+            val suggestion = "modules(${suggestedModules.joinToString(", ") { "\"$it\"" }})"
+            logger.quiet("Suggested runtime modules to include:")
+            logger.quiet(suggestion)
         } finally {
             if (!NucleusProperties.preserveWorkingDir(providers).get()) {
                 fileOperations.delete(workingDir)

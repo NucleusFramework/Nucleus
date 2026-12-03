@@ -6,8 +6,8 @@ import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
-import dev.nucleusframework.cli.toolchains.JdkInfo
 import dev.nucleusframework.desktop.application.internal.AotJarTimestamps
+import dev.nucleusframework.packaging.JdkRuntimeInfo
 import dev.nucleusframework.desktop.application.internal.CoreAotCache
 import dev.nucleusframework.desktop.application.internal.CoreArgFile
 import dev.nucleusframework.internal.utils.OS
@@ -28,7 +28,7 @@ internal object AotCacheEngine {
         appImage: AppImageResult,
         aotConfig: AotCacheConfig,
         javaHome: File,
-        jdkInfo: JdkInfo,
+        jdkInfo: JdkRuntimeInfo,
         logger: CliLogger,
         runner: ProcessRunner,
     ): File {

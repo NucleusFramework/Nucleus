@@ -15,7 +15,6 @@ import dev.nucleusframework.cli.pipeline.graalvm.GraalvmCompileOptions
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataBundle
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmPgoRequest
-import dev.nucleusframework.cli.toolchains.JdkInfo
 import dev.nucleusframework.cli.toolchains.JdkProvisioner
 import dev.nucleusframework.cli.toolchains.ProguardProvisioner
 import dev.nucleusframework.desktop.application.dsl.PublishMode
@@ -24,10 +23,13 @@ import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.CheckRuntimeRequest
 import dev.nucleusframework.packaging.FlattenJarsRequest
+import dev.nucleusframework.packaging.JdkRuntimeInfo
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.packaging.PrepareJarsRequest
+import dev.nucleusframework.packaging.RuntimeImageRequest
 import java.io.File
 
 /** Output of [PipelineOrchestrator.prepareJars]. */
@@ -50,11 +52,15 @@ internal class PipelineOrchestrator(
     private val services: PackagingServices = CoreBridge.asPackagingServices(logger, runner)
 
     /** Resolves and validates the packaging JDK for [loaded]. */
-    fun resolveJdk(loaded: LoadedConfig): Pair<File, JdkInfo> {
+    fun resolveJdk(loaded: LoadedConfig): Pair<File, JdkRuntimeInfo> {
         val app = loaded.config.application
         val opt = ConfigLoader.resolveOptimizations(app)
         val javaHome = JdkProvisioner.resolveJavaHome(app.javaHome, opt.lastJdk, logger, runner)
-        val info = RuntimeImageEngine.checkRuntime(javaHome, logger, runner)
+        val info =
+            NucleusPackaging.checkRuntime(
+                request = CheckRuntimeRequest(javaHome = javaHome, checkJdkVendor = false),
+                services = services,
+            )
         return javaHome to info
     }
 
@@ -156,14 +162,17 @@ internal class PipelineOrchestrator(
     fun createRuntimeImage(loaded: LoadedConfig): File {
         val (javaHome, jdkInfo) = resolveJdk(loaded)
         val inputs = BuildInputResolver.resolve(loaded, logger, runner, requireJars = false)
-        return RuntimeImageEngine.createRuntimeImage(
-            javaHome = javaHome,
-            jdkInfo = jdkInfo,
-            dist = loaded.config.application.nativeDistributions,
-            projectDir = loaded.projectDir,
-            outputDir = inputs.outputDir,
-            logger = logger,
-            runner = runner,
+        return NucleusPackaging.createRuntimeImage(
+            config = loaded.config.application,
+            request =
+                RuntimeImageRequest(
+                    javaHome = javaHome,
+                    outputDir = inputs.outputDir.resolve("runtime"),
+                    jdkFeatureVersion = jdkInfo.featureVersion,
+                    availableModules = jdkInfo.availableModules,
+                    projectDir = loaded.projectDir,
+                ),
+            services = services,
         )
     }
 
@@ -177,14 +186,17 @@ internal class PipelineOrchestrator(
         val (javaHome, jdkInfo) = resolveJdk(loaded)
         val prepared = prepareJars(loaded, release = release, sandboxed = sandboxed)
         val runtimeDir =
-            RuntimeImageEngine.createRuntimeImage(
-                javaHome = javaHome,
-                jdkInfo = jdkInfo,
-                dist = loaded.config.application.nativeDistributions,
-                projectDir = loaded.projectDir,
-                outputDir = prepared.inputs.outputDir,
-                logger = logger,
-                runner = runner,
+            NucleusPackaging.createRuntimeImage(
+                config = loaded.config.application,
+                request =
+                    RuntimeImageRequest(
+                        javaHome = javaHome,
+                        outputDir = prepared.inputs.outputDir.resolve("runtime"),
+                        jdkFeatureVersion = jdkInfo.featureVersion,
+                        availableModules = jdkInfo.availableModules,
+                        projectDir = loaded.projectDir,
+                    ),
+                services = services,
             )
         val subDir = if (sandboxed) "app-sandbox" else "app"
         val destRoot = prepared.inputs.outputDir.resolve(subDir)
