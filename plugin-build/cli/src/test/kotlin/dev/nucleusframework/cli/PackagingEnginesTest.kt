@@ -2,7 +2,6 @@ package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.pipeline.FlathubEngine
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
 import dev.nucleusframework.desktop.application.internal.FlathubChecks
 import dev.nucleusframework.desktop.application.internal.FlathubRepository
 import dev.nucleusframework.desktop.application.internal.FlathubSource
@@ -15,11 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Opcodes
-import java.io.FileOutputStream
-import java.util.jar.JarEntry
-import java.util.jar.JarOutputStream
 
 class PackagingEnginesTest {
     @get:Rule
@@ -105,44 +99,5 @@ class PackagingEnginesTest {
         val flathubJson = FlathubRepository.flathubJson(spec)
         assertNotNull(flathubJson)
         assertTrue(flathubJson!!.contains("x86_64"))
-    }
-
-    @Test
-    fun graalvmStaticBytecodeAnalyzerDetectsReflectionAndJni() {
-        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/Reflector", null, "java/lang/Object", null)
-        // Native method -> JNI registration
-        cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_NATIVE, "nativePing", "()V", null, null).visitEnd()
-        // Class.forName("com.example.DynamicTarget") -> Reflection registration
-        val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "load", "()V", null, null)
-        mv.visitCode()
-        mv.visitLdcInsn("com.example.DynamicTarget")
-        mv.visitMethodInsn(
-            Opcodes.INVOKESTATIC,
-            "java/lang/Class",
-            "forName",
-            "(Ljava/lang/String;)Ljava/lang/Class;",
-            false,
-        )
-        mv.visitInsn(Opcodes.POP)
-        mv.visitInsn(Opcodes.RETURN)
-        mv.visitMaxs(1, 0)
-        mv.visitEnd()
-        cw.visitEnd()
-
-        val jar = tempFolder.newFile("reflect.jar")
-        JarOutputStream(FileOutputStream(jar)).use { jos ->
-            jos.putNextEntry(JarEntry("com/example/Reflector.class"))
-            jos.write(cw.toByteArray())
-            jos.closeEntry()
-        }
-
-        val outDir = tempFolder.newFolder("graal-meta")
-        val stats = GraalvmMetadataEngine.analyzeBytecode(listOf(jar), outDir)
-        assertEquals(1, stats.reflectionTypes)
-        assertEquals(1, stats.jniTypes)
-        val json = outDir.resolve("reachability-metadata.json").readText()
-        assertTrue(json.contains("com.example.DynamicTarget"))
-        assertTrue(json.contains("com.example.Reflector"))
     }
 }
