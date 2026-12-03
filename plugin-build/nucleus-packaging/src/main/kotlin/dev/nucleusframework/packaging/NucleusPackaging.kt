@@ -257,4 +257,46 @@ public object NucleusPackaging {
         request: NotarizeRequest,
         services: PackagingServices = PackagingServices(),
     ): NotarizeResult = NotarizationStep.notarize(config, request, services)
+
+    /**
+     * Prepares the full GraalVM reachability metadata stack (L1 library metadata, L2 Oracle
+     * metadata repository, L3 platform metadata, static ASM bytecode analysis, and project
+     * resources) ready for `-H:ConfigurationFileDirectories=`.
+     */
+    public fun prepareGraalvmMetadata(
+        config: PackagingConfig,
+        request: GraalvmMetadataRequest,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmMetadataBundle = GraalvmMetadataStep.prepareMetadata(config, request, services)
+
+    /**
+     * Compiles a flattened uber JAR into a GraalVM native executable and stages the distributable
+     * directory (binary, unpacked Nucleus JNI libraries, Skiko/GUI companion libraries, layered
+     * application resources, and Linux `patchelf`/strip post-processing).
+     */
+    public fun buildGraalvmNativeImage(
+        config: PackagingConfig,
+        request: GraalvmNativeImageRequest,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmNativeImageResult = GraalvmNativeImageStep.build(config, request, services)
+
+    /**
+     * Runs the application under the GraalVM tracing agent (`native-image-agent`) to merge runtime
+     * reachability metadata into [GraalvmAgentRequest.targetMetadataDir].
+     */
+    public fun runGraalvmTracingAgent(
+        config: PackagingConfig,
+        request: GraalvmAgentRequest,
+        services: PackagingServices = PackagingServices(),
+    ): Unit = GraalvmNativeImageStep.runAgent(config, request, services)
+
+    /**
+     * Executes the Oracle GraalVM Profile-Guided Optimization workflow: builds an instrumented
+     * binary, runs it to capture `default.iprof`, and compiles the final PGO-optimized binary.
+     */
+    public fun runGraalvmPgo(
+        config: PackagingConfig,
+        request: GraalvmPgoRequest,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmNativeImageResult = GraalvmNativeImageStep.runPgo(config, request, services)
 }

@@ -1239,6 +1239,24 @@ public final class dev/nucleusframework/packaging/GithubPublishConfig$Companion 
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/GraalvmAgentRequest {
+	public fun <init> (Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun component3 ()Ljava/io/File;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/util/List;)Ldev/nucleusframework/packaging/GraalvmAgentRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmAgentRequest;Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmAgentRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExtraAppArgs ()Ljava/util/List;
+	public final fun getTargetMetadataDir ()Ljava/io/File;
+	public final fun getToolchain ()Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun getUberJar ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/GraalvmConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/GraalvmConfig$Companion;
 	public fun <init> ()V
@@ -1314,6 +1332,29 @@ public final class dev/nucleusframework/packaging/GraalvmConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/GraalvmMetadataBundle {
+	public fun <init> (Ljava/util/List;IIIIII)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun copy (Ljava/util/List;IIIIII)Ldev/nucleusframework/packaging/GraalvmMetadataBundle;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmMetadataBundle;Ljava/util/List;IIIIIIILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmMetadataBundle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfigDirs ()Ljava/util/List;
+	public final fun getL1Files ()I
+	public final fun getL2MatchedLibraries ()I
+	public final fun getProjectResourceCount ()I
+	public final fun getStaticBundles ()I
+	public final fun getStaticJniTypes ()I
+	public final fun getStaticReflectionTypes ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/GraalvmMetadataRepoConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig$Companion;
 	public fun <init> ()V
@@ -1347,6 +1388,91 @@ public final class dev/nucleusframework/packaging/GraalvmMetadataRepoConfig$Comp
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/nucleusframework/packaging/GraalvmMetadataRequest {
+	public fun <init> (Ljava/util/List;Ljava/io/File;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/io/File;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/io/File;
+	public final fun component7 ()Ljava/io/File;
+	public final fun component8 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun copy (Ljava/util/List;Ljava/io/File;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;)Ldev/nucleusframework/packaging/GraalvmMetadataRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmMetadataRequest;Ljava/util/List;Ljava/io/File;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmMetadataRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJars ()Ljava/util/List;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getOracleMetadataRepoZip ()Ljava/io/File;
+	public final fun getProjectClassDirs ()Ljava/util/List;
+	public final fun getProjectResourceDirs ()Ljava/util/List;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun getUserMetadataDir ()Ljava/io/File;
+	public final fun getWorkDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmNativeImageRequest {
+	public fun <init> (Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;ZZLjava/io/File;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;ZZLjava/io/File;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component10 ()Ljava/io/File;
+	public final fun component11 ()Ljava/io/File;
+	public final fun component12 ()Z
+	public final fun component13 ()Z
+	public final fun component14 ()Ljava/io/File;
+	public final fun component15 ()Z
+	public final fun component16 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component17 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun component4 ()Ljava/io/File;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/io/File;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/io/File;
+	public final fun copy (Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;ZZLjava/io/File;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/GraalvmNativeImageRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmNativeImageRequest;Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;ZZLjava/io/File;ZLdev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmNativeImageRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllJars ()Ljava/util/List;
+	public final fun getAppResourcesDir ()Ljava/io/File;
+	public final fun getFallbackImageName ()Ljava/lang/String;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getOracleMetadataRepoZip ()Ljava/io/File;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getPgoInstrument ()Z
+	public final fun getPgoProfile ()Ljava/io/File;
+	public final fun getProjectDir ()Ljava/io/File;
+	public final fun getProjectResourceDirs ()Ljava/util/List;
+	public final fun getQuickBuild ()Z
+	public final fun getSandboxedMac ()Z
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun getToolchain ()Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun getUberJar ()Ljava/io/File;
+	public final fun getUserMetadataDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmNativeImageResult {
+	public fun <init> (Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmMetadataBundle;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ldev/nucleusframework/packaging/GraalvmMetadataBundle;
+	public final fun copy (Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmMetadataBundle;)Ldev/nucleusframework/packaging/GraalvmNativeImageResult;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmNativeImageResult;Ljava/io/File;Ljava/io/File;Ldev/nucleusframework/packaging/GraalvmMetadataBundle;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmNativeImageResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBinary ()Ljava/io/File;
+	public final fun getDistributableDir ()Ljava/io/File;
+	public final fun getMetadata ()Ldev/nucleusframework/packaging/GraalvmMetadataBundle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/packaging/GraalvmPgoConfig {
 	public static final field Companion Ldev/nucleusframework/packaging/GraalvmPgoConfig$Companion;
 	public fun <init> ()V
@@ -1376,6 +1502,44 @@ public final synthetic class dev/nucleusframework/packaging/GraalvmPgoConfig$$se
 
 public final class dev/nucleusframework/packaging/GraalvmPgoConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmPgoRequest {
+	public fun <init> (Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)V
+	public synthetic fun <init> (Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component10 ()Ljava/io/File;
+	public final fun component11 ()Ljava/io/File;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun component14 ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun component4 ()Ljava/io/File;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/io/File;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/io/File;
+	public final fun copy (Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;)Ldev/nucleusframework/packaging/GraalvmPgoRequest;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmPgoRequest;Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmPgoRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllJars ()Ljava/util/List;
+	public final fun getAppResourcesDir ()Ljava/io/File;
+	public final fun getExtraAppArgs ()Ljava/util/List;
+	public final fun getFallbackImageName ()Ljava/lang/String;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getOracleMetadataRepoZip ()Ljava/io/File;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getProjectDir ()Ljava/io/File;
+	public final fun getProjectResourceDirs ()Ljava/util/List;
+	public final fun getTargetArch ()Ldev/nucleusframework/packaging/TargetArch;
+	public final fun getTargetOs ()Ldev/nucleusframework/packaging/TargetOs;
+	public final fun getToolchain ()Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public final fun getUberJar ()Ljava/io/File;
+	public final fun getUserMetadataDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/packaging/GraalvmToolchainConfig {
@@ -1415,6 +1579,24 @@ public final synthetic class dev/nucleusframework/packaging/GraalvmToolchainConf
 
 public final class dev/nucleusframework/packaging/GraalvmToolchainConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmToolchainInfo {
+	public fun <init> (Ljava/io/File;Ljava/io/File;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/io/File;Ljava/io/File;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/io/File;Ljava/io/File;ZLjava/lang/String;)Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmToolchainInfo;Ljava/io/File;Ljava/io/File;ZLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmToolchainInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHome ()Ljava/io/File;
+	public final fun getNativeImage ()Ljava/io/File;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isOracle ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/packaging/JdkRuntimeInfo {
@@ -2029,6 +2211,8 @@ public abstract interface class dev/nucleusframework/packaging/NucleusLogger {
 
 public final class dev/nucleusframework/packaging/NucleusPackaging {
 	public static final field INSTANCE Ldev/nucleusframework/packaging/NucleusPackaging;
+	public final fun buildGraalvmNativeImage (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmNativeImageRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/GraalvmNativeImageResult;
+	public static synthetic fun buildGraalvmNativeImage$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmNativeImageRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmNativeImageResult;
 	public final fun checkRuntime (Ldev/nucleusframework/packaging/CheckRuntimeRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/JdkRuntimeInfo;
 	public static synthetic fun checkRuntime$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/CheckRuntimeRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/JdkRuntimeInfo;
 	public final fun cleanNativeLibs (Ljava/util/List;Ljava/io/File;Ldev/nucleusframework/packaging/TargetOs;Ldev/nucleusframework/packaging/TargetArch;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/util/List;
@@ -2050,6 +2234,8 @@ public final class dev/nucleusframework/packaging/NucleusPackaging {
 	public static synthetic fun packageInstaller$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PackageInstallerRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackageInstallerResult;
 	public final fun patchCaCertificates (Ldev/nucleusframework/packaging/PatchCaCertificatesRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/io/File;
 	public static synthetic fun patchCaCertificates$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PatchCaCertificatesRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/io/File;
+	public final fun prepareGraalvmMetadata (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmMetadataRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/GraalvmMetadataBundle;
+	public static synthetic fun prepareGraalvmMetadata$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmMetadataRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmMetadataBundle;
 	public final fun prepareJars (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PrepareJarsRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/PrepareJarsResult;
 	public static synthetic fun prepareJars$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/PrepareJarsRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PrepareJarsResult;
 	public final fun prepareSandboxedJars (Ldev/nucleusframework/packaging/SandboxJarsRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/SandboxJarsResult;
@@ -2057,6 +2243,10 @@ public final class dev/nucleusframework/packaging/NucleusPackaging {
 	public final fun probeRuntime (Ljava/io/File;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/JdkRuntimeInfo;
 	public static synthetic fun probeRuntime$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ljava/io/File;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/JdkRuntimeInfo;
 	public final fun resolveAppProperties (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/AppPropertiesRequest;)Ldev/nucleusframework/packaging/ResolvedAppProperties;
+	public final fun runGraalvmPgo (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmPgoRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/GraalvmNativeImageResult;
+	public static synthetic fun runGraalvmPgo$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmPgoRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmNativeImageResult;
+	public final fun runGraalvmTracingAgent (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmAgentRequest;Ldev/nucleusframework/packaging/PackagingServices;)V
+	public static synthetic fun runGraalvmTracingAgent$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/GraalvmAgentRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)V
 	public final fun runJvmArgs (Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/RunJvmArgsRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ljava/util/List;
 	public static synthetic fun runJvmArgs$default (Ldev/nucleusframework/packaging/NucleusPackaging;Ldev/nucleusframework/packaging/PackagingConfig;Ldev/nucleusframework/packaging/RunJvmArgsRequest;Ldev/nucleusframework/packaging/PackagingServices;ILjava/lang/Object;)Ljava/util/List;
 	public final fun runProguard (Ldev/nucleusframework/packaging/ProguardStepRequest;Ldev/nucleusframework/packaging/PackagingServices;)Ldev/nucleusframework/packaging/ProguardStepResult;

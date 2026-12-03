@@ -8,14 +8,9 @@ import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmBuildEngine
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmBuildRequest
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmBuildResult
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmCompileOptions
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataBundle
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
-import dev.nucleusframework.cli.pipeline.graalvm.GraalvmPgoRequest
 import dev.nucleusframework.cli.toolchains.CachePaths
+import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
+import dev.nucleusframework.cli.toolchains.HttpDownloader
 import dev.nucleusframework.cli.toolchains.JdkProvisioner
 import dev.nucleusframework.cli.toolchains.NodeProvisioner
 import dev.nucleusframework.cli.toolchains.ProguardProvisioner
@@ -31,6 +26,14 @@ import dev.nucleusframework.packaging.AppImageResult
 import dev.nucleusframework.packaging.AppPropertiesRequest
 import dev.nucleusframework.packaging.CheckRuntimeRequest
 import dev.nucleusframework.packaging.FlattenJarsRequest
+import dev.nucleusframework.packaging.GraalvmAgentRequest
+import dev.nucleusframework.packaging.GraalvmConfig
+import dev.nucleusframework.packaging.GraalvmMetadataBundle
+import dev.nucleusframework.packaging.GraalvmMetadataRequest
+import dev.nucleusframework.packaging.GraalvmNativeImageRequest
+import dev.nucleusframework.packaging.GraalvmNativeImageResult
+import dev.nucleusframework.packaging.GraalvmPgoRequest
+import dev.nucleusframework.packaging.GraalvmToolchainInfo
 import dev.nucleusframework.packaging.JdkRuntimeInfo
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.PackageInstallerRequest
@@ -358,14 +361,18 @@ internal class PipelineOrchestrator(
         val userMetadataDir = AppIdentityResolver.resolveGraalvmMetadataDir(gcfg, loaded.projectDir)
         val resDirs = AppIdentityResolver.resolveProjectResourceDirs(loaded.config, loaded.projectDir)
         val workDir = prepared.inputs.outputDir.resolve("graalvm/metadata")
-        return GraalvmMetadataEngine.prepareAll(
-            config = gcfg,
-            jars = prepared.jars,
-            projectResourceDirs = resDirs,
-            userMetadataDir = userMetadataDir,
-            workDir = workDir,
-            logger = logger,
-            mainClass = prepared.inputs.mainClass,
+        return NucleusPackaging.prepareGraalvmMetadata(
+            config = loaded.config.application,
+            request =
+                GraalvmMetadataRequest(
+                    jars = prepared.jars,
+                    workDir = workDir,
+                    mainClass = prepared.inputs.mainClass,
+                    projectResourceDirs = resDirs,
+                    userMetadataDir = userMetadataDir,
+                    oracleMetadataRepoZip = resolveOracleRepoZip(gcfg),
+                ),
+            services = services,
         )
     }
 
@@ -374,34 +381,39 @@ internal class PipelineOrchestrator(
         loaded: LoadedConfig,
         quickBuild: Boolean = false,
         sandboxedMac: Boolean = false,
-    ): GraalvmBuildResult {
+    ): GraalvmNativeImageResult {
         val prepared = prepareJars(loaded, release = false, sandboxed = false)
         val uberJar = prepared.inputs.outputDir.resolve("graalvm/${prepared.inputs.packageName}-uber.jar")
         NucleusPackaging.flattenJars(
             FlattenJarsRequest(prepared.jars, uberJar, prepared.inputs.mainClass),
             services,
         )
+        val gcfg = loaded.config.application.graalvm
         val outDir = prepared.inputs.outputDir.resolve("graalvm")
         val profile =
-            loaded.config.application.graalvm.pgo.profile?.let { resolvePath(loaded.projectDir, it) }
+            gcfg.pgo.profile?.let { resolvePath(loaded.projectDir, it) }
                 ?: outDir.resolve("default.iprof").takeIf { it.isFile }
-        val options =
-            GraalvmCompileOptions(
-                quickBuild = quickBuild,
-                pgoProfile = profile,
-                sandboxedMac = sandboxedMac,
-            )
-        return GraalvmBuildEngine.build(
-            GraalvmBuildRequest(
-                config = loaded.config,
-                baseDir = loaded.projectDir,
-                uberJar = uberJar,
-                allJars = prepared.jars,
-                outputDir = outDir,
-                options = options,
-            ),
-            logger = logger,
-            runner = runner,
+        return NucleusPackaging.buildGraalvmNativeImage(
+            config = loaded.config.application,
+            request =
+                GraalvmNativeImageRequest(
+                    uberJar = uberJar,
+                    allJars = prepared.jars,
+                    toolchain = resolveGraalvmToolchain(gcfg),
+                    outputDir = outDir,
+                    fallbackImageName = AppIdentityResolver.resolveGraalvmImageName(loaded.config),
+                    mainClass = prepared.inputs.mainClass,
+                    projectDir = loaded.projectDir,
+                    projectResourceDirs =
+                        AppIdentityResolver.resolveProjectResourceDirs(loaded.config, loaded.projectDir),
+                    userMetadataDir = AppIdentityResolver.resolveGraalvmMetadataDir(gcfg, loaded.projectDir),
+                    oracleMetadataRepoZip = resolveOracleRepoZip(gcfg),
+                    appResourcesDir = resolveConfiguredAppResourcesDir(loaded),
+                    quickBuild = quickBuild,
+                    pgoProfile = profile,
+                    sandboxedMac = sandboxedMac,
+                ),
+            services = services,
         )
     }
 
@@ -472,37 +484,97 @@ internal class PipelineOrchestrator(
             FlattenJarsRequest(prepared.jars, uberJar, prepared.inputs.mainClass),
             services,
         )
+        val gcfg = loaded.config.application.graalvm
         val targetDir =
             AppIdentityResolver.resolveGraalvmTargetMetadataDir(
-                gcfg = loaded.config.application.graalvm,
+                gcfg = gcfg,
                 baseDir = loaded.projectDir,
                 override = metadataDirOverride,
             )
-        GraalvmBuildEngine.runAgent(loaded.config, uberJar, targetDir, extraArgs, logger, runner)
+        NucleusPackaging.runGraalvmTracingAgent(
+            config = loaded.config.application,
+            request =
+                GraalvmAgentRequest(
+                    uberJar = uberJar,
+                    toolchain = resolveGraalvmToolchain(gcfg),
+                    targetMetadataDir = targetDir,
+                    extraAppArgs = extraArgs,
+                ),
+            services = services,
+        )
     }
 
     /** Runs GraalVM Profile-Guided Optimization (Oracle GraalVM). */
     fun graalvmPgo(
         loaded: LoadedConfig,
         extraArgs: List<String>,
-    ): GraalvmBuildResult {
+    ): GraalvmNativeImageResult {
         val prepared = prepareJars(loaded, release = false, sandboxed = false)
         val uberJar = prepared.inputs.outputDir.resolve("graalvm/${prepared.inputs.packageName}-uber.jar")
         NucleusPackaging.flattenJars(
             FlattenJarsRequest(prepared.jars, uberJar, prepared.inputs.mainClass),
             services,
         )
-        return GraalvmBuildEngine.runPgo(
-            GraalvmPgoRequest(
-                config = loaded.config,
-                baseDir = loaded.projectDir,
-                uberJar = uberJar,
-                allJars = prepared.jars,
-                outputDir = prepared.inputs.outputDir.resolve("graalvm"),
-                extraAppArgs = extraArgs,
-            ),
-            logger = logger,
-            runner = runner,
+        val gcfg = loaded.config.application.graalvm
+        return NucleusPackaging.runGraalvmPgo(
+            config = loaded.config.application,
+            request =
+                GraalvmPgoRequest(
+                    uberJar = uberJar,
+                    allJars = prepared.jars,
+                    toolchain = resolveGraalvmToolchain(gcfg),
+                    outputDir = prepared.inputs.outputDir.resolve("graalvm"),
+                    fallbackImageName = AppIdentityResolver.resolveGraalvmImageName(loaded.config),
+                    mainClass = prepared.inputs.mainClass,
+                    projectDir = loaded.projectDir,
+                    projectResourceDirs =
+                        AppIdentityResolver.resolveProjectResourceDirs(loaded.config, loaded.projectDir),
+                    userMetadataDir = AppIdentityResolver.resolveGraalvmMetadataDir(gcfg, loaded.projectDir),
+                    oracleMetadataRepoZip = resolveOracleRepoZip(gcfg),
+                    appResourcesDir = resolveConfiguredAppResourcesDir(loaded),
+                    extraAppArgs = extraArgs,
+                ),
+            services = services,
         )
+    }
+
+    private fun resolveGraalvmToolchain(gcfg: GraalvmConfig): GraalvmToolchainInfo {
+        val graal = GraalvmProvisioner.resolve(gcfg.toolchain, logger, runner)
+        return GraalvmToolchainInfo(
+            home = graal.home,
+            nativeImage = graal.nativeImage,
+            isOracle = graal.isOracle,
+            version = graal.graalvmVersion,
+        )
+    }
+
+    private fun resolveConfiguredAppResourcesDir(loaded: LoadedConfig): File? =
+        loaded.config.build.appResourcesDir
+            ?.takeIf { it.isNotBlank() }
+            ?.let { resolvePath(loaded.projectDir, it) }
+            ?.takeIf { it.isDirectory }
+
+    private fun resolveOracleRepoZip(gcfg: GraalvmConfig): File? {
+        val repoCfg = gcfg.metadataRepository
+        if (!repoCfg.enabled) return null
+        val local = repoCfg.localZip?.takeIf { it.isNotBlank() }?.let(::File)
+        if (local != null) return local.takeIf { it.isFile }
+        val cached =
+            CachePaths
+                .metadataRepoDir(repoCfg.version)
+                .resolve("graalvm-reachability-metadata-${repoCfg.version}.zip")
+        if (!cached.isFile) {
+            val url =
+                "https://github.com/oracle/graalvm-reachability-metadata/releases/download/" +
+                    "${repoCfg.version}/graalvm-reachability-metadata-${repoCfg.version}.zip"
+            runCatching {
+                logger.lifecycle("Downloading Oracle GraalVM metadata repository v${repoCfg.version}...")
+                HttpDownloader.downloadFile(url, cached, logger)
+            }.onFailure { err ->
+                logger.warn("Could not download Oracle metadata repository (${err.message}); continuing without L2")
+                return null
+            }
+        }
+        return cached.takeIf { it.isFile }
     }
 }
