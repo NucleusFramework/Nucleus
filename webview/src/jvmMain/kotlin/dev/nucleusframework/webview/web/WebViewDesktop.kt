@@ -358,6 +358,20 @@ public actual fun ActualWebView(
         }
     }
 
+    DisposableEffect(nativeWebView, state) {
+        nativeWebView.setPermissionRequestHandler { request ->
+            val handler = state.onPermissionRequest
+            if (handler != null) {
+                handler(request)
+            } else {
+                request.deny()
+            }
+        }
+        onDispose {
+            nativeWebView.setPermissionRequestHandler(null)
+        }
+    }
+
     // NativeView keeps the platform view its factory made first: a new backend for the same
     // call site needs a new NativeView, or it never gets its bounds.
     key(nativeWebView) {

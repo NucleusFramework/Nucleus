@@ -1,5 +1,7 @@
 package dev.nucleusframework.webview.web
 
+import dev.nucleusframework.webview.permission.WebPermissionRequest
+
 /**
  * Desktop [NativeWebView] base.
  *
@@ -87,6 +89,9 @@ public actual open class NativeWebView {
 
     /** Removes a listener added with [addNavigateListener]. */
     public open fun removeNavigateListener(listener: (String) -> Boolean): Unit = Unit
+
+    /** Sets the handler for web page media permission requests, or null to restore engine defaults. */
+    internal open fun setPermissionRequestHandler(handler: ((WebPermissionRequest) -> Unit)?): Unit = Unit
 
     /** Synchronous screenshot, or null. The built-in engines only capture asynchronously and return null here. */
     public open fun captureScreenshotNative(): ByteArray? = null
