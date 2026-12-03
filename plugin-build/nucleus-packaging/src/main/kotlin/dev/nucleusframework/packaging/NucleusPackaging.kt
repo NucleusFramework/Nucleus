@@ -10,6 +10,7 @@ import java.io.File
  * reading hidden environment or process state.
  */
 @ExperimentalNucleusPackagingApi
+@Suppress("TooManyFunctions")
 public object NucleusPackaging {
     /**
      * Resolves all `nucleus/nucleus-app.properties` metadata and runtime optimization entries from
@@ -138,4 +139,50 @@ public object NucleusPackaging {
         request: PrepareJarsRequest,
         services: PackagingServices = PackagingServices(),
     ): PrepareJarsResult = PrepareJarsStep.prepareJars(config, request, services)
+
+    /**
+     * Probes [javaHome] for its Java version, vendor, available JPMS modules, and presence of
+     * `jlink`, `jpackage`, `jdeps`, and `keytool` without failing on missing packaging tools.
+     */
+    public fun probeRuntime(
+        javaHome: File,
+        services: PackagingServices = PackagingServices(),
+    ): JdkRuntimeInfo = RuntimeImageStep.probeRuntime(javaHome, services)
+
+    /**
+     * Probes and validates a packaging JDK (minimum Java 17, required `jlink`/`jpackage` tools,
+     * and macOS Homebrew vendor guard) and returns its [JdkRuntimeInfo].
+     */
+    public fun checkRuntime(
+        request: CheckRuntimeRequest,
+        services: PackagingServices = PackagingServices(),
+    ): JdkRuntimeInfo = RuntimeImageStep.checkRuntime(request, services)
+
+    /**
+     * Runs `jdeps --print-module-deps` across the application classpath to suggest required JPMS
+     * modules for `nativeDistributions.modules`.
+     */
+    public fun suggestRuntimeModules(
+        request: SuggestModulesRequest,
+        services: PackagingServices = PackagingServices(),
+    ): List<String> = RuntimeImageStep.suggestModules(request, services)
+
+    /**
+     * Builds a minimized Java runtime image via `jlink` (optionally stripping JRE fonts and
+     * importing configured `trustedCertificates` into `cacerts`) and returns the runtime directory.
+     */
+    public fun createRuntimeImage(
+        config: PackagingConfig,
+        request: RuntimeImageRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = RuntimeImageStep.createRuntimeImage(config, request, services)
+
+    /**
+     * Copies a JLink runtime image to [PatchCaCertificatesRequest.destRuntimeDir] (or patches it
+     * in-place when source and destination match) and imports CA certificates into `cacerts`.
+     */
+    public fun patchCaCertificates(
+        request: PatchCaCertificatesRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = RuntimeImageStep.patchCaCertificates(request, services)
 }

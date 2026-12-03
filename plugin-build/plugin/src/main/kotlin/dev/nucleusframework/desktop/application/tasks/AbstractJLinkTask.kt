@@ -8,7 +8,6 @@ package dev.nucleusframework.desktop.application.tasks
 import dev.nucleusframework.desktop.application.internal.CoreRuntimeImage
 import dev.nucleusframework.desktop.application.internal.JvmRuntimeProperties
 import dev.nucleusframework.desktop.application.internal.RuntimeCompressionLevel
-import dev.nucleusframework.desktop.application.internal.cliArg
 import dev.nucleusframework.internal.utils.ioFile
 import dev.nucleusframework.internal.utils.notNullProperty
 import dev.nucleusframework.internal.utils.nullableProperty
@@ -76,17 +75,17 @@ abstract class AbstractJLinkTask : AbstractJvmToolOperationTask("jlink") {
                         },
                     configuredModules = modules.get(),
                 )
-            modulesToInclude.forEach { m ->
-                cliArg("--add-modules", m)
-            }
-
-            cliArg("--strip-debug", stripDebug)
-            cliArg("--no-header-files", noHeaderFiles)
-            cliArg("--no-man-pages", noManPages)
-            cliArg("--strip-native-commands", stripNativeCommands)
-            cliArg("--exclude-files=glob:/java.desktop/lib/fonts/**", stripJreFonts)
-            cliArg("--compress", compressionLevel.orNull?.id)
-
-            cliArg("--output", destinationDir)
+            addAll(
+                CoreRuntimeImage.buildJlinkArgs(
+                    modules = modulesToInclude,
+                    outputDir = destinationDir.orNull?.asFile,
+                    stripDebug = stripDebug.get(),
+                    noHeaderFiles = noHeaderFiles.get(),
+                    noManPages = noManPages.get(),
+                    stripNativeCommands = stripNativeCommands.get(),
+                    stripJreFonts = stripJreFonts.get(),
+                    compressionArg = compressionLevel.orNull?.id?.toString(),
+                ),
+            )
         }
 }

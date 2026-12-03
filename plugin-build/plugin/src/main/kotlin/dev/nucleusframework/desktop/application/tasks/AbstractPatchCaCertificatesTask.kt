@@ -5,11 +5,12 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.CoreRuntimeImage
 import dev.nucleusframework.desktop.application.internal.asCoreExec
-import dev.nucleusframework.desktop.application.internal.asNucleusLogger
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.notNullProperty
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PatchCaCertificatesRequest
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
@@ -24,13 +25,8 @@ import org.gradle.work.DisableCachingByDefault
 import java.io.File
 
 /**
- * Copies the JLink runtime image and imports CA certificates into its `cacerts` keystore.
- *
- * This task produces a patched copy of the runtime image in [destinationDir], so the original
- * [runtimeImageDir] (output of `createRuntimeImage`) is never modified in-place. The copy is
- * used as the runtime by `createDistributable` and `createSandboxedDistributable`.
- *
- * Import is idempotent: if an alias already exists in `cacerts` the entry is silently skipped.
+ * Copies the JLink runtime image and imports CA certificates into its `cacerts` keystore via
+ * [NucleusPackaging.patchCaCertificates].
  */
 @DisableCachingByDefault(because = "Copying the JVM runtime image is not worth caching")
 abstract class AbstractPatchCaCertificatesTask : AbstractNucleusTask() {
@@ -58,13 +54,15 @@ abstract class AbstractPatchCaCertificatesTask : AbstractNucleusTask() {
     /** Copies the runtime image into [destinationDir] and imports every certificate into its `cacerts`. */
     @TaskAction
     fun execute() {
-        CoreRuntimeImage.patchCaCertificates(
-            sourceRuntimeDir = runtimeImageDir.get().asFile,
-            destRuntimeDir = destinationDir.get().asFile,
-            certificates = certificates.files.toList(),
-            javaHome = File(javaHome.get()),
-            exec = execOperations.asCoreExec(),
-            logger = logger.asNucleusLogger(),
+        NucleusPackaging.patchCaCertificates(
+            request =
+                PatchCaCertificatesRequest(
+                    sourceRuntimeDir = runtimeImageDir.get().asFile,
+                    destRuntimeDir = destinationDir.get().asFile,
+                    certificates = certificates.files.toList(),
+                    javaHome = File(javaHome.get()),
+                ),
+            services = logger.asPackagingServices(processExecutor = execOperations.asCoreExec()),
         )
     }
 }

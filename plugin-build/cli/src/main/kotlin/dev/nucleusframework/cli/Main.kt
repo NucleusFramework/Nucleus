@@ -7,6 +7,7 @@ import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.JsonSchemaGenerator
 import dev.nucleusframework.cli.config.LoadedConfig
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.NucleusCliException
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.cliFail
@@ -14,7 +15,6 @@ import dev.nucleusframework.cli.pipeline.AppIdentityResolver
 import dev.nucleusframework.cli.pipeline.FlathubEngine
 import dev.nucleusframework.cli.pipeline.NotarizationEngine
 import dev.nucleusframework.cli.pipeline.PipelineOrchestrator
-import dev.nucleusframework.cli.pipeline.RuntimeImageEngine
 import dev.nucleusframework.cli.pipeline.UpdateFeedEngine
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
@@ -22,6 +22,8 @@ import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
 import dev.nucleusframework.desktop.application.internal.UpdateFeedServerOptions
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.SuggestModulesRequest
 import java.io.File
 import java.util.Locale
 import kotlin.system.exitProcess
@@ -200,7 +202,15 @@ internal object NucleusCliApp {
             "suggest-modules" -> {
                 val (javaHome, jdkInfo) = orchestrator.resolveJdk(loaded)
                 val prepared = orchestrator.prepareJars(loaded, release = false, sandboxed = false)
-                RuntimeImageEngine.suggestModules(javaHome, jdkInfo, prepared.jars, logger, runner)
+                NucleusPackaging.suggestRuntimeModules(
+                    request =
+                        SuggestModulesRequest(
+                            javaHome = javaHome,
+                            jdkFeatureVersion = jdkInfo.featureVersion,
+                            jars = prepared.jars,
+                        ),
+                    services = CoreBridge.asPackagingServices(logger, runner),
+                )
             }
             "app-properties" -> orchestrator.generateAppProperties(loaded)
             "prepare-jars" -> orchestrator.prepareJars(loaded, release = release, sandboxed = sandboxed)

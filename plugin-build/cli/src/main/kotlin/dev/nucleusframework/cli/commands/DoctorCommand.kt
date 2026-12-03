@@ -1,7 +1,7 @@
 package dev.nucleusframework.cli.commands
 
-import dev.nucleusframework.packaging.GraalvmToolchainConfig
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
@@ -13,6 +13,8 @@ import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.currentOS
 import dev.nucleusframework.internal.utils.findExecutableInPath
 import dev.nucleusframework.internal.utils.jvmToolPath
+import dev.nucleusframework.packaging.GraalvmToolchainConfig
+import dev.nucleusframework.packaging.NucleusPackaging
 import java.util.Locale
 
 /**
@@ -33,7 +35,7 @@ internal object DoctorCommand {
         val javaHome =
             runCatching { JdkProvisioner.resolveJavaHome(javaHomeOverride, false, logger, runner) }.getOrNull()
         if (javaHome != null) {
-            val info = JdkProvisioner.probe(javaHome, runner)
+            val info = NucleusPackaging.probeRuntime(javaHome, CoreBridge.asPackagingServices(logger, runner))
             logger.lifecycle(
                 "  JDK             : [OK] Java ${info.featureVersion} (${info.rawVersion}) " +
                     "at ${javaHome.absolutePath}",

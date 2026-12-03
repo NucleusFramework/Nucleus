@@ -50,6 +50,38 @@ public object CoreRuntimeImage {
     public fun defaultJlinkCompressionArg(jdkFeatureVersion: Int): String =
         if (jdkFeatureVersion >= JLINK_ZIP_COMPRESS_MIN_JDK) "zip-6" else RuntimeCompressionLevel.ZIP.id.toString()
 
+    /** Builds the `jlink` CLI arguments for creating a minimized runtime image at [outputDir]. */
+    @Suppress("LongParameterList")
+    public fun buildJlinkArgs(
+        modules: List<String>,
+        outputDir: File?,
+        stripDebug: Boolean = true,
+        noHeaderFiles: Boolean = true,
+        noManPages: Boolean = true,
+        stripNativeCommands: Boolean = true,
+        stripJreFonts: Boolean = true,
+        compressionArg: String? = null,
+    ): List<String> =
+        buildList {
+            if (modules.isNotEmpty()) {
+                add("--add-modules")
+                add(modules.joinToString(","))
+            }
+            if (stripDebug) add("--strip-debug")
+            if (noHeaderFiles) add("--no-header-files")
+            if (noManPages) add("--no-man-pages")
+            if (stripNativeCommands) add("--strip-native-commands")
+            if (stripJreFonts) add("--exclude-files=glob:/java.desktop/lib/fonts/**")
+            if (!compressionArg.isNullOrBlank()) {
+                add("--compress")
+                add(compressionArg)
+            }
+            if (outputDir != null) {
+                add("--output")
+                add(outputDir.absolutePath)
+            }
+        }
+
     /**
      * Builds a unique, human-readable keystore alias for [cert] (`<sanitized-name>-<8-char-sha256>`).
      */
