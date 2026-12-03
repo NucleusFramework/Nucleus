@@ -2,16 +2,16 @@ package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.pipeline.AppPropertiesGenerator
 import dev.nucleusframework.cli.pipeline.CleanNativeLibsProcessor
 import dev.nucleusframework.cli.pipeline.JarFlattener
-import dev.nucleusframework.cli.pipeline.ResolvedInputs
 import dev.nucleusframework.cli.pipeline.SandboxJarProcessor
 import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
 import dev.nucleusframework.desktop.application.internal.NucleusAppPropertiesWriter
 import dev.nucleusframework.desktop.application.internal.SandboxMarkers
 import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.NucleusPackaging
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -204,23 +204,18 @@ class JarProcessorsTest {
         val libJar = tempFolder.newFile("lib.jar")
         writeJar(libJar, mapOf("META-INF/services/com.example.Svc" to "com.example.ImplB\n".toByteArray()))
 
-        val inputs =
-            ResolvedInputs(
-                mainClass = "com.example.MainKt",
-                mainJar = dummyJar,
-                runtimeJars = listOf(dummyJar, libJar),
-                isUberJar = false,
-                stagedAppResourcesDir = tempFolder.newFolder("res"),
-                outputDir = tempFolder.newFolder("out"),
-                workDir = tempFolder.newFolder("work"),
-                optimizations = ConfigLoader.resolveOptimizations(cfg.application),
-                packageName = "my-app",
-                appName = "My App",
-                packageVersion = "2.1.0",
-                effectiveJvmArgs = emptyList(),
+        val appPropsResult =
+            NucleusPackaging.generateAppProperties(
+                config = cfg.application,
+                request =
+                    AppPropertiesRequest(
+                        fallbackAppName = "my-app",
+                        mainClass = "com.example.MainKt",
+                        createMetadataJar = true,
+                    ),
+                outputDir = tempFolder.newFolder("meta"),
             )
-
-        val metaJar = AppPropertiesGenerator.generate(cfg, inputs, tempFolder.newFolder("meta"))
+        val metaJar = requireNotNull(appPropsResult.metadataJar)
         val props = Properties()
         JarFile(metaJar).use { jf ->
             jf.getInputStream(jf.getJarEntry(NucleusAppPropertiesWriter.RESOURCE_ENTRY)).use(props::load)

@@ -21,7 +21,7 @@ class PackagingConfigTest {
         assertNull(config.mainClass)
         assertTrue(config.jvmArgs.isEmpty())
         assertNull(config.garbageCollector)
-        assertEquals("1.0.0", config.nativeDistributions.packageVersion)
+        assertNull(config.nativeDistributions.packageVersion)
         assertNull(config.nativeDistributions.compressionLevel)
         assertTrue(config.nativeDistributions.isSandboxed(TargetFormat.Flatpak))
         assertFalse(config.nativeDistributions.isSandboxed(TargetFormat.Deb))

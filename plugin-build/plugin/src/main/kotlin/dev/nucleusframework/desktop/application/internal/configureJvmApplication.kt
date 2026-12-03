@@ -12,8 +12,10 @@ import dev.nucleusframework.desktop.application.dsl.AotCacheSettings
 import dev.nucleusframework.desktop.application.dsl.PackagingBackend
 import dev.nucleusframework.desktop.application.dsl.PkgSettings
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.desktop.application.internal.electronbuilder.CoreElectronBuilderPackaging
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
+import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.TargetOs
 import dev.nucleusframework.desktop.application.internal.transforms.configureLayerDamageTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLcdTextDefaultTransform
 import dev.nucleusframework.desktop.application.internal.validation.validateMacBundleName
@@ -272,67 +274,37 @@ private fun JvmApplicationContext.configureCommonJvmDesktopTasks(): CommonJvmDes
  * to the main resources of the JVM target.
  */
 private fun JvmApplicationContext.registerGenerateAppProperties() {
+    val resolvedProps =
+        project.provider {
+            NucleusPackaging.resolveAppProperties(
+                config = app.toPackagingConfig(),
+                request =
+                    AppPropertiesRequest(
+                        fallbackAppName = project.name,
+                        fallbackVersion = project.version.toString().takeIf { it != "unspecified" },
+                        mainClass = app.mainClass,
+                        targetOs = TargetOs.current(),
+                    ),
+            )
+        }
     val generateAppProperties =
         tasks.register<AbstractGenerateAppPropertiesTask>(
             taskNameAction = "generate",
             taskNameObject = "appProperties",
         ) {
-            appId.set(resolvedAppIdProvider())
-            val resolvedAppName = app.nativeDistributions.appName
-                ?: app.nativeDistributions.packageName
-                ?: project.name
-            appName.set(resolvedAppName)
-            // AUMID must match the electron-builder appId (used in NSIS/MSI shortcut properties)
-            val resolvedAumid =
-                CoreElectronBuilderPackaging.resolveAppId(
-                    targetOS = OS.Windows,
-                    fallbackPackageName = app.nativeDistributions.packageName,
-                )
-            resolvedAumid?.let { appAumid.set(it) }
-            // The app image's version, in full: jpackage.app-version has the SemVer suffix
-            // dropped on Windows and macOS, so this is the only place the app reads it from.
-            appVersion.set(configuredPackageVersionFor(TargetFormat.RawAppImage))
-            app.nativeDistributions.vendor?.let { appVendor.set(it) }
-            app.nativeDistributions.description?.let { appDescription.set(it) }
-            // Store the computed StartupWMClass so graalvm-runtime can use it as
-            // WM_CLASS and GNOME can match the window to the .desktop file icon.
-            val wmClass =
-                app.nativeDistributions.linux.startupWMClass
-                    ?.takeIf { it.isNotBlank() }
-                    ?: app.mainClass?.replace('.', '-')
-            wmClass?.let { startupWmClass.set(it) }
-            // The Linux packages name their .desktop file after the executable
-            // (`linux.packageName ?: packageName`, see `executableName` below), while the
-            // jpackage launcher GTK takes its Wayland app_id from is named after the root
-            // packageName. Baked so the Tao backend can send the entry's name as the app_id.
-            (app.nativeDistributions.linux.packageName ?: app.nativeDistributions.packageName)
-                ?.takeIf { it.isNotBlank() }
-                ?.let { linuxDesktopEntryId.set(it) }
-            // Resolve AppX StartupTask TaskId (MSIX auto-launch injection).
-            // electron-builder hardcodes TaskId="SlackStartup" in the injected manifest
-            // (legacy from its Slack origins) — this is the TaskId the runtime must use
-            // to match the installed MSIX package. Custom overrides are possible but
-            // require the user to patch the generated manifest themselves.
-            val appxSettings = app.nativeDistributions.windows.appx
-            if (appxSettings.addAutoLaunchExtension) {
-                val taskId = appxSettings.startupTaskId ?: "SlackStartup"
-                startupTaskId.set(taskId)
-            }
-            // The COM class the widgets board activates: the same CLSID the AppX manifest declares.
-            windowsWidgetsClsid.set(
-                project.provider {
-                    val distributions = app.nativeDistributions
-                    if (distributions.windows.widgets.definitions.isEmpty()) {
-                        null
-                    } else {
-                        WindowsWidgetsPackaging.clsid(WindowsWidgetsPackaging.identity(distributions)).toString()
-                    }
-                },
-            )
-            // Native images have no launcher .cfg for the idle-GC -D flag; bake it here too.
-            idleGc.set(project.provider { app.optIdleGc })
-            partialRedraw.set(project.provider { app.optPartialRedraw })
-            mallocArenas.set(project.provider { app.optMallocArenas })
+            appId.set(resolvedProps.map { it.appId })
+            appName.set(project.provider { resolvedProps.get().appName })
+            appAumid.set(resolvedProps.map { it.appAumid })
+            appVersion.set(project.provider { resolvedProps.get().appVersion })
+            appVendor.set(project.provider { resolvedProps.get().appVendor })
+            appDescription.set(project.provider { resolvedProps.get().appDescription })
+            startupWmClass.set(project.provider { resolvedProps.get().startupWmClass })
+            linuxDesktopEntryId.set(project.provider { resolvedProps.get().linuxDesktopEntryId })
+            startupTaskId.set(project.provider { resolvedProps.get().startupTaskId })
+            windowsWidgetsClsid.set(project.provider { resolvedProps.get().windowsWidgetsClsid })
+            idleGc.set(resolvedProps.map { it.idleGc })
+            partialRedraw.set(resolvedProps.map { it.partialRedraw })
+            mallocArenas.set(resolvedProps.map { it.mallocArenas })
             outputDir.set(appTmpDir.dir("app-properties"))
         }
 

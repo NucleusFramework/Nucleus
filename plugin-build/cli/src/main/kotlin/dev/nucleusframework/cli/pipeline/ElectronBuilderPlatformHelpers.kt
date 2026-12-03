@@ -48,7 +48,7 @@ internal object ElectronBuilderPlatformHelpers {
             appImageDir = workingAppDir,
             targetFormat = request.targetFormat,
             logger = logger,
-            appVersion = dist.packageVersion,
+            appVersion = dist.packageVersion ?: "1.0.0",
         )
         return workingAppDir
     }

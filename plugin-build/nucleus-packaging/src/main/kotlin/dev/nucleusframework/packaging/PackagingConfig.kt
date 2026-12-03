@@ -207,7 +207,7 @@ public data class DistributionsConfig(
     val targetFormats: List<TargetFormat> = emptyList(),
     val packageName: String? = null,
     val appName: String? = null,
-    val packageVersion: String = "1.0.0",
+    val packageVersion: String? = null,
     val description: String? = null,
     val copyright: String? = null,
     val vendor: String? = null,

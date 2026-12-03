@@ -253,6 +253,7 @@ public data class AppXConfig(
     val backgroundColor: String = "transparent",
     val languages: List<String> = emptyList(),
     val addAutoLaunchExtension: Boolean = false,
+    val startupTaskId: String? = null,
     val setBuildNumber: Boolean = false,
     val storeLogo: String? = null,
     val square44x44Logo: String? = null,
@@ -295,6 +296,7 @@ public data class WindowsWidgetDefinitionConfig(
 @ExperimentalNucleusPackagingApi
 @Serializable
 public data class WindowsConfig(
+    val packageName: String? = null,
     val packageVersion: String? = null,
     val msiPackageVersion: String? = null,
     val exePackageVersion: String? = null,

@@ -135,7 +135,7 @@ internal object ElectronBuilderEngine {
             outputDir = outputDir,
             targetFormat = targetFormat,
             channel = resolveUpdateChannel(dist),
-            version = dist.packageVersion,
+            version = dist.packageVersion ?: "1.0.0",
             logger = logger,
         )
 
@@ -196,7 +196,7 @@ internal object ElectronBuilderEngine {
             metadata =
                 CoreElectronBuilderPackaging.PackageJsonMetadata(
                     rawName = executableName,
-                    version = dist.packageVersion,
+                    version = dist.packageVersion ?: "1.0.0",
                     description = dist.description,
                     vendor = dist.vendor,
                     homepage = dist.homepage,

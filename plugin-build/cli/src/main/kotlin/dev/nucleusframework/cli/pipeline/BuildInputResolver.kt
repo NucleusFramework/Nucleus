@@ -95,7 +95,7 @@ internal object BuildInputResolver {
             optimizations = optimizations,
             packageName = packageName,
             appName = appName,
-            packageVersion = dist.packageVersion,
+            packageVersion = dist.packageVersion ?: "1.0.0",
             effectiveJvmArgs = effectiveJvmArgs,
         )
     }
