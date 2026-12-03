@@ -15,7 +15,7 @@ class UpdateYmlGeneratorTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val logger = Logging.getLogger(UpdateYmlGeneratorTest::class.java)
+    private val logger = Logging.getLogger(UpdateYmlGeneratorTest::class.java).asNucleusLogger()
 
     @Test
     fun `a packaging output without a publish provider becomes a complete local feed`() {

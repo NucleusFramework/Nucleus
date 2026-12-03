@@ -62,6 +62,10 @@ fun Project.configurePluginBuildQuality() {
 
 configurePluginBuildQuality()
 
+project(":core") {
+    configurePluginBuildQuality()
+}
+
 project(":plugin") {
     configurePluginBuildQuality()
 }

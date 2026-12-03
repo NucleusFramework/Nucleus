@@ -95,7 +95,7 @@ abstract class ResolveReachabilityMetadataTask : DefaultTask() {
                 moduleToConfigVersion = overrides,
                 artifacts = artifacts,
                 outputDir = outputDir,
-                logger = logger,
+                logger = logger.asNucleusLogger(),
             )
 
         outFile.writeText(dirs.joinToString("\n") { it.absolutePath })
@@ -106,62 +106,4 @@ abstract class ResolveReachabilityMetadataTask : DefaultTask() {
             )
         }
     }
-}
-
-/**
- * Parse artifact coordinates from classpath JAR file paths.
- * Gradle caches JARs in: `~/.gradle/caches/modules-2/files-2.1/<group>/<name>/<version>/<hash>/<name>-<version>.jar`
- * Maven local stores in: `~/.m2/repository/<group-path>/<name>/<version>/<name>-<version>.jar`
- */
-internal data class ArtifactCoordinates(
-    val group: String,
-    val name: String,
-    val version: String,
-)
-
-internal fun parseArtifactsFromClasspath(files: Set<File>): List<ArtifactCoordinates> =
-    files
-        .asSequence()
-        .filter { it.name.endsWith(".jar") }
-        .mapNotNull { parseGradleCacheCoordinates(it) ?: parseMavenLocalCoordinates(it) }
-        .distinctBy { "${it.group}:${it.name}" }
-        .toList()
-
-/** Index of the `<hash>` segment relative to `files-2.1` in the Gradle cache layout. */
-private const val GRADLE_CACHE_HASH_OFFSET = 4
-
-/** Trailing `<name>/<version>/<file>` segments of the Maven local layout. */
-private const val MAVEN_TRAILING_SEGMENTS = 3
-
-/**
- * Gradle cache layout: `<cache-root>/modules-2/files-2.1/<group>/<name>/<version>/<hash>/<file>`
- */
-private fun parseGradleCacheCoordinates(file: File): ArtifactCoordinates? {
-    val parts = file.absolutePath.replace('\\', '/').split('/')
-    val filesIdx = parts.indexOfLast { it == "files-2.1" }
-    if (filesIdx < 0 || filesIdx + GRADLE_CACHE_HASH_OFFSET >= parts.size) return null
-    return ArtifactCoordinates(
-        group = parts[filesIdx + 1],
-        name = parts[filesIdx + 2],
-        version = parts[filesIdx + 3],
-    )
-}
-
-/**
- * Maven local layout: `<repo-root>/<group-path>/<name>/<version>/<file>`
- * Group path uses '/' separators (e.g., `org/apache/lucene`).
- */
-private fun parseMavenLocalCoordinates(file: File): ArtifactCoordinates? {
-    val parts = file.absolutePath.replace('\\', '/').split('/')
-    val repoIdx = parts.indexOfLast { it == "repository" }
-    if (repoIdx < 0 || repoIdx + MAVEN_TRAILING_SEGMENTS >= parts.size) return null
-    val version = parts[parts.size - 2]
-    val name = parts[parts.size - MAVEN_TRAILING_SEGMENTS]
-    val groupParts = parts.subList(repoIdx + 1, parts.size - MAVEN_TRAILING_SEGMENTS)
-    if (groupParts.isEmpty()) return null
-    return ArtifactCoordinates(
-        group = groupParts.joinToString("."),
-        name = name,
-        version = version,
-    )
 }

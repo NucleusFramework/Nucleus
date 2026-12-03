@@ -1,11 +1,8 @@
 package dev.nucleusframework.desktop.application.internal
 
-import groovy.json.JsonOutput
 import dev.nucleusframework.desktop.application.internal.analyzer.BytecodeAnalyzer
-import dev.nucleusframework.desktop.application.internal.analyzer.JniEntry
-import dev.nucleusframework.desktop.application.internal.analyzer.MethodSignature
 import dev.nucleusframework.desktop.application.internal.analyzer.ReflectionEntry
-import dev.nucleusframework.desktop.application.internal.analyzer.ResourcePattern
+import dev.nucleusframework.desktop.application.internal.analyzer.buildReachabilityMetadataJson
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -79,9 +76,6 @@ abstract class AnalyzeStaticMetadataTask : DefaultTask() {
      */
     @TaskAction
     fun analyze() {
-        // Always materialize the output directory so consumers can declare it as a
-        // non-optional @InputDirectory / inputs.dir without fingerprint failures when
-        // the classpath is empty (Gradle requires @OutputDirectory to exist after the task).
         val outDir = outputDir.get().asFile
         outDir.mkdirs()
 
@@ -148,7 +142,6 @@ abstract class AnalyzeStaticMetadataTask : DefaultTask() {
             "Project-class detector ($tag): ${entries.size} entr" +
                 if (entries.size == 1) "y" else "ies",
         )
-        // Cap log volume for the sledgehammer path (can register hundreds of types).
         val limit = if (tag == "project-class") MAX_LOGGED_PROJECT_CLASSES else Int.MAX_VALUE
         val sorted = entries.sortedBy { it.type }
         for (entry in sorted.take(limit)) {
@@ -162,86 +155,6 @@ abstract class AnalyzeStaticMetadataTask : DefaultTask() {
 
 /** Number of project classes listed in the log by the `reflectionForProjectClasses` path. */
 private const val MAX_LOGGED_PROJECT_CLASSES = 50
-
-/**
- * Builds a reachability-metadata.json string in the GraalVM format from analysis results.
- */
-internal fun buildReachabilityMetadataJson(
-    reflectionEntries: Set<ReflectionEntry>,
-    jniEntries: Set<JniEntry>,
-    resourcePatterns: Set<ResourcePattern>,
-): String {
-    val root = mutableMapOf<String, Any>()
-
-    if (reflectionEntries.isNotEmpty()) {
-        root["reflection"] =
-            reflectionEntries
-                .sortedBy { it.type }
-                .map { it.toJsonMap() }
-    }
-
-    if (jniEntries.isNotEmpty()) {
-        root["jni"] =
-            jniEntries
-                .sortedBy { it.type }
-                .map { it.toJsonMap() }
-    }
-
-    if (resourcePatterns.isNotEmpty()) {
-        root["resources"] =
-            resourcePatterns
-                .sortedBy { (it.glob ?: it.bundle).orEmpty() }
-                .map { it.toJsonMap() }
-    }
-
-    return JsonOutput.prettyPrint(JsonOutput.toJson(root)) + "\n"
-}
-
-private fun ReflectionEntry.toJsonMap(): Map<String, Any?> {
-    val map = mutableMapOf<String, Any?>("type" to type)
-    if (allDeclaredFields) map["allDeclaredFields"] = true
-    if (allDeclaredMethods) map["allDeclaredMethods"] = true
-    if (allDeclaredConstructors) map["allDeclaredConstructors"] = true
-    if (allPublicFields) map["allPublicFields"] = true
-    if (allPublicMethods) map["allPublicMethods"] = true
-    if (allPublicConstructors) map["allPublicConstructors"] = true
-    if (unsafeAllocated) map["unsafeAllocated"] = true
-    if (methods.isNotEmpty()) {
-        map["methods"] = methods.sortedBy { it.name }.map { it.toJsonMap() }
-    }
-    if (fields.isNotEmpty()) {
-        map["fields"] = fields.sorted().map { mapOf("name" to it) }
-    }
-    return map
-}
-
-private fun JniEntry.toJsonMap(): Map<String, Any?> {
-    val map = mutableMapOf<String, Any?>("type" to type)
-    if (jniAccessible) map["jniAccessible"] = true
-    if (methods.isNotEmpty()) {
-        map["methods"] = methods.sortedBy { it.name }.map { it.toJsonMap() }
-    }
-    if (fields.isNotEmpty()) {
-        map["fields"] = fields.sorted().map { mapOf("name" to it) }
-    }
-    return map
-}
-
-private fun MethodSignature.toJsonMap(): Map<String, Any?> {
-    val map = mutableMapOf<String, Any?>("name" to name)
-    if (parameterTypes.isNotEmpty()) {
-        map["parameterTypes"] = parameterTypes
-    }
-    return map
-}
-
-private fun ResourcePattern.toJsonMap(): Map<String, Any?> {
-    val map = mutableMapOf<String, Any?>()
-    if (glob != null) map["glob"] = glob
-    if (bundle != null) map["bundle"] = bundle
-    if (module != null) map["module"] = module
-    return map
-}
 
 /**
  * Feature version of the JDK behind [launcher]. For the auto-provisioned GraalVM this comes from

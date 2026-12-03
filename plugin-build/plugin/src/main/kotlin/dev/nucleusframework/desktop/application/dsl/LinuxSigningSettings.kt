@@ -83,21 +83,3 @@ abstract class LinuxSigningSettings {
             set(NucleusProperties.linuxSignSilentUpdate(providers).orElse(false))
         }
 }
-
-/**
- * Strategy used to sign a `.deb` package.
- *
- * - [Detached] (default): writes a detached `<pkg>.deb.asc` signature next to the package,
- *   verifiable with `gpg --verify <pkg>.deb.asc <pkg>.deb`. Needs only `gpg`, so it works on
- *   every distro — the right choice for direct-download distribution. (`dpkg-sig` was removed
- *   from recent Debian/Ubuntu, which is why this, not in-package signing, is the default.)
- * - [DpkgSig]: embeds an `_gpgorigin` member via `dpkg-sig`, verifiable with a plain
- *   `gpg --verify <pkg>.deb`. Requires `dpkg-sig` to be installed at build time.
- * - [Debsig]: embeds an `_gpgorigin` member via `debsigs`, verifiable with `debsig-verify`,
- *   which additionally requires a per-key policy and keyring on the client.
- */
-enum class DebSignMethod {
-    Detached,
-    DpkgSig,
-    Debsig,
-}

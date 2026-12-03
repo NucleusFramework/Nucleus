@@ -1,5 +1,6 @@
 package dev.nucleusframework.cli.core
 
+import dev.nucleusframework.core.NucleusLogger
 import java.io.PrintStream
 
 /**
@@ -10,35 +11,35 @@ class CliLogger(
     val quiet: Boolean = false,
     private val out: PrintStream = System.out,
     private val err: PrintStream = System.err,
-) {
+) : NucleusLogger {
     /** Logs a prominent stage lifecycle message unless quiet mode is enabled. */
-    fun lifecycle(message: String) {
+    override fun lifecycle(message: String) {
         if (!quiet) {
             out.println("[nucleus] $message")
         }
     }
 
     /** Logs an informational message (shown in normal and verbose modes). */
-    fun info(message: String) {
+    override fun info(message: String) {
         if (!quiet) {
             out.println("  $message")
         }
     }
 
     /** Logs a debug message only when verbose logging is active. */
-    fun debug(message: String) {
+    override fun debug(message: String) {
         if (verbose && !quiet) {
             out.println("  [debug] $message")
         }
     }
 
     /** Logs a warning message to stderr. */
-    fun warn(message: String) {
+    override fun warn(message: String) {
         err.println("[nucleus][WARN] $message")
     }
 
     /** Logs an error message to stderr. */
-    fun error(message: String) {
+    override fun error(message: String) {
         err.println("[nucleus][ERROR] $message")
     }
 }

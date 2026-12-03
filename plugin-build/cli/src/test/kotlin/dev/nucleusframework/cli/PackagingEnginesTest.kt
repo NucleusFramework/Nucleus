@@ -6,9 +6,9 @@ import dev.nucleusframework.cli.core.HostArch
 import dev.nucleusframework.cli.pipeline.ElectronBuilderConfigContext
 import dev.nucleusframework.cli.pipeline.ElectronBuilderConfigGenerator
 import dev.nucleusframework.cli.pipeline.FlathubEngine
-import dev.nucleusframework.cli.pipeline.FlathubSource
 import dev.nucleusframework.cli.pipeline.UpdateFeedEngine
 import dev.nucleusframework.cli.pipeline.graalvm.GraalvmMetadataEngine
+import dev.nucleusframework.desktop.application.internal.FlathubSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue

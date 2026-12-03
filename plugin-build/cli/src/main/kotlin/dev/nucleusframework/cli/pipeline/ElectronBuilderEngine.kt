@@ -7,22 +7,22 @@ import dev.nucleusframework.cli.config.PublishMode
 import dev.nucleusframework.cli.config.ReleaseChannel
 import dev.nucleusframework.cli.config.TargetFormat
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.HostArch
 import dev.nucleusframework.cli.core.HostOs
-import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
-import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
+import dev.nucleusframework.cli.toolchains.CachePaths
 import dev.nucleusframework.cli.toolchains.NodeProvisioner
 import dev.nucleusframework.cli.toolchains.NodeToolchain
+import dev.nucleusframework.desktop.application.internal.LinuxPolkitActions
+import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderInvocation
+import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderToolManager
+import dev.nucleusframework.desktop.application.internal.updateExecutableTypeInAppImage
 import java.io.File
 import java.util.Locale
-
-private const val EXECUTABLE_TYPE_PROP = "nucleus.executable.type"
-private const val EXECUTABLE_TYPE_MARKER_FILE = ".nucleus-executable-type"
-private const val PREPACKAGED_ELECTRON_VERSION = "33.0.0"
 
 /** Input parameters for [ElectronBuilderEngine.packageFormat]. */
 internal data class PackageFormatRequest(
@@ -45,9 +45,9 @@ data class PackagedFormatResult(
  * Orchestrates `electron-builder` packaging for any of the 17 distributable [TargetFormat]s:
  * prepares an isolated copy of the app-image, writes `ExecutableType` markers, Linux launcher
  * aliases, Polkit `.policy` actions & lifecycle scripts, Flathub `share/` metadata (for `tar.gz`),
- * Linux icon sets, Windows AppX assets, runs pinned `electron-builder --prepackaged`, performs
- * post-processing (DEB XZ recompression, Linux GPG signing, macOS PKG/DMG signing), cleans build
- * temporaries, and generates `latest-*.yml` auto-update manifests.
+ * Linux icon sets, Windows AppX assets, runs pinned `electron-builder --prepackaged` via `:core`'s
+ * [ElectronBuilderToolManager], performs post-processing (DEB XZ recompression, Linux GPG signing),
+ * cleans build temporaries, and generates `latest-*.yml` auto-update manifests.
  */
 internal object ElectronBuilderEngine {
     /** Packages [PackageFormatRequest.appImageRoot] into [PackageFormatRequest.outputDir]. */
@@ -65,8 +65,8 @@ internal object ElectronBuilderEngine {
         }
         val dist = request.config.application.nativeDistributions
         val outputDir = request.outputDir
-        val packageName = resolvePackageName(dist)
-        val executableName = resolveExecutableName(dist, packageName)
+        val packageName = AppIdentityResolver.resolvePackageName(dist)
+        val executableName = AppIdentityResolver.resolveExecutableName(dist, packageName)
         val sourceAppDir = locateAppDir(request.appImageRoot, packageName, dist.macOS.bundleName)
 
         outputDir.mkdirs()
@@ -82,8 +82,6 @@ internal object ElectronBuilderEngine {
             )
 
         val node = NodeProvisioner.resolveNode(dist.nodeJs, logger, runner)
-        val ebCli = NodeProvisioner.ensureElectronBuilderCli(node, logger, runner)
-
         val linuxIconDir = ElectronBuilderPlatformHelpers.prepareLinuxIconSet(dist, request.baseDir, outputDir)
         val windowsIcon = ElectronBuilderPlatformHelpers.resolveWindowsIcon(dist, request.baseDir, outputDir)
         val (afterInstall, afterRemove) =
@@ -118,24 +116,18 @@ internal object ElectronBuilderEngine {
         ebConfigFile.writeText(ebConfig)
         writePackageJson(outputDir, dist, executableName)
 
-        val args =
-            buildElectronBuilderArgs(
-                ebCli = ebCli,
-                targetFormat = targetFormat,
-                ebConfigFile = ebConfigFile,
-                workingAppDir = workingAppDir,
-                publishFlag = (request.publishOverride ?: dist.publish.publishMode).id,
-                outputDir = outputDir,
-            )
-
         logger.lifecycle("Packaging ${targetFormat.id} via electron-builder into ${outputDir.absolutePath}")
-        runner.run(
-            ProcessSpec(
-                executable = node.node,
-                args = args,
-                workingDir = outputDir,
+        ElectronBuilderToolManager(CoreBridge.asCoreExec(runner), logger).invoke(
+            ElectronBuilderInvocation(
+                configFile = ebConfigFile,
+                prepackagedDir = workingAppDir,
+                outputDir = outputDir,
+                targets = buildElectronBuilderTargets(targetFormat),
+                node = node.node,
+                npm = node.npm,
+                toolDir = CachePaths.electronBuilderDir(ElectronBuilderToolManager.ELECTRON_BUILDER_VERSION),
                 environment = buildEnvironment(node, outputDir),
-                logMode = LogMode.OnlyWhenVerbose,
+                publishFlag = (request.publishOverride ?: dist.publish.publishMode).id,
             ),
         )
 
@@ -159,105 +151,34 @@ internal object ElectronBuilderEngine {
         return PackagedFormatResult(targetFormat, outputDir, artifacts)
     }
 
-    /** Injects `-Dnucleus.executable.type=<type>` into jpackage `.cfg` files and `.nucleus-executable-type`. */
+    /** Injects `-Dnucleus.executable.type=<type>` into jpackage `.cfg` files or GraalVM marker via `:core`. */
     internal fun injectExecutableType(
         appDir: File,
         format: TargetFormat,
         logger: CliLogger,
-    ) {
-        val typeValue = format.executableTypeValue
-        val cfgFiles = appDir.walkTopDown().filter { it.isFile && it.extension == "cfg" }.toList()
-        for (cfg in cfgFiles) {
-            val lines = cfg.readLines().toMutableList()
-            val entry = "java-options=-D$EXECUTABLE_TYPE_PROP=$typeValue"
-            val idx = lines.indexOfFirst { it.startsWith("java-options=-D$EXECUTABLE_TYPE_PROP=") }
-            if (idx >= 0) {
-                lines[idx] = entry
-            } else {
-                val javaOptIdx = lines.indexOfFirst { it.trim() == "[JavaOptions]" }
-                if (javaOptIdx >= 0) {
-                    lines.add(javaOptIdx + 1, entry)
-                } else {
-                    lines += "[JavaOptions]"
-                    lines += entry
-                }
-            }
-            cfg.writeText(lines.joinToString("\n") + "\n")
-        }
-        appDir.resolve(EXECUTABLE_TYPE_MARKER_FILE).writeText("$typeValue\n")
-        logger.debug("Set $EXECUTABLE_TYPE_PROP=$typeValue (${cfgFiles.size} .cfg file(s))")
-    }
+        appVersion: String? = null,
+    ) = updateExecutableTypeInAppImage(
+        appImageDir = appDir,
+        targetFormat = CoreBridge.toCoreTargetFormat(format),
+        logger = logger,
+        appVersion = appVersion,
+    )
 
-    /** Renders a Polkit `.policy` XML document with CDATA-wrapped text (expat-safe). */
+    /** Renders a Polkit `.policy` XML document with CDATA-wrapped text via `:core` [LinuxPolkitActions]. */
     internal fun renderPolkitXml(action: PolkitActionConfig): String =
-        """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
-         "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-        <policyconfig>
-          <action id="${action.id}">
-            <description><![CDATA[${action.description ?: action.message}]]></description>
-            <message><![CDATA[${action.message}]]></message>
-            <defaults>
-              <allow_any>${action.allowAny.value}</allow_any>
-              <allow_inactive>${action.allowInactive.value}</allow_inactive>
-              <allow_active>${action.allowActive.value}</allow_active>
-            </defaults>
-          </action>
-        </policyconfig>
-        """.trimIndent() + "\n"
+        LinuxPolkitActions.policyXml(CoreBridge.toCorePolkitAction(action))
 }
 
-private fun buildElectronBuilderArgs(
-    ebCli: File,
-    targetFormat: TargetFormat,
-    ebConfigFile: File,
-    workingAppDir: File,
-    publishFlag: String,
-    outputDir: File,
-): List<String> {
+private fun buildElectronBuilderTargets(targetFormat: TargetFormat): List<String> {
     val platformFlag =
         when (OsUtils.currentOs) {
             HostOs.Linux -> "--linux"
             HostOs.MacOS -> "--mac"
             HostOs.Windows -> "--win"
         }
-    return buildList {
-        add(ebCli.absolutePath)
-        add(platformFlag)
-        add(targetFormat.electronBuilderTarget)
-        add("--config")
-        add(ebConfigFile.absolutePath)
-        add("--config.electronVersion=$PREPACKAGED_ELECTRON_VERSION")
-        add("--prepackaged")
-        add(workingAppDir.absolutePath)
-        add("--publish")
-        add(publishFlag)
-        if (OsUtils.currentArch == HostArch.Arm64) add("--arm64") else add("--x64")
-        add("--project")
-        add(outputDir.absolutePath)
-    }
+    val archFlag = if (OsUtils.currentArch == HostArch.Arm64) "--arm64" else "--x64"
+    return listOf(platformFlag, targetFormat.electronBuilderTarget, archFlag)
 }
-
-private fun resolvePackageName(dist: DistributionsConfig): String =
-    when (OsUtils.currentOs) {
-        HostOs.Linux -> dist.linux.packageName
-        HostOs.MacOS -> dist.macOS.packageName
-        HostOs.Windows -> null
-    }?.takeIf { it.isNotBlank() }
-        ?: dist.packageName?.takeIf { it.isNotBlank() }
-        ?: dist.appName?.let(FileUtils::sanitizeFileName)
-        ?: "app"
-
-private fun resolveExecutableName(
-    dist: DistributionsConfig,
-    packageName: String,
-): String =
-    if (OsUtils.currentOs == HostOs.Linux) {
-        FileUtils.sanitizeFileName(dist.linux.packageName ?: packageName).lowercase(Locale.ROOT)
-    } else {
-        packageName
-    }
 
 private fun locateAppDir(
     appImageRoot: File,

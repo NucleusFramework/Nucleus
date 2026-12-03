@@ -7,6 +7,7 @@ package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.internal.SandboxJarRewriter
 import dev.nucleusframework.desktop.application.internal.SandboxMarkers
+import dev.nucleusframework.desktop.application.internal.asNucleusLogger
 import dev.nucleusframework.desktop.application.internal.files.mangledName
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -137,7 +138,14 @@ abstract class AbstractStripNativeLibsFromJarsTask : AbstractNucleusTask() {
                 // which is cheap and keeps the shim passthrough consistent across the classpath.
             }
 
-            val result = SandboxJarRewriter.rewriteJar(file, outputFile, outputFileName, keepReal = false, logger)
+            val result =
+                SandboxJarRewriter.rewriteJar(
+                    file,
+                    outputFile,
+                    outputFileName,
+                    keepReal = false,
+                    logger = logger.asNucleusLogger(),
+                )
             for ((sha, bundledName) in result.manifest) {
                 manifest.setProperty(sha, bundledName)
             }

@@ -1,6 +1,5 @@
 package dev.nucleusframework.desktop.application.internal
 
-import dev.nucleusframework.desktop.application.internal.analyzer.ResourcePattern
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -10,7 +9,6 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import java.io.File
 
 /**
  * Registers the project's own resources for inclusion in the GraalVM native image.
@@ -43,27 +41,10 @@ abstract class GenerateProjectResourceMetadataTask : DefaultTask() {
      */
     @TaskAction
     fun generate() {
-        val globs = sortedSetOf<String>()
-        for (dir in resourceDirs.files) {
-            if (!dir.isDirectory) continue
-            dir.listFiles()?.forEach { child ->
-                val name = child.name
-                // META-INF is handled by the auto-included native-image.properties globs
-                // (META-INF/services/*) and may carry signatures/manifests we must not embed.
-                if (name.startsWith(".") || name == "META-INF") return@forEach
-                globs += if (child.isDirectory) "$name/**" else name
-            }
-        }
-
-        val patterns = globs.map { ResourcePattern(glob = it) }.toSet()
-
-        val outDir = outputDir.get().asFile
-        outDir.mkdirs()
-        File(outDir, "reachability-metadata.json")
-            .writeText(buildReachabilityMetadataJson(emptySet(), emptySet(), patterns))
-
-        logger.lifecycle(
-            "Project resource metadata: registered ${patterns.size} resource glob(s) for native-image",
+        generateProjectResourceMetadata(
+            resourceDirs = resourceDirs.files,
+            outputDir = outputDir.get().asFile,
+            logger = logger.asNucleusLogger(),
         )
     }
 }

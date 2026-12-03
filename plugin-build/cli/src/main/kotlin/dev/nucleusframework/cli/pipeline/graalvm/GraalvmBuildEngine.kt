@@ -4,6 +4,7 @@ import dev.nucleusframework.cli.config.GraalvmConfig
 import dev.nucleusframework.cli.config.NativeImageMarch
 import dev.nucleusframework.cli.config.NucleusConfig
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.HostArch
 import dev.nucleusframework.cli.core.HostOs
@@ -12,13 +13,17 @@ import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
+import dev.nucleusframework.cli.pipeline.AppIdentityResolver
 import dev.nucleusframework.cli.pipeline.NucleusNativeUnpacker
 import dev.nucleusframework.cli.toolchains.GraalvmInstallation
 import dev.nucleusframework.cli.toolchains.GraalvmProvisioner
+import dev.nucleusframework.desktop.application.internal.MissingRegistrationReportingMode
+import dev.nucleusframework.desktop.application.internal.nativeImageGcArgs
+import dev.nucleusframework.desktop.application.internal.resolveExactReachabilityMetadata
+import dev.nucleusframework.desktop.application.internal.resolveMlProfileInferenceArgs
+import dev.nucleusframework.desktop.application.internal.resolveNativeImageGc
 import java.io.File
 import java.util.jar.JarFile
-
-private const val MAX_HEAP_PERCENT = 100
 
 private val LINUX_AWT_LIBS =
     listOf(
@@ -93,11 +98,8 @@ internal object GraalvmBuildEngine {
         val edition = if (graal.isOracle) "Oracle" else "Community"
         logger.lifecycle("Using GraalVM at ${graal.home.absolutePath} ($edition ${graal.graalvmVersion.orEmpty()})")
 
-        val userMetadataDir =
-            gcfg.metadataDir?.let { FileUtils.resolvePath(request.baseDir, it) }
-                ?: request.baseDir.resolve("graalvm").takeIf { it.isDirectory }
-        val projectResourceDirs =
-            request.config.build.projectResourceDirs.map { FileUtils.resolvePath(request.baseDir, it) }
+        val userMetadataDir = AppIdentityResolver.resolveGraalvmMetadataDir(gcfg, request.baseDir)
+        val projectResourceDirs = AppIdentityResolver.resolveProjectResourceDirs(request.config, request.baseDir)
         val metadata =
             GraalvmMetadataEngine.prepareAll(
                 config = gcfg,
@@ -106,9 +108,10 @@ internal object GraalvmBuildEngine {
                 userMetadataDir = userMetadataDir,
                 workDir = request.outputDir.resolve("metadata"),
                 logger = logger,
+                mainClass = request.config.application.mainClass,
             )
 
-        val packageName = resolveImageName(request.config)
+        val packageName = AppIdentityResolver.resolveGraalvmImageName(request.config)
         val compileDir = request.outputDir.resolve("compile").apply { mkdirs() }
         val rawBinaryPath = compileDir.resolve(packageName)
 
@@ -263,6 +266,7 @@ internal object GraalvmBuildEngine {
 
             appendMemoryAndGcArgs(gcfg, graal, logger)
             appendOracleAndPgoArgs(gcfg, graal, options, logger)
+            appendExactReachabilityArgs(gcfg, request.config.application.mainClass, graal, options, logger)
 
             if (metadata.configDirs.isNotEmpty()) {
                 val joined = metadata.configDirs.joinToString(",") { it.absolutePath }
@@ -307,19 +311,22 @@ private fun MutableList<String>.appendMemoryAndGcArgs(
     graal: GraalvmInstallation,
     logger: CliLogger,
 ) {
-    val gc = gcfg.garbageCollector
-    if (gc != null) {
-        if (gc.requiresOracle && !graal.isOracle) {
-            logger.warn("GC ${gc.flag} requires Oracle GraalVM; using default Serial GC")
-        } else {
-            add(gc.flag)
-        }
-    }
-    if (!gcfg.maxHeapSize.isNullOrBlank()) {
-        add("-R:MaxHeapSize=${gcfg.maxHeapSize}")
-    } else if (gcfg.maxHeapSizePercent in 1..MAX_HEAP_PERCENT) {
-        add("-R:MaximumHeapSizePercent=${gcfg.maxHeapSizePercent}")
-    }
+    val gcResolution =
+        resolveNativeImageGc(
+            requested = CoreBridge.toCoreNativeImageGc(gcfg.garbageCollector),
+            isOracleGraalvm = graal.isOracle,
+            isLinux = OsUtils.currentOs == HostOs.Linux,
+            graalvmVersion = graal.graalvmVersion,
+            graalvmHome = graal.home.absolutePath,
+        )
+    gcResolution.warning?.let(logger::warn)
+    addAll(
+        nativeImageGcArgs(
+            gc = gcResolution.gc,
+            maxHeapSize = gcfg.maxHeapSize?.takeIf { it.isNotBlank() },
+            maxHeapSizePercent = gcfg.maxHeapSizePercent,
+        ),
+    )
 }
 
 private fun MutableList<String>.appendOracleAndPgoArgs(
@@ -328,9 +335,15 @@ private fun MutableList<String>.appendOracleAndPgoArgs(
     options: GraalvmCompileOptions,
     logger: CliLogger,
 ) {
-    if (!gcfg.mlProfileInference && graal.isOracle) {
-        add("-H:-MLProfileInference")
-    }
+    val mlResolution =
+        resolveMlProfileInferenceArgs(
+            mlProfileInference = gcfg.mlProfileInference,
+            isOracleGraalvm = graal.isOracle,
+            graalvmHome = graal.home.absolutePath,
+        )
+    mlResolution.warning?.let(logger::warn)
+    addAll(mlResolution.args)
+
     if (gcfg.advancedObfuscation && !options.quickBuild) {
         if (graal.isOracle) {
             add("-H:+UnlockExperimentalVMOptions")
@@ -351,6 +364,30 @@ private fun MutableList<String>.appendOracleAndPgoArgs(
             logger.warn("Ignoring PGO profile on non-Oracle GraalVM")
         }
     }
+}
+
+private fun MutableList<String>.appendExactReachabilityArgs(
+    gcfg: GraalvmConfig,
+    mainClass: String?,
+    graal: GraalvmInstallation,
+    options: GraalvmCompileOptions,
+    logger: CliLogger,
+) {
+    val resolution =
+        resolveExactReachabilityMetadata(
+            setting =
+                CoreBridge.toCoreExactReachability(
+                    mode = gcfg.exactReachabilityMetadata,
+                    packages = gcfg.exactReachabilityPackages,
+                ),
+            mainClassName = mainClass,
+            quickBuild = options.quickBuild,
+            javaHome = graal.home,
+            reportingMode = MissingRegistrationReportingMode.WARN,
+        )
+    resolution.warning?.let(logger::warn)
+    resolution.lifecycleMessage?.let(logger::lifecycle)
+    addAll(resolution.buildArgs)
 }
 
 private fun stageDistributable(
@@ -376,7 +413,12 @@ private fun stageDistributable(
     )
     FileUtils.deleteRecursivelySafe(scratchJars)
 
-    copyLayeredAppResources(req.config, req.baseDir, req.distDir)
+    AppIdentityResolver.stageLayeredAppResources(
+        appResourcesDir = req.config.build.appResourcesDir,
+        baseDir = req.baseDir,
+        targetDir = req.distDir.resolve("resources"),
+        failIfMissing = false,
+    )
     if (!req.config.application.graalvm.headless) {
         copyGuiCompanionLibs(req.graal, req.allJars, req.distDir)
     }
@@ -450,32 +492,6 @@ private fun copyGuiCompanionLibs(
         }
     }
 }
-
-private fun copyLayeredAppResources(
-    config: NucleusConfig,
-    baseDir: File,
-    distDir: File,
-) {
-    val rawDir = config.build.appResourcesDir?.takeIf { it.isNotBlank() } ?: return
-    val root = FileUtils.resolvePath(baseDir, rawDir)
-    if (!root.isDirectory) return
-    val resOut = distDir.resolve("resources").apply { mkdirs() }
-    val layers =
-        listOf(
-            root.resolve("common"),
-            root.resolve(OsUtils.currentOs.id),
-            root.resolve("${OsUtils.currentOs.id}-${OsUtils.currentArch.id}"),
-        )
-    for (layer in layers) {
-        if (layer.isDirectory) FileUtils.copyTree(layer, resOut)
-    }
-}
-
-private fun resolveImageName(config: NucleusConfig): String =
-    config.application.graalvm.imageName?.takeIf { it.isNotBlank() }
-        ?: config.application.nativeDistributions.packageName?.takeIf { it.isNotBlank() }
-        ?: config.application.nativeDistributions.appName?.let(FileUtils::sanitizeFileName)
-        ?: "app"
 
 private fun escapeArgFileToken(arg: String): String {
     val needsQuoting = arg.any { it.isWhitespace() || it == '"' || it == '\\' }

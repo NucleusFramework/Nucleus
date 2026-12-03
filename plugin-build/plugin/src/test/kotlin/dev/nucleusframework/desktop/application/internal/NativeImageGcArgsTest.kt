@@ -75,9 +75,10 @@ class NativeImageGcArgsTest {
                 graalvmHome = "/opt/graalvm-ce",
             )
         assertNull(resolution.gc)
-        assertNotNull(resolution.warning)
-        assertTrue(resolution.warning!!.contains("requires Oracle GraalVM"))
-        assertTrue(resolution.warning.contains("/opt/graalvm-ce"))
+        val warning = resolution.warning
+        assertNotNull(warning)
+        assertTrue(warning!!.contains("requires Oracle GraalVM"))
+        assertTrue(warning.contains("/opt/graalvm-ce"))
     }
 
     @Test
@@ -108,8 +109,9 @@ class NativeImageGcArgsTest {
                     graalvmHome = "/opt/graalvm-oracle",
                 )
             assertNull("G1 should be dropped on $version", resolution.gc)
-            assertTrue(resolution.warning!!.contains("requires GraalVM 25.4 or newer outside Linux"))
-            assertTrue(resolution.warning.contains(version))
+            val warning = resolution.warning
+            assertTrue(warning!!.contains("requires GraalVM 25.4 or newer outside Linux"))
+            assertTrue(warning.contains(version))
         }
     }
 

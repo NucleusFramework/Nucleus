@@ -15,6 +15,7 @@ import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.UpdateYmlChecksums
 import dev.nucleusframework.desktop.application.internal.UpdateYmlPublish
 import dev.nucleusframework.desktop.application.internal.UpdateYmlGenerator
+import dev.nucleusframework.desktop.application.internal.asNucleusLogger
 import dev.nucleusframework.desktop.application.internal.AotJarTimestamps
 import dev.nucleusframework.desktop.application.internal.AppLinkHosts
 import dev.nucleusframework.desktop.application.internal.AppXAppLinks
@@ -34,6 +35,7 @@ import dev.nucleusframework.desktop.application.internal.MacSigner
 import dev.nucleusframework.desktop.application.internal.MacSignerImpl
 import dev.nucleusframework.desktop.application.internal.NodeToolchainProvisioner
 import dev.nucleusframework.desktop.application.internal.NodeToolchainRequest
+import dev.nucleusframework.desktop.application.internal.asCoreExec
 import dev.nucleusframework.desktop.application.internal.NucleusProperties
 import dev.nucleusframework.desktop.application.internal.NoCertificateSigner
 import dev.nucleusframework.desktop.application.internal.WindowsAppImageSigner
@@ -485,7 +487,13 @@ abstract class AbstractElectronBuilderPackageTask
             val channel = resolveUpdateChannel(dist)
             val ymlFilename = targetFormat.updateYmlFilename(channel)
             val version = packageVersion.orNull ?: "0.0.0"
-            UpdateYmlGenerator.generateIfMissing(outputDir, ymlFilename, version, logger, artifactExtension = extension)
+            UpdateYmlGenerator.generateIfMissing(
+                outputDir,
+                ymlFilename,
+                version,
+                logger.asNucleusLogger(),
+                artifactExtension = extension,
+            )
         }
 
         private fun resolveUpdateChannel(dist: JvmApplicationDistributions): ReleaseChannel {
@@ -521,7 +529,7 @@ abstract class AbstractElectronBuilderPackageTask
             customNodePath.orNull?.let { return detectOnPath(it) }
             if (!nodeAutoDownload.get()) return detectOnPath(customNodePath = null)
 
-            val installation =
+            val provisioned =
                 runCatching {
                     NodeToolchainProvisioner.provision(
                         request =
@@ -531,30 +539,34 @@ abstract class AbstractElectronBuilderPackageTask
                                 arch = currentArch,
                                 installBaseDir = File(nodeInstallDir.get()),
                             ),
-                        execOperations = execOperations,
-                        logger = logger,
+                        exec = execOperations.asCoreExec(),
+                        logger = logger.asNucleusLogger(),
                     )
-                }.getOrElse { failure ->
-                    // An offline machine with a usable Node.js installed should still package.
-                    logger.warn(
-                        "Could not provision Node.js ($failure) — falling back to the one on PATH. " +
-                            "Set nativeDistributions { nodejs { autoDownload = false } } to silence this.",
-                    )
-                    return detectOnPath(customNodePath = null)
                 }
-            return installation.node to installation.npm
+            val failure = provisioned.exceptionOrNull()
+            return if (failure != null) {
+                // An offline machine with a usable Node.js installed should still package.
+                logger.warn(
+                    "Could not provision Node.js ($failure) — falling back to the one on PATH. " +
+                        "Set nativeDistributions { nodejs { autoDownload = false } } to silence this.",
+                )
+                detectOnPath(customNodePath = null)
+            } else {
+                val installation = provisioned.getOrThrow()
+                installation.node to installation.npm
+            }
         }
 
         private fun detectOnPath(customNodePath: String?): Pair<File, File> {
             val node =
-                NodeJsDetector.detectNode(customNodePath, logger) ?: throw GradleException(
+                NodeJsDetector.detectNode(customNodePath, logger.asNucleusLogger()) ?: throw GradleException(
                     "node not found. Node.js 18+ is required for electron-builder packaging. " +
                         "Enable nativeDistributions { nodejs { autoDownload } } to let the plugin " +
                         "download one, install Node.js, or set the " +
                         "'${NucleusProperties.ELECTRON_BUILDER_NODE_PATH}' Gradle property.",
                 )
             val npm =
-                NodeJsDetector.detectNpm(customNodePath, logger) ?: throw GradleException(
+                NodeJsDetector.detectNpm(customNodePath, logger.asNucleusLogger()) ?: throw GradleException(
                     "npm not found next to ${node.absolutePath}. It provisions the pinned " +
                         "electron-builder toolchain from the plugin's package-lock.json. Install " +
                         "Node.js 18+ (npm ships with it) or set the " +

@@ -3,6 +3,7 @@ package dev.nucleusframework.cli.pipeline
 import dev.nucleusframework.cli.config.DistributionsConfig
 import dev.nucleusframework.cli.config.TargetFormat
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.EmbeddedResources
 import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.HostOs
@@ -10,6 +11,9 @@ import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
+import dev.nucleusframework.desktop.application.dsl.DebSignMethod
+import dev.nucleusframework.desktop.application.internal.LinuxPolkitActions
+import dev.nucleusframework.desktop.application.internal.LinuxSigner
 import net.coobird.thumbnailator.Thumbnails
 import java.awt.image.BufferedImage
 import java.io.File
@@ -24,8 +28,6 @@ private const val ICON_128 = 128
 private const val ICON_256 = 256
 private const val ICON_512 = 512
 private val LINUX_ICON_SIZES = listOf(ICON_16, ICON_32, ICON_48, ICON_64, ICON_128, ICON_256, ICON_512)
-private const val POLKIT_ACTIONS_DIR = "/usr/share/polkit-1/actions"
-private const val POLKIT_PAYLOAD_DIR = "resources/polkit-actions"
 
 /** Platform-specific asset preparation and post-packaging helpers for [ElectronBuilderEngine]. */
 internal object ElectronBuilderPlatformHelpers {
@@ -104,12 +106,8 @@ internal object ElectronBuilderPlatformHelpers {
         format: TargetFormat,
     ) {
         if (OsUtils.currentOs != HostOs.Linux || format !in POLKIT_FORMATS) return
-        val actions = dist.linux.polkitActions
-        if (actions.isEmpty()) return
-        val dir = appDir.resolve(POLKIT_PAYLOAD_DIR).apply { mkdirs() }
-        for (action in actions) {
-            dir.resolve("${action.id}.policy").writeText(ElectronBuilderEngine.renderPolkitXml(action))
-        }
+        val coreActions = dist.linux.polkitActions.map(CoreBridge::toCorePolkitAction)
+        LinuxPolkitActions.writePolicies(appDir, coreActions)
     }
 
     fun bundleFlathubMetadata(
@@ -143,12 +141,7 @@ internal object ElectronBuilderPlatformHelpers {
     ): File? {
         if (OsUtils.currentOs != HostOs.Linux) return null
         val configured = dist.linux.iconFile?.let { FileUtils.resolvePath(baseDir, it) }
-        val sourceBytes =
-            if (configured != null && configured.isFile) {
-                configured.readBytes()
-            } else {
-                EmbeddedResources.readBytes(EmbeddedResources.DEFAULT_ICON_LINUX)
-            }
+        val sourceBytes = FlathubEngine.resolveIconBytes(dist, baseDir)
         val sourceImg = ImageIO.read(sourceBytes.inputStream()) ?: return configured
         val iconDir = outputDir.resolve(".nucleus-icons").apply { mkdirs() }
         for (size in LINUX_ICON_SIZES) {
@@ -186,12 +179,12 @@ internal object ElectronBuilderPlatformHelpers {
         format: TargetFormat,
     ): Pair<File?, File?> {
         if (OsUtils.currentOs != HostOs.Linux || format !in POLKIT_FORMATS) return null to null
-        val actions = dist.linux.polkitActions
+        val coreActions = dist.linux.polkitActions.map(CoreBridge::toCorePolkitAction)
         val userAfterInstall = dist.linux.afterInstall?.let { FileUtils.resolvePath(baseDir, it) }?.takeIf { it.isFile }
         val userAfterRemove = dist.linux.afterRemove?.let { FileUtils.resolvePath(baseDir, it) }?.takeIf { it.isFile }
 
         val afterInstallFile =
-            if (actions.isNotEmpty() || userAfterInstall != null) {
+            if (coreActions.isNotEmpty() || userAfterInstall != null) {
                 val f = outputDir.resolve("after-install-nucleus.tpl")
                 val script =
                     buildString {
@@ -204,15 +197,7 @@ internal object ElectronBuilderPlatformHelpers {
                             "if hash update-desktop-database 2>/dev/null; then " +
                                 "update-desktop-database /usr/share/applications || true; fi",
                         )
-                        if (actions.isNotEmpty()) {
-                            appendLine("mkdir -p '$POLKIT_ACTIONS_DIR'")
-                            for (a in actions) {
-                                appendLine(
-                                    "install -m 0644 '/opt/\${sanitizedProductName}/$POLKIT_PAYLOAD_DIR/" +
-                                        "${a.id}.policy' '$POLKIT_ACTIONS_DIR/${a.id}.policy'",
-                                )
-                            }
-                        }
+                        append(LinuxPolkitActions.afterInstallFragment(coreActions))
                         userAfterInstall?.let { appendLine(it.readText()) }
                     }
                 f.writeText(script)
@@ -222,18 +207,12 @@ internal object ElectronBuilderPlatformHelpers {
             }
 
         val afterRemoveFile =
-            if (actions.isNotEmpty() || userAfterRemove != null) {
+            if (coreActions.isNotEmpty() || userAfterRemove != null) {
                 val f = outputDir.resolve("after-remove-nucleus.tpl")
                 val script =
                     buildString {
                         appendLine("#!/bin/bash")
-                        if (actions.isNotEmpty()) {
-                            val paths = actions.joinToString(" ") { "'$POLKIT_ACTIONS_DIR/${it.id}.policy'" }
-                            appendLine("case \"\$1\" in")
-                            appendLine("  upgrade|failed-upgrade|[1-9]|[1-9][0-9]) ;;")
-                            appendLine("  *) rm -f $paths 2>/dev/null || true ;;")
-                            appendLine("esac")
-                        }
+                        append(LinuxPolkitActions.afterRemoveFragment(coreActions))
                         userAfterRemove?.let { appendLine(it.readText()) }
                     }
                 f.writeText(script)
@@ -334,39 +313,19 @@ internal object ElectronBuilderPlatformHelpers {
                 else -> false
             }
         if (!shouldSign) return
-        val gpg =
-            OsUtils.findInPath("gpg") ?: run {
-                logger.warn("gpg not found on PATH; skipping Linux package signing")
-                return
-            }
-        signing.privateKeyFile?.let { keyPath ->
-            val keyFile = FileUtils.resolvePath(baseDir, keyPath)
-            if (keyFile.isFile) {
-                runner.run(
-                    ProcessSpec(
-                        executable = gpg,
-                        args = listOf("--batch", "--import", keyFile.absolutePath),
-                        checkExitCode = false,
-                        logMode = LogMode.Never,
-                    ),
-                )
-            }
+        val keyId = signing.keyId?.takeIf { it.isNotBlank() }
+        if (keyId == null) {
+            logger.warn("Linux signing enabled but linux.signing.keyId is not set; skipping")
+            return
         }
-        for (artifact in listPackagedArtifacts(outputDir)) {
-            val args =
-                buildList {
-                    add("--batch")
-                    add("--yes")
-                    add("--armor")
-                    add("--detach-sign")
-                    signing.keyId?.takeIf { it.isNotBlank() }?.let { addAll(listOf("--local-user", it)) }
-                    signing.passphrase?.takeIf { it.isNotBlank() }?.let {
-                        addAll(listOf("--pinentry-mode", "loopback", "--passphrase", it))
-                    }
-                    add(artifact.absolutePath)
-                }
-            runner.run(ProcessSpec(executable = gpg, args = args, logMode = LogMode.OnlyWhenVerbose))
-            logger.lifecycle("Signed ${artifact.name} -> ${artifact.name}.asc")
-        }
+        val keyFile = signing.privateKeyFile?.let { FileUtils.resolvePath(baseDir, it) }?.takeIf { it.isFile }
+        val artifacts = listPackagedArtifacts(outputDir)
+        LinuxSigner(CoreBridge.asCoreExec(runner), logger).sign(
+            packages = artifacts,
+            keyId = keyId,
+            keyFile = keyFile,
+            passphrase = signing.passphrase?.takeIf { it.isNotBlank() },
+            debMethod = DebSignMethod.Detached,
+        )
     }
 }

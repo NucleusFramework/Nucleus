@@ -11,12 +11,12 @@ import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
+import dev.nucleusframework.desktop.application.internal.APP_EXECUTABLE_TYPE
+import dev.nucleusframework.desktop.application.internal.APP_ID
+import dev.nucleusframework.desktop.application.internal.APP_RESOURCES_DIR
+import dev.nucleusframework.desktop.application.internal.SKIKO_LIBRARY_PATH
 import java.io.File
 
-private const val APP_RESOURCES_PROP = "compose.application.resources.dir"
-private const val SKIKO_LIB_PATH_PROP = "skiko.library.path"
-private const val EXECUTABLE_TYPE_PROP = "nucleus.executable.type"
-private const val APP_ID_PROP = "nucleus.app.id"
 private const val MAX_JPACKAGE_VERSION_PARTS = 3
 
 /** Input parameters for [AppImageEngine.createAppImage]. */
@@ -263,14 +263,14 @@ private fun buildJavaOptions(
 ): List<String> {
     val dist = config.application.nativeDistributions
     val opts = mutableListOf<String>()
-    opts += "-D$APP_RESOURCES_PROP=\$APPDIR/resources"
-    opts += "-D$SKIKO_LIB_PATH_PROP=\$APPDIR"
+    opts += "-D$APP_RESOURCES_DIR=\$APPDIR/resources"
+    opts += "-D$SKIKO_LIBRARY_PATH=\$APPDIR"
     if (hasUnpackedNucleusNatives) {
         opts += "-D${NucleusNativeUnpacker.NATIVE_LIBRARY_PATH_PROP}=\$APPDIR/nucleus-natives"
     }
-    opts += "-D$EXECUTABLE_TYPE_PROP=dev"
-    val appId = dist.macOS.bundleID ?: dist.linux.flathub.appId ?: inputs.packageName
-    opts += "-D$APP_ID_PROP=$appId"
+    opts += "-D$APP_EXECUTABLE_TYPE=dev"
+    val appId = AppIdentityResolver.resolveAppId(dist, inputs.packageName)
+    opts += "-D$APP_ID=$appId"
     if (sandboxed) {
         opts += "-Dnucleus.sandbox.manifest=\$APPDIR/resources/${SandboxJarProcessor.MANIFEST_FILENAME}"
         opts += "-Dnucleus.sandbox.libs=\$APPDIR/resources"

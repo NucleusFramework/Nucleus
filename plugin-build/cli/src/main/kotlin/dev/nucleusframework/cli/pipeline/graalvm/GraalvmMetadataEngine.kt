@@ -2,72 +2,16 @@ package dev.nucleusframework.cli.pipeline.graalvm
 
 import dev.nucleusframework.cli.config.GraalvmConfig
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.core.EmbeddedResources
 import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.toolchains.CachePaths
 import dev.nucleusframework.cli.toolchains.HttpDownloader
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
+import dev.nucleusframework.desktop.application.internal.discoverMavenArtifactCoordinates
+import dev.nucleusframework.desktop.application.internal.filterLibraryMetadata
+import dev.nucleusframework.desktop.application.internal.generateProjectResourceMetadata
+import dev.nucleusframework.desktop.application.internal.resolveMetadataRepositoryFromArtifacts
+import dev.nucleusframework.desktop.application.internal.writePlatformMetadata
 import java.io.File
-import java.util.Properties
-import java.util.jar.JarFile
-import java.util.zip.ZipFile
-
-private const val MAX_PREFIX_DEPTH = 4
-private val prettyJson = Json { prettyPrint = true }
-private val lenientJson = Json { ignoreUnknownKeys = true }
-
-private val HEADLESS_SKIPPED_L1 =
-    setOf(
-        "compose-ui.json",
-        "compose-mediaplayer.json",
-        "compose-webview-wry.json",
-        "composetray.json",
-        "filekit.json",
-        "jdk-awt.json",
-        "jdk-fonts.json",
-        "jdk-graphics2d.json",
-        "knotify.json",
-        "skia-skiko.json",
-    )
-
-private val L1_CLASS_TRIGGERS =
-    mapOf(
-        "android-compat.json" to "android/",
-        "androidx-sqlite-bundled.json" to "androidx/sqlite/",
-        "coil.json" to "coil3/",
-        "compose-mediaplayer.json" to "chaintech/",
-        "compose-ui.json" to "androidx/compose/ui/",
-        "compose-webview-wry.json" to "dev/datlag/",
-        "composetray.json" to "com/kdroid/composetray/",
-        "dbus-java.json" to "org/freedesktop/dbus/",
-        "filekit.json" to "io/github/vinceglb/filekit/",
-        "intellij-compat.json" to "com/intellij/",
-        "jna.json" to "com/sun/jna/",
-        "jna-platform-win32.json" to "com/sun/jna/platform/win32/",
-        "knotify.json" to "com/kdroid/",
-        "kotlin-coroutines.json" to "kotlinx/coroutines/",
-        "kotlinx-io.json" to "kotlinx/io/",
-        "ktor.json" to "io/ktor/",
-        "platformtools.json" to "io/github/kdroidfilter/",
-        "sentry.json" to "io/sentry/",
-        "skia-skiko.json" to "org/jetbrains/skia/",
-        "slf4j.json" to "org/slf4j/",
-        "sqlite-jdbc.json" to "org/sqlite/",
-    )
-
-private val ALWAYS_INCLUDED_JDK_L1 =
-    setOf("jdk-core.json", "jdk-crypto.json", "jdk-management.json", "jdk-text-resources.json", "jdk-xml.json")
-private val GUI_JDK_L1 = setOf("jdk-awt.json", "jdk-fonts.json", "jdk-graphics2d.json")
 
 /** Collected directories of GraalVM reachability metadata ready for `-H:ConfigurationFileDirectories=`. */
 data class GraalvmMetadataBundle(
@@ -81,13 +25,14 @@ data class GraalvmMetadataBundle(
 )
 
 /**
- * Prepares the full 3-level GraalVM reachability metadata stack matching the Nucleus Gradle plugin:
- * - **L1 (Library metadata)**: Embedded Nucleus curated JSONs filtered by classpath presence & `headless`.
- * - **L2 (Oracle Metadata Repository)**: Auto-downloaded zip matched against `META-INF/maven/.../pom.properties`.
- * - **L3 (Platform metadata)**: Embedded OS-specific AWT/Skiko metadata (skipped when `headless = true`).
- * - **Static ASM Bytecode Analysis**: Detects `Class.forName`, `ServiceLoader.load`, `native` JNI classes,
- *   `ResourceBundle.getBundle`, and `META-INF/services/` providers across the classpath.
- * - **Project Resources**: Emits `resources` globs for `build.projectResourceDirs` when `autoIncludeResources` is on.
+ * Prepares the full 3-level GraalVM reachability metadata stack by delegating every level to the
+ * shared `:core` engines (100% parity with the Nucleus Gradle plugin):
+ * - **L1 (Library metadata)**: `:core`'s [filterLibraryMetadata] (reads `_meta.matchPackages` & `headless`).
+ * - **L2 (Oracle Metadata Repository)**: Auto-downloaded zip resolved via `:core`'s
+ *   [discoverMavenArtifactCoordinates] + [resolveMetadataRepositoryFromArtifacts].
+ * - **L3 (Platform metadata)**: `:core`'s [writePlatformMetadata] (injects `mainClass` & respects `headless`).
+ * - **Static ASM Bytecode Analysis**: `:core`'s full 11-detector `BytecodeAnalyzer` via [GraalvmStaticAnalyzer].
+ * - **Project Resources**: `:core`'s [generateProjectResourceMetadata] when `autoIncludeResources` is on.
  */
 internal object GraalvmMetadataEngine {
     internal data class StaticAnalysisStats(
@@ -97,6 +42,7 @@ internal object GraalvmMetadataEngine {
     )
 
     /** Builds all metadata directories under [workDir] and returns a [GraalvmMetadataBundle]. */
+    @Suppress("LongParameterList")
     fun prepareAll(
         config: GraalvmConfig,
         jars: List<File>,
@@ -104,14 +50,21 @@ internal object GraalvmMetadataEngine {
         userMetadataDir: File?,
         workDir: File,
         logger: CliLogger,
+        mainClass: String? = null,
     ): GraalvmMetadataBundle {
         FileUtils.cleanDir(workDir)
         val configDirs = mutableListOf<File>()
-        val classpathEntries = collectClassPrefixes(jars)
 
         val l1Dir = workDir.resolve("l1-library")
-        val l1Count = writeL1Metadata(l1Dir, config.headless, classpathEntries)
-        if (l1Count > 0) configDirs += l1Dir
+        val l1Result =
+            filterLibraryMetadata(
+                classpathFiles = jars,
+                targetJavaVersion = config.javaLanguageVersion,
+                headless = config.headless,
+                outputDir = l1Dir,
+                logger = logger,
+            )
+        if (l1Result.includedCount > 0) configDirs += l1Dir
 
         val l2Dir = workDir.resolve("l2-oracle-repo")
         val l2Dirs =
@@ -122,21 +75,32 @@ internal object GraalvmMetadataEngine {
             }
         configDirs += l2Dirs
 
-        if (!config.headless) {
-            val l3Dir = workDir.resolve("l3-platform").apply { mkdirs() }
-            val platformRes = EmbeddedResources.platformGraalvmMetadataFor(OsUtils.currentOs)
-            EmbeddedResources.extractTo(platformRes, l3Dir.resolve("reachability-metadata.json"))
+        val l3Dir = workDir.resolve("l3-platform")
+        writePlatformMetadata(
+            platform = OsUtils.currentOs.id,
+            outputDir = l3Dir,
+            mainClass = mainClass,
+            headless = config.headless,
+        )
+        if (l3Dir.resolve("reachability-metadata.json").isFile) {
             configDirs += l3Dir
         }
 
         val staticDir = workDir.resolve("static-analysis")
-        val staticStats = analyzeBytecode(jars, staticDir)
+        val staticStats =
+            GraalvmStaticAnalyzer.analyze(
+                jars = jars,
+                outputDir = staticDir,
+                detectOrphanProjectClasses = config.detectOrphanProjectClasses,
+                reflectionForProjectClasses = config.reflectionForProjectClasses,
+                targetJavaVersion = config.javaLanguageVersion,
+            )
         configDirs += staticDir
 
         var resourceCount = 0
         if (config.autoIncludeResources && projectResourceDirs.isNotEmpty()) {
             val resDir = workDir.resolve("project-resources")
-            resourceCount = writeProjectResourceMetadata(projectResourceDirs, resDir)
+            resourceCount = generateProjectResourceMetadata(projectResourceDirs, resDir, logger)
             if (resourceCount > 0) configDirs += resDir
         }
 
@@ -145,13 +109,13 @@ internal object GraalvmMetadataEngine {
         }
 
         logger.lifecycle(
-            "GraalVM metadata ready: L1=$l1Count, L2=${l2Dirs.size}, " +
+            "GraalVM metadata ready: L1=${l1Result.includedCount}, L2=${l2Dirs.size}, " +
                 "static(reflect=${staticStats.reflectionTypes}, jni=${staticStats.jniTypes}, " +
                 "bundles=${staticStats.bundles}), resources=$resourceCount",
         )
         return GraalvmMetadataBundle(
             configDirs = configDirs,
-            l1Files = l1Count,
+            l1Files = l1Result.includedCount,
             l2MatchedLibraries = l2Dirs.size,
             staticReflectionTypes = staticStats.reflectionTypes,
             staticJniTypes = staticStats.jniTypes,
@@ -165,81 +129,6 @@ internal object GraalvmMetadataEngine {
         jars: List<File>,
         outputDir: File,
     ): StaticAnalysisStats = GraalvmStaticAnalyzer.analyze(jars, outputDir)
-
-    /** Merges multiple `reachability-metadata.json` payloads by concatenating top-level arrays. */
-    internal fun mergeReachabilityJsons(jsonStrings: List<String>): JsonObject {
-        val buckets = linkedMapOf<String, MutableList<JsonElement>>()
-        for (raw in jsonStrings) {
-            val obj = runCatching { lenientJson.parseToJsonElement(raw).jsonObject }.getOrNull() ?: continue
-            for ((key, value) in obj) {
-                if (value is JsonArray) {
-                    buckets.getOrPut(key) { mutableListOf() }.addAll(value)
-                }
-            }
-        }
-        return JsonObject(
-            buckets.mapValues { (_, list) ->
-                JsonArray(list.distinctBy { it.toString() })
-            },
-        )
-    }
-}
-
-private fun collectClassPrefixes(jars: List<File>): Set<String> {
-    val prefixes = HashSet<String>()
-    for (jar in jars) {
-        if (!jar.isFile) continue
-        runCatching {
-            JarFile(jar).use { jf ->
-                for (entry in jf.entries()) {
-                    val name = entry.name
-                    if (!name.endsWith(".class")) continue
-                    val parts = name.split('/')
-                    val maxDepth = minOf(MAX_PREFIX_DEPTH, parts.size - 1)
-                    for (depth in 1..maxDepth) {
-                        prefixes += parts.take(depth).joinToString("/", postfix = "/")
-                    }
-                }
-            }
-        }
-    }
-    return prefixes
-}
-
-private fun writeL1Metadata(
-    outputDir: File,
-    headless: Boolean,
-    classPrefixes: Set<String>,
-): Int {
-    val index =
-        EmbeddedResources
-            .readText(EmbeddedResources.GRAALVM_LIBRARY_INDEX)
-            .lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") }
-            .toList()
-
-    val selected =
-        index.filter { fileName ->
-            when {
-                headless && fileName in HEADLESS_SKIPPED_L1 -> false
-                fileName in ALWAYS_INCLUDED_JDK_L1 -> true
-                !headless && fileName in GUI_JDK_L1 -> true
-                else -> {
-                    val trigger = L1_CLASS_TRIGGERS[fileName]
-                    trigger != null && classPrefixes.any { it.startsWith(trigger) || trigger.startsWith(it) }
-                }
-            }
-        }
-    if (selected.isEmpty()) return 0
-
-    val rawJsons = selected.map { EmbeddedResources.readText("nucleus/graalvm/library-metadata/$it") }
-    val merged = GraalvmMetadataEngine.mergeReachabilityJsons(rawJsons)
-    outputDir.mkdirs()
-    outputDir
-        .resolve("reachability-metadata.json")
-        .writeText(prettyJson.encodeToString(JsonObject.serializer(), merged))
-    return selected.size
 }
 
 private fun resolveOracleRepository(
@@ -249,20 +138,18 @@ private fun resolveOracleRepository(
     logger: CliLogger,
 ): List<File> {
     val zipFile = resolveOracleRepoZip(config, logger) ?: return emptyList()
-    val coords = discoverMavenCoords(jars)
-    if (coords.isEmpty()) return emptyList()
+    val artifacts = discoverMavenArtifactCoordinates(jars)
+    if (artifacts.isEmpty()) return emptyList()
 
-    val extractedDirs = mutableListOf<File>()
-    runCatching {
-        ZipFile(zipFile).use { zip ->
-            for ((moduleKey, version) in coords) {
-                extractRepoModule(zip, moduleKey, version, outputDir)?.let(extractedDirs::add)
-            }
-        }
-    }.onFailure { err ->
-        logger.warn("Failed to read Oracle metadata repository zip: ${err.message}")
-    }
-    return extractedDirs
+    return resolveMetadataRepositoryFromArtifacts(
+        zipFile = zipFile,
+        version = config.metadataRepository.version,
+        excludedModules = emptySet(),
+        moduleToConfigVersion = emptyMap(),
+        artifacts = artifacts,
+        outputDir = outputDir,
+        logger = logger,
+    )
 }
 
 private fun resolveOracleRepoZip(
@@ -289,98 +176,4 @@ private fun resolveOracleRepoZip(
         }
     }
     return cached.takeIf { it.isFile }
-}
-
-private fun extractRepoModule(
-    zip: ZipFile,
-    moduleKey: String,
-    version: String,
-    outputDir: File,
-): File? {
-    val indexEntry = zip.getEntry("$moduleKey/index.json") ?: return null
-    val indexJson = zip.getInputStream(indexEntry).bufferedReader().use { it.readText() }
-    val dirName = matchRepoDirectory(indexJson, version) ?: return null
-    val entryPrefix = "$moduleKey/$dirName/"
-    val targetDir = outputDir.resolve("${moduleKey.replace('/', '_')}_$dirName")
-    var copied = false
-    for (entry in zip.entries()) {
-        if (!entry.isDirectory && entry.name.startsWith(entryPrefix)) {
-            val rel = entry.name.removePrefix(entryPrefix)
-            val dst = targetDir.resolve(rel)
-            dst.parentFile?.mkdirs()
-            zip.getInputStream(entry).use { inp -> dst.outputStream().use { inp.copyTo(it) } }
-            copied = true
-        }
-    }
-    return if (copied) targetDir else null
-}
-
-private fun discoverMavenCoords(jars: List<File>): Map<String, String> {
-    val coords = linkedMapOf<String, String>()
-    for (jar in jars) {
-        if (!jar.isFile) continue
-        runCatching {
-            JarFile(jar).use { jf ->
-                for (entry in jf.entries()) {
-                    if (entry.name.startsWith("META-INF/maven/") && entry.name.endsWith("/pom.properties")) {
-                        val props = Properties()
-                        jf.getInputStream(entry).use { props.load(it) }
-                        val g = props.getProperty("groupId")?.trim()
-                        val a = props.getProperty("artifactId")?.trim()
-                        val v = props.getProperty("version")?.trim()
-                        if (!g.isNullOrEmpty() && !a.isNullOrEmpty() && !v.isNullOrEmpty()) {
-                            coords["$g/$a"] = v
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return coords
-}
-
-private fun matchRepoDirectory(
-    indexJson: String,
-    version: String,
-): String? {
-    val arr = runCatching { lenientJson.parseToJsonElement(indexJson).jsonArray }.getOrNull() ?: return null
-    val exact =
-        arr.firstOrNull { elem ->
-            elem.jsonObject["tested-versions"]?.jsonArray?.any { it.jsonPrimitive.content == version } == true
-        }
-    val chosen =
-        exact
-            ?: arr.firstOrNull { it.jsonObject["latest"]?.jsonPrimitive?.content == "true" }
-            ?: arr.lastOrNull()
-    return chosen?.jsonObject?.get("directory")?.jsonPrimitive?.content
-}
-
-private fun writeProjectResourceMetadata(
-    resourceDirs: List<File>,
-    outputDir: File,
-): Int {
-    val globs = sortedSetOf<String>()
-    for (dir in resourceDirs.filter(File::isDirectory)) {
-        dir.walkTopDown().filter(File::isFile).forEach { file ->
-            val rel = FileUtils.normalizeSlashes(file.relativeTo(dir).path)
-            if (!rel.startsWith("META-INF/native-image/") && !rel.endsWith(".class")) {
-                globs += rel
-            }
-        }
-    }
-    if (globs.isEmpty()) return 0
-    val obj =
-        buildJsonObject {
-            put(
-                "resources",
-                buildJsonArray {
-                    globs.forEach { g -> add(buildJsonObject { put("glob", g) }) }
-                },
-            )
-        }
-    outputDir.mkdirs()
-    outputDir
-        .resolve("reachability-metadata.json")
-        .writeText(prettyJson.encodeToString(JsonObject.serializer(), obj))
-    return globs.size
 }

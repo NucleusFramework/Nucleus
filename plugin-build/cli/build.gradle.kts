@@ -8,6 +8,7 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(kotlin("stdlib"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.asm)
