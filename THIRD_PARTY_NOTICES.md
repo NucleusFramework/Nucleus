@@ -255,3 +255,10 @@ above cover the crates Nucleus has forked and therefore redistributes as source.
 `location/src/main/native/Cargo.lock`. Its design follows
 [robius-location](https://github.com/project-robius/robius/tree/main/crates/location) (MIT), from
 which no source is copied.
+
+`libnucleus_secure_storage` (`nucleus.secure-storage`) statically links keyring-rs's crates
+([keyring-rs](https://github.com/open-source-cooperative/keyring-rs): `keyring-core`,
+`apple-native-keyring-store`, `windows-native-keyring-store`, `zbus-secret-service-keyring-store`,
+all MIT OR Apache-2.0) and their tree (`security-framework`, `windows-sys`, `secret-service`,
+`zbus`, RustCrypto's `aes` / `cbc` / `hkdf` / `sha2`, …), all MIT and/or Apache-2.0; the list is
+`secure-storage/src/main/native/Cargo.lock`. They are used as published, unmodified.
