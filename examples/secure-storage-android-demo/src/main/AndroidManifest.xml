@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="true"
+        android:icon="@android:drawable/ic_lock_lock"
+        android:label="Secure Storage E2E"
+        android:theme="@android:style/Theme.Material.Light">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Racers of the multi-process suite, one process each: the library's provider does
+             not run there, so they call SecureStorage.initialize. -->
+        <service android:name=".RaceService1" android:exported="false" android:process=":racer1" />
+        <service android:name=".RaceService2" android:exported="false" android:process=":racer2" />
+        <service android:name=".RaceService3" android:exported="false" android:process=":racer3" />
+
+        <!-- The kill -9 torture's victim: scripts/torture.sh kills this process mid-write. -->
+        <service android:name=".WriterService" android:exported="false" android:process=":writer" />
+    </application>
+</manifest>
