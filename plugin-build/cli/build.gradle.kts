@@ -1,4 +1,3 @@
-import org.gradle.language.jvm.tasks.ProcessResources
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Locale
 
@@ -40,16 +39,6 @@ kotlin {
 application {
     applicationName = "nucleus"
     mainClass.set("dev.nucleusframework.cli.MainKt")
-}
-
-// Reuse all embedded packaging resources from :plugin (electron-builder lockfile, GraalVM metadata,
-// default icons/entitlements/ProGuard rules, AppX widgets manifest) and the compiled sandbox shim JAR
-// so there is a single source of truth across Gradle plugin and CLI.
-tasks.named<ProcessResources>("processResources") {
-    from(project(":plugin").file("src/main/resources"))
-    from(project(":plugin").tasks.named("sandboxShimJar")) {
-        into("nucleus/sandbox")
-    }
 }
 
 val generateCliBuildConfig =
