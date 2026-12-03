@@ -5,7 +5,7 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.core.CoreJson
+import dev.nucleusframework.desktop.application.internal.CoreJson
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.MacAppExtension

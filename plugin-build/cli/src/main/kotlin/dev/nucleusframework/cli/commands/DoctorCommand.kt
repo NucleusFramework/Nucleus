@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.commands
 
-import dev.nucleusframework.cli.config.GraalvmToolchainConfig
+import dev.nucleusframework.packaging.GraalvmToolchainConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.ProcessRunner

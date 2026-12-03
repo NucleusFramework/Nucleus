@@ -28,9 +28,10 @@ val sandboxShimSourceSet = sourceSets.create("sandboxShim") {
 dependencies {
     implementation(kotlin("stdlib"))
     implementation(gradleApi())
-    // :core classes are embedded directly into :plugin's JAR below so :plugin stays
+    // :nucleus-packaging classes are embedded directly into :plugin's JAR below so :plugin stays
     // self-contained on the Gradle Plugin Portal with no unpublished POM dependency.
-    compileOnly(project(":core"))
+    compileOnly(project(":nucleus-packaging"))
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:${libs.versions.kotlinxSerialization.get()}")
 
     compileOnly(localGroovy())
     compileOnly(kotlin("gradle-plugin"))
@@ -52,7 +53,7 @@ dependencies {
     implementation(libs.aws.url.connection.client)
 
     testImplementation(libs.junit)
-    testImplementation(project(":core"))
+    testImplementation(project(":nucleus-packaging"))
     // Expose the sandbox shim classes to tests so NucleusSandboxLoader.resolveBundled can be
     // exercised directly (the shim ships only as an embedded JAR resource, not on the main
     // plugin classpath, so it must be added explicitly here).
@@ -108,15 +109,15 @@ tasks.named<ProcessResources>("processResources") {
 // Multiplatform Gradle plugin, so the attribution notices and the license text must travel with it.
 // Copied from the repo root (one level above this included build) so there is a single copy to
 // maintain — see THIRD_PARTY_NOTICES.md §1.
-val coreMainOutput =
-    project(":core")
+val packagingMainOutput =
+    project(":nucleus-packaging")
         .extensions
         .getByType<SourceSetContainer>()
         .named("main")
         .map { it.output }
 
 tasks.named<Jar>("jar") {
-    from(coreMainOutput)
+    from(packagingMainOutput)
     metaInf {
         from(rootProject.file("../THIRD_PARTY_NOTICES.md"))
         from(rootProject.file("../licenses")) {
@@ -129,6 +130,7 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.add("-opt-in=dev.nucleusframework.ExperimentalNucleusLibrary")
+        freeCompilerArgs.add("-opt-in=dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi")
     }
 }
 

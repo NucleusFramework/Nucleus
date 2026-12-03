@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.MacOSConfig
+import dev.nucleusframework.packaging.MacOSConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.EmbeddedResources

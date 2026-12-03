@@ -9,7 +9,7 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":nucleus-packaging"))
     implementation(kotlin("stdlib"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.asm)
@@ -33,6 +33,7 @@ java {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        freeCompilerArgs.add("-opt-in=dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi")
     }
 }
 

@@ -1,0 +1,2552 @@
+public final class dev/nucleusframework/desktop/application/dsl/AotCacheCompatibility : java/lang/Enum {
+	public static final field COMPATIBILITY Ldev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;
+	public static final field NATIVE Ldev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;
+	public final fun getDisableAdapterCaching ()Z
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/CalendarInterval : java/io/Serializable {
+	public static final field Companion Ldev/nucleusframework/desktop/application/dsl/CalendarInterval$Companion;
+	public fun <init> ()V
+	public final fun getDay ()Ljava/lang/Integer;
+	public final fun getHour ()Ljava/lang/Integer;
+	public final fun getMinute ()Ljava/lang/Integer;
+	public final fun getMonth ()Ljava/lang/Integer;
+	public final fun getWeekday ()Ljava/lang/Integer;
+	public final fun setDay (Ljava/lang/Integer;)V
+	public final fun setHour (Ljava/lang/Integer;)V
+	public final fun setMinute (Ljava/lang/Integer;)V
+	public final fun setMonth (Ljava/lang/Integer;)V
+	public final fun setWeekday (Ljava/lang/Integer;)V
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/CalendarInterval$Companion {
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/CompressionLevel : java/lang/Enum {
+	public static final field Maximum Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public static final field Normal Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public static final field Store Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public static final field Ultra Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/DebSignMethod : java/lang/Enum {
+	public static final field Debsig Ldev/nucleusframework/desktop/application/dsl/DebSignMethod;
+	public static final field Detached Ldev/nucleusframework/desktop/application/dsl/DebSignMethod;
+	public static final field DpkgSig Ldev/nucleusframework/desktop/application/dsl/DebSignMethod;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/DebSignMethod;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/DebSignMethod;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/DefaultRuntimeModulesKt {
+	public static final fun getDEFAULT_RUNTIME_MODULES ()Ljava/util/List;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/DmgContentType : java/lang/Enum {
+	public static final field Dir Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+	public static final field File Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+	public static final field Link Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/DmgFormat : java/lang/Enum {
+	public static final field UDBZ Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static final field UDCO Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static final field UDRO Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static final field UDRW Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static final field UDZO Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static final field ULFO Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static final field ULMO Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata : java/io/Serializable {
+	public static final field APP_PACKAGES Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata;
+	public static final field Companion Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Companion;
+	public static final field OFF Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata;
+	public synthetic fun <init> (Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public final fun getPackages ()Ljava/util/List;
+	public fun hashCode ()I
+	public static final fun packages (Ljava/util/Collection;)Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata;
+	public static final fun packages ([Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Companion {
+	public final fun packages (Ljava/util/Collection;)Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata;
+	public final fun packages ([Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind : java/lang/Enum {
+	public static final field APP_PACKAGES Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public static final field OFF Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public static final field PACKAGES Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/FlathubArch : java/lang/Enum {
+	public static final field AARCH64 Ldev/nucleusframework/desktop/application/dsl/FlathubArch;
+	public static final field X86_64 Ldev/nucleusframework/desktop/application/dsl/FlathubArch;
+	public final fun getArchiveArch ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFlatpakArch ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/FlathubArch;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/FlathubArch;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/FlathubScreenshot : java/io/Serializable {
+	public static final field Companion Ldev/nucleusframework/desktop/application/dsl/FlathubScreenshot$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/FlathubScreenshot;
+	public static synthetic fun copy$default (Ldev/nucleusframework/desktop/application/dsl/FlathubScreenshot;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/desktop/application/dsl/FlathubScreenshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaption ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/FlathubScreenshot$Companion {
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/GarbageCollector : java/lang/Enum {
+	public static final field EPSILON Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static final field G1 Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static final field PARALLEL Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static final field SERIAL Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static final field SHENANDOAH Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static final field Z Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getJvmArgs ()Ljava/util/List;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/GraalvmChannel : java/lang/Enum {
+	public static final field INNOVATION Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;
+	public static final field LTS Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;
+	public final fun getDefaultVersion ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/GraalvmDistribution : java/lang/Enum {
+	public static final field COMMUNITY Ldev/nucleusframework/desktop/application/dsl/GraalvmDistribution;
+	public static final field ORACLE Ldev/nucleusframework/desktop/application/dsl/GraalvmDistribution;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun isOracle ()Z
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/GraalvmDistribution;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/GraalvmDistribution;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/LaunchAgentSpec {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/LaunchAgentSpec;
+	public static synthetic fun copy$default (Ldev/nucleusframework/desktop/application/dsl/LaunchAgentSpec;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;ZZLjava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/desktop/application/dsl/LaunchAgentSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBundleProgram ()Ljava/lang/String;
+	public final fun getCalendarIntervals ()Ljava/util/List;
+	public final fun getKeepAlive ()Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getPlistFileName ()Ljava/lang/String;
+	public final fun getProcessType ()Ljava/lang/String;
+	public final fun getProgramArguments ()Ljava/util/List;
+	public final fun getRunAtLoad ()Z
+	public final fun getStartInterval ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector : java/lang/Enum {
+	public static final field EPSILON Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+	public static final field G1 Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+	public static final field SERIAL Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFlag ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMaxHeapPercentOption ()Ljava/lang/String;
+	public final fun getNonLinuxMinVersion ()Ljava/lang/String;
+	public final fun isOracleOnly ()Z
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/NativeImageMarch : java/lang/Enum {
+	public static final field COMPATIBILITY Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+	public static final field NATIVE Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+	public static final field X86_64_V3 Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFlag ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/NativeImageOptimization : java/lang/Enum {
+	public static final field LEVEL_1 Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static final field LEVEL_2 Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static final field LEVEL_3 Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static final field NONE Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static final field QUICK_BUILD Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static final field SIZE Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFlag ()Ljava/lang/String;
+	public final fun getRequiresOracle ()Z
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/PackagingBackend : java/lang/Enum {
+	public static final field ELECTRON_BUILDER Ldev/nucleusframework/desktop/application/dsl/PackagingBackend;
+	public static final field JPACKAGE Ldev/nucleusframework/desktop/application/dsl/PackagingBackend;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/PackagingBackend;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/PackagingBackend;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/PolkitActionDefinition : java/io/Serializable {
+	public static final field Companion Ldev/nucleusframework/desktop/application/dsl/PolkitActionDefinition$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getAllowActive ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun getAllowAny ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun getAllowInactive ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun setAllowActive (Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;)V
+	public final fun setAllowAny (Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;)V
+	public final fun setAllowInactive (Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;)V
+	public final fun setDescription (Ljava/lang/String;)V
+	public final fun setMessage (Ljava/lang/String;)V
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/PolkitActionDefinition$Companion {
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/PolkitAuthorization : java/lang/Enum {
+	public static final field AuthAdmin Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static final field AuthAdminKeep Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static final field AuthSelf Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static final field AuthSelfKeep Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static final field No Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static final field Yes Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getValue ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/PublishMode : java/lang/Enum {
+	public static final field Always Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public static final field Auto Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public static final field Never Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public static final field OnTagOrDraft Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/ReleaseChannel : java/lang/Enum {
+	public static final field Alpha Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public static final field Beta Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public static final field Latest Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/ReleaseType : java/lang/Enum {
+	public static final field Draft Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+	public static final field Prerelease Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+	public static final field Release Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/SigningAlgorithm : java/lang/Enum {
+	public static final field Sha1 Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+	public static final field Sha256 Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+	public static final field Sha512 Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/SnapCompression : java/lang/Enum {
+	public static final field Lzo Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+	public static final field Xz Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+	public static final field Zstd Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/SnapConfinement : java/lang/Enum {
+	public static final field Classic Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+	public static final field Devmode Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+	public static final field Strict Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/SnapGrade : java/lang/Enum {
+	public static final field Devel Ldev/nucleusframework/desktop/application/dsl/SnapGrade;
+	public static final field Stable Ldev/nucleusframework/desktop/application/dsl/SnapGrade;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/SnapGrade;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/SnapGrade;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/TargetFormat : java/lang/Enum {
+	public static final field AppImage Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field AppX Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Companion Ldev/nucleusframework/desktop/application/dsl/TargetFormat$Companion;
+	public static final field Deb Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Dmg Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Exe Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Flatpak Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Msi Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Nsis Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field NsisWeb Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Pacman Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Pkg Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Portable Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field RawAppImage Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Rpm Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field SevenZ Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Snap Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Tar Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static final field Zip Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public final fun getBackend ()Ldev/nucleusframework/desktop/application/dsl/PackagingBackend;
+	public final fun getElectronBuilderTarget ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFileExt ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getNeedsPluginUpdateYml ()Z
+	public final fun getOutputDirName ()Ljava/lang/String;
+	public final fun getProducesUpdateManifest ()Z
+	public final fun getTargetOS ()Ldev/nucleusframework/internal/utils/OS;
+	public final fun getUpdateArtifactExtension ()Ljava/lang/String;
+	public final fun isCompatibleWith (Ldev/nucleusframework/internal/utils/OS;)Z
+	public final fun isCompatibleWithCurrentOS ()Z
+	public final fun isStoreFormat ()Z
+	public final fun updateYmlFilename (Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+	public static fun values ()[Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+}
+
+public final class dev/nucleusframework/desktop/application/dsl/TargetFormat$Companion {
+	public final fun parse (Ljava/lang/String;)Ldev/nucleusframework/desktop/application/dsl/TargetFormat;
+}
+
+public final class dev/nucleusframework/packaging/AdditionalLauncherConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/AdditionalLauncherConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Ldev/nucleusframework/packaging/AdditionalLauncherConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AdditionalLauncherConfig;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AdditionalLauncherConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Ljava/util/List;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getIconFile ()Ljava/lang/String;
+	public final fun getJvmArgs ()Ljava/util/List;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getWinConsole ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/AdditionalLauncherConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/AdditionalLauncherConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/AdditionalLauncherConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/AdditionalLauncherConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AdditionalLauncherConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AotCacheConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/AotCacheConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLdev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;JZLjava/util/List;)V
+	public synthetic fun <init> (ZLdev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;JZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;
+	public final fun component3 ()J
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (ZLdev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;JZLjava/util/List;)Ldev/nucleusframework/packaging/AotCacheConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AotCacheConfig;ZLdev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;JZLjava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AotCacheConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdapterCaching ()Z
+	public final fun getCompatibility ()Ldev/nucleusframework/desktop/application/dsl/AotCacheCompatibility;
+	public final fun getEnabled ()Z
+	public final fun getExtraTrainingJvmArgs ()Ljava/util/List;
+	public final fun getSafetyTimeoutSeconds ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/AotCacheConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/AotCacheConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/AotCacheConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/AotCacheConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AotCacheConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AppImageConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/AppImageConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;)Ldev/nucleusframework/packaging/AppImageConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AppImageConfig;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppImageConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getCompressionLevel ()Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public final fun getSynopsis ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/AppImageConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/AppImageConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/AppImageConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/AppImageConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AppImageConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AppXConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/AppXConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/AppXConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/AppXConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/AppXConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddAutoLaunchExtension ()Z
+	public final fun getApplicationId ()Ljava/lang/String;
+	public final fun getBackgroundColor ()Ljava/lang/String;
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getIdentityName ()Ljava/lang/String;
+	public final fun getLanguages ()Ljava/util/List;
+	public final fun getPublisher ()Ljava/lang/String;
+	public final fun getPublisherDisplayName ()Ljava/lang/String;
+	public final fun getSetBuildNumber ()Z
+	public final fun getSquare150x150Logo ()Ljava/lang/String;
+	public final fun getSquare44x44Logo ()Ljava/lang/String;
+	public final fun getStoreLogo ()Ljava/lang/String;
+	public final fun getWide310x150Logo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/AppXConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/AppXConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/AppXConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/AppXConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/AppXConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/BuildTypesConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/BuildTypesConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;
+	public final fun copy (Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;)Ldev/nucleusframework/packaging/BuildTypesConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/BuildTypesConfig;Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;ILjava/lang/Object;)Ldev/nucleusframework/packaging/BuildTypesConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRelease ()Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/BuildTypesConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/BuildTypesConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/BuildTypesConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/BuildTypesConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/BuildTypesConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DebugConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/DebugConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZLjava/lang/String;)V
+	public synthetic fun <init> (ZZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (ZZZLjava/lang/String;)Ldev/nucleusframework/packaging/DebugConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/DebugConfig;ZZZLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/DebugConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowNucleusRuntimeLogging ()Z
+	public final fun getNucleusLoggingLevel ()Ljava/lang/String;
+	public final fun getPartialRedrawTint ()Z
+	public final fun getRecompositionOverlay ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/DebugConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/DebugConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/DebugConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/DebugConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DebugConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DistributionsConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/DistributionsConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;Ljava/lang/String;Ljava/util/List;ZZZZLdev/nucleusframework/packaging/AotCacheConfig;Ldev/nucleusframework/packaging/SandboxingConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/NodeJsConfig;Ldev/nucleusframework/packaging/PublishConfig;Ldev/nucleusframework/packaging/UnifiedSigningConfig;Ldev/nucleusframework/packaging/MacOSConfig;Ldev/nucleusframework/packaging/WindowsConfig;Ldev/nucleusframework/packaging/LinuxConfig;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;Ljava/lang/String;Ljava/util/List;ZZZZLdev/nucleusframework/packaging/AotCacheConfig;Ldev/nucleusframework/packaging/SandboxingConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/NodeJsConfig;Ldev/nucleusframework/packaging/PublishConfig;Ldev/nucleusframework/packaging/UnifiedSigningConfig;Ldev/nucleusframework/packaging/MacOSConfig;Ldev/nucleusframework/packaging/WindowsConfig;Ldev/nucleusframework/packaging/LinuxConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Z
+	public final fun component15 ()Z
+	public final fun component16 ()Z
+	public final fun component17 ()Z
+	public final fun component18 ()Ldev/nucleusframework/packaging/AotCacheConfig;
+	public final fun component19 ()Ldev/nucleusframework/packaging/SandboxingConfig;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/util/List;
+	public final fun component21 ()Ljava/util/List;
+	public final fun component22 ()Ljava/util/List;
+	public final fun component23 ()Ljava/util/List;
+	public final fun component24 ()Ldev/nucleusframework/packaging/NodeJsConfig;
+	public final fun component25 ()Ldev/nucleusframework/packaging/PublishConfig;
+	public final fun component26 ()Ldev/nucleusframework/packaging/UnifiedSigningConfig;
+	public final fun component27 ()Ldev/nucleusframework/packaging/MacOSConfig;
+	public final fun component28 ()Ldev/nucleusframework/packaging/WindowsConfig;
+	public final fun component29 ()Ldev/nucleusframework/packaging/LinuxConfig;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;Ljava/lang/String;Ljava/util/List;ZZZZLdev/nucleusframework/packaging/AotCacheConfig;Ldev/nucleusframework/packaging/SandboxingConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/NodeJsConfig;Ldev/nucleusframework/packaging/PublishConfig;Ldev/nucleusframework/packaging/UnifiedSigningConfig;Ldev/nucleusframework/packaging/MacOSConfig;Ldev/nucleusframework/packaging/WindowsConfig;Ldev/nucleusframework/packaging/LinuxConfig;)Ldev/nucleusframework/packaging/DistributionsConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/DistributionsConfig;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;Ljava/lang/String;Ljava/util/List;ZZZZLdev/nucleusframework/packaging/AotCacheConfig;Ldev/nucleusframework/packaging/SandboxingConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/NodeJsConfig;Ldev/nucleusframework/packaging/PublishConfig;Ldev/nucleusframework/packaging/UnifiedSigningConfig;Ldev/nucleusframework/packaging/MacOSConfig;Ldev/nucleusframework/packaging/WindowsConfig;Ldev/nucleusframework/packaging/LinuxConfig;ILjava/lang/Object;)Ldev/nucleusframework/packaging/DistributionsConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAotCache ()Ldev/nucleusframework/packaging/AotCacheConfig;
+	public final fun getAppLinks ()Ljava/util/List;
+	public final fun getAppName ()Ljava/lang/String;
+	public final fun getArtifactName ()Ljava/lang/String;
+	public final fun getCleanupNativeLibs ()Z
+	public final fun getCompressionLevel ()Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public final fun getCopyright ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getEnableAotCache ()Z
+	public final fun getFileAssociations ()Ljava/util/List;
+	public final fun getHomepage ()Ljava/lang/String;
+	public final fun getIncludeAllModules ()Z
+	public final fun getLicenseFile ()Ljava/lang/String;
+	public final fun getLinux ()Ldev/nucleusframework/packaging/LinuxConfig;
+	public final fun getMacOS ()Ldev/nucleusframework/packaging/MacOSConfig;
+	public final fun getModules ()Ljava/util/List;
+	public final fun getNodeJs ()Ldev/nucleusframework/packaging/NodeJsConfig;
+	public final fun getPackageName ()Ljava/lang/String;
+	public final fun getPackageVersion ()Ljava/lang/String;
+	public final fun getPublish ()Ldev/nucleusframework/packaging/PublishConfig;
+	public final fun getSandboxing ()Ldev/nucleusframework/packaging/SandboxingConfig;
+	public final fun getSigning ()Ldev/nucleusframework/packaging/UnifiedSigningConfig;
+	public final fun getSplashImage ()Ljava/lang/String;
+	public final fun getStripJreFonts ()Z
+	public final fun getTargetFormats ()Ljava/util/List;
+	public final fun getTrustedCertificates ()Ljava/util/List;
+	public final fun getUrlProtocols ()Ljava/util/List;
+	public final fun getVendor ()Ljava/lang/String;
+	public final fun getWindows ()Ldev/nucleusframework/packaging/WindowsConfig;
+	public fun hashCode ()I
+	public final fun isAotCacheEnabled ()Z
+	public final fun isSandboxed (Ldev/nucleusframework/desktop/application/dsl/TargetFormat;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/DistributionsConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/DistributionsConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/DistributionsConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/DistributionsConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DistributionsConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DmgConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/DmgConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILdev/nucleusframework/desktop/application/dsl/DmgFormat;ZZLdev/nucleusframework/packaging/DmgWindowConfig;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILdev/nucleusframework/desktop/application/dsl/DmgFormat;ZZLdev/nucleusframework/packaging/DmgWindowConfig;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Ldev/nucleusframework/packaging/DmgWindowConfig;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILdev/nucleusframework/desktop/application/dsl/DmgFormat;ZZLdev/nucleusframework/packaging/DmgWindowConfig;Ljava/util/List;)Ldev/nucleusframework/packaging/DmgConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/DmgConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILdev/nucleusframework/desktop/application/dsl/DmgFormat;ZZLdev/nucleusframework/packaging/DmgWindowConfig;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/DmgConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackground ()Ljava/lang/String;
+	public final fun getBackgroundColor ()Ljava/lang/String;
+	public final fun getContents ()Ljava/util/List;
+	public final fun getFormat ()Ldev/nucleusframework/desktop/application/dsl/DmgFormat;
+	public final fun getIconSize ()I
+	public final fun getIconTextSize ()I
+	public final fun getInternetEnabled ()Z
+	public final fun getSign ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getWindow ()Ldev/nucleusframework/packaging/DmgWindowConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/DmgConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/DmgConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/DmgConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/DmgConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DmgConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DmgContentEntryConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/DmgContentEntryConfig$Companion;
+	public fun <init> (IILdev/nucleusframework/desktop/application/dsl/DmgContentType;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (IILdev/nucleusframework/desktop/application/dsl/DmgContentType;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (IILdev/nucleusframework/desktop/application/dsl/DmgContentType;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/DmgContentEntryConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/DmgContentEntryConfig;IILdev/nucleusframework/desktop/application/dsl/DmgContentType;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/DmgContentEntryConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getType ()Ldev/nucleusframework/desktop/application/dsl/DmgContentType;
+	public final fun getX ()I
+	public final fun getY ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/DmgContentEntryConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/DmgContentEntryConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/DmgContentEntryConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/DmgContentEntryConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DmgContentEntryConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DmgWindowConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/DmgWindowConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;II)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;II)Ldev/nucleusframework/packaging/DmgWindowConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/DmgWindowConfig;Ljava/lang/Integer;Ljava/lang/Integer;IIILjava/lang/Object;)Ldev/nucleusframework/packaging/DmgWindowConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+	public final fun getX ()Ljava/lang/Integer;
+	public final fun getY ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/DmgWindowConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/DmgWindowConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/DmgWindowConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/DmgWindowConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/DmgWindowConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface annotation class dev/nucleusframework/packaging/ExperimentalNucleusPackagingApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/nucleusframework/packaging/FileAssociationConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/FileAssociationConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/FileAssociationConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/FileAssociationConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/FileAssociationConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getExtension ()Ljava/lang/String;
+	public final fun getIconFile ()Ljava/lang/String;
+	public final fun getMimeType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/FileAssociationConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/FileAssociationConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/FileAssociationConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/FileAssociationConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FileAssociationConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FlathubConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/FlathubConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/util/List;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/lang/String;
+	public final fun component19 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/util/List;
+	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Ljava/lang/String;
+	public final fun component23 ()Ljava/lang/String;
+	public final fun component24 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/FlathubConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/FlathubConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/FlathubConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppId ()Ljava/lang/String;
+	public final fun getArches ()Ljava/util/List;
+	public final fun getArchiveUrl ()Ljava/lang/String;
+	public final fun getBrandingDark ()Ljava/lang/String;
+	public final fun getBrandingLight ()Ljava/lang/String;
+	public final fun getBugtrackerUrl ()Ljava/lang/String;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDeveloperId ()Ljava/lang/String;
+	public final fun getDeveloperName ()Ljava/lang/String;
+	public final fun getEnabled ()Z
+	public final fun getFinishArgs ()Ljava/util/List;
+	public final fun getHomepage ()Ljava/lang/String;
+	public final fun getKeywords ()Ljava/util/List;
+	public final fun getOutputDir ()Ljava/lang/String;
+	public final fun getProjectLicense ()Ljava/lang/String;
+	public final fun getReleaseDate ()Ljava/lang/String;
+	public final fun getRuntime ()Ljava/lang/String;
+	public final fun getRuntimeVersion ()Ljava/lang/String;
+	public final fun getScreenshots ()Ljava/util/List;
+	public final fun getSdk ()Ljava/lang/String;
+	public final fun getSummary ()Ljava/lang/String;
+	public final fun getVcsBrowserUrl ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/FlathubConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/FlathubConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/FlathubConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/FlathubConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FlathubConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FlathubScreenshotConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/FlathubScreenshotConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Ldev/nucleusframework/packaging/FlathubScreenshotConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/FlathubScreenshotConfig;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/nucleusframework/packaging/FlathubScreenshotConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaption ()Ljava/lang/String;
+	public final fun getDefault ()Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/FlathubScreenshotConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/FlathubScreenshotConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/FlathubScreenshotConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/FlathubScreenshotConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FlathubScreenshotConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FlatpakConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/FlatpakConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/FlatpakConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/FlatpakConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/FlatpakConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppId ()Ljava/lang/String;
+	public final fun getBase ()Ljava/lang/String;
+	public final fun getBaseVersion ()Ljava/lang/String;
+	public final fun getBranch ()Ljava/lang/String;
+	public final fun getFinishArgs ()Ljava/util/List;
+	public final fun getLicense ()Ljava/lang/String;
+	public final fun getRuntime ()Ljava/lang/String;
+	public final fun getRuntimeVersion ()Ljava/lang/String;
+	public final fun getSdk ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/FlatpakConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/FlatpakConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/FlatpakConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/FlatpakConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/FlatpakConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GenericPublishConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/GenericPublishConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public final fun copy (ZLjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)Ldev/nucleusframework/packaging/GenericPublishConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GenericPublishConfig;ZLjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GenericPublishConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public final fun getEnabled ()Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/GenericPublishConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/GenericPublishConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/GenericPublishConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/GenericPublishConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GenericPublishConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GithubPublishConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/GithubPublishConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseType;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseType;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+	public final fun component6 ()Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseType;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)Ldev/nucleusframework/packaging/GithubPublishConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GithubPublishConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseType;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GithubPublishConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannel ()Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public final fun getEnabled ()Z
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getReleaseType ()Ldev/nucleusframework/desktop/application/dsl/ReleaseType;
+	public final fun getRepo ()Ljava/lang/String;
+	public final fun getToken ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/GithubPublishConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/GithubPublishConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/GithubPublishConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/GithubPublishConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GithubPublishConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/GraalvmConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZILjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;ZZZZLjava/lang/String;ILdev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ldev/nucleusframework/packaging/GraalvmPgoConfig;Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (ZZILjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;ZZZZLjava/lang/String;ILdev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ldev/nucleusframework/packaging/GraalvmPgoConfig;Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Z
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()I
+	public final fun component13 ()Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+	public final fun component14 ()Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public final fun component15 ()Ljava/util/List;
+	public final fun component16 ()Z
+	public final fun component17 ()Z
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun component20 ()Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public final fun component21 ()Ldev/nucleusframework/packaging/GraalvmPgoConfig;
+	public final fun component22 ()Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public final fun component23 ()Ljava/util/List;
+	public final fun component24 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+	public final fun component6 ()Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (ZZILjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;ZZZZLjava/lang/String;ILdev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ldev/nucleusframework/packaging/GraalvmPgoConfig;Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/util/List;Ljava/lang/String;)Ldev/nucleusframework/packaging/GraalvmConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmConfig;ZZILjava/lang/String;Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;ZZZZLjava/lang/String;ILdev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/GraalvmToolchainConfig;Ldev/nucleusframework/packaging/GraalvmPgoConfig;Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdvancedObfuscation ()Z
+	public final fun getAllCharsets ()Z
+	public final fun getAutoIncludeResources ()Z
+	public final fun getBuildArgs ()Ljava/util/List;
+	public final fun getCRuntimeDlls ()Ljava/util/List;
+	public final fun getDetectOrphanProjectClasses ()Z
+	public final fun getExactReachabilityMetadata ()Ldev/nucleusframework/desktop/application/dsl/ExactReachabilityMetadata$Kind;
+	public final fun getExactReachabilityPackages ()Ljava/util/List;
+	public final fun getGarbageCollector ()Ldev/nucleusframework/desktop/application/dsl/NativeImageGarbageCollector;
+	public final fun getHeadless ()Z
+	public final fun getImageName ()Ljava/lang/String;
+	public final fun getJavaLanguageVersion ()I
+	public final fun getJvmArgs ()Ljava/util/List;
+	public final fun getMarch ()Ldev/nucleusframework/desktop/application/dsl/NativeImageMarch;
+	public final fun getMaxHeapSize ()Ljava/lang/String;
+	public final fun getMaxHeapSizePercent ()I
+	public final fun getMetadataDir ()Ljava/lang/String;
+	public final fun getMetadataRepository ()Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public final fun getMlProfileInference ()Z
+	public final fun getOptimization ()Ldev/nucleusframework/desktop/application/dsl/NativeImageOptimization;
+	public final fun getPgo ()Ldev/nucleusframework/packaging/GraalvmPgoConfig;
+	public final fun getReflectionForProjectClasses ()Z
+	public final fun getToolchain ()Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public fun hashCode ()I
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/GraalvmConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/GraalvmConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/GraalvmConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/GraalvmConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmMetadataRepoConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getLocalZip ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/GraalvmMetadataRepoConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/GraalvmMetadataRepoConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmMetadataRepoConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmPgoConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/GraalvmPgoConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;)Ldev/nucleusframework/packaging/GraalvmPgoConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmPgoConfig;ZLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmPgoConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getProfile ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/GraalvmPgoConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/GraalvmPgoConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/GraalvmPgoConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/GraalvmPgoConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmPgoConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmToolchainConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/GraalvmToolchainConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLdev/nucleusframework/desktop/application/dsl/GraalvmDistribution;Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLdev/nucleusframework/desktop/application/dsl/GraalvmDistribution;Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/nucleusframework/desktop/application/dsl/GraalvmDistribution;
+	public final fun component3 ()Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (ZLdev/nucleusframework/desktop/application/dsl/GraalvmDistribution;Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/GraalvmToolchainConfig;ZLdev/nucleusframework/desktop/application/dsl/GraalvmDistribution;Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoDownload ()Z
+	public final fun getChannel ()Ldev/nucleusframework/desktop/application/dsl/GraalvmChannel;
+	public final fun getDistribution ()Ldev/nucleusframework/desktop/application/dsl/GraalvmDistribution;
+	public final fun getHome ()Ljava/lang/String;
+	public final fun getInstallDir ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/GraalvmToolchainConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/GraalvmToolchainConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/GraalvmToolchainConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/GraalvmToolchainConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/GraalvmToolchainConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/LaunchAgentConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/LaunchAgentConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;ZZLjava/lang/Integer;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ZZLjava/lang/Integer;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;ZZLjava/lang/Integer;Ljava/util/Map;)Ldev/nucleusframework/packaging/LaunchAgentConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/LaunchAgentConfig;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/Integer;Ljava/util/Map;ILjava/lang/Object;)Ldev/nucleusframework/packaging/LaunchAgentConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnvironmentVariables ()Ljava/util/Map;
+	public final fun getKeepAlive ()Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getProgramArguments ()Ljava/util/List;
+	public final fun getRunAtLoad ()Z
+	public final fun getStartInterval ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/LaunchAgentConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/LaunchAgentConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/LaunchAgentConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/LaunchAgentConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/LaunchAgentConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/LinuxConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/LinuxConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/LinuxSigningConfig;Ldev/nucleusframework/packaging/AppImageConfig;Ldev/nucleusframework/packaging/FlatpakConfig;Ldev/nucleusframework/packaging/FlathubConfig;Ldev/nucleusframework/packaging/SnapConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/LinuxSigningConfig;Ldev/nucleusframework/packaging/AppImageConfig;Ldev/nucleusframework/packaging/FlatpakConfig;Ldev/nucleusframework/packaging/FlathubConfig;Ldev/nucleusframework/packaging/SnapConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Z
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/util/List;
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()Ldev/nucleusframework/packaging/LinuxSigningConfig;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ldev/nucleusframework/packaging/AppImageConfig;
+	public final fun component21 ()Ldev/nucleusframework/packaging/FlatpakConfig;
+	public final fun component22 ()Ldev/nucleusframework/packaging/FlathubConfig;
+	public final fun component23 ()Ldev/nucleusframework/packaging/SnapConfig;
+	public final fun component24 ()Ljava/util/List;
+	public final fun component25 ()Ljava/util/List;
+	public final fun component26 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/LinuxSigningConfig;Ldev/nucleusframework/packaging/AppImageConfig;Ldev/nucleusframework/packaging/FlatpakConfig;Ldev/nucleusframework/packaging/FlathubConfig;Ldev/nucleusframework/packaging/SnapConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/LinuxConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/LinuxConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/LinuxSigningConfig;Ldev/nucleusframework/packaging/AppImageConfig;Ldev/nucleusframework/packaging/FlatpakConfig;Ldev/nucleusframework/packaging/FlathubConfig;Ldev/nucleusframework/packaging/SnapConfig;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/LinuxConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfterInstall ()Ljava/lang/String;
+	public final fun getAfterRemove ()Ljava/lang/String;
+	public final fun getAppCategory ()Ljava/lang/String;
+	public final fun getAppImage ()Ldev/nucleusframework/packaging/AppImageConfig;
+	public final fun getAppRelease ()Ljava/lang/String;
+	public final fun getBeforeInstall ()Ljava/lang/String;
+	public final fun getBeforeRemove ()Ljava/lang/String;
+	public final fun getDebMaintainer ()Ljava/lang/String;
+	public final fun getDebPackageVersion ()Ljava/lang/String;
+	public final fun getDepends ()Ljava/util/List;
+	public final fun getDesktopEntryName ()Ljava/lang/String;
+	public final fun getFileAssociations ()Ljava/util/List;
+	public final fun getFlathub ()Ldev/nucleusframework/packaging/FlathubConfig;
+	public final fun getFlatpak ()Ldev/nucleusframework/packaging/FlatpakConfig;
+	public final fun getIconFile ()Ljava/lang/String;
+	public final fun getMenuGroup ()Ljava/lang/String;
+	public final fun getPackageName ()Ljava/lang/String;
+	public final fun getPackageVersion ()Ljava/lang/String;
+	public final fun getPolkitActions ()Ljava/util/List;
+	public final fun getRecommends ()Ljava/util/List;
+	public final fun getRpmPackageVersion ()Ljava/lang/String;
+	public final fun getShortcut ()Z
+	public final fun getSigning ()Ldev/nucleusframework/packaging/LinuxSigningConfig;
+	public final fun getSnap ()Ldev/nucleusframework/packaging/SnapConfig;
+	public final fun getStartupWMClass ()Ljava/lang/String;
+	public final fun getUrlProtocols ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/LinuxConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/LinuxConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/LinuxConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/LinuxConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/LinuxConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/LinuxSigningConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/LinuxSigningConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)Ldev/nucleusframework/packaging/LinuxSigningConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/LinuxSigningConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZILjava/lang/Object;)Ldev/nucleusframework/packaging/LinuxSigningConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getKeyId ()Ljava/lang/String;
+	public final fun getPassphrase ()Ljava/lang/String;
+	public final fun getPrivateKeyFile ()Ljava/lang/String;
+	public final fun getSignAppImage ()Z
+	public final fun getSignDeb ()Z
+	public final fun getSignRpm ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/LinuxSigningConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/LinuxSigningConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/LinuxSigningConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/LinuxSigningConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/LinuxSigningConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacAppExtensionConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/MacAppExtensionConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/MacAppExtensionConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MacAppExtensionConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MacAppExtensionConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntitlementsFile ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getProvisioningProfile ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/MacAppExtensionConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/MacAppExtensionConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/MacAppExtensionConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/MacAppExtensionConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacAppExtensionConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacOSConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/MacOSConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/MacOSSigningConfig;Ldev/nucleusframework/packaging/MacOSNotarizationConfig;Ldev/nucleusframework/packaging/DmgConfig;Ldev/nucleusframework/packaging/PkgConfig;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/MacWidgetsConfig;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/MacOSSigningConfig;Ldev/nucleusframework/packaging/MacOSNotarizationConfig;Ldev/nucleusframework/packaging/DmgConfig;Ldev/nucleusframework/packaging/PkgConfig;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/MacWidgetsConfig;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/lang/String;
+	public final fun component19 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/util/Map;
+	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Ljava/lang/String;
+	public final fun component23 ()Ldev/nucleusframework/packaging/MacOSSigningConfig;
+	public final fun component24 ()Ldev/nucleusframework/packaging/MacOSNotarizationConfig;
+	public final fun component25 ()Ldev/nucleusframework/packaging/DmgConfig;
+	public final fun component26 ()Ldev/nucleusframework/packaging/PkgConfig;
+	public final fun component27 ()Ljava/util/List;
+	public final fun component28 ()Ljava/util/List;
+	public final fun component29 ()Ldev/nucleusframework/packaging/MacWidgetsConfig;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component30 ()Ljava/util/List;
+	public final fun component31 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/MacOSSigningConfig;Ldev/nucleusframework/packaging/MacOSNotarizationConfig;Ldev/nucleusframework/packaging/DmgConfig;Ldev/nucleusframework/packaging/PkgConfig;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/MacWidgetsConfig;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/MacOSConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MacOSConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/packaging/MacOSSigningConfig;Ldev/nucleusframework/packaging/MacOSNotarizationConfig;Ldev/nucleusframework/packaging/DmgConfig;Ldev/nucleusframework/packaging/PkgConfig;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/packaging/MacWidgetsConfig;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MacOSConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppCategory ()Ljava/lang/String;
+	public final fun getAppExtensions ()Ljava/util/List;
+	public final fun getBundleID ()Ljava/lang/String;
+	public final fun getBundleName ()Ljava/lang/String;
+	public final fun getDmg ()Ldev/nucleusframework/packaging/DmgConfig;
+	public final fun getDmgPackageBuildVersion ()Ljava/lang/String;
+	public final fun getDmgPackageVersion ()Ljava/lang/String;
+	public final fun getDockName ()Ljava/lang/String;
+	public final fun getEntitlementsFile ()Ljava/lang/String;
+	public final fun getExtraPlistKeysRawXml ()Ljava/lang/String;
+	public final fun getFileAssociations ()Ljava/util/List;
+	public final fun getIconFile ()Ljava/lang/String;
+	public final fun getInfoPlistLocalizationsDir ()Ljava/lang/String;
+	public final fun getInfoPlistLocalizedStrings ()Ljava/util/Map;
+	public final fun getInstallationPath ()Ljava/lang/String;
+	public final fun getLaunchAgents ()Ljava/util/List;
+	public final fun getLayeredIconDir ()Ljava/lang/String;
+	public final fun getMacOsSdkVersion ()Ljava/lang/String;
+	public final fun getMinimumSystemVersion ()Ljava/lang/String;
+	public final fun getNotarization ()Ldev/nucleusframework/packaging/MacOSNotarizationConfig;
+	public final fun getPackageBuildVersion ()Ljava/lang/String;
+	public final fun getPackageName ()Ljava/lang/String;
+	public final fun getPackageVersion ()Ljava/lang/String;
+	public final fun getPkg ()Ldev/nucleusframework/packaging/PkgConfig;
+	public final fun getProvisioningProfile ()Ljava/lang/String;
+	public final fun getRuntimeEntitlementsFile ()Ljava/lang/String;
+	public final fun getRuntimeProvisioningProfile ()Ljava/lang/String;
+	public final fun getSigning ()Ldev/nucleusframework/packaging/MacOSSigningConfig;
+	public final fun getStoreKitConfiguration ()Ljava/lang/String;
+	public final fun getUrlProtocols ()Ljava/util/List;
+	public final fun getWidgets ()Ldev/nucleusframework/packaging/MacWidgetsConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/MacOSConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/MacOSConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/MacOSConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/MacOSConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacOSConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacOSNotarizationConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/MacOSNotarizationConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/MacOSNotarizationConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MacOSNotarizationConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MacOSNotarizationConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApiIssuer ()Ljava/lang/String;
+	public final fun getApiKeyFile ()Ljava/lang/String;
+	public final fun getApiKeyId ()Ljava/lang/String;
+	public final fun getAppleID ()Ljava/lang/String;
+	public final fun getKeychainProfile ()Ljava/lang/String;
+	public final fun getPassword ()Ljava/lang/String;
+	public final fun getTeamID ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/MacOSNotarizationConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/MacOSNotarizationConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/MacOSNotarizationConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/MacOSNotarizationConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacOSNotarizationConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacOSSigningConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/MacOSSigningConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/MacOSSigningConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MacOSSigningConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MacOSSigningConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIdentity ()Ljava/lang/String;
+	public final fun getKeychain ()Ljava/lang/String;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getSign ()Z
+	public final fun getTeamId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/MacOSSigningConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/MacOSSigningConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/MacOSSigningConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/MacOSSigningConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacOSSigningConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacWidgetsConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/MacWidgetsConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/MacWidgetsConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MacWidgetsConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MacWidgetsConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppGroupId ()Ljava/lang/String;
+	public final fun getBundleIdSuffix ()Ljava/lang/String;
+	public final fun getEnabled ()Z
+	public final fun getEntitlementsFile ()Ljava/lang/String;
+	public final fun getProvisioningProfile ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/MacWidgetsConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/MacWidgetsConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/MacWidgetsConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/MacWidgetsConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MacWidgetsConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MsiConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/MsiConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZZLjava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (ZZZZLjava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (ZZZZLjava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ldev/nucleusframework/packaging/MsiConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/MsiConfig;ZZZZLjava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/MsiConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCreateDesktopShortcut ()Z
+	public final fun getCreateStartMenuShortcut ()Z
+	public final fun getMenuCategory ()Ljava/lang/String;
+	public final fun getOneClick ()Z
+	public final fun getPerMachine ()Z
+	public final fun getRunAfterFinish ()Z
+	public final fun getShortcutName ()Ljava/lang/String;
+	public final fun getUpgradeCode ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/MsiConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/MsiConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/MsiConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/MsiConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/MsiConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/NodeJsConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/NodeJsConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/NodeJsConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/NodeJsConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/NodeJsConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoDownload ()Z
+	public final fun getCustomPath ()Ljava/lang/String;
+	public final fun getInstallDir ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/NodeJsConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/NodeJsConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/NodeJsConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/NodeJsConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/NodeJsConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/NoopNucleusLogger : dev/nucleusframework/packaging/NucleusLogger {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/NoopNucleusLogger;
+	public fun debug (Ljava/lang/String;)V
+	public fun error (Ljava/lang/String;)V
+	public fun info (Ljava/lang/String;)V
+	public fun lifecycle (Ljava/lang/String;)V
+	public fun warn (Ljava/lang/String;)V
+}
+
+public final class dev/nucleusframework/packaging/NsisConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/NsisConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZZZZLjava/lang/String;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (ZZZZZZLjava/lang/String;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Z
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Z
+	public final fun copy (ZZZZZZLjava/lang/String;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/nucleusframework/packaging/NsisConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/NsisConfig;ZZZZZZLjava/lang/String;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/nucleusframework/packaging/NsisConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowElevation ()Z
+	public final fun getAllowToChangeInstallationDirectory ()Z
+	public final fun getCreateDesktopShortcut ()Z
+	public final fun getCreateStartMenuShortcut ()Z
+	public final fun getDeleteAppDataOnUninstall ()Z
+	public final fun getHotUpdate ()Z
+	public final fun getInclude ()Ljava/lang/String;
+	public final fun getInstallerHeaderIcon ()Ljava/lang/String;
+	public final fun getInstallerIcon ()Ljava/lang/String;
+	public final fun getInstallerSidebar ()Ljava/lang/String;
+	public final fun getLicense ()Ljava/lang/String;
+	public final fun getMenuCategory ()Ljava/lang/String;
+	public final fun getOneClick ()Z
+	public final fun getPerMachine ()Z
+	public final fun getRunAfterFinish ()Z
+	public final fun getShortcutName ()Ljava/lang/String;
+	public final fun getUninstallerIcon ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/NsisConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/NsisConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/NsisConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/NsisConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/NsisConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/nucleusframework/packaging/NucleusLogger {
+	public abstract fun debug (Ljava/lang/String;)V
+	public abstract fun error (Ljava/lang/String;)V
+	public abstract fun info (Ljava/lang/String;)V
+	public abstract fun lifecycle (Ljava/lang/String;)V
+	public abstract fun warn (Ljava/lang/String;)V
+}
+
+public final class dev/nucleusframework/packaging/OptimizationConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/OptimizationConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
+	public final fun component2 ()Ljava/lang/Boolean;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/nucleusframework/packaging/OptimizationConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/OptimizationConfig;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/nucleusframework/packaging/OptimizationConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompactHeap ()Ljava/lang/Boolean;
+	public final fun getIdleGc ()Ljava/lang/Boolean;
+	public final fun getLastJdk ()Ljava/lang/Boolean;
+	public final fun getMallocArenas ()Ljava/lang/Boolean;
+	public final fun getPartialRedraw ()Ljava/lang/Boolean;
+	public final fun getSerialGc ()Ljava/lang/Boolean;
+	public final fun getSingleJar ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/OptimizationConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/OptimizationConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/OptimizationConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/OptimizationConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/OptimizationConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PackagingConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/PackagingConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;ZLdev/nucleusframework/packaging/OptimizationConfig;Ldev/nucleusframework/packaging/DebugConfig;Ljava/util/List;Ldev/nucleusframework/packaging/BuildTypesConfig;Ldev/nucleusframework/packaging/DistributionsConfig;Ldev/nucleusframework/packaging/GraalvmConfig;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;ZLdev/nucleusframework/packaging/OptimizationConfig;Ldev/nucleusframework/packaging/DebugConfig;Ljava/util/List;Ldev/nucleusframework/packaging/BuildTypesConfig;Ldev/nucleusframework/packaging/DistributionsConfig;Ldev/nucleusframework/packaging/GraalvmConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/nucleusframework/packaging/BuildTypesConfig;
+	public final fun component11 ()Ldev/nucleusframework/packaging/DistributionsConfig;
+	public final fun component12 ()Ldev/nucleusframework/packaging/GraalvmConfig;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public final fun component6 ()Z
+	public final fun component7 ()Ldev/nucleusframework/packaging/OptimizationConfig;
+	public final fun component8 ()Ldev/nucleusframework/packaging/DebugConfig;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;ZLdev/nucleusframework/packaging/OptimizationConfig;Ldev/nucleusframework/packaging/DebugConfig;Ljava/util/List;Ldev/nucleusframework/packaging/BuildTypesConfig;Ldev/nucleusframework/packaging/DistributionsConfig;Ldev/nucleusframework/packaging/GraalvmConfig;)Ldev/nucleusframework/packaging/PackagingConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackagingConfig;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;ZLdev/nucleusframework/packaging/OptimizationConfig;Ldev/nucleusframework/packaging/DebugConfig;Ljava/util/List;Ldev/nucleusframework/packaging/BuildTypesConfig;Ldev/nucleusframework/packaging/DistributionsConfig;Ldev/nucleusframework/packaging/GraalvmConfig;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackagingConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdditionalLaunchers ()Ljava/util/List;
+	public final fun getArgs ()Ljava/util/List;
+	public final fun getBuildTypes ()Ldev/nucleusframework/packaging/BuildTypesConfig;
+	public final fun getDebug ()Ldev/nucleusframework/packaging/DebugConfig;
+	public final fun getGarbageCollector ()Ldev/nucleusframework/desktop/application/dsl/GarbageCollector;
+	public final fun getGraalvm ()Ldev/nucleusframework/packaging/GraalvmConfig;
+	public final fun getJavaHome ()Ljava/lang/String;
+	public final fun getJvmArgs ()Ljava/util/List;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getNativeDistributions ()Ldev/nucleusframework/packaging/DistributionsConfig;
+	public final fun getNucleusOptimization ()Z
+	public final fun getOptimization ()Ldev/nucleusframework/packaging/OptimizationConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/PackagingConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/PackagingConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/PackagingConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/PackagingConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PackagingConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PackagingInputs {
+	public fun <init> (Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/io/File;
+	public final fun component11 ()Ljava/io/File;
+	public final fun component12 ()Ljava/io/File;
+	public final fun component2 ()Ljava/io/File;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/io/File;
+	public final fun component5 ()Ljava/io/File;
+	public final fun component6 ()Ljava/io/File;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/io/File;
+	public final fun copy (Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;)Ldev/nucleusframework/packaging/PackagingInputs;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackagingInputs;Ljava/lang/String;Ljava/io/File;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/util/List;Ljava/util/List;Ljava/io/File;Ljava/io/File;Ljava/io/File;Ljava/io/File;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackagingInputs;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppResourcesDir ()Ljava/io/File;
+	public final fun getGraalvmHome ()Ljava/io/File;
+	public final fun getJavaHome ()Ljava/io/File;
+	public final fun getMainClass ()Ljava/lang/String;
+	public final fun getMainJar ()Ljava/io/File;
+	public final fun getNodeHome ()Ljava/io/File;
+	public final fun getOutputDir ()Ljava/io/File;
+	public final fun getProguardJar ()Ljava/io/File;
+	public final fun getProjectClassDirs ()Ljava/util/List;
+	public final fun getProjectDir ()Ljava/io/File;
+	public final fun getProjectResourceDirs ()Ljava/util/List;
+	public final fun getRuntimeJars ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/PackagingServices {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/NucleusLogger;Ldev/nucleusframework/packaging/ProcessExecutor;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/NucleusLogger;Ldev/nucleusframework/packaging/ProcessExecutor;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/NucleusLogger;
+	public final fun component2 ()Ldev/nucleusframework/packaging/ProcessExecutor;
+	public final fun copy (Ldev/nucleusframework/packaging/NucleusLogger;Ldev/nucleusframework/packaging/ProcessExecutor;)Ldev/nucleusframework/packaging/PackagingServices;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PackagingServices;Ldev/nucleusframework/packaging/NucleusLogger;Ldev/nucleusframework/packaging/ProcessExecutor;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PackagingServices;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLogger ()Ldev/nucleusframework/packaging/NucleusLogger;
+	public final fun getProcessExecutor ()Ldev/nucleusframework/packaging/ProcessExecutor;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/PkgConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/PkgConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/PkgConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PkgConfig;ZLjava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PkgConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowAnywhere ()Z
+	public final fun getAllowCurrentUserHome ()Z
+	public final fun getAllowRootDirectory ()Z
+	public final fun getAppStore ()Z
+	public final fun getIdentity ()Ljava/lang/String;
+	public final fun getInstallLocation ()Ljava/lang/String;
+	public final fun getPostInstallScript ()Ljava/lang/String;
+	public final fun getPreInstallScript ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/PkgConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/PkgConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/PkgConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/PkgConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PkgConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PolkitActionConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/PolkitActionConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun component5 ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun component6 ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;)Ldev/nucleusframework/packaging/PolkitActionConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PolkitActionConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PolkitActionConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowActive ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun getAllowAny ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun getAllowInactive ()Ldev/nucleusframework/desktop/application/dsl/PolkitAuthorization;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/PolkitActionConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/PolkitActionConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/PolkitActionConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/PolkitActionConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PolkitActionConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PortableConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/PortableConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;)Ldev/nucleusframework/packaging/PortableConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PortableConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PortableConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompressionLevel ()Ldev/nucleusframework/desktop/application/dsl/CompressionLevel;
+	public final fun getRequestExecutionLevel ()Ljava/lang/String;
+	public final fun getSplashImage ()Ljava/lang/String;
+	public final fun getUnpackDirName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/PortableConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/PortableConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/PortableConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/PortableConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PortableConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/ProcessBuilderExecutor : dev/nucleusframework/packaging/ProcessExecutor {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/ProcessBuilderExecutor;
+	public fun exec (Ljava/util/List;Ljava/io/File;Ljava/util/Map;)Ldev/nucleusframework/packaging/ProcessResult;
+}
+
+public abstract interface class dev/nucleusframework/packaging/ProcessExecutor {
+	public abstract fun exec (Ljava/util/List;Ljava/io/File;Ljava/util/Map;)Ldev/nucleusframework/packaging/ProcessResult;
+}
+
+public final class dev/nucleusframework/packaging/ProcessResult {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/ProcessResult;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/ProcessResult;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/ProcessResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExitCode ()I
+	public final fun getOutput ()Ljava/lang/String;
+	public final fun getStderr ()Ljava/lang/String;
+	public final fun getStdout ()Ljava/lang/String;
+	public final fun getSucceeded ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/packaging/ProguardConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/ProguardConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;ZZZLjava/util/List;ZLjava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;ZZZLjava/util/List;ZLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;ZZZLjava/util/List;ZLjava/util/List;Ljava/lang/String;)Ldev/nucleusframework/packaging/ProguardConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/ProguardConfig;ZLjava/lang/String;Ljava/lang/String;ZZZLjava/util/List;ZLjava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/ProguardConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfigurationFiles ()Ljava/util/List;
+	public final fun getConsumerRules ()Z
+	public final fun getConsumerRulesExclusions ()Ljava/util/List;
+	public final fun getJoinOutputJars ()Z
+	public final fun getMaxHeapSize ()Ljava/lang/String;
+	public final fun getObfuscate ()Z
+	public final fun getOptimize ()Z
+	public final fun getProguardJar ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/ProguardConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/ProguardConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/ProguardConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/ProguardConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/ProguardConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PublishConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/PublishConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ldev/nucleusframework/packaging/GithubPublishConfig;Ldev/nucleusframework/packaging/S3PublishConfig;Ldev/nucleusframework/packaging/GenericPublishConfig;)V
+	public synthetic fun <init> (Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ldev/nucleusframework/packaging/GithubPublishConfig;Ldev/nucleusframework/packaging/S3PublishConfig;Ldev/nucleusframework/packaging/GenericPublishConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public final fun component2 ()Ldev/nucleusframework/packaging/GithubPublishConfig;
+	public final fun component3 ()Ldev/nucleusframework/packaging/S3PublishConfig;
+	public final fun component4 ()Ldev/nucleusframework/packaging/GenericPublishConfig;
+	public final fun copy (Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ldev/nucleusframework/packaging/GithubPublishConfig;Ldev/nucleusframework/packaging/S3PublishConfig;Ldev/nucleusframework/packaging/GenericPublishConfig;)Ldev/nucleusframework/packaging/PublishConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/PublishConfig;Ldev/nucleusframework/desktop/application/dsl/PublishMode;Ldev/nucleusframework/packaging/GithubPublishConfig;Ldev/nucleusframework/packaging/S3PublishConfig;Ldev/nucleusframework/packaging/GenericPublishConfig;ILjava/lang/Object;)Ldev/nucleusframework/packaging/PublishConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGeneric ()Ldev/nucleusframework/packaging/GenericPublishConfig;
+	public final fun getGithub ()Ldev/nucleusframework/packaging/GithubPublishConfig;
+	public final fun getPublishMode ()Ldev/nucleusframework/desktop/application/dsl/PublishMode;
+	public final fun getS3 ()Ldev/nucleusframework/packaging/S3PublishConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/PublishConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/PublishConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/PublishConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/PublishConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/PublishConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/ReleaseBuildTypeConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/packaging/ProguardConfig;)V
+	public synthetic fun <init> (Ldev/nucleusframework/packaging/ProguardConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/packaging/ProguardConfig;
+	public final fun copy (Ldev/nucleusframework/packaging/ProguardConfig;)Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;Ldev/nucleusframework/packaging/ProguardConfig;ILjava/lang/Object;)Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProguard ()Ldev/nucleusframework/packaging/ProguardConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/ReleaseBuildTypeConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/ReleaseBuildTypeConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/ReleaseBuildTypeConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/S3PublishConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/S3PublishConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;)Ldev/nucleusframework/packaging/S3PublishConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/S3PublishConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;ILjava/lang/Object;)Ldev/nucleusframework/packaging/S3PublishConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAcl ()Ljava/lang/String;
+	public final fun getBucket ()Ljava/lang/String;
+	public final fun getChannel ()Ldev/nucleusframework/desktop/application/dsl/ReleaseChannel;
+	public final fun getEnabled ()Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getRegion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/S3PublishConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/S3PublishConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/S3PublishConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/S3PublishConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/S3PublishConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/SandboxingConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/SandboxingConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/nucleusframework/packaging/SandboxingConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/SandboxingConfig;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/SandboxingConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKeepNativeLibsInJar ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/SandboxingConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/SandboxingConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/SandboxingConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/SandboxingConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/SandboxingConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/SnapConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/SnapConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SnapGrade;Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;Ldev/nucleusframework/desktop/application/dsl/SnapCompression;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SnapGrade;Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;Ldev/nucleusframework/desktop/application/dsl/SnapCompression;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/nucleusframework/desktop/application/dsl/SnapGrade;
+	public final fun component3 ()Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+	public final fun component4 ()Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SnapGrade;Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;Ldev/nucleusframework/desktop/application/dsl/SnapCompression;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/SnapConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/SnapConfig;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SnapGrade;Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;Ldev/nucleusframework/desktop/application/dsl/SnapCompression;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/SnapConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCompression ()Ldev/nucleusframework/desktop/application/dsl/SnapCompression;
+	public final fun getConfinement ()Ldev/nucleusframework/desktop/application/dsl/SnapConfinement;
+	public final fun getGrade ()Ldev/nucleusframework/desktop/application/dsl/SnapGrade;
+	public final fun getPlugs ()Ljava/util/List;
+	public final fun getStagePackages ()Ljava/util/List;
+	public final fun getSummary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/SnapConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/SnapConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/SnapConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/SnapConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/SnapConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/UnifiedSigningConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/UnifiedSigningConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/nucleusframework/packaging/UnifiedSigningConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/UnifiedSigningConfig;ZILjava/lang/Object;)Ldev/nucleusframework/packaging/UnifiedSigningConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/UnifiedSigningConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/UnifiedSigningConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/UnifiedSigningConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/UnifiedSigningConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/UnifiedSigningConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/UrlProtocolConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/UrlProtocolConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/nucleusframework/packaging/UrlProtocolConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/UrlProtocolConfig;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/UrlProtocolConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSchemes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/UrlProtocolConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/UrlProtocolConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/UrlProtocolConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/UrlProtocolConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/UrlProtocolConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/WindowsConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Z
+	public final fun component11 ()Z
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ldev/nucleusframework/packaging/WindowsSigningConfig;
+	public final fun component15 ()Ldev/nucleusframework/packaging/NsisConfig;
+	public final fun component16 ()Ldev/nucleusframework/packaging/MsiConfig;
+	public final fun component17 ()Ldev/nucleusframework/packaging/AppXConfig;
+	public final fun component18 ()Ldev/nucleusframework/packaging/PortableConfig;
+	public final fun component19 ()Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/util/List;
+	public final fun component21 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;)Ldev/nucleusframework/packaging/WindowsConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/WindowsConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZLjava/lang/String;ZZLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/packaging/WindowsSigningConfig;Ldev/nucleusframework/packaging/NsisConfig;Ldev/nucleusframework/packaging/MsiConfig;Ldev/nucleusframework/packaging/AppXConfig;Ldev/nucleusframework/packaging/PortableConfig;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/WindowsConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppx ()Ldev/nucleusframework/packaging/AppXConfig;
+	public final fun getCRuntimeDlls ()Ljava/util/List;
+	public final fun getConsole ()Z
+	public final fun getDesktopShortcut ()Z
+	public final fun getDirChooser ()Z
+	public final fun getExePackageVersion ()Ljava/lang/String;
+	public final fun getFileAssociations ()Ljava/util/List;
+	public final fun getIconFile ()Ljava/lang/String;
+	public final fun getMenu ()Z
+	public final fun getMenuGroup ()Ljava/lang/String;
+	public final fun getMsi ()Ldev/nucleusframework/packaging/MsiConfig;
+	public final fun getMsiPackageVersion ()Ljava/lang/String;
+	public final fun getNsis ()Ldev/nucleusframework/packaging/NsisConfig;
+	public final fun getPackageVersion ()Ljava/lang/String;
+	public final fun getPerUserInstall ()Z
+	public final fun getPortable ()Ldev/nucleusframework/packaging/PortableConfig;
+	public final fun getShortcut ()Z
+	public final fun getSigning ()Ldev/nucleusframework/packaging/WindowsSigningConfig;
+	public final fun getUpgradeUuid ()Ljava/lang/String;
+	public final fun getUrlProtocols ()Ljava/util/List;
+	public final fun getWidgets ()Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/WindowsConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/WindowsConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/WindowsConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/WindowsConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsSigningConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/WindowsSigningConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/packaging/WindowsSigningConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/WindowsSigningConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/packaging/WindowsSigningConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlgorithm ()Ldev/nucleusframework/desktop/application/dsl/SigningAlgorithm;
+	public final fun getAzureCertificateProfileName ()Ljava/lang/String;
+	public final fun getAzureCodeSigningAccountName ()Ljava/lang/String;
+	public final fun getAzureEndpoint ()Ljava/lang/String;
+	public final fun getAzureTenantId ()Ljava/lang/String;
+	public final fun getCertificateFile ()Ljava/lang/String;
+	public final fun getCertificatePassword ()Ljava/lang/String;
+	public final fun getCertificateSha1 ()Ljava/lang/String;
+	public final fun getCertificateSubjectName ()Ljava/lang/String;
+	public final fun getEnabled ()Z
+	public final fun getSignNativeLibraries ()Z
+	public final fun getTimestampServer ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/WindowsSigningConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/WindowsSigningConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/WindowsSigningConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/WindowsSigningConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsSigningConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsWidgetDefinitionConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getScreenshotPath ()Ljava/lang/String;
+	public final fun getSizes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/WindowsWidgetDefinitionConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/WindowsWidgetDefinitionConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsWidgetDefinitionConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsWidgetsConfig {
+	public static final field Companion Ldev/nucleusframework/packaging/WindowsWidgetsConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
+	public static synthetic fun copy$default (Ldev/nucleusframework/packaging/WindowsWidgetsConfig;ZLjava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClsid ()Ljava/lang/String;
+	public final fun getDefinitions ()Ljava/util/List;
+	public final fun getEnabled ()Z
+	public final fun getProviderName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/packaging/WindowsWidgetsConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/packaging/WindowsWidgetsConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/packaging/WindowsWidgetsConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/packaging/WindowsWidgetsConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/packaging/WindowsWidgetsConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

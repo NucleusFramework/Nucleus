@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.MacOSNotarizationConfig
+import dev.nucleusframework.packaging.MacOSNotarizationConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.NucleusCliException
@@ -80,23 +80,28 @@ internal object NotarizationEngine {
     private fun resolveAuth(
         config: MacOSNotarizationConfig,
         baseDir: File,
-    ): NotarizationAuth =
-        when {
-            !config.keychainProfile.isNullOrBlank() ->
-                NotarizationAuth.KeychainProfile(config.keychainProfile, keychainPath = null)
-            !config.apiKeyFile.isNullOrBlank() &&
-                !config.apiKeyId.isNullOrBlank() &&
-                !config.apiIssuer.isNullOrBlank() ->
+    ): NotarizationAuth {
+        val keychainProfile = config.keychainProfile?.takeIf { it.isNotBlank() }
+        val apiKeyFile = config.apiKeyFile?.takeIf { it.isNotBlank() }
+        val apiKeyId = config.apiKeyId?.takeIf { it.isNotBlank() }
+        val apiIssuer = config.apiIssuer?.takeIf { it.isNotBlank() }
+        val appleID = config.appleID?.takeIf { it.isNotBlank() }
+        val password = config.password?.takeIf { it.isNotBlank() }
+        val teamID = config.teamID?.takeIf { it.isNotBlank() }
+        return when {
+            keychainProfile != null ->
+                NotarizationAuth.KeychainProfile(keychainProfile, keychainPath = null)
+            apiKeyFile != null && apiKeyId != null && apiIssuer != null ->
                 NotarizationAuth.ApiKey(
-                    keyPath = resolvePath(baseDir, config.apiKeyFile).absolutePath,
-                    keyId = config.apiKeyId,
-                    issuerId = config.apiIssuer,
+                    keyPath = resolvePath(baseDir, apiKeyFile).absolutePath,
+                    keyId = apiKeyId,
+                    issuerId = apiIssuer,
                 )
-            !config.appleID.isNullOrBlank() && !config.password.isNullOrBlank() && !config.teamID.isNullOrBlank() ->
+            appleID != null && password != null && teamID != null ->
                 NotarizationAuth.AppleId(
-                    appleID = config.appleID,
-                    password = config.password,
-                    teamID = config.teamID,
+                    appleID = appleID,
+                    password = password,
+                    teamID = teamID,
                 )
             else ->
                 throw NucleusCliException(
@@ -104,6 +109,7 @@ internal object NotarizationEngine {
                         "apiKeyFile+apiKeyId+apiIssuer, or appleID+password+teamID.",
                 )
         }
+    }
 
     private fun fetchLog(
         xcrun: File,

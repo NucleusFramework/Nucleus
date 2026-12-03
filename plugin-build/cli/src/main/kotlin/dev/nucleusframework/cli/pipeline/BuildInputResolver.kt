@@ -1,8 +1,8 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.ApplicationConfig
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.config.LoadedConfig
+import dev.nucleusframework.packaging.PackagingConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.NucleusCliException
@@ -274,7 +274,7 @@ internal object BuildInputResolver {
     }
 
     internal fun buildEffectiveJvmArgs(
-        app: ApplicationConfig,
+        app: PackagingConfig,
         opt: EffectiveOptimizations,
     ): List<String> {
         val result = mutableListOf<String>()

@@ -1,7 +1,7 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.DistributionsConfig
 import dev.nucleusframework.cli.config.NucleusConfig
+import dev.nucleusframework.packaging.DistributionsConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.ProcessRunner

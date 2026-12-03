@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.pipeline
 
-import dev.nucleusframework.cli.config.DistributionsConfig
+import dev.nucleusframework.packaging.DistributionsConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.EmbeddedResources
 import dev.nucleusframework.cli.core.cliFail

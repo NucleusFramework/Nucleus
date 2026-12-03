@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.toolchains
 
-import dev.nucleusframework.cli.config.NodeJsConfig
+import dev.nucleusframework.packaging.NodeJsConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.LogMode

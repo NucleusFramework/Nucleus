@@ -1,15 +1,15 @@
 package dev.nucleusframework.cli.core
 
-import dev.nucleusframework.cli.config.LaunchAgentConfig
-import dev.nucleusframework.cli.config.PolkitActionConfig
-import dev.nucleusframework.core.CoreExec
-import dev.nucleusframework.core.CoreExecResult
 import dev.nucleusframework.desktop.application.dsl.LaunchAgentSpec
 import dev.nucleusframework.desktop.application.dsl.PolkitActionDefinition
 import dev.nucleusframework.internal.utils.findExecutableInPath
+import dev.nucleusframework.packaging.LaunchAgentConfig
+import dev.nucleusframework.packaging.PolkitActionConfig
+import dev.nucleusframework.packaging.ProcessExecutor
+import dev.nucleusframework.packaging.ProcessResult
 import java.io.File
 
-/** Bridges CLI configuration and runtime primitives to the shared `:core` types. */
+/** Bridges CLI configuration and runtime primitives to the shared `nucleus-packaging` types. */
 internal object CoreBridge {
     fun toCorePolkitAction(action: PolkitActionConfig): PolkitActionDefinition =
         PolkitActionDefinition(action.id).apply {
@@ -29,8 +29,8 @@ internal object CoreBridge {
             keepAlive = agent.keepAlive,
         )
 
-    fun asCoreExec(runner: ProcessRunner): CoreExec =
-        CoreExec { command, workingDir, environment ->
+    fun asCoreExec(runner: ProcessRunner): ProcessExecutor =
+        ProcessExecutor { command, workingDir, environment ->
             val rawExe = command.first()
             val exeFile =
                 if (!rawExe.contains('/') && !rawExe.contains('\\')) {
@@ -57,7 +57,7 @@ internal object CoreBridge {
                         append(result.stderr)
                     }
                 }
-            CoreExecResult(
+            ProcessResult(
                 exitCode = result.exitCode,
                 output = merged,
                 stdout = result.stdout,

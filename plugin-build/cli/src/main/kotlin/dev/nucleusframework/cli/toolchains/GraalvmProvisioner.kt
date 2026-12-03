@@ -1,6 +1,6 @@
 package dev.nucleusframework.cli.toolchains
 
-import dev.nucleusframework.cli.config.GraalvmToolchainConfig
+import dev.nucleusframework.packaging.GraalvmToolchainConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.NucleusCliException

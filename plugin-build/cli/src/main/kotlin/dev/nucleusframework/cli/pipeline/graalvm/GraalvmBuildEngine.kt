@@ -1,7 +1,7 @@
 package dev.nucleusframework.cli.pipeline.graalvm
 
-import dev.nucleusframework.cli.config.GraalvmConfig
 import dev.nucleusframework.cli.config.NucleusConfig
+import dev.nucleusframework.packaging.GraalvmConfig
 import dev.nucleusframework.cli.core.CliLogger
 import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.LogMode
