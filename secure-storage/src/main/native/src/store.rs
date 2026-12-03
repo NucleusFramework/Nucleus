@@ -154,9 +154,19 @@ mod platform {
         build(&store, service, account, &modifiers)
     }
 
+    /// Deletes an item nobody writes: creating the store touches no keychain, and without a
+    /// `keychain-access-groups` entitlement the Data Protection keychain still answers lookups
+    /// (not found) while refusing every add or delete with -34018. A delete of a missing item
+    /// shows that refusal and writes nothing.
     pub(super) fn probe(options: Options) -> Result<(), Failure> {
-        store(options).map(|_| ())
+        match entry(PROBE_SERVICE, PROBE_ACCOUNT, options)?.delete_credential() {
+            Ok(_) | Err(keyring_core::Error::NoEntry) => Ok(()),
+            Err(error) => Err(failure(error)),
+        }
     }
+
+    const PROBE_SERVICE: &str = "dev.nucleusframework.securestorage.probe";
+    const PROBE_ACCOUNT: &str = "probe";
 
     /// Generic passwords whose `kSecAttrService` is [service]. Items that would show an
     /// authentication dialog are skipped by the Data Protection store's search.

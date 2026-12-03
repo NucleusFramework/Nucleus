@@ -15,7 +15,7 @@ internal object KeyringSecretBackend : SecretBackend {
     override val backend: SecureStorageBackend
         get() = backendFor(SecretStoreOptions())
 
-    internal fun backendFor(options: SecretStoreOptions): SecureStorageBackend =
+    override fun backendFor(options: SecretStoreOptions): SecureStorageBackend =
         when {
             !NativeSecureStorageBridge.isLoaded -> SecureStorageBackend.None
             Platform.Current == Platform.MacOS ->
