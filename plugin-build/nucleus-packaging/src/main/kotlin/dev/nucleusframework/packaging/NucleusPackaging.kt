@@ -185,4 +185,43 @@ public object NucleusPackaging {
         request: PatchCaCertificatesRequest,
         services: PackagingServices = PackagingServices(),
     ): File = RuntimeImageStep.patchCaCertificates(request, services)
+
+    /**
+     * Stages an application resources root directory into [targetDir], merging platform layers
+     * (`common/`, `<os>/`, `<os>-<arch>/`) when present or copying the directory flat otherwise.
+     */
+    public fun stageAppResources(
+        sourceDir: File,
+        targetDir: File,
+        targetOs: TargetOs = TargetOs.current(),
+        targetArch: TargetArch = TargetArch.current(),
+    ): File = AppImageStep.stageAppResources(sourceDir, targetDir, targetOs, targetArch)
+
+    /**
+     * Unpacks Nucleus JNI native libraries declared under `META-INF/nucleus/native-libraries/` out
+     * of [jars] into [nativesDir] and strips `META-INF/nucleus/packaging-only/` entries into
+     * [outJarsDir].
+     */
+    @Suppress("LongParameterList")
+    public fun unpackNucleusNatives(
+        jars: List<File>,
+        mainJar: File,
+        outJarsDir: File,
+        nativesDir: File,
+        targetOs: TargetOs = TargetOs.current(),
+        targetArch: TargetArch = TargetArch.current(),
+        services: PackagingServices = PackagingServices(),
+    ): UnpackedNativesResult =
+        AppImageStep.unpackNucleusNatives(jars, mainJar, outJarsDir, nativesDir, targetOs, targetArch, services)
+
+    /**
+     * Builds a self-contained `jpackage --type app-image` distribution (including Nucleus JNI and
+     * Skiko native unpacking, platform resources, JVM flags, additional launchers, Windows MSVC
+     * C-Runtime bundling, and macOS bundle post-processing).
+     */
+    public fun createAppImage(
+        config: PackagingConfig,
+        request: AppImageRequest,
+        services: PackagingServices = PackagingServices(),
+    ): AppImageResult = AppImageStep.createAppImage(config, request, services)
 }

@@ -4,12 +4,11 @@ import dev.nucleusframework.cli.config.NucleusConfig
 import dev.nucleusframework.packaging.DistributionsConfig
 import dev.nucleusframework.packaging.GraalvmConfig
 import dev.nucleusframework.cli.core.NucleusCliException
-import dev.nucleusframework.desktop.application.internal.files.copyTree
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.desktop.application.internal.files.sanitizeFileName
 import dev.nucleusframework.internal.utils.OS
-import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.NucleusPackaging
 import java.io.File
 import java.util.Locale
 
@@ -83,19 +82,7 @@ internal object AppIdentityResolver {
             }
             return
         }
-        targetDir.mkdirs()
-        val osId = currentOS.id
-        val archId = currentArch.id
-        val layeredSubdirs = listOf("common", osId, "$osId-$archId")
-        val hasLayeredDirs = layeredSubdirs.any { root.resolve(it).isDirectory }
-        if (hasLayeredDirs) {
-            for (layer in layeredSubdirs) {
-                val src = root.resolve(layer)
-                if (src.isDirectory) copyTree(src, targetDir)
-            }
-        } else {
-            copyTree(root, targetDir)
-        }
+        NucleusPackaging.stageAppResources(sourceDir = root, targetDir = targetDir)
     }
 
     /**

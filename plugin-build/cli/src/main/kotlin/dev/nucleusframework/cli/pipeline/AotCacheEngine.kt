@@ -7,6 +7,7 @@ import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.desktop.application.internal.AotJarTimestamps
+import dev.nucleusframework.packaging.AppImageResult
 import dev.nucleusframework.packaging.JdkRuntimeInfo
 import dev.nucleusframework.desktop.application.internal.CoreAotCache
 import dev.nucleusframework.desktop.application.internal.CoreArgFile
