@@ -1,7 +1,5 @@
 package dev.nucleusframework.desktop.application.internal
 
-import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -13,7 +11,6 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import java.io.File
 
 /**
  * Filters per-library GraalVM metadata based on the runtime classpath and merges
@@ -53,93 +50,13 @@ abstract class FilterLibraryMetadataTask : DefaultTask() {
      */
     @TaskAction
     fun filter() {
-        val classpathPackages = buildClasspathPackageIndex(runtimeClasspath.files, targetJavaVersion.get())
-
-        val metadataDir = "nucleus/graalvm/library-metadata"
-        val index =
-            javaClass.classLoader
-                .getResourceAsStream("$metadataDir/index.txt")
-                ?.bufferedReader()
-                ?.readLines()
-                ?.filter { it.isNotBlank() }
-                .orEmpty()
-
-        val slurper = JsonSlurper()
-        val mergedReflection = mutableListOf<Any?>()
-        val mergedResources = mutableListOf<Any?>()
-        var includedCount = 0
-
-        val skipGuiMetadata = headless.get()
-        val (headlessSkipped, candidates) = index.partition { skipGuiMetadata && it in HEADLESS_SKIP_METADATA }
-        var skippedCount = headlessSkipped.size
-        for (fileName in candidates) {
-            val root = readLibraryMetadata(slurper, "$metadataDir/$fileName") ?: continue
-            if (matchesClasspath(root, classpathPackages)) {
-                includedCount++
-
-                @Suppress("UNCHECKED_CAST")
-                val reflection = root["reflection"] as? List<Any?>
-                if (reflection != null) mergedReflection.addAll(reflection)
-
-                @Suppress("UNCHECKED_CAST")
-                val resources = root["resources"] as? List<Any?>
-                if (resources != null) mergedResources.addAll(resources)
-            } else {
-                skippedCount++
-                logger.info("Skipping $fileName: no matching packages on classpath")
-            }
-        }
-
-        val merged = mutableMapOf<String, Any?>()
-        if (mergedReflection.isNotEmpty()) merged["reflection"] = mergedReflection
-        if (mergedResources.isNotEmpty()) merged["resources"] = mergedResources
-
-        val outDir = outputDir.get().asFile
-        outDir.mkdirs()
-        File(outDir, "reachability-metadata.json")
-            .writeText(JsonOutput.prettyPrint(JsonOutput.toJson(merged)) + "\n")
-
-        logger.lifecycle(
-            "Library metadata: included $includedCount files, skipped $skippedCount conditional files",
+        filterLibraryMetadata(
+            classpathFiles = runtimeClasspath.files,
+            targetJavaVersion = targetJavaVersion.get(),
+            headless = headless.get(),
+            outputDir = outputDir.get().asFile,
+            logger = logger.asNucleusLogger(),
+            classLoader = javaClass.classLoader,
         )
-    }
-
-    private fun readLibraryMetadata(
-        slurper: JsonSlurper,
-        resourcePath: String,
-    ): Map<String, Any?>? {
-        val stream = javaClass.classLoader.getResourceAsStream(resourcePath) ?: return null
-
-        @Suppress("UNCHECKED_CAST")
-        val root = slurper.parseText(stream.bufferedReader().use { it.readText() }) as Map<String, Any?>
-        return root
-    }
-
-    /** A file without `_meta.matchPackages` always matches. */
-    private fun matchesClasspath(
-        root: Map<String, Any?>,
-        classpathPackages: Set<String>,
-    ): Boolean {
-        @Suppress("UNCHECKED_CAST")
-        val meta = root["_meta"] as? Map<String, Any?>
-
-        @Suppress("UNCHECKED_CAST")
-        val matchPackages = meta?.get("matchPackages") as? List<String> ?: return true
-        return matchPackages.any { prefix -> classpathPackages.any { it.startsWith(prefix) } }
-    }
-
-    /** Holds the per-library metadata files that only matter for GUI (non-headless) images. */
-    companion object {
-        private val HEADLESS_SKIP_METADATA =
-            setOf(
-                "jdk-awt.json",
-                "jdk-fonts.json",
-                "jdk-graphics2d.json",
-                "skia-skiko.json",
-                "composetray.json",
-                "compose-ui.json",
-                "compose-mediaplayer.json",
-                "compose-webview-wry.json",
-            )
     }
 }

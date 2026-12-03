@@ -154,7 +154,8 @@ class JarProcessorsTest {
         writeJar(
             jarA,
             mapOf(
-                "META-INF/proguard/rules.pro" to "-keep class com.lib.KeepMe { *; }\n-obfuscate\n-dontwarn com.lib.**\n".toByteArray(),
+                "META-INF/proguard/safe.pro" to "-keep class com.lib.KeepMe { *; }\n-dontwarn com.lib.**\n".toByteArray(),
+                "META-INF/proguard/hostile.pro" to "-keep class com.lib.Bad { *; }\n-obfuscate\n".toByteArray(),
                 "META-INF/services/com.lib.Spi" to "# comment\ncom.lib.SpiImpl\n".toByteArray(),
             ),
         )
@@ -164,12 +165,15 @@ class JarProcessorsTest {
             mapOf("META-INF/proguard/ignored.pro" to "-keep class com.ignored.Foo\n".toByteArray()),
         )
 
-        val rules = ProguardProcessor.extractConsumerRules(listOf(jarA, jarB), exclusions = listOf("excluded*"))
-        assertTrue(rules.contains("-keep class com.lib.KeepMe"))
-        assertTrue(rules.contains("-dontwarn com.lib.**"))
-        assertFalse(rules.contains("-obfuscate"))
-        assertFalse(rules.contains("com.ignored.Foo"))
-        assertTrue(rules.contains("com.lib.SpiImpl"))
+        val outDir = tempFolder.newFolder("consumer-pro")
+        val result = ProguardProcessor.extractConsumerRuleFiles(listOf(jarA, jarB), outDir, exclusions = listOf("excluded*"))
+        val combined = result.files.joinToString("\n") { it.readText() }
+        assertTrue(combined.contains("-keep class com.lib.KeepMe"))
+        assertTrue(combined.contains("-dontwarn com.lib.**"))
+        assertFalse(combined.contains("-obfuscate"))
+        assertEquals(1, result.skipped.size)
+        assertFalse(combined.contains("com.ignored.Foo"))
+        assertTrue(combined.contains("com.lib.SpiImpl"))
     }
 
     @Test

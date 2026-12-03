@@ -241,24 +241,12 @@ internal object BuildInputResolver {
         targetDir: File,
     ): File {
         FileUtils.cleanDir(targetDir)
-        if (appResourcesDir.isNullOrBlank()) return targetDir
-        val root = FileUtils.resolvePath(projectDir, appResourcesDir)
-        if (!root.isDirectory) {
-            throw NucleusCliException("Configured build.appResourcesDir does not exist: ${root.absolutePath}")
-        }
-
-        val osId = OsUtils.currentOs.id
-        val archId = OsUtils.currentArch.id
-        val layeredSubdirs = listOf("common", osId, "$osId-$archId")
-        val hasLayeredDirs = layeredSubdirs.any { root.resolve(it).isDirectory }
-        if (hasLayeredDirs) {
-            for (layer in layeredSubdirs) {
-                val src = root.resolve(layer)
-                if (src.isDirectory) FileUtils.copyTree(src, targetDir)
-            }
-        } else {
-            FileUtils.copyTree(root, targetDir)
-        }
+        AppIdentityResolver.stageLayeredAppResources(
+            appResourcesDir = appResourcesDir,
+            baseDir = projectDir,
+            targetDir = targetDir,
+            failIfMissing = true,
+        )
         return targetDir
     }
 

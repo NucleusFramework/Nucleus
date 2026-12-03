@@ -2,6 +2,7 @@ package dev.nucleusframework.cli.pipeline
 
 import dev.nucleusframework.cli.config.MacOSConfig
 import dev.nucleusframework.cli.core.CliLogger
+import dev.nucleusframework.cli.core.CoreBridge
 import dev.nucleusframework.cli.core.EmbeddedResources
 import dev.nucleusframework.cli.core.FileUtils
 import dev.nucleusframework.cli.core.HostOs
@@ -9,9 +10,12 @@ import dev.nucleusframework.cli.core.LogMode
 import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
+import dev.nucleusframework.desktop.application.internal.LaunchAgentPlistGenerator
+import dev.nucleusframework.desktop.application.internal.MsvcRedistLocator
+import dev.nucleusframework.desktop.application.internal.patchMachOBuildVersion
 import java.io.File
 
-/** OS-specific post-processing applied to a freshly built `jpackage` app-image. */
+/** OS-specific post-processing applied to a freshly built `jpackage` app-image, delegating to `:core`. */
 internal object AppImagePostProcessor {
     fun run(
         request: AppImageRequest,
@@ -40,7 +44,7 @@ internal object AppImagePostProcessor {
             val src = FileUtils.resolvePath(request.projectDir, prof)
             if (src.isFile) src.copyTo(appDir.resolve("Contents/embedded.provisionprofile"), overwrite = true)
         }
-        patchMacSdkVersion(mac, appDir, runner)
+        patchMacSdkVersion(mac, appDir, logger)
         signMacBundle(mac, request, appDir, logger, runner)
     }
 
@@ -49,28 +53,10 @@ internal object AppImagePostProcessor {
         appDir: File,
     ) {
         if (mac.launchAgents.isEmpty()) return
-        val agentsDir = appDir.resolve("Contents/Library/LaunchAgents").apply { mkdirs() }
-        val doctype =
-            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" " +
-                "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">"
+        val agentsDir = appDir.resolve("Contents/Library/LaunchAgents")
+        val packageName = mac.packageName ?: appDir.name.removeSuffix(".app")
         for (agent in mac.launchAgents) {
-            val plist =
-                buildString {
-                    appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-                    appendLine(doctype)
-                    appendLine("""<plist version="1.0"><dict>""")
-                    appendLine("  <key>Label</key><string>${agent.label}</string>")
-                    if (agent.programArguments.isNotEmpty()) {
-                        appendLine("  <key>ProgramArguments</key><array>")
-                        agent.programArguments.forEach { appendLine("    <string>$it</string>") }
-                        appendLine("  </array>")
-                    }
-                    if (agent.runAtLoad) appendLine("  <key>RunAtLoad</key><true/>")
-                    if (agent.keepAlive) appendLine("  <key>KeepAlive</key><true/>")
-                    agent.startInterval?.let { appendLine("  <key>StartInterval</key><integer>$it</integer>") }
-                    appendLine("</dict></plist>")
-                }
-            agentsDir.resolve("${agent.label}.plist").writeText(plist)
+            LaunchAgentPlistGenerator.generate(CoreBridge.toCoreLaunchAgentSpec(agent), agentsDir, packageName)
         }
     }
 
@@ -92,31 +78,13 @@ internal object AppImagePostProcessor {
     private fun patchMacSdkVersion(
         mac: MacOSConfig,
         appDir: File,
-        runner: ProcessRunner,
+        logger: CliLogger,
     ) {
-        val vtool = OsUtils.findInPath("vtool") ?: return
         val sdkVer = mac.macOsSdkVersion?.takeIf { it.isNotBlank() } ?: return
         val minOs = mac.minimumSystemVersion ?: "12.0"
         val launcherBin =
             appDir.resolve("Contents/MacOS").listFiles()?.firstOrNull { it.isFile && it.canExecute() } ?: return
-        runner.run(
-            ProcessSpec(
-                executable = vtool,
-                args =
-                    listOf(
-                        "-set-build-version",
-                        "macos",
-                        minOs,
-                        sdkVer,
-                        "-replace",
-                        "-output",
-                        launcherBin.absolutePath,
-                        launcherBin.absolutePath,
-                    ),
-                checkExitCode = false,
-                logMode = LogMode.OnlyWhenVerbose,
-            ),
-        )
+        patchMachOBuildVersion(launcherBin, minOs, sdkVer, logger)
     }
 
     private fun signMacBundle(
@@ -152,14 +120,6 @@ internal object AppImagePostProcessor {
         logger: CliLogger,
     ) {
         if (cRuntimeDlls.isEmpty()) return
-        val system32 = File(System.getenv("SystemRoot") ?: "C:\\Windows", "System32")
-        for (dll in cRuntimeDlls) {
-            val src = system32.resolve(dll)
-            if (src.isFile) {
-                src.copyTo(appDir.resolve(dll), overwrite = true)
-            } else {
-                logger.warn("Requested C-Runtime DLL '$dll' not found in ${system32.absolutePath}")
-            }
-        }
+        MsvcRedistLocator.bundleIntoAppImage(appDir.parentFile ?: appDir, cRuntimeDlls, logger)
     }
 }

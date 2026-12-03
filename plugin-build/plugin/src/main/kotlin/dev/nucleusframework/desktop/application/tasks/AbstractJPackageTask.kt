@@ -14,6 +14,7 @@ import dev.nucleusframework.desktop.application.internal.LaunchAgentPlistGenerat
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.dsl.UrlProtocol
 import dev.nucleusframework.desktop.application.internal.APP_RESOURCES_DIR
+import dev.nucleusframework.desktop.application.internal.asNucleusLogger
 import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder
 import dev.nucleusframework.desktop.application.internal.MsvcRedistLocator
 import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder.InfoPlistValue.InfoPlistListValue
@@ -797,7 +798,11 @@ abstract class AbstractJPackageTask
             }
             modifyRuntimeOnMacOsIfNeeded()
             if (currentOS == OS.Windows && targetFormat == TargetFormat.RawAppImage) {
-                MsvcRedistLocator.bundleIntoAppImage(destinationDir.ioFile, winCRuntimeDlls.get(), logger)
+                MsvcRedistLocator.bundleIntoAppImage(
+                    destinationDir.ioFile,
+                    winCRuntimeDlls.get(),
+                    logger.asNucleusLogger(),
+                )
             }
             // Linux only: shrink the jpackage launcher's serialized classpath so the parent
             // process's single pipe read cannot short-read (JDK-8380085 / Nucleus #454).
@@ -925,7 +930,7 @@ abstract class AbstractJPackageTask
             if (launchAgentDefs.isNotEmpty()) {
                 val destDir = appDir.resolve("Contents/Library/LaunchAgents")
                 for (agent in launchAgentDefs) {
-                    LaunchAgentPlistGenerator.generate(agent, destDir, packageName.get())
+                    LaunchAgentPlistGenerator.generate(agent.toSpec(), destDir, packageName.get())
                 }
             }
 

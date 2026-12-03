@@ -323,12 +323,18 @@ internal class PipelineOrchestrator(
     fun graalvmAnalyzeMetadata(loaded: LoadedConfig): GraalvmMetadataBundle {
         val prepared = prepareJars(loaded, release = false, sandboxed = false)
         val gcfg = loaded.config.application.graalvm
-        val userMetadataDir =
-            gcfg.metadataDir?.let { FileUtils.resolvePath(loaded.projectDir, it) }
-                ?: loaded.projectDir.resolve("graalvm").takeIf { it.isDirectory }
-        val resDirs = loaded.config.build.projectResourceDirs.map { FileUtils.resolvePath(loaded.projectDir, it) }
+        val userMetadataDir = AppIdentityResolver.resolveGraalvmMetadataDir(gcfg, loaded.projectDir)
+        val resDirs = AppIdentityResolver.resolveProjectResourceDirs(loaded.config, loaded.projectDir)
         val workDir = prepared.inputs.outputDir.resolve("graalvm/metadata")
-        return GraalvmMetadataEngine.prepareAll(gcfg, prepared.jars, resDirs, userMetadataDir, workDir, logger)
+        return GraalvmMetadataEngine.prepareAll(
+            config = gcfg,
+            jars = prepared.jars,
+            projectResourceDirs = resDirs,
+            userMetadataDir = userMetadataDir,
+            workDir = workDir,
+            logger = logger,
+            mainClass = prepared.inputs.mainClass,
+        )
     }
 
     /** Compiles and stages a GraalVM native executable. */
@@ -420,9 +426,11 @@ internal class PipelineOrchestrator(
         val uberJar = prepared.inputs.outputDir.resolve("graalvm/${prepared.inputs.packageName}-agent-uber.jar")
         JarFlattener.flatten(prepared.jars, uberJar, prepared.inputs.mainClass, logger)
         val targetDir =
-            metadataDirOverride?.let { FileUtils.resolvePath(loaded.projectDir, it) }
-                ?: loaded.config.application.graalvm.metadataDir?.let { FileUtils.resolvePath(loaded.projectDir, it) }
-                ?: loaded.projectDir.resolve("graalvm")
+            AppIdentityResolver.resolveGraalvmTargetMetadataDir(
+                gcfg = loaded.config.application.graalvm,
+                baseDir = loaded.projectDir,
+                override = metadataDirOverride,
+            )
         GraalvmBuildEngine.runAgent(loaded.config, uberJar, targetDir, extraArgs, logger, runner)
     }
 

@@ -9,6 +9,7 @@ import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.core.cliFail
 import dev.nucleusframework.cli.toolchains.JdkInfo
+import dev.nucleusframework.desktop.application.internal.AotJarTimestamps
 import java.io.File
 
 /**
@@ -23,7 +24,6 @@ import java.io.File
 internal object AotCacheEngine {
     const val AOT_CACHE_FILENAME = "app.aot"
     private const val MIN_AOT_JDK = 25
-    private const val PINNED_JAR_MTIME_MILLIS = 1_704_067_200_000L // 2024-01-01T00:00:00Z
 
     /** Runs AOT training on [appImage] and injects the generated `app.aot` into its launcher `.cfg`. */
     fun generate(
@@ -48,13 +48,7 @@ internal object AotCacheEngine {
         val appPayloadDir = cfgFile.parentFile
 
         // Pin all JAR timestamps BEFORE training so the recorded metadata is deterministic.
-        val jarFiles =
-            appPayloadDir
-                .listFiles { f -> f.isFile && f.extension.equals("jar", ignoreCase = true) }
-                .orEmpty()
-        for (jar in jarFiles) {
-            jar.setLastModified(PINNED_JAR_MTIME_MILLIS)
-        }
+        AotJarTimestamps.normalize(appPayloadDir)
 
         val parsed = parseCfg(cfgFile, appPayloadDir)
         val aotFile = appPayloadDir.resolve(AOT_CACHE_FILENAME)
@@ -119,9 +113,7 @@ internal object AotCacheEngine {
         }
 
         // Re-pin JAR timestamps after training and inject -XX:AOTCache into the launcher .cfg.
-        for (jar in jarFiles) {
-            jar.setLastModified(PINNED_JAR_MTIME_MILLIS)
-        }
+        AotJarTimestamps.normalize(appPayloadDir)
         injectAotIntoCfg(cfgFile, adapterArgs)
         logger.lifecycle("Generated AOT cache: ${aotFile.absolutePath} (${aotFile.length() / BYTES_PER_KIB} KiB)")
         return aotFile

@@ -114,33 +114,18 @@ class LaunchAgentDefinition(
     /** The plist filename: `{label}.plist`. */
     val plistFileName: String get() = "$label.plist"
 
-    /** Serialization constants. */
-    companion object {
-        private const val serialVersionUID = 1L
-    }
-}
-
-/**
- * A calendar interval for launchd's `StartCalendarInterval`.
- *
- * All fields are optional — omitted fields act as wildcards.
- * Weekday uses launchd convention: 0 = Sunday, 1 = Monday, ..., 6 = Saturday.
- */
-class CalendarInterval : Serializable {
-    /** Month of the year (1–12). */
-    var month: Int? = null
-
-    /** Day of the month (1–31). */
-    var day: Int? = null
-
-    /** Day of the week (0 = Sunday, 1 = Monday, ..., 6 = Saturday). */
-    var weekday: Int? = null
-
-    /** Hour of the day (0–23). */
-    var hour: Int? = null
-
-    /** Minute of the hour (0–59). */
-    var minute: Int? = null
+    /** Converts this Gradle DSL definition into the build-system-agnostic `:core` [LaunchAgentSpec]. */
+    internal fun toSpec(): LaunchAgentSpec =
+        LaunchAgentSpec(
+            label = label,
+            bundleProgram = bundleProgram,
+            programArguments = programArguments.toList(),
+            startInterval = startInterval,
+            runAtLoad = runAtLoad,
+            keepAlive = keepAlive,
+            calendarIntervals = calendarIntervals.toList(),
+            processType = processType,
+        )
 
     /** Serialization constants. */
     companion object {

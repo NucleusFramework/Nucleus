@@ -9,8 +9,8 @@ import dev.nucleusframework.cli.core.OsUtils
 import dev.nucleusframework.cli.core.ProcessRunner
 import dev.nucleusframework.cli.core.ProcessSpec
 import dev.nucleusframework.cli.toolchains.ProguardProvisioner
+import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
 import java.io.File
-import java.util.zip.ZipFile
 
 /** Result of running ProGuard on the application classpath. */
 data class ProguardResult(
@@ -33,26 +33,9 @@ internal data class ProguardRequest(
 /**
  * Runs standalone ProGuard with full Nucleus plugin parity: default Compose rules, obfuscation
  * safety rules, optional library consumer rules (`META-INF/proguard/` + `META-INF/services/`
- * allowlisted & filtered by exclusions), user `.pro` files, and `joinOutputJars` support.
+ * validated by `:core`'s [ConsumerProguardRules]), user `.pro` files, and `joinOutputJars` support.
  */
 internal object ProguardProcessor {
-    private val allowedConsumerDirectives =
-        setOf(
-            "-keep",
-            "-keepclassmembers",
-            "-keepclasseswithmembers",
-            "-keepnames",
-            "-keepclassmembernames",
-            "-keepclasseswithmembernames",
-            "-if",
-            "-dontwarn",
-            "-dontnote",
-            "-keepattributes",
-            "-assumenosideeffects",
-            "-assumenoexternalsideeffects",
-            "-assumenoexternalreturnvalues",
-        )
-
     /** Runs ProGuard on [request] and returns the shrunk/optimized output JARs. */
     fun process(
         request: ProguardRequest,
@@ -123,9 +106,16 @@ internal object ProguardProcessor {
             if (!config.optimize) w.appendLine("-dontoptimize")
 
             if (config.consumerRules) {
-                val consumerFile = pgWorkDir.resolve("consumer-rules.pro")
-                consumerFile.writeText(extractConsumerRules(jars, config.consumerRulesExclusions))
-                w.appendLine("-include '${consumerFile.absolutePath}'")
+                val consumerDir = pgWorkDir.resolve("consumer-rules")
+                val extracted = extractConsumerRuleFiles(jars, consumerDir, config.consumerRulesExclusions)
+                for (skipped in extracted.skipped) {
+                    logger.warn(
+                        "Skipping consumer ProGuard rule '${skipped.entry}' in ${skipped.jar.name}: ${skipped.reason}",
+                    )
+                }
+                for (ruleFile in extracted.files) {
+                    w.appendLine("-include '${ruleFile.absolutePath}'")
+                }
             }
 
             for (userRule in config.configurationFiles) {
@@ -155,83 +145,14 @@ internal object ProguardProcessor {
     }
 
     /** Extracts allowlisted `META-INF/proguard/` rules and `META-INF/services/` keep rules from [jars]. */
-    internal fun extractConsumerRules(
+    internal fun extractConsumerRuleFiles(
         jars: List<File>,
+        destinationDir: File,
         exclusions: List<String>,
-    ): String {
-        val out = StringBuilder()
-        val serviceProviders = linkedSetOf<String>()
-
-        for (jar in jars) {
-            if (exclusions.none { matchesExclusion(jar.name, it) }) {
-                scanJarForConsumerRules(jar, out, serviceProviders)
-            }
-        }
-
-        if (serviceProviders.isNotEmpty()) {
-            out.appendLine("# META-INF/services providers")
-            for (provider in serviceProviders) {
-                out.appendLine("-keep class $provider { <init>(); }")
-            }
-        }
-        return out.toString()
-    }
-
-    private fun scanJarForConsumerRules(
-        jar: File,
-        out: StringBuilder,
-        serviceProviders: MutableSet<String>,
-    ) {
-        ZipFile(jar).use { zip ->
-            for (entry in zip.entries()) {
-                if (entry.isDirectory) continue
-                val name = entry.name
-                when {
-                    name.startsWith("META-INF/proguard/") ||
-                        name.startsWith("META-INF/com.android.tools/proguard/") -> {
-                        val content = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        val filtered = filterAllowlistedRules(content)
-                        if (filtered.isNotBlank()) {
-                            out.appendLine("# From ${jar.name}:$name")
-                            out.appendLine(filtered)
-                        }
-                    }
-                    name.startsWith("META-INF/services/") && !name.endsWith("/") -> {
-                        zip
-                            .getInputStream(entry)
-                            .bufferedReader(Charsets.UTF_8)
-                            .use { it.readLines() }
-                            .map { it.substringBefore('#').trim() }
-                            .filter { it.isNotEmpty() && it.matches(Regex("[A-Za-z0-9_.$]+")) }
-                            .forEach { serviceProviders += it }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun filterAllowlistedRules(content: String): String {
-        val out = StringBuilder()
-        var keepingBlock = false
-        for (line in content.lines()) {
-            val trimmed = line.trim()
-            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
-            if (trimmed.startsWith("-")) {
-                val directive = trimmed.substringBefore(' ').substringBefore(',')
-                keepingBlock = directive in allowedConsumerDirectives
-            }
-            if (keepingBlock) {
-                out.appendLine(line)
-            }
-        }
-        return out.toString()
-    }
-
-    private fun matchesExclusion(
-        jarName: String,
-        pattern: String,
-    ): Boolean {
-        val regex = Regex(pattern.replace(".", "\\.").replace("*", ".*"), RegexOption.IGNORE_CASE)
-        return regex.containsMatchIn(jarName)
-    }
+    ): ConsumerProguardRules.Result =
+        ConsumerProguardRules.extract(
+            jars = jars,
+            destinationDir = destinationDir,
+            isExcluded = { jar -> ConsumerProguardRules.isExcluded(jar.name, exclusions) },
+        )
 }

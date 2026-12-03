@@ -36,21 +36,23 @@ class ResourceDetectorTest {
             if (!jarFile.name.endsWith(".jar")) continue
             val result = BytecodeAnalyzer.analyzeJar(jarFile)
             for (pattern in result.resourcePatterns) {
-                if (pattern.glob != null) {
+                val glob = pattern.glob
+                if (glob != null) {
                     assertTrue(
-                        "Resource glob should not be blank: ${pattern.glob}",
-                        pattern.glob.isNotBlank(),
+                        "Resource glob should not be blank: $glob",
+                        glob.isNotBlank(),
                     )
                     // Should not have leading slash (normalized)
                     assertTrue(
-                        "Resource glob should not start with /: ${pattern.glob}",
-                        !pattern.glob.startsWith("/"),
+                        "Resource glob should not start with /: $glob",
+                        !glob.startsWith("/"),
                     )
                 }
-                if (pattern.bundle != null) {
+                val bundle = pattern.bundle
+                if (bundle != null) {
                     assertTrue(
-                        "Bundle name should not be blank: ${pattern.bundle}",
-                        pattern.bundle.isNotBlank(),
+                        "Bundle name should not be blank: $bundle",
+                        bundle.isNotBlank(),
                     )
                 }
             }
