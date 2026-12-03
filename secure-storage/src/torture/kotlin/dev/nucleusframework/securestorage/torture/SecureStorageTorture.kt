@@ -10,16 +10,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
 /**
- * The secure-storage torture engine, shared by the JVM suites (`jvmTest`) and the Android driver
- * (`examples/secure-storage-android-demo`): seeded, model-checked sequences of every public
- * operation, with hostile names and values. Everything it reports is a broken contract; the
- * seed reproduces it.
+ * The secure-storage torture engine, shared by the JVM suites (`jvmTest`), the iOS suite
+ * (`iosTest`) and the Android driver (`examples/secure-storage-android-demo`): seeded,
+ * model-checked sequences of every public operation, with hostile names and values. Everything it
+ * reports is a broken contract; the seed reproduces it.
  *
- * The model is the oracle inside one run; the suites add an outside one (another process, or
- * libsecret reading the Secret Service directly) on the state the model ends with.
+ * The model is the oracle inside one run; the suites add an outside one (another process,
+ * libsecret reading the Secret Service, `security dump-keychain`, a raw `SecItemCopyMatching`)
+ * on the state the model ends with.
  */
 object SecureStorageTorture {
     /** Account and service names a store must keep apart and give back exactly. */
@@ -281,11 +284,9 @@ object SecureStorageTorture {
         coroutineScope {
             val store = SecretStore(service)
             val safe = SafeStorage(service, "storm-key")
-            val written =
-                List(sharedAccounts) {
-                    java.util.concurrent.ConcurrentHashMap
-                        .newKeySet<String>()
-                }
+            // Common Kotlin only (the iOS suite runs this engine too): a mutex, not a concurrent set.
+            val written = List(sharedAccounts) { mutableSetOf<String>() }
+            val writtenLock = Mutex()
             val failures =
                 (0 until workers)
                     .map { worker ->
@@ -314,7 +315,7 @@ object SecureStorageTorture {
                                         3 -> {
                                             val shared = random.nextInt(sharedAccounts)
                                             val value = "w$worker-$i-${random.nextLong()}"
-                                            written[shared] += value
+                                            writtenLock.withLock { written[shared] += value }
                                             store.setString("shared-$shared", value)
                                         }
                                         4 -> {
@@ -395,7 +396,7 @@ object SecureStorageTorture {
                     ) {
                         it.toString()
                     } else {
-                        "\\u%04x".format(it.code)
+                        "\\u" + it.code.toString(16).padStart(4, '0')
                     }
                 }.joinToString("") +
             (if (name.length > 40) "…(${name.length})" else "") + "\""
