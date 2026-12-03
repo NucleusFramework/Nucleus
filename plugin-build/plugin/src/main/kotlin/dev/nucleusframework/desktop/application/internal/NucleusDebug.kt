@@ -25,6 +25,6 @@ internal fun nucleusDebugJvmArgs(
         debug = app.toPackagingConfig().debug,
         partialRedrawEnabled = app.optPartialRedraw,
         requestedSwitches = NucleusDebugFlags.parseSwitches(cli),
-        logger = GradleLogger(logger),
+        logger = logger.asNucleusLogger(),
         switchSourceLabel = "-P$NUCLEUS_DEBUG_GRADLE_PROPERTY",
     )

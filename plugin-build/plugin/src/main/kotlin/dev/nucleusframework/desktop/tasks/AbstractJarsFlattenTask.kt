@@ -5,11 +5,12 @@
 
 package dev.nucleusframework.desktop.tasks
 
-import dev.nucleusframework.desktop.application.internal.files.CoreJarFlattenOptions
-import dev.nucleusframework.desktop.application.internal.files.CoreJarFlattener
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.application.internal.files.isJarFile
 import dev.nucleusframework.internal.utils.delete
 import dev.nucleusframework.internal.utils.ioFile
+import dev.nucleusframework.packaging.FlattenJarsRequest
+import dev.nucleusframework.packaging.NucleusPackaging
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.Classpath
@@ -22,15 +23,6 @@ import java.io.File
 /**
  * This task flattens all jars from the input directory into the single one,
  * which is used later as a single source for uberjar.
- *
- * This task is necessary because the standard Jar/Zip task evaluates own `from()` args eagerly
- * [in the configuration phase](https://discuss.gradle.org/t/why-is-the-closure-in-from-method-of-copy-task-evaluated-in-config-phase/23469/4)
- * and snapshots an empty list of files in the Proguard destination directory,
- * instead of a list of real jars after Proguard task execution.
- *
- * Also, we use output to the single jar instead of flattening to the directory in the filesystem because:
- * - Windows filesystem is case-insensitive and not every jar can be unzipped without losing files
- * - it's just faster
  */
 @DisableCachingByDefault(because = "Flattens JARs into a single uber JAR; fast and not worth caching")
 abstract class AbstractJarsFlattenTask : AbstractNucleusTask() {
@@ -54,16 +46,17 @@ abstract class AbstractJarsFlattenTask : AbstractNucleusTask() {
             }
         }
 
-        CoreJarFlattener.flatten(
-            jars = jars,
-            outputJar = flattenedJar.ioFile,
-            plainFiles = plainFiles,
-            options =
-                CoreJarFlattenOptions(
+        NucleusPackaging.flattenJars(
+            request =
+                FlattenJarsRequest(
+                    jars = jars,
+                    outputJar = flattenedJar.ioFile,
+                    plainFiles = plainFiles,
                     preserveManifest = true,
                     deduplicateServices = false,
                     preserveTimestamps = true,
                 ),
+            services = logger.asPackagingServices(),
         )
     }
 }

@@ -6,6 +6,8 @@ import dev.nucleusframework.desktop.application.dsl.LaunchAgentDefinition
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.packaging.NucleusLogger
+import dev.nucleusframework.packaging.PackagingServices
+import dev.nucleusframework.packaging.ProcessBuilderExecutor
 import dev.nucleusframework.packaging.ProcessExecutor
 import dev.nucleusframework.packaging.ProcessResult
 import org.gradle.api.artifacts.component.ComponentIdentifier
@@ -57,8 +59,19 @@ internal fun ExecOperations.asCoreExec(): ProcessExecutor =
         ProcessResult(result.exitValue, output = merged, stdout = outStr, stderr = errStr)
     }
 
+/** Adapts a Gradle [Logger] (and optional [ProcessExecutor]) into [PackagingServices]. */
+internal fun Logger.asPackagingServices(
+    processExecutor: ProcessExecutor = ProcessBuilderExecutor,
+): PackagingServices =
+    PackagingServices(
+        logger = asNucleusLogger(),
+        processExecutor = processExecutor,
+    )
+
 /** Adapts [ExternalToolRunner] to the Gradle-free [ProcessExecutor] interface used by `nucleus-packaging`. */
-internal fun ExternalToolRunner.asCoreExec(): ProcessExecutor =
+internal fun ExternalToolRunner.asCoreExec(
+    logToConsole: ExternalToolRunner.LogToConsole = ExternalToolRunner.LogToConsole.Never,
+): ProcessExecutor =
     ProcessExecutor { command, workingDir, environment ->
         var capturedStdout = ""
         val result =
@@ -69,7 +82,7 @@ internal fun ExternalToolRunner.asCoreExec(): ProcessExecutor =
                 workingDir = workingDir,
                 checkExitCodeIsNormal = false,
                 processStdout = { capturedStdout = it },
-                logToConsole = ExternalToolRunner.LogToConsole.Never,
+                logToConsole = logToConsole,
             )
         ProcessResult(result.exitValue, output = capturedStdout, stdout = capturedStdout, stderr = "")
     }

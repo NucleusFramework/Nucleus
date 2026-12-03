@@ -1418,7 +1418,7 @@ private fun JvmApplicationContext.devJvmArgs(prepareAppResources: TaskProvider<S
                         debugSwitches = NucleusDebugFlags.parseSwitches(debugProperty),
                         extraSystemProperties = UpdaterLaunchSettings.systemProperties(project.providers),
                     ),
-                services = gradlePackagingServices(project.logger),
+                services = project.logger.asPackagingServices(),
             ),
         )
 

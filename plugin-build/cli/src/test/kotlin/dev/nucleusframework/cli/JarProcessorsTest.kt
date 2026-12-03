@@ -2,16 +2,16 @@ package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.cli.pipeline.CleanNativeLibsProcessor
-import dev.nucleusframework.cli.pipeline.JarFlattener
-import dev.nucleusframework.cli.pipeline.SandboxJarProcessor
 import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
 import dev.nucleusframework.desktop.application.internal.NucleusAppPropertiesWriter
 import dev.nucleusframework.desktop.application.internal.SandboxMarkers
-import dev.nucleusframework.internal.utils.Arch
-import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.FlattenJarsRequest
 import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingServices
+import dev.nucleusframework.packaging.SandboxJarsRequest
+import dev.nucleusframework.packaging.TargetArch
+import dev.nucleusframework.packaging.TargetOs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -86,7 +86,14 @@ class JarProcessorsTest {
         )
 
         val outDir = tempFolder.newFolder("cleaned")
-        val cleaned = CleanNativeLibsProcessor.process(listOf(jar), OS.Linux, Arch.X64, outDir, logger)
+        val cleaned =
+            NucleusPackaging.cleanNativeLibs(
+                jars = listOf(jar),
+                outputDir = outDir,
+                targetOs = TargetOs.Linux,
+                targetArch = TargetArch.X64,
+                services = PackagingServices(logger = logger),
+            )
         JarFile(cleaned.single()).use { jf ->
             assertNotNull(jf.getJarEntry("native/linux-x64/libfoo.so"))
             assertNotNull(jf.getJarEntry("com/example/Keep.txt"))
@@ -109,7 +116,19 @@ class JarProcessorsTest {
         )
 
         val work = tempFolder.newFolder("sandbox-work")
-        val result = SandboxJarProcessor.process(listOf(jar), jar, emptyList(), work, logger)
+        val nativesDir = work.resolve("sandbox-natives")
+        val result =
+            NucleusPackaging.prepareSandboxedJars(
+                request =
+                    SandboxJarsRequest(
+                        jars = listOf(jar),
+                        mainJar = jar,
+                        outputDir = work.resolve("sandbox-jars"),
+                        manifestOutputDir = nativesDir,
+                        extractNativesDir = nativesDir,
+                    ),
+                services = PackagingServices(logger = logger),
+            )
 
         assertTrue(result.manifestFile.isFile)
         val manifest = Properties().apply { result.manifestFile.inputStream().use(::load) }
@@ -118,7 +137,7 @@ class JarProcessorsTest {
 
         // Verify System.load call site was rewritten to NucleusSandboxLoader.load
         val rewrittenBytes =
-            JarFile(result.mainJar).use { jf ->
+            JarFile(requireNotNull(result.mainJar)).use { jf ->
                 val markerText = jf.getInputStream(jf.getJarEntry("native/libdemo.so")).bufferedReader().readText()
                 assertTrue(markerText.startsWith("NUCLEUS-SANDBOX-MARKER\n"))
                 jf.getInputStream(jf.getJarEntry("com/example/NativeCaller.class")).readBytes()
@@ -225,7 +244,15 @@ class JarProcessorsTest {
         assertEquals("true", props["optimization.idleGc"])
 
         val flat = tempFolder.newFile("uber.jar")
-        JarFlattener.flatten(listOf(dummyJar, libJar, metaJar), flat, "com.example.MainKt", logger)
+        NucleusPackaging.flattenJars(
+            request =
+                FlattenJarsRequest(
+                    jars = listOf(dummyJar, libJar, metaJar),
+                    outputJar = flat,
+                    mainClass = "com.example.MainKt",
+                ),
+            services = PackagingServices(logger = logger),
+        )
         JarFile(flat).use { jf ->
             assertEquals("com.example.MainKt", jf.manifest.mainAttributes.getValue("Main-Class"))
             val svcLines =
