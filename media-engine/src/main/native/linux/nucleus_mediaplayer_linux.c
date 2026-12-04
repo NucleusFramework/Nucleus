@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include "audio_effects.h"
+#include "buffered_ranges.h"
 #include "nucleus_jni.h"
 #include "video_output.h"
 
@@ -1898,6 +1899,42 @@ EXPORT jfloat JNICALL BRIDGE(nOutputLevel)(JNIEnv *e, jclass cls, jlong id) {
     const float level = s->effects.active ? afx_level_db(&s->effects) : NAN;
     session_unref(s);
     return level;
+}
+
+// GStreamer can answer a buffering query in a different unit than the one requested.
+static jdoubleArray read_buffered_ranges(JNIEnv *e, Session *s, GstFormat request, gint64 durationMs) {
+    GstQuery *query = gst_query_new_buffering(request);
+    jdoubleArray out = NULL;
+    if (gst_element_query(s->pipeline, query)) {
+        GArray *pairs = buffered_ranges_from_query(query, durationMs);
+        if (pairs) {
+            out = (*e)->NewDoubleArray(e, (jsize)pairs->len);
+            if (out && pairs->len) (*e)->SetDoubleArrayRegion(e, out, 0, (jsize)pairs->len, (jdouble *)pairs->data);
+            g_array_free(pairs, TRUE);
+        }
+    }
+    gst_query_unref(query);
+    return out;
+}
+
+EXPORT jdoubleArray JNICALL BRIDGE(nBufferedRanges)(JNIEnv *e, jclass cls, jlong id) {
+    Session *s = find(id);
+    if (!s) return NULL;
+    g_mutex_lock(&s->lock);
+    const gint64 durationMs = s->durationMs;
+    g_mutex_unlock(&s->lock);
+    jdoubleArray out;
+    if (s->isFile && durationMs > 0) {
+        const jdouble pair[] = {0.0, durationMs / 1000.0};
+        out = (*e)->NewDoubleArray(e, 2);
+        if (out) (*e)->SetDoubleArrayRegion(e, out, 0, 2, pair);
+    } else {
+        out = read_buffered_ranges(e, s, GST_FORMAT_TIME, durationMs);
+        if (!out && durationMs > 0 && !(*e)->ExceptionCheck(e))
+            out = read_buffered_ranges(e, s, GST_FORMAT_PERCENT, durationMs);
+    }
+    session_unref(s);
+    return out;
 }
 
 EXPORT jlongArray JNICALL BRIDGE(nStats)(JNIEnv *e, jclass cls, jlong id) {

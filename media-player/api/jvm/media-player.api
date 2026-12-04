@@ -14,6 +14,9 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getAspectRatio ()F
 	public fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getBufferedPercentage ()F
+	public final fun getBufferedRanges ()Ljava/util/List;
+	public fun getBufferedSliderPos ()F
 	public final fun getCues ()Ljava/util/List;
 	public final fun getCurrentIndex ()I
 	public fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
@@ -44,6 +47,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public final fun getTracks ()Ljava/util/List;
 	public fun getUserDragging ()Z
 	public fun getVolume ()F
+	public final fun isBufferedRangeSupported ()Z
 	public fun isFullscreen ()Z
 	public final fun isLive ()Z
 	public final fun isLoading ()Z
@@ -131,6 +135,9 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAspectRatio ()F
 	public fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getBufferedPercentage ()F
+	public fun getBufferedRanges ()Ljava/util/List;
+	public fun getBufferedSliderPos ()F
 	public fun getCues ()Ljava/util/List;
 	public fun getCurrentIndex ()I
 	public fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
@@ -162,6 +169,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getUserDragging ()Z
 	public fun getVolume ()F
 	public fun hashCode ()I
+	public fun isBufferedRangeSupported ()Z
 	public fun isFullscreen ()Z
 	public fun isLive ()Z
 	public fun isLoading ()Z
@@ -183,6 +191,8 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun seekTo (F)V
 	public fun selectSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
 	public fun selectTrack (Ldev/nucleusframework/mediaplayer/MediaTrack;)V
+	public fun setBufferedRangeSupported (Z)V
+	public fun setBufferedRanges (Ljava/util/List;)V
 	public fun setCurrentSubtitleTrack (Ldev/nucleusframework/mediaplayer/SubtitleTrack;)V
 	public fun setFullscreen (Z)V
 	public fun setLoop (Z)V
@@ -236,6 +246,9 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun enterPip (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAspectRatio ()F
 	public abstract fun getAvailableSubtitleTracks ()Ljava/util/List;
+	public fun getBufferedPercentage ()F
+	public fun getBufferedRanges ()Ljava/util/List;
+	public fun getBufferedSliderPos ()F
 	public fun getCues ()Ljava/util/List;
 	public fun getCurrentIndex ()I
 	public abstract fun getCurrentSubtitleTrack ()Ldev/nucleusframework/mediaplayer/SubtitleTrack;
@@ -266,6 +279,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public fun getTracks ()Ljava/util/List;
 	public abstract fun getUserDragging ()Z
 	public abstract fun getVolume ()F
+	public fun isBufferedRangeSupported ()Z
 	public abstract fun isFullscreen ()Z
 	public fun isLive ()Z
 	public abstract fun isLoading ()Z
@@ -325,6 +339,9 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun clearCache (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V
 	public static fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public static fun enterPip (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getBufferedPercentage (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)F
+	public static fun getBufferedRanges (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
+	public static fun getBufferedSliderPos (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)F
 	public static fun getCues (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun getCurrentIndex (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)I
 	public static fun getOnItemChanged (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Lkotlin/jvm/functions/Function1;
@@ -336,6 +353,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun getShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun getStats (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public static fun getTracks (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
+	public static fun isBufferedRangeSupported (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isLive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipActive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isPipEnabled (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z

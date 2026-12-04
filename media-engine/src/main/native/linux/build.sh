@@ -29,6 +29,12 @@ mkdir -p "$OUT_DIR"
 
 PKGS="gstreamer-1.0 gstreamer-app-1.0 gstreamer-video-1.0 gstreamer-audio-1.0 gstreamer-gl-1.0 gstreamer-pbutils-1.0 egl"
 CC="${CC:-cc}"
+TEST_BIN="$(mktemp "${TMPDIR:-/tmp}/nucleus-buffered-ranges.XXXXXX")"
+trap 'rm -f "$TEST_BIN"' EXIT
+"$CC" -std=c11 -Wall -Wextra -I"$SCRIPT_DIR" "$SCRIPT_DIR/tests/buffered_ranges_test.c" \
+    $(pkg-config --cflags --libs gstreamer-1.0) -o "$TEST_BIN"
+"$TEST_BIN"
+
 OUT="$OUT_DIR/libnucleus_mediaplayer.so"
 "$CC" -shared -fPIC -O2 -std=gnu11 -fvisibility=hidden -Wall -Wextra -Wno-unused-parameter \
     -I"$SCRIPT_DIR" -I"$NATIVE_COMMON" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \

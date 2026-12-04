@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
@@ -119,6 +120,9 @@ internal interface PlaybackSession {
      * this as its position: the position and the picture then name the same frame.
      */
     val displayedFrameMs: Long? get() = null
+
+    /** Buffered spans in seconds for this item. Null means the engine cannot report ranges. */
+    val bufferedRanges: List<BufferedRange>? get() = null
 
     /** Frames shown and dropped, and media buffered ahead, since the session opened. Cheap. */
     val stats: PlaybackStats get() = PlaybackStats()

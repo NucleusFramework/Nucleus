@@ -67,6 +67,9 @@ public open class DefaultVideoPlayerState internal constructor(
             playback.playbackSpeed = value
         }
 
+    final override val isBufferedRangeSupported: Boolean get() = playback.isBufferedRangeSupported
+    final override val bufferedRanges: List<BufferedRange> get() = playback.bufferedRanges
+
     override val stats: PlaybackStats get() = playback.stats
 
     override var seekMode: SeekMode

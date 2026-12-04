@@ -211,9 +211,11 @@ static jint classify(NSError *error) {
 // ---- Sessions ------------------------------------------------------------------------------------
 
 static void *kStatusContext = &kStatusContext;
+static void *kLoadedRangesContext = &kLoadedRangesContext;
 static void *kControlContext = &kControlContext;
 
 @interface NMSession : NSObject <AVPlayerItemLegibleOutputPushDelegate, AVPlayerItemMetadataOutputPushDelegate>
+@property(atomic, copy) NSArray<NSValue *> *bufferedTimeRanges;
 - (instancetype)initWithId:(jlong)sid;
 - (void)openURL:(NSString *)uri;
 - (void)releaseSession;
@@ -397,6 +399,7 @@ static NMSession *find(jlong sid) {
     _player.appliesMediaSelectionCriteriaAutomatically = NO;
 
     [_item addObserver:self forKeyPath:@"status" options:NSKeyValueObservingOptionInitial context:kStatusContext];
+    [_item addObserver:self forKeyPath:@"loadedTimeRanges" options:NSKeyValueObservingOptionInitial context:kLoadedRangesContext];
     [_player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:kControlContext];
     _observing = YES;
     __weak NMSession *weakSelf = self;
@@ -465,6 +468,8 @@ static NMSession *find(jlong sid) {
                        context:(void *)context {
     if (context == kStatusContext) {
         dispatch_async(_queue, ^{ [self statusChanged]; });
+    } else if (context == kLoadedRangesContext) {
+        dispatch_async(_queue, ^{ self.bufferedTimeRanges = self->_item.loadedTimeRanges; });
     } else if (context == kControlContext) {
         dispatch_async(_queue, ^{ [self controlChanged]; });
     } else {
@@ -1104,6 +1109,7 @@ static NSString *field(NSString *s) {
         self->_released = YES;
         [self stopTimer];
         if (self->_observing) {
+            [self->_item removeObserver:self forKeyPath:@"loadedTimeRanges" context:kLoadedRangesContext];
             [self->_item removeObserver:self forKeyPath:@"status" context:kStatusContext];
             [self->_player removeObserver:self forKeyPath:@"timeControlStatus" context:kControlContext];
             self->_observing = NO;
@@ -1260,6 +1266,28 @@ JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBri
                                                                                             jlong sid) {
     NMSession *s = find(sid);
     return s && s->_effectsInstalled ? audioEffectsLevel(s->_effects) : NAN;
+}
+
+JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nBufferedRanges(
+    JNIEnv *e, jclass cls, jlong sid) {
+    @autoreleasepool {
+        NMSession *s = find(sid);
+        if (!s) return NULL;
+        NSArray<NSValue *> *ranges = s.bufferedTimeRanges;
+        if (ranges.count > INT32_MAX / 2) return NULL;
+        jdoubleArray out = (*e)->NewDoubleArray(e, (jsize)ranges.count * 2);
+        if (!out || !ranges.count) return out;
+        jdouble *pairs = (*e)->GetDoubleArrayElements(e, out, NULL);
+        if (!pairs) return NULL;
+        NSUInteger i = 0;
+        for (NSValue *value in ranges) {
+            CMTimeRange range = value.CMTimeRangeValue;
+            pairs[i++] = CMTimeGetSeconds(range.start);
+            pairs[i++] = CMTimeGetSeconds(CMTimeRangeGetEnd(range));
+        }
+        (*e)->ReleaseDoubleArrayElements(e, out, pairs, 0);
+        return out;
+    }
 }
 
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nStats(JNIEnv *e, jclass cls,

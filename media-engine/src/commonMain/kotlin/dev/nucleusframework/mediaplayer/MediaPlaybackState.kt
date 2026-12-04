@@ -32,6 +32,7 @@ private val logger = TaggedLogger("VideoPlayer")
 /** How often the position is read from the engine while media is loaded. */
 internal const val POSITION_TICK_MS: Long = 100L
 
+private const val BUFFER_POLL_MS = 500L
 private const val SLIDER_MAX = 1000f
 private const val MILLIS = 1000.0
 private const val NO_SEEK = -1L
@@ -450,6 +451,15 @@ public class MediaPlaybackState internal constructor(
     public var isLive: Boolean by mutableStateOf(false)
         private set
 
+    private var bufferSnapshot: List<BufferedRange>? by mutableStateOf(null)
+
+    /** Whether the current source can report ranges, including a known empty buffer. */
+    public val isBufferedRangeSupported: Boolean get() = !disposed && hasMedia && bufferSnapshot != null
+
+    /** Observable, ordered spans of buffered media in seconds. Gaps are preserved after a seek. */
+    public val bufferedRanges: List<BufferedRange>
+        get() = if (hasMedia && !disposed) bufferSnapshot.orEmpty() else emptyList()
+
     /**
      * Frames shown and dropped, and media buffered ahead, since the media opened: a snapshot, read
      * from the engine at each call (not a Compose state; poll it). Zero without media.
@@ -672,6 +682,7 @@ public class MediaPlaybackState internal constructor(
     }
 
     private fun closeSession() {
+        bufferSnapshot = null
         ticker?.cancel()
         ticker = null
         session?.release()
@@ -894,6 +905,7 @@ public class MediaPlaybackState internal constructor(
     public fun dispose() {
         if (disposed) return
         disposed = true
+        bufferSnapshot = null
         isPlaying = false
         // Released on the serialized context, after the commands already queued: none of
         // them can reach a released session, and no event is handled afterwards.
@@ -1021,6 +1033,7 @@ public class MediaPlaybackState internal constructor(
     private fun applyInfo(info: MediaInfo) {
         engineDurationMs = info.durationMs.coerceAtLeast(0L)
         duration = engineDurationMs / MILLIS
+        session?.let(::updateBufferedRanges)
         metadata.apply {
             title = info.title
             this.duration = engineDurationMs.takeIf { it > 0 }
@@ -1106,10 +1119,20 @@ public class MediaPlaybackState internal constructor(
 
     // ---- Position ----
 
+    private fun updateBufferedRanges(session: PlaybackSession) {
+        bufferSnapshot = session.bufferedRanges?.let { normalizeBufferedRanges(it, duration) }
+    }
+
     private suspend fun tick() {
+        var sinceBufferRead = 0L
         while (scope.isActive) {
             delay(tickMs)
             val s = session ?: return
+            sinceBufferRead += tickMs
+            if (ready && !ended && sinceBufferRead >= BUFFER_POLL_MS) {
+                updateBufferedRanges(s)
+                sinceBufferRead = 0
+            }
             when {
                 seekHoldTicks > 0 -> seekHoldTicks--
                 !ready || ended || userDragging -> Unit

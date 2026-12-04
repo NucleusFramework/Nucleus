@@ -84,6 +84,8 @@ internal object MacMediaBridge {
     /** The RMS level after the effects in dBFS, NaN before the effects are installed. */
     @JvmStatic external fun nOutputLevel(id: Long): Float
 
+    @JvmStatic external fun nBufferedRanges(id: Long): DoubleArray?
+
     /** Frames shown, frames dropped, media buffered ahead (ms). */
     @JvmStatic external fun nStats(id: Long): LongArray?
 

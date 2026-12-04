@@ -56,7 +56,7 @@ internal class LinuxPlaybackSession(
     listener: SessionListener,
     videoSink: (() -> DesktopVideoSink)?,
     private val source: String,
-) : NativePlaybackSession(id, listener, videoSink) {
+) : NativePlaybackSession(id, listener, videoSink, LinuxMediaBridge::nBufferedRanges) {
     private var closestSync = false
 
     // Read once, on the first key-frame seek mode (player's serialized context, as every call).

@@ -97,6 +97,8 @@ internal object LinuxMediaBridge {
     /** Frames shown, frames dropped, media buffered ahead (ms). */
     @JvmStatic external fun nStats(id: Long): LongArray?
 
+    @JvmStatic external fun nBufferedRanges(id: Long): DoubleArray?
+
     @JvmStatic external fun nSeekableStart(id: Long): Long
 
     @JvmStatic external fun nSeekableEnd(id: Long): Long
