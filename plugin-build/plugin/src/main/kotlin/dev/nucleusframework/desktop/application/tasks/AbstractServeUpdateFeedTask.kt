@@ -1,6 +1,5 @@
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.UpdateFeedServer
 import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.notNullProperty
@@ -70,11 +69,6 @@ abstract class AbstractServeUpdateFeedTask : AbstractNucleusTask() {
     }
 
     internal companion object {
-        const val DEFAULT_PORT = UpdateFeedServer.DEFAULT_PORT
-
-        fun parseRange(
-            header: String,
-            length: Long,
-        ): Pair<Long, Long>? = UpdateFeedServer.parseRange(header, length)
+        const val DEFAULT_PORT = 8421
     }
 }

@@ -16,7 +16,7 @@ import java.util.zip.ZipEntry
  * `GraphicsLayer.record` and `GraphicsLayer.draw` to report lifecycle callbacks
  * through `androidx.compose.ui.graphics.layer.NucleusGraphicsLayerHooks`.
  */
-public object GraphicsLayerHooksPatcher {
+internal object GraphicsLayerHooksPatcher {
     private const val GRAPHICS_LAYER = "androidx/compose/ui/graphics/layer/GraphicsLayer"
     private const val GRAPHICS_LAYER_ENTRY = "$GRAPHICS_LAYER.class"
     private const val HOOKS = "androidx/compose/ui/graphics/layer/NucleusGraphicsLayerHooks"
@@ -29,14 +29,14 @@ public object GraphicsLayerHooksPatcher {
     private const val BI_CONSUMER = "java/util/function/BiConsumer"
 
     /** Whether [jar] holds an unpatched `GraphicsLayer`. */
-    public fun hasGraphicsLayerClass(jar: File): Boolean =
+    fun hasGraphicsLayerClass(jar: File): Boolean =
         JarFile(jar).use { it.getJarEntry(GRAPHICS_LAYER_ENTRY) != null && it.getJarEntry(HOOKS_ENTRY) == null }
 
     /**
      * Rewrites [input] into [output]. Returns `false` — with [output] an
      * unmodified copy — when `record` or `draw` cannot be found.
      */
-    public fun patchJar(
+    fun patchJar(
         input: File,
         output: File,
     ): Boolean {
@@ -68,7 +68,7 @@ public object GraphicsLayerHooksPatcher {
      * first and `onRecordEnd(this)` before returning; `draw$org_jetbrains_compose_ui_ui_graphics`
      * calls `onDraw(this, parentLayer)` first. Returns null when either method is missing.
      */
-    public fun patchGraphicsLayer(classBytes: ByteArray): ByteArray? {
+    fun patchGraphicsLayer(classBytes: ByteArray): ByteArray? {
         val reader = ClassReader(classBytes)
         val writer = ClassWriter(reader, 0)
         var record = false

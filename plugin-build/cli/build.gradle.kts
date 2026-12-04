@@ -25,6 +25,7 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.add("-opt-in=dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi")
+        freeCompilerArgs.add("-opt-in=dev.nucleusframework.packaging.InternalNucleusPackagingApi")
     }
 }
 

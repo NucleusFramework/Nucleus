@@ -28,7 +28,9 @@ import javax.imageio.ImageIO
  * and auto-update manifest generation helpers shared by `:plugin` and `:cli`.
  */
 @Suppress("TooManyFunctions")
-public object CoreElectronBuilderPackaging {
+internal object CoreElectronBuilderPackaging {
+    /** Directory name under `outputDir` holding the provisioned electron-builder npm toolchain. */
+    const val ELECTRON_BUILDER_TOOL_DIR_NAME: String = ".electron-builder-tool"
     private val POLKIT_FORMATS = setOf(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Pacman)
     @Suppress("MagicNumber")
     private val LINUX_ICON_SIZES = listOf(16, 32, 48, 64, 128, 256, 512)
@@ -39,7 +41,7 @@ public object CoreElectronBuilderPackaging {
      * markers first, then `<macBundleName>.app` / `<packageName>.app` / `<packageName>`, then
      * falling back to a single child directory). Returns `null` when none matches.
      */
-    public fun resolveAppImageDir(
+    fun resolveAppImageDir(
         appImageRoot: File,
         packageName: String,
         macBundleName: String?,
@@ -66,7 +68,7 @@ public object CoreElectronBuilderPackaging {
      * Name the task-private copy of [source] must carry under `.app-image/` (on macOS uses
      * `<macBundleName>.app` when configured).
      */
-    public fun resolveWorkingAppDirName(
+    fun resolveWorkingAppDirName(
         source: File,
         macBundleName: String?,
     ): String {
@@ -79,7 +81,7 @@ public object CoreElectronBuilderPackaging {
      * Resolves the electron-builder `productName`: macOS bundle name wins on macOS, Linux
      * executable name wins on Linux, then [appName], [packageName], and [executableName].
      */
-    public fun resolveProductName(
+    fun resolveProductName(
         targetOS: OS,
         macBundleName: String?,
         executableName: String?,
@@ -96,7 +98,7 @@ public object CoreElectronBuilderPackaging {
      * Resolves the electron-builder / Flathub `appId` for [targetOS], preferring [macBundleId] on
      * macOS and [linuxAppId] on Linux before falling back to `com.app.<fallbackPackageName>`.
      */
-    public fun resolveAppId(
+    fun resolveAppId(
         targetOS: OS,
         macBundleId: String? = null,
         linuxAppId: String? = null,
@@ -116,7 +118,7 @@ public object CoreElectronBuilderPackaging {
      * Resolves the Linux `executableName` handed to electron-builder.
      * For [TargetFormat.Snap], a non-blank [snapName] overrides [executableName].
      */
-    public fun resolveLinuxExecutableName(
+    fun resolveLinuxExecutableName(
         targetFormat: TargetFormat,
         snapName: String?,
         executableName: String?,
@@ -124,7 +126,7 @@ public object CoreElectronBuilderPackaging {
         if (targetFormat == TargetFormat.Snap && !snapName.isNullOrBlank()) snapName else executableName
 
     /** Normalizes [name] into a valid npm package name for `package.json`. */
-    public fun toNpmPackageName(name: String): String =
+    fun toNpmPackageName(name: String): String =
         name
             .lowercase(Locale.ROOT)
             .replace(Regex("[^a-z0-9._-]"), "-")
@@ -132,21 +134,21 @@ public object CoreElectronBuilderPackaging {
             .ifBlank { "app" }
 
     /** Metadata written into `package.json` for `electron-builder --project`. */
-    public data class PackageJsonMetadata(
-        public val rawName: String,
-        public val version: String?,
-        public val description: String?,
-        public val vendor: String?,
-        public val homepage: String? = null,
-        public val githubOwner: String? = null,
-        public val githubRepo: String? = null,
+    data class PackageJsonMetadata(
+        val rawName: String,
+        val version: String?,
+        val description: String?,
+        val vendor: String?,
+        val homepage: String? = null,
+        val githubOwner: String? = null,
+        val githubRepo: String? = null,
     )
 
     /**
      * Writes `package.json` inside [outputDir] for electron-builder (`--project`).
      * Always rewritten so stale `name` values from earlier builds do not stick.
      */
-    public fun writePackageJson(
+    fun writePackageJson(
         outputDir: File,
         metadata: PackageJsonMetadata,
     ): File {
@@ -168,7 +170,7 @@ public object CoreElectronBuilderPackaging {
     }
 
     /** Builds the electron-builder CLI platform/target (and optional arch) flags. */
-    public fun buildElectronBuilderTargets(
+    fun buildElectronBuilderTargets(
         targetFormat: TargetFormat,
         includeArchFlag: Boolean = false,
         targetArch: Arch = currentArch,
@@ -192,7 +194,7 @@ public object CoreElectronBuilderPackaging {
      * Creates a POSIX wrapper script named [executableName] (or npm-normalized [packageName]) at the
      * root of [appDir] on Linux that strips Chromium's `--no-sandbox` flag injected by AppRun.
      */
-    public fun createLinuxExecutableAlias(
+    fun createLinuxExecutableAlias(
         appDir: File,
         packageName: String,
         executableName: String?,
@@ -252,7 +254,7 @@ public object CoreElectronBuilderPackaging {
     }
 
     /** Generates 16..512px PNG icon set from a [BufferedImage] into [outputDir]`/`[dirName]. */
-    public fun writeLinuxIconSet(
+    fun writeLinuxIconSet(
         source: BufferedImage,
         outputDir: File,
         dirName: String = "linux-icons",
@@ -273,7 +275,7 @@ public object CoreElectronBuilderPackaging {
     }
 
     /** Resizes [iconFile] (when it is a readable PNG) into a multi-resolution Linux icon directory. */
-    public fun prepareLinuxIconSet(
+    fun prepareLinuxIconSet(
         iconFile: File?,
         outputDir: File,
         logger: NucleusLogger,
@@ -298,7 +300,7 @@ public object CoreElectronBuilderPackaging {
     }
 
     /** Writes `after-install-nucleus.tpl` when [targetFormat] uses Linux maintainer scripts. */
-    public fun prepareLinuxAfterInstallTemplate(
+    fun prepareLinuxAfterInstallTemplate(
         outputDir: File,
         targetFormat: TargetFormat,
         silentUpdate: Boolean,
@@ -320,7 +322,7 @@ public object CoreElectronBuilderPackaging {
     }
 
     /** Writes `after-remove-nucleus.tpl` when silent update, polkit actions, or [userScript] are active. */
-    public fun prepareLinuxAfterRemoveTemplate(
+    fun prepareLinuxAfterRemoveTemplate(
         outputDir: File,
         targetFormat: TargetFormat,
         silentUpdate: Boolean,
@@ -341,7 +343,7 @@ public object CoreElectronBuilderPackaging {
      * Recompresses generated `.deb` artifacts in [outputDir] with `dpkg-deb --root-owner-group -Zxz -z9 -Sextreme`
      * when [compressionLevel] is [CompressionLevel.Ultra] and [publishFlag] is `"never"`.
      */
-    public fun recompressDebWithXz(
+    fun recompressDebWithXz(
         outputDir: File,
         targetFormat: TargetFormat,
         compressionLevel: CompressionLevel?,
@@ -366,8 +368,11 @@ public object CoreElectronBuilderPackaging {
         }
         val debs =
             outputDir
-                .listFiles { f -> f.isFile && f.extension.equals("deb", ignoreCase = true) }
-                ?.toList()
+                .listFiles { f ->
+                    f.isFile &&
+                        f.extension.equals("deb", ignoreCase = true) &&
+                        !f.name.endsWith(".xz.deb", ignoreCase = true)
+                }?.toList()
                 .orEmpty()
         if (debs.isEmpty()) {
             logger.info("No .deb artifact found to recompress in ${outputDir.absolutePath}")
@@ -491,7 +496,7 @@ public object CoreElectronBuilderPackaging {
     }
 
     /** Generates `latest-*.yml` in [outputDir] when [targetFormat] supports auto-update and none exists. */
-    public fun generateMissingUpdateYml(
+    fun generateMissingUpdateYml(
         outputDir: File,
         targetFormat: TargetFormat,
         channel: ReleaseChannel,

@@ -7,9 +7,9 @@ package dev.nucleusframework.desktop.application.internal
  * `String`, `Long`/`Double`, `Boolean`, `null`) as a drop-in, Groovy-free replacement for
  * `groovy.json.JsonSlurper` and `groovy.json.JsonOutput`.
  */
-public object CoreJson {
+internal object CoreJson {
     /** Parses a JSON document string into Kotlin maps, lists, strings, numbers, booleans, or null. */
-    public fun parse(text: String): Any? {
+    fun parse(text: String): Any? {
         val reader = JsonReader(text)
         val value = reader.readValue()
         reader.skipWhitespace()
@@ -18,10 +18,10 @@ public object CoreJson {
     }
 
     /** Serializes [value] into a compact JSON string. */
-    public fun toJson(value: Any?): String = buildString { writeValue(this, value, pretty = false, indent = 0) }
+    fun toJson(value: Any?): String = buildString { writeValue(this, value, pretty = false, indent = 0) }
 
     /** Serializes [value] into a 4-space indented JSON string matching Groovy `JsonOutput.prettyPrint`. */
-    public fun toPrettyJson(value: Any?): String = buildString { writeValue(this, value, pretty = true, indent = 0) }
+    fun toPrettyJson(value: Any?): String = buildString { writeValue(this, value, pretty = true, indent = 0) }
 
     private fun writeValue(
         sb: StringBuilder,

@@ -21,6 +21,8 @@ internal object FlathubSpecResolver {
     fun resolveSpec(
         dist: DistributionsConfig,
         executableName: String,
+        releaseVersionOverride: String? = null,
+        releaseDateOverride: String? = null,
     ): FlathubSpec? {
         val fh = dist.linux.flathub
         if (!fh.enabled) return null
@@ -33,12 +35,25 @@ internal object FlathubSpecResolver {
                     fallbackPackageName = fallbackName,
                 ),
             ) { "Could not resolve Flathub appId from '$fallbackName'" }
-        val effectiveVersion = dist.packageVersion ?: "1.0.0"
-        val version = fh.version?.takeIf { it.isNotBlank() } ?: effectiveVersion
-        val releaseDate = fh.releaseDate?.takeIf { it.isNotBlank() } ?: LocalDate.now(ZoneOffset.UTC).toString()
+        val effectiveVersion =
+            dist.linux.packageVersion?.takeIf { it.isNotBlank() }
+                ?: dist.packageVersion?.takeIf { it.isNotBlank() }
+                ?: "1.0.0"
+        val version =
+            releaseVersionOverride?.takeIf { it.isNotBlank() }
+                ?: fh.version?.takeIf { it.isNotBlank() }
+                ?: effectiveVersion
+        val releaseDate =
+            releaseDateOverride?.takeIf { it.isNotBlank() }
+                ?: fh.releaseDate?.takeIf { it.isNotBlank() }
+                ?: LocalDate.now(ZoneOffset.UTC).toString()
         val categories =
             fh.categories.ifEmpty {
-                listOfNotNull(dist.linux.appCategory.takeIf { it.isNotBlank() })
+                (dist.linux.appCategory?.takeIf { it.isNotBlank() } ?: dist.linux.menuGroup)
+                    ?.split(';')
+                    ?.map(String::trim)
+                    ?.filter(String::isNotEmpty)
+                    .orEmpty()
             }
         val mimes =
             (dist.fileAssociations + dist.linux.fileAssociations)
@@ -47,6 +62,7 @@ internal object FlathubSpecResolver {
         val schemes = (dist.urlProtocols + dist.linux.urlProtocols).flatMap { it.schemes }.distinct()
         val devName = fh.developerName?.takeIf { it.isNotBlank() } ?: dist.vendor.orEmpty()
         val devId = fh.developerId?.takeIf { it.isNotBlank() } ?: appId.substringBeforeLast('.')
+        val resolvedExecutable = fh.executable?.takeIf { it.isNotBlank() } ?: executableName
 
         return FlathubSpec(
             appId = appId,
@@ -58,7 +74,7 @@ internal object FlathubSpecResolver {
             runtimeVersion = fh.runtimeVersion,
             sdk = fh.sdk,
             finishArgs = fh.finishArgs,
-            executable = executableName,
+            executable = resolvedExecutable,
             summary = fh.summary.orEmpty(),
             description = fh.description?.takeIf { it.isNotBlank() } ?: dist.description.orEmpty(),
             projectLicense = fh.projectLicense.orEmpty(),
@@ -74,7 +90,7 @@ internal object FlathubSpecResolver {
             screenshots = fh.screenshots.map { FlathubScreenshot(it.url, it.caption) },
             mimeTypes = mimes,
             urlSchemes = schemes,
-            arches = fh.arches,
+            arches = fh.arches.sortedBy { it.ordinal },
         )
     }
 
@@ -90,6 +106,21 @@ internal object FlathubSpecResolver {
             configured.readBytes()
         } else {
             NucleusBundledResources.readBytes(NucleusBundledResources.DEFAULT_ICON_LINUX)
+        }
+    }
+
+    fun resolveFlathubIconBytes(
+        dist: DistributionsConfig,
+        projectDir: File?,
+    ): ByteArray {
+        val flathubIcon =
+            dist.linux.flathub.iconFile?.let { path ->
+                if (projectDir != null) resolvePath(projectDir, path) else File(path)
+            }
+        return if (flathubIcon != null && flathubIcon.isFile) {
+            flathubIcon.readBytes()
+        } else {
+            resolveLinuxIconBytes(dist, projectDir)
         }
     }
 }

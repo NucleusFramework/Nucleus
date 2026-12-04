@@ -6,7 +6,7 @@ import java.util.jar.JarFile
 import java.util.zip.ZipFile
 
 /** The version a JAR is opened for: [targetJavaVersion], or the base entries only when null. */
-public fun jarRuntimeVersion(targetJavaVersion: Int?): Runtime.Version =
+internal fun jarRuntimeVersion(targetJavaVersion: Int?): Runtime.Version =
     targetJavaVersion?.let { Runtime.Version.parse(it.toString()) } ?: JarFile.baseVersion()
 
 /**
@@ -14,7 +14,7 @@ public fun jarRuntimeVersion(targetJavaVersion: Int?): Runtime.Version =
  * multi-release JAR each class then resolves to the highest `META-INF/versions/N` copy with
  * `N <= version`, else the base entry, and a class that exists only under a higher `N` is absent.
  */
-public fun openVersionedJar(
+internal fun openVersionedJar(
     file: File,
     version: Runtime.Version,
 ): JarFile = JarFile(file, true, ZipFile.OPEN_READ, version)
@@ -24,7 +24,7 @@ public fun openVersionedJar(
  * names are the unversioned paths (`org/lib/Helper.class`). Anything under `META-INF/` is left
  * out, which also drops `META-INF/versions/` of a JAR that is not multi-release.
  */
-public fun JarFile.versionedClassEntries(): Sequence<JarEntry> =
+internal fun JarFile.versionedClassEntries(): Sequence<JarEntry> =
     versionedStream()
         .iterator()
         .asSequence()
@@ -33,4 +33,4 @@ public fun JarFile.versionedClassEntries(): Sequence<JarEntry> =
 /**
  * Where native-image looks for a classpath JAR's `native-image.properties` and metadata files.
  */
-public const val NATIVE_IMAGE_META_INF: String = "META-INF/native-image/"
+internal const val NATIVE_IMAGE_META_INF: String = "META-INF/native-image/"

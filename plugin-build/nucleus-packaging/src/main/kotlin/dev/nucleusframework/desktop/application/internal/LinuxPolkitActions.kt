@@ -8,20 +8,20 @@ import java.io.File
  * under [PAYLOAD_DIR], afterInstall copies them to [ACTIONS_DIR], afterRemove deletes them on a
  * real uninstall.
  */
-public object LinuxPolkitActions {
+internal object LinuxPolkitActions {
     /** System polkit actions directory. */
-    public const val ACTIONS_DIR: String = "/usr/share/polkit-1/actions"
+    const val ACTIONS_DIR: String = "/usr/share/polkit-1/actions"
 
     /** Relative to the app dir, installed as `/opt/<sanitizedProductName>/`. */
-    public const val PAYLOAD_DIR: String = "resources/polkit-actions"
+    const val PAYLOAD_DIR: String = "resources/polkit-actions"
 
     /** Returns the installed system `.policy` path for [id]. */
-    public fun policyPath(id: String): String = "$ACTIONS_DIR/$id.policy"
+    fun policyPath(id: String): String = "$ACTIONS_DIR/$id.policy"
 
     /**
      * The `.policy` document declaring [action]. Texts go in CDATA, never escaped.
      */
-    public fun policyXml(action: PolkitActionDefinition): String {
+    fun policyXml(action: PolkitActionDefinition): String {
         val message = action.message.orEmpty()
         return """
             <?xml version="1.0" encoding="UTF-8"?>
@@ -42,7 +42,7 @@ public object LinuxPolkitActions {
     }
 
     /** Writes every action's `.policy` into the app image, under [PAYLOAD_DIR]. */
-    public fun writePolicies(
+    fun writePolicies(
         appDir: File,
         actions: List<PolkitActionDefinition>,
     ) {
@@ -54,7 +54,7 @@ public object LinuxPolkitActions {
     }
 
     /** afterInstall fragment copying every action's `.policy` out of the payload; empty without actions. */
-    public fun afterInstallFragment(actions: List<PolkitActionDefinition>): String {
+    fun afterInstallFragment(actions: List<PolkitActionDefinition>): String {
         if (actions.isEmpty()) return ""
         return buildString {
             append("\n# --- Nucleus polkit actions (linux.polkitActions) ---\n")
@@ -67,7 +67,7 @@ public object LinuxPolkitActions {
     }
 
     /** afterRemove fragment deleting every action's `.policy`; empty without actions. */
-    public fun afterRemoveFragment(actions: List<PolkitActionDefinition>): String {
+    fun afterRemoveFragment(actions: List<PolkitActionDefinition>): String {
         if (actions.isEmpty()) return ""
         return "\n# --- Nucleus polkit actions cleanup ---\n" + removeUnlessUpgrade(actions.map { policyPath(it.id) })
     }
@@ -75,7 +75,7 @@ public object LinuxPolkitActions {
     /**
      * Deletes [paths] unless this remove script runs for an upgrade (dpkg `upgrade`, RPM count >= 1).
      */
-    public fun removeUnlessUpgrade(paths: List<String>): String =
+    fun removeUnlessUpgrade(paths: List<String>): String =
         """
         case "$1" in
           upgrade|failed-upgrade|[1-9]|[1-9][0-9]) ;;

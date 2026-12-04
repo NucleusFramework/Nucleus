@@ -19,11 +19,11 @@ import org.objectweb.asm.TypePath
  * subclasses): those list related types without being use-sites and would inflate the
  * "referenced" set, hiding true orphans (false negatives for #441).
  */
-public object ClassReferenceCollector {
+internal object ClassReferenceCollector {
     /**
      * @return FQCNs referenced by [classBytes], never including the declaring class.
      */
-    public fun collect(classBytes: ByteArray): Set<String> {
+    fun collect(classBytes: ByteArray): Set<String> {
         val refs = mutableSetOf<String>()
         var selfInternal: String? = null
         try {

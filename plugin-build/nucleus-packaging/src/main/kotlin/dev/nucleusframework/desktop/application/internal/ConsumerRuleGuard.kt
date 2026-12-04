@@ -5,9 +5,9 @@ package dev.nucleusframework.desktop.application.internal
  * a library rule file may only declare keep rules, conditions, attributes, warnings, and
  * assumptions ([ALLOWED_OPTIONS]). Any disallowed option or `@file` include is refused.
  */
-public object ConsumerRuleGuard {
+internal object ConsumerRuleGuard {
     /** What a library may declare: keep rules, conditions, attributes, warnings, assumptions. */
-    public val ALLOWED_OPTIONS: Set<String> =
+    val ALLOWED_OPTIONS: Set<String> =
         setOf(
             "-keep",
             "-keepclassmembers",
@@ -71,7 +71,7 @@ public object ConsumerRuleGuard {
      * Returns any options in [rules] outside [ALLOWED_OPTIONS] (ignoring comments), plus `@file`
      * for includes, `quotes`, `non-ASCII`, and `#` for refused characters outside comments.
      */
-    public fun disallowedOptions(rules: String): List<String> {
+    fun disallowedOptions(rules: String): List<String> {
         val lines = rules.lines()
         val code = lines.map { it.substringBefore('#') }
         val found = LinkedHashSet(refusedCharacters(lines, code))

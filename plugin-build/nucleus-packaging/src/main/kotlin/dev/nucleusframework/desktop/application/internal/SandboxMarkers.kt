@@ -5,6 +5,7 @@
 
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.InputStream
 import java.security.MessageDigest
 
@@ -15,30 +16,31 @@ import java.security.MessageDigest
  * The runtime shim (`dev.nucleusframework.sandbox.NucleusSandboxLoader`) mirrors
  * the sha256-hex scheme and the manifest filename — keep them in sync.
  */
+@InternalNucleusPackagingApi
 public object SandboxMarkers {
     /** Magic header written at the start of every marker file (first line). */
-    public const val MAGIC: String = "NUCLEUS-SANDBOX-MARKER"
+    internal const val MAGIC: String = "NUCLEUS-SANDBOX-MARKER"
 
     /** Bundled manifest filename, placed next to the extracted native libs in the app resources. */
     public const val MANIFEST_FILENAME: String = "nucleus-sandbox-manifest.properties"
 
     /** System property pointing at the sandbox native-lib redirect manifest file. */
-    public const val MANIFEST_PATH_PROPERTY: String = "nucleus.sandbox.manifest"
+    internal const val MANIFEST_PATH_PROPERTY: String = "nucleus.sandbox.manifest"
 
     /** System property pointing at the extracted sandbox native libraries directory. */
-    public const val LIBS_PATH_PROPERTY: String = "nucleus.sandbox.libs"
+    internal const val LIBS_PATH_PROPERTY: String = "nucleus.sandbox.libs"
 
     /** Fixed name of the injected shim JAR on the app classpath. */
     public const val SHIM_JAR_NAME: String = "nucleus-sandbox-shim.jar"
 
     /** Plugin resource path of the embedded shim JAR. */
-    public const val SHIM_RESOURCE_PATH: String = "/nucleus/sandbox/nucleus-sandbox-shim.jar"
+    internal const val SHIM_RESOURCE_PATH: String = "/nucleus/sandbox/nucleus-sandbox-shim.jar"
 
     /** ASM owner of the runtime shim class that rewritten call sites route through. */
-    public const val SHIM_OWNER: String = "dev/nucleusframework/sandbox/NucleusSandboxLoader"
+    internal const val SHIM_OWNER: String = "dev/nucleusframework/sandbox/NucleusSandboxLoader"
 
     /** Descriptor of the rewritten `load(String)` call. */
-    public const val LOAD_DESC: String = "(Ljava/lang/String;)V"
+    internal const val LOAD_DESC: String = "(Ljava/lang/String;)V"
 
     /** JVM flags directing JDK and JNA native loaders to [resourcesPath] in sandboxed packages. */
     public fun sandboxingJvmArgs(resourcesPath: String): List<String> =
@@ -61,16 +63,16 @@ public object SandboxMarkers {
      * hash). At runtime the third-party loader extracts these exact bytes to a temp file and calls
      * `System.load`; the shim hashes that file and looks the hash up in the manifest.
      */
-    public fun markerBytes(
+    internal fun markerBytes(
         jarMangledName: String,
         entryPath: String,
     ): ByteArray = "$MAGIC\njar=$jarMangledName\nentry=$entryPath\n".toByteArray(Charsets.UTF_8)
 
     /** Lowercase hex sha256, matching `NucleusSandboxLoader.sha256Hex`. */
-    public fun sha256Hex(bytes: ByteArray): String = toHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    internal fun sha256Hex(bytes: ByteArray): String = toHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
     /** Lowercase hex sha256 of the rest of [input], which is read to its end but not closed. */
-    public fun sha256Hex(input: InputStream): String {
+    internal fun sha256Hex(input: InputStream): String {
         val md = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         while (true) {
@@ -91,5 +93,5 @@ public object SandboxMarkers {
         }
 
     /** Flattened bundled filename for a native-lib entry path (matches `AbstractExtractNativeLibsTask`). */
-    public fun bundledLibName(entryPath: String): String = entryPath.substringAfterLast('/')
+    internal fun bundledLibName(entryPath: String): String = entryPath.substringAfterLast('/')
 }

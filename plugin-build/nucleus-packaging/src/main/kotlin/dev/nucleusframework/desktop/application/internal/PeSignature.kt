@@ -9,7 +9,7 @@ import java.nio.ByteOrder
  * Inspects whether a Windows PE image (`.exe` / `.dll`) carries an embedded Authenticode signature
  * by checking its security data directory without requiring a Windows SDK.
  */
-public object PeSignature {
+internal object PeSignature {
     private const val DOS_MAGIC = 0x5A4D
     private const val E_LFANEW_OFFSET = 0x3C
     private const val INT_SIZE = 4
@@ -26,7 +26,7 @@ public object PeSignature {
     private const val UNSIGNED_INT_MASK = 0xFFFFFFFFL
 
     /** Whether [file] is a PE image without an embedded signature. Non-PE files return `false`. */
-    public fun isUnsignedPe(file: File): Boolean =
+    fun isUnsignedPe(file: File): Boolean =
         RandomAccessFile(file, "r").use { raf ->
             securityDirectorySize { offset, length ->
                 if (offset < 0 || offset + length > raf.length()) return@securityDirectorySize null
@@ -38,7 +38,7 @@ public object PeSignature {
         }
 
     /** Whether [bytes] hold a PE image without an embedded signature. Non-PE data returns `false`. */
-    public fun isUnsignedPe(bytes: ByteArray): Boolean =
+    fun isUnsignedPe(bytes: ByteArray): Boolean =
         securityDirectorySize { offset, length ->
             val end = offset + length
             if (offset < 0 || end > bytes.size) null else bytes.copyOfRange(offset.toInt(), end.toInt())

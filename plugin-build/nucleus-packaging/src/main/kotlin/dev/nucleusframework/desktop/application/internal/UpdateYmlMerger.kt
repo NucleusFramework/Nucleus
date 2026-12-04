@@ -9,7 +9,7 @@ package dev.nucleusframework.desktop.application.internal
  * Merges several electron-builder auto-update manifests into a single manifest whose `files:` list
  * is the union of all inputs.
  */
-public object UpdateYmlMerger {
+internal object UpdateYmlMerger {
     private data class Entry(
         val url: String,
         val sha512: String?,
@@ -29,7 +29,7 @@ public object UpdateYmlMerger {
      * The result lists every distinct `files[].url` across all inputs (deduplicated by url, sorted
      * for stable output).
      */
-    public fun merge(manifests: List<String>): String {
+    fun merge(manifests: List<String>): String {
         require(manifests.isNotEmpty()) { "Cannot merge an empty list of manifests" }
         val parsed = manifests.map(::parse)
 

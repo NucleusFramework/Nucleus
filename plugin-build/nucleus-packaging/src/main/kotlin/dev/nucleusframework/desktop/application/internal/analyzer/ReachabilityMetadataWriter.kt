@@ -5,7 +5,7 @@ import dev.nucleusframework.desktop.application.internal.CoreJson
 /**
  * Builds a `reachability-metadata.json` string in the GraalVM format from static analysis results.
  */
-public fun buildReachabilityMetadataJson(
+internal fun buildReachabilityMetadataJson(
     reflectionEntries: Set<ReflectionEntry>,
     jniEntries: Set<JniEntry>,
     resourcePatterns: Set<ResourcePattern>,

@@ -17,7 +17,6 @@ import kotlinx.serialization.json.put
  * IntelliJ IDEA, Android Studio, VS Code, and Zed get zero-maintenance autocompletion and
  * validation for `nucleus.toml`, `nucleus.yaml`, and `nucleus.json`.
  */
-@OptIn(ExperimentalSerializationApi::class)
 object JsonSchemaGenerator {
     private val prettyJson = Json { prettyPrint = true }
 
@@ -27,8 +26,8 @@ object JsonSchemaGenerator {
         val rootRef = descriptorToSchema(NucleusConfig.serializer().descriptor, defs)
         val root =
             buildJsonObject {
-                put("\$schema", "https://json-schema.org/draft/2020-12/schema")
-                put("\$id", "https://nucleusframework.dev/schema/v1/nucleus.schema.json")
+                put($$"$schema", "https://json-schema.org/draft/2020-12/schema")
+                put($$"$id", "https://nucleusframework.dev/schema/v1/nucleus.schema.json")
                 put("title", "Nucleus Packaging Configuration")
                 put(
                     "description",
@@ -82,7 +81,7 @@ object JsonSchemaGenerator {
                         defs[defName] = buildJsonObject { put("type", "object") }
                         defs[defName] = buildObjectSchema(descriptor, defs)
                     }
-                    buildJsonObject { put("\$ref", "#/\$defs/$defName") }
+                    buildJsonObject { put($$"$ref", $$"#/$defs/$$defName") }
                 }
             }
             else -> buildJsonObject { put("type", "object") }

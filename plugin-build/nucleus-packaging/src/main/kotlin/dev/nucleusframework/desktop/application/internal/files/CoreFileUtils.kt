@@ -9,6 +9,7 @@ package dev.nucleusframework.desktop.application.internal.files
 
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -27,7 +28,7 @@ private const val HEX_BYTE_MASK = 0xFF
 private const val HEX_TWO_DIGIT_THRESHOLD = 0x10
 
 /** Returns `<nameWithoutExtension>-<md5>.<ext>` for deterministic deduplication. */
-public fun File.mangledName(): String =
+internal fun File.mangledName(): String =
     buildString {
         append(nameWithoutExtension)
         append("-")
@@ -41,7 +42,7 @@ public fun File.mangledName(): String =
 private const val BYTE_MASK = 0xFF
 
 /** Computes an MD5 hex digest over this file (or recursively over files in a directory). */
-public fun File.contentHash(): String {
+internal fun File.contentHash(): String {
     val md5 = MessageDigest.getInstance("MD5")
     if (isDirectory) {
         walk()
@@ -68,7 +69,7 @@ private fun MessageDigest.digestContent(file: File) {
 }
 
 /** Deletes [file] recursively, clearing read-only bits first (required on Windows). */
-public fun deleteRecursivelySafe(file: File) {
+internal fun deleteRecursivelySafe(file: File) {
     if (!file.exists() && !Files.isSymbolicLink(file.toPath())) return
     if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
         file.listFiles()?.forEach { deleteRecursivelySafe(it) }
@@ -78,6 +79,7 @@ public fun deleteRecursivelySafe(file: File) {
 }
 
 /** Clears and recreates [dir]. */
+@InternalNucleusPackagingApi
 public fun cleanDir(dir: File): File {
     deleteRecursivelySafe(dir)
     dir.mkdirs()
@@ -85,7 +87,7 @@ public fun cleanDir(dir: File): File {
 }
 
 /** Copies a directory tree preserving executable flags and symlinks. */
-public fun copyTree(
+internal fun copyTree(
     source: File,
     target: File,
 ) {
@@ -117,13 +119,13 @@ public fun copyTree(
 }
 
 /** Returns a lowercase hex SHA-256 hash of [file]. */
-public fun sha256Hex(file: File): String = file.inputStream().buffered().use { sha256Hex(it) }
+internal fun sha256Hex(file: File): String = file.inputStream().buffered().use { sha256Hex(it) }
 
 /** Returns a lowercase hex SHA-256 hash of [bytes]. */
-public fun sha256Hex(bytes: ByteArray): String = toHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+internal fun sha256Hex(bytes: ByteArray): String = toHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
 /** Returns a lowercase hex SHA-256 hash of all remaining bytes in [input]. */
-public fun sha256Hex(input: InputStream): String {
+internal fun sha256Hex(input: InputStream): String {
     val md = MessageDigest.getInstance("SHA-256")
     val buf = ByteArray(HASH_BUFFER_SIZE)
     while (true) {
@@ -144,11 +146,12 @@ private fun toHex(bytes: ByteArray): String =
     }
 
 /** Sanitizes a product or executable name for safe filesystem paths. */
+@InternalNucleusPackagingApi
 public fun sanitizeFileName(name: String): String =
     name.trim().replace(Regex("[^A-Za-z0-9._-]+"), "-").trim('-').ifEmpty { "app" }
 
 /** Returns [file]'s name, or `name (n).ext` with the first free `n`, recording it in [usedNames]. */
-public fun uniqueFileName(
+internal fun uniqueFileName(
     file: File,
     usedNames: MutableSet<String>,
 ): String {
@@ -159,9 +162,10 @@ public fun uniqueFileName(
 }
 
 /** Normalizes a filesystem path to forward slashes for ZIP entries and config files. */
-public fun normalizeSlashes(path: String): String = path.replace('\\', '/')
+internal fun normalizeSlashes(path: String): String = path.replace('\\', '/')
 
 /** Resolves [path] against [baseDir] unless it is already absolute. */
+@InternalNucleusPackagingApi
 public fun resolvePath(
     baseDir: File,
     path: String,
@@ -171,7 +175,7 @@ public fun resolvePath(
 }
 
 /** Streams every entry of [sourceJar] through [fn] into [targetJar]. */
-public inline fun transformJar(
+internal inline fun transformJar(
     sourceJar: File,
     targetJar: File,
     fn: (entry: ZipEntry, zin: ZipInputStream, zout: ZipOutputStream) -> Unit,
@@ -186,7 +190,7 @@ public inline fun transformJar(
 }
 
 /** Copies [entry] and its payload from [from] into [to], preserving entry metadata and timestamps. */
-public fun copyZipEntry(
+internal fun copyZipEntry(
     entry: ZipEntry,
     from: InputStream,
     to: ZipOutputStream,
@@ -206,7 +210,7 @@ public fun copyZipEntry(
  * Carries [source]'s last-modification time over, so rewriting a jar twice from the same input
  * produces the same bytes.
  */
-public fun ZipEntry.withTimeOf(source: ZipEntry): ZipEntry =
+internal fun ZipEntry.withTimeOf(source: ZipEntry): ZipEntry =
     apply {
         if (source.time != NO_TIME) time = source.time
     }
@@ -215,7 +219,7 @@ public fun ZipEntry.withTimeOf(source: ZipEntry): ZipEntry =
 private const val NO_TIME = -1L
 
 /** Writes a single [zipEntry] to this [ZipOutputStream], closing it after [fn] completes. */
-public inline fun ZipOutputStream.withNewEntry(
+internal inline fun ZipOutputStream.withNewEntry(
     zipEntry: ZipEntry,
     fn: () -> Unit,
 ) {
@@ -225,23 +229,26 @@ public inline fun ZipOutputStream.withNewEntry(
 }
 
 /** Copies this [InputStream] into [file] using a buffered output stream. */
-public fun InputStream.copyTo(file: File) {
+internal fun InputStream.copyTo(file: File) {
     file.outputStream().buffered().use { os ->
         copyTo(os)
     }
 }
 
 /** Verifies this file exists and is a regular file, returning `this`. */
+@InternalNucleusPackagingApi
 public fun File.checkExistingFile(): File =
     apply {
         check(isFile) { "'$absolutePath' does not exist" }
     }
 
 /** True when this is an existing file with a `.jar` extension. */
+@InternalNucleusPackagingApi
 public val File.isJarFile: Boolean
     get() = name.endsWith(".jar", ignoreCase = true) && isFile
 
 /** Returns this path (optionally relative to [base]) with Windows backslashes escaped. */
+@InternalNucleusPackagingApi
 public fun File.normalizedPath(base: File? = null): String {
     val path = base?.let { relativeToOrNull(it)?.path } ?: absolutePath
     return when (currentOS) {

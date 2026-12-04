@@ -34,7 +34,7 @@ internal abstract class NucleusJdkToolchainValueSource :
                     ),
                 services =
                     PackagingServices(
-                        logger = Logging.getLogger(NucleusJdkToolchainProvisioner::class.java).asNucleusLogger(),
+                        logger = Logging.getLogger(NucleusJdkToolchainValueSource::class.java).asNucleusLogger(),
                         processExecutor = execOperations.asCoreExec(),
                     ),
             ).absolutePath

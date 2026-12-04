@@ -10,11 +10,11 @@ package dev.nucleusframework.desktop.application.internal.analyzer
  *
  * For entries found by the analyzer but not in the baseline: EXTRA
  */
-public object ResultComparator {
+internal object ResultComparator {
     /**
      * Compares reflection entries from the analyzer against an Oracle baseline.
      */
-    public fun compareReflection(
+    fun compareReflection(
         analyzerResult: AnalysisResult,
         oracleBaseline: AnalysisResult,
     ): AnalysisReport {
@@ -74,7 +74,7 @@ public object ResultComparator {
     /**
      * Compares JNI entries from the analyzer against an Oracle baseline.
      */
-    public fun compareJni(
+    fun compareJni(
         analyzerResult: AnalysisResult,
         oracleBaseline: AnalysisResult,
     ): AnalysisReport {
@@ -128,7 +128,7 @@ public object ResultComparator {
     /**
      * Full comparison covering reflection, JNI, and resources.
      */
-    public fun compare(
+    fun compare(
         analyzerResult: AnalysisResult,
         oracleBaseline: AnalysisResult,
     ): AnalysisReport {

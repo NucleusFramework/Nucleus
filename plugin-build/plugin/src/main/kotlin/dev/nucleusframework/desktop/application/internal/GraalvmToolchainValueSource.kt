@@ -48,7 +48,7 @@ internal abstract class GraalvmToolchainValueSource :
                     ),
                 services =
                     PackagingServices(
-                        logger = Logging.getLogger(GraalvmToolchainProvisioner::class.java).asNucleusLogger(),
+                        logger = Logging.getLogger(GraalvmToolchainValueSource::class.java).asNucleusLogger(),
                         processExecutor = execOperations.asCoreExec(),
                     ),
             ).home

@@ -11,18 +11,18 @@ import java.time.Instant
  * Pins JAR mtimes to [INSTANT] before training ([normalize]) and emits NSIS macros ([nsisMacros])
  * so installed JARs match the training timestamps under JDK-8377932.
  */
-public object AotJarTimestamps {
+internal object AotJarTimestamps {
     /** 1980-01-01T00:00:02Z: the ZIP epoch, on an even second so a DOS timestamp can hold it too. */
-    public val INSTANT: Instant = Instant.parse("1980-01-01T00:00:02Z")
+    val INSTANT: Instant = Instant.parse("1980-01-01T00:00:02Z")
 
     /** Name of the NSIS macro that pins the installed JARs, inserted from `customInstall`. */
-    public const val NSIS_MACRO: String = "nucleusPinAotJarTimestamps"
+    const val NSIS_MACRO: String = "nucleusPinAotJarTimestamps"
 
     /**
      * [NSIS_MACRO] for an image without an AOT cache: a user `customInstall` inserting the macro
      * must still compile when AOT is off or the image is a GraalVM native one.
      */
-    public const val NSIS_NO_OP_MACRO: String = "!macro $NSIS_MACRO\n!macroend\n"
+    const val NSIS_NO_OP_MACRO: String = "!macro $NSIS_MACRO\n!macroend\n"
 
     private const val FILETIME_UNIX_EPOCH = 116_444_736_000_000_000L
     private const val FILETIME_TICKS_PER_SECOND = 10_000_000L
@@ -30,7 +30,7 @@ public object AotJarTimestamps {
     private const val LOW_INT_MASK = 0xFFFFFFFFL
 
     /** Pins the modification time of every JAR in [appJarDir] to [INSTANT]. */
-    public fun normalize(appJarDir: File) {
+    fun normalize(appJarDir: File) {
         val time = FileTime.from(INSTANT)
         appJarDir
             .listFiles { file -> file.isFile && file.extension.equals("jar", ignoreCase = true) }
@@ -39,13 +39,13 @@ public object AotJarTimestamps {
     }
 
     /** [INSTANT] as a Windows FILETIME. */
-    public fun fileTime(): Long = FILETIME_UNIX_EPOCH + INSTANT.epochSecond * FILETIME_TICKS_PER_SECOND
+    fun fileTime(): Long = FILETIME_UNIX_EPOCH + INSTANT.epochSecond * FILETIME_TICKS_PER_SECOND
 
     /**
      * The NSIS macro [NSIS_MACRO], pinning the JARs under `$INSTDIR\<jarDir>` with `SetFileTime`
      * through NSIS's bundled System plugin. [jarDir] is relative to the install directory.
      */
-    public fun nsisMacros(jarDir: String): String {
+    fun nsisMacros(jarDir: String): String {
         val fileTime = fileTime()
         val low = fileTime and LOW_INT_MASK
         val high = fileTime ushr INT_BITS

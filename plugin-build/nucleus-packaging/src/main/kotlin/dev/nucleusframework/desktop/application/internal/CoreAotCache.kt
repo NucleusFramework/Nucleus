@@ -17,21 +17,21 @@ import java.util.jar.JarOutputStream
 import java.util.jar.Manifest
 
 /** Parsed launcher `.cfg` metadata required to execute an AOT training run. */
-public data class AotParsedCfg(
+internal data class AotParsedCfg(
     val classpath: String,
     val javaOptions: List<String>,
     val mainClass: String,
 )
 
 /** A resolved or temporarily provisioned `java` binary inside the bundled runtime. */
-public data class ProvisionedAotJavaLauncher(
+internal data class ProvisionedAotJavaLauncher(
     val javaExecutable: File,
     val createdFiles: List<File>,
     val createdBinDir: File?,
     val provisionedInRuntime: Boolean,
 ) {
     /** Removes any temporarily copied launcher binary/DLLs and empty bin dir. */
-    public fun cleanup() {
+    fun cleanup() {
         createdFiles.forEach { it.delete() }
         if (createdBinDir != null && createdBinDir.listFiles().isNullOrEmpty()) {
             createdBinDir.delete()
@@ -43,20 +43,20 @@ public data class ProvisionedAotJavaLauncher(
  * Shared JDK 25+ Project Leyden AOT cache helpers used by both `AbstractGenerateAotCacheTask`
  * and the standalone CLI `AotCacheEngine`.
  */
-public object CoreAotCache {
-    public const val AOT_CACHE_FILENAME: String = "app.aot"
-    public const val MIN_AOT_JDK_VERSION: Int = 25
-    public const val MIN_AOT_CPU_FEATURE_CHECK_JDK_VERSION: Int = 27
-    public const val DEFAULT_SAFETY_TIMEOUT_SECONDS: Long = 300L
-    public const val AOT_CHILD_OPTIONS_ENV: String = "JDK_AOT_VM_OPTIONS"
-    public const val JVMCI_ADD_MODULES: String = "--add-modules=jdk.internal.vm.ci"
+internal object CoreAotCache {
+    const val AOT_CACHE_FILENAME: String = "app.aot"
+    const val MIN_AOT_JDK_VERSION: Int = 25
+    const val MIN_AOT_CPU_FEATURE_CHECK_JDK_VERSION: Int = 27
+    const val DEFAULT_SAFETY_TIMEOUT_SECONDS: Long = 300L
+    const val AOT_CHILD_OPTIONS_ENV: String = "JDK_AOT_VM_OPTIONS"
+    const val JVMCI_ADD_MODULES: String = "--add-modules=jdk.internal.vm.ci"
 
     private const val UNLOCK_DIAGNOSTIC_VM_OPTIONS = "-XX:+UnlockDiagnosticVMOptions"
     private val JVMCI_ENABLED_FLAG = Regex("""\bbool\s+EnableJVMCI\s+=\s+true\b""")
     private val WINDOWS_ESSENTIAL_DLLS = setOf("jli.dll", "vcruntime140.dll", "msvcp140.dll", "ucrtbase.dll")
 
     /** Builds the Java launcher argument list for AOT training (excluding the java executable path). */
-    public fun buildAotJavaArgs(
+    fun buildAotJavaArgs(
         classpath: String,
         javaOptions: List<String>,
         mainClass: String,
@@ -75,7 +75,7 @@ public object CoreAotCache {
         }
 
     /** Flags disabling cached machine-code adapters so the cache remains portable across CPUs. */
-    public fun buildAotAdapterCachingArgs(adapterCaching: Boolean): List<String> =
+    fun buildAotAdapterCachingArgs(adapterCaching: Boolean): List<String> =
         if (adapterCaching) {
             emptyList()
         } else {
@@ -83,13 +83,13 @@ public object CoreAotCache {
         }
 
     /** Assembles training-run tuning args (portability flags first, then user args). */
-    public fun buildAotTrainingTuningArgs(
+    fun buildAotTrainingTuningArgs(
         adapterCachingArgs: List<String>,
         extraArgs: List<String>,
     ): List<String> = adapterCachingArgs + extraArgs
 
     /** Returns ordered, de-duplicated candidate directories for AOT temp arg/log files. */
-    public fun buildAotTempFileCandidateDirs(
+    fun buildAotTempFileCandidateDirs(
         appDir: File,
         aotCacheFile: File,
         tmpDirPath: String? = System.getProperty("java.io.tmpdir"),
@@ -101,7 +101,7 @@ public object CoreAotCache {
         ).map { it.absoluteFile }.distinctBy { it.path }
 
     /** Creates a temp file in the first writable directory from [candidateDirs]. */
-    public fun createAotTempFileWithFallback(
+    fun createAotTempFileWithFallback(
         prefix: String,
         suffix: String,
         candidateDirs: List<File>,
@@ -124,7 +124,7 @@ public object CoreAotCache {
     }
 
     /** Locates the single packaged app directory under [baseDir]. */
-    public fun findAppDir(baseDir: File): File {
+    fun findAppDir(baseDir: File): File {
         val children =
             baseDir
                 .listFiles()
@@ -138,7 +138,7 @@ public object CoreAotCache {
     }
 
     /** Locates the `app/` JAR payload directory inside [appDir]. */
-    public fun findAppJarDir(appDir: File): File =
+    fun findAppJarDir(appDir: File): File =
         listOf(
             File(appDir, "Contents/app"),
             File(appDir, "app"),
@@ -147,7 +147,7 @@ public object CoreAotCache {
             ?: error("app/ subdirectory not found in $appDir")
 
     /** Locates the bundled JRE home directory inside [appDir], or returns null if absent. */
-    public fun findBundledRuntimeHome(appDir: File): File? =
+    fun findBundledRuntimeHome(appDir: File): File? =
         listOf(
             File(appDir, "Contents/runtime/Contents/Home"),
             File(appDir, "runtime"),
@@ -155,7 +155,7 @@ public object CoreAotCache {
         ).firstOrNull { it.exists() }
 
     /** Resolves or temporarily copies `bin/java` (and essential Windows DLLs) into the bundled runtime. */
-    public fun provisionJavaLauncher(
+    fun provisionJavaLauncher(
         appDir: File,
         javaHome: File,
         logger: NucleusLogger,
@@ -201,7 +201,7 @@ public object CoreAotCache {
     }
 
     /** Parses classpath, JVM options, and `app.mainclass` from a jpackage `.cfg` file. */
-    public fun parseCfgFile(
+    fun parseCfgFile(
         cfgFile: File,
         appJarDir: File,
     ): AotParsedCfg {
@@ -255,7 +255,7 @@ public object CoreAotCache {
     }
 
     /** Injects `-XX:AOTCache=$APPDIR/app.aot` and [runtimeTuningArgs] under `[JavaOptions]` in [cfgFile]. */
-    public fun injectAotCacheIntoCfg(
+    fun injectAotCacheIntoCfg(
         cfgFile: File,
         runtimeTuningArgs: List<String>,
         logger: NucleusLogger,
@@ -273,7 +273,7 @@ public object CoreAotCache {
     }
 
     /** Strips `Sealed: true` from `jbr-api*` JARs so AOT pre-linked platform classes do not throw SecurityException. */
-    public fun unsealConflictingJars(
+    fun unsealConflictingJars(
         appJarDir: File,
         logger: NucleusLogger,
     ) {
@@ -310,7 +310,7 @@ public object CoreAotCache {
     }
 
     /** Checks whether JVMCI is enabled for the training JVM (e.g. GraalVM) so `jdk.internal.vm.ci` is forwarded. */
-    public fun isJvmciEnabled(
+    fun isJvmciEnabled(
         javaExe: String,
         jvmOptions: List<String>,
     ): Boolean =
@@ -325,7 +325,7 @@ public object CoreAotCache {
         }.getOrDefault(false)
 
     /** Finds `jspawnhelper` inside a macOS app-image runtime if present. */
-    public fun findJspawnhelper(appDir: File): File? {
+    fun findJspawnhelper(appDir: File): File? {
         if (currentOS != OS.MacOS) return null
         val jspawnhelper = File(appDir, "Contents/runtime/Contents/Home/lib/jspawnhelper")
         return jspawnhelper.takeIf { it.exists() }
@@ -333,7 +333,7 @@ public object CoreAotCache {
 
     /** Ad-hoc re-signs `jspawnhelper` without sandbox entitlements for AOT training, or restores [entitlementsFile]. */
     @Suppress("TooGenericExceptionCaught")
-    public fun resignJspawnhelper(
+    fun resignJspawnhelper(
         jspawnhelper: File,
         entitlementsFile: File?,
         logger: NucleusLogger,

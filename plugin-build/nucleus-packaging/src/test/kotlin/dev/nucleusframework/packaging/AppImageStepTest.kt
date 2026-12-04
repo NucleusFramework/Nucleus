@@ -3,7 +3,6 @@ package dev.nucleusframework.packaging
 import dev.nucleusframework.desktop.application.internal.APP_ID
 import dev.nucleusframework.desktop.application.internal.APP_RESOURCES_DIR
 import dev.nucleusframework.desktop.application.internal.SKIKO_LIBRARY_PATH
-import dev.nucleusframework.desktop.application.internal.SandboxMarkers
 import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_NATIVE_LIBRARY_PATH
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,9 +92,42 @@ class AppImageStepTest {
         assertTrue(opts.contains("-D$APP_ID=my-linux-app"))
         assertFalse(opts.contains("-D$APP_ID=com.mac.only"))
         assertTrue(opts.contains("-D$APP_RESOURCES_DIR=\$APPDIR/resources"))
-        assertTrue(opts.contains("-D$SKIKO_LIBRARY_PATH=\$APPDIR"))
-        assertTrue(opts.contains("-D$NUCLEUS_NATIVE_LIBRARY_PATH=\$APPDIR/nucleus-natives"))
+        assertTrue(opts.contains("-D$SKIKO_LIBRARY_PATH=\$APPDIR/resources"))
+        assertFalse(opts.any { it.startsWith("-D$NUCLEUS_NATIVE_LIBRARY_PATH=") })
         assertTrue(opts.contains("-splash:\$APPDIR/resources/splash.png"))
-        assertTrue(opts.any { it.startsWith("-D${SandboxMarkers.MANIFEST_PATH_PROPERTY}=") })
+        assertTrue(opts.contains("-Djava.library.path=\$APPDIR/resources"))
+        assertTrue(opts.contains("-Djna.nounpack=true"))
+    }
+
+    @Test
+    fun `buildJavaOptions non-sandboxed includes nucleus native path at APPDIR`() {
+        val dummyDir = tempFolder.newFolder("dummy-nonsandbox")
+        val dummyJar = tempFolder.newFile("app2.jar")
+        val config =
+            PackagingConfig(
+                mainClass = "com.example.MainKt",
+                nucleusOptimization = true,
+                nativeDistributions = DistributionsConfig(packageName = "DemoApp"),
+            )
+        val req =
+            AppImageRequest(
+                preparedJars = listOf(dummyJar),
+                mainJar = dummyJar,
+                mainClass = "com.example.MainKt",
+                runtimeImageDir = dummyDir,
+                javaHome = dummyDir,
+                outputDir = dummyDir,
+                workDir = dummyDir,
+                fallbackAppName = "DemoApp",
+                sandboxed = false,
+                targetOs = TargetOs.Linux,
+                targetArch = TargetArch.X64,
+            )
+
+        val opts = AppImageStep.buildJavaOptions(config, req, hasUnpackedNucleusNatives = true)
+        assertTrue(opts.contains("-D$SKIKO_LIBRARY_PATH=\$APPDIR"))
+        assertTrue(opts.contains("-D$NUCLEUS_NATIVE_LIBRARY_PATH=\$APPDIR"))
+        assertTrue(opts.contains("-XX:+UseSerialGC"))
+        assertTrue(opts.contains("-Xms32m"))
     }
 }

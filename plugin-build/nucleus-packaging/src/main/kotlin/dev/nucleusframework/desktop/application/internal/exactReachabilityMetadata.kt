@@ -11,7 +11,7 @@ import java.io.File
  * host option is also unavailable. [runtimeArgs] mirrors that decision so a binary not
  * built with exact mode never gets a useless reporting flag.
  */
-public data class ExactReachabilityResolution(
+internal data class ExactReachabilityResolution(
     val buildArgs: List<String>,
     val runtimeArgs: List<String>,
     val packages: List<String>,
@@ -28,9 +28,9 @@ public data class ExactReachabilityResolution(
  * - [THROW] — throw `MissingReflectionRegistrationError` (default GraalVM behaviour under
  *   exact mode without this option)
  */
-public enum class MissingRegistrationReportingMode(
+internal enum class MissingRegistrationReportingMode(
     /** Reporting mode id passed to `-XX:MissingRegistrationReportingMode=`. */
-    public val id: String,
+    val id: String,
 ) {
     /** Log every miss and keep running. */
     WARN("Warn"),
@@ -43,12 +43,12 @@ public enum class MissingRegistrationReportingMode(
     ;
 
     /** Runtime JVM flag enabling this reporting mode. */
-    public val runtimeFlag: String get() = "-XX:MissingRegistrationReportingMode=$id"
+    val runtimeFlag: String get() = "-XX:MissingRegistrationReportingMode=$id"
 
     /** Parser for string reporting mode values. */
-    public companion object {
+    companion object {
         /** Parses [raw] into a [MissingRegistrationReportingMode], defaulting to [WARN]. */
-        public fun parse(raw: String?): MissingRegistrationReportingMode {
+        fun parse(raw: String?): MissingRegistrationReportingMode {
             if (raw.isNullOrBlank()) return WARN
             return entries.find { it.name.equals(raw.trim(), ignoreCase = true) }
                 ?: entries.find { it.id.equals(raw.trim(), ignoreCase = true) }
@@ -58,14 +58,14 @@ public enum class MissingRegistrationReportingMode(
 }
 
 /** Feature version from which `--exact-reachability-metadata` is available (GraalVM for JDK 23). */
-public const val EXACT_REACHABILITY_METADATA_MIN_JAVA: Int = 23
+internal const val EXACT_REACHABILITY_METADATA_MIN_JAVA: Int = 23
 
 /**
  * Package of [mainClassName] used as the default exact-reachability scope.
  * `com.example.demo.MainKt` → `com.example.demo`. Returns `null` for the default package
  * or a blank/null main class so we never enable unscoped exact mode by accident.
  */
-public fun packagePrefixOfMainClass(mainClassName: String?): String? {
+internal fun packagePrefixOfMainClass(mainClassName: String?): String? {
     if (mainClassName.isNullOrBlank()) return null
     val lastDot = mainClassName.lastIndexOf('.')
     if (lastDot <= 0) return null
@@ -76,7 +76,7 @@ public fun packagePrefixOfMainClass(mainClassName: String?): String? {
  * JDK feature major from a GraalVM/JDK `release` file (`JAVA_VERSION="25.0.4"` → 25).
  * Returns 0 when the file is missing or unparsable.
  */
-public fun graalvmJavaFeatureVersion(javaHome: File): Int {
+internal fun graalvmJavaFeatureVersion(javaHome: File): Int {
     val release = javaHome.resolve("release")
     if (!release.isFile) return 0
     val raw =
@@ -94,7 +94,7 @@ public fun graalvmJavaFeatureVersion(javaHome: File): Int {
  * Resolves the package list the DSL wants applied on the quick-build dev loop.
  * Empty when exact mode is off or no packages can be derived.
  */
-public fun resolveExactReachabilityPackages(
+internal fun resolveExactReachabilityPackages(
     setting: ExactReachabilityMetadata,
     mainClassName: String?,
 ): Pair<List<String>, String?> {
@@ -126,7 +126,7 @@ public fun resolveExactReachabilityPackages(
  * back to `-H:ThrowMissingRegistrationErrors=<packages>` when a feature version is known,
  * otherwise logs a warning and skips.
  */
-public fun resolveExactReachabilityMetadata(
+internal fun resolveExactReachabilityMetadata(
     setting: ExactReachabilityMetadata,
     mainClassName: String?,
     quickBuild: Boolean,
@@ -156,7 +156,7 @@ public fun resolveExactReachabilityMetadata(
  * Same as [resolveExactReachabilityMetadata] when the package list is already resolved
  * (avoids re-deriving it inside the native-image task action).
  */
-public fun resolveExactReachabilityMetadata(
+internal fun resolveExactReachabilityMetadata(
     packages: List<String>,
     packageWarning: String? = null,
     quickBuild: Boolean,

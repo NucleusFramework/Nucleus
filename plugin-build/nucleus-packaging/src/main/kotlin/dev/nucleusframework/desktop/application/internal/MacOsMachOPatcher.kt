@@ -10,7 +10,7 @@ import java.io.File
  *
  * @return `true` if the patch succeeded, `false` if `vtool` is missing or failed.
  */
-public fun patchMachOBuildVersion(
+internal fun patchMachOBuildVersion(
     binary: File,
     minVersion: String,
     sdkVersion: String,

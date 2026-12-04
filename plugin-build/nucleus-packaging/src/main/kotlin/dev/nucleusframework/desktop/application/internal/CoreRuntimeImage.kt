@@ -18,9 +18,9 @@ private const val JLINK_ZIP_COMPRESS_MIN_JDK = 21
  * Shared JDK runtime image helpers (`jdeps` module analysis, `jlink` image creation, and
  * `keytool` CA certificate import) used by both `:plugin` and `:cli`.
  */
-public object CoreRuntimeImage {
+internal object CoreRuntimeImage {
     /** Parses `jdeps --print-module-deps` output into a sorted list of module names. */
-    public fun parseSuggestedModules(
+    fun parseSuggestedModules(
         jdepsStdout: String,
         excludeDefaultModules: Boolean = false,
     ): List<String> {
@@ -35,7 +35,7 @@ public object CoreRuntimeImage {
     }
 
     /** Resolves modules to link with `jlink`, filtering `jdk.jlink` for JEP 493 compatibility. */
-    public fun resolveJlinkModules(
+    fun resolveJlinkModules(
         includeAllModules: Boolean,
         availableModules: List<String>,
         configuredModules: List<String>,
@@ -47,12 +47,12 @@ public object CoreRuntimeImage {
         }
 
     /** Returns the recommended `--compress` flag value for [jdkFeatureVersion]. */
-    public fun defaultJlinkCompressionArg(jdkFeatureVersion: Int): String =
+    fun defaultJlinkCompressionArg(jdkFeatureVersion: Int): String =
         if (jdkFeatureVersion >= JLINK_ZIP_COMPRESS_MIN_JDK) "zip-6" else RuntimeCompressionLevel.ZIP.id.toString()
 
     /** Builds the `jlink` CLI arguments for creating a minimized runtime image at [outputDir]. */
     @Suppress("LongParameterList")
-    public fun buildJlinkArgs(
+    fun buildJlinkArgs(
         modules: List<String>,
         outputDir: File?,
         stripDebug: Boolean = true,
@@ -85,7 +85,7 @@ public object CoreRuntimeImage {
     /**
      * Builds a unique, human-readable keystore alias for [cert] (`<sanitized-name>-<8-char-sha256>`).
      */
-    public fun certAlias(cert: File): String {
+    fun certAlias(cert: File): String {
         val namePart =
             cert.nameWithoutExtension
                 .lowercase(Locale.ROOT)
@@ -99,7 +99,7 @@ public object CoreRuntimeImage {
      * Copies [sourceRuntimeDir] into [destRuntimeDir] (preserving permissions) and imports [certificates]
      * into `cacerts`.
      */
-    public fun patchCaCertificates(
+    fun patchCaCertificates(
         sourceRuntimeDir: File,
         destRuntimeDir: File,
         certificates: List<File>,
@@ -115,7 +115,7 @@ public object CoreRuntimeImage {
     }
 
     /** Imports [certificates] directly into [runtimeDir]`/lib/security/cacerts` via `keytool`. */
-    public fun importCertificatesIntoRuntime(
+    fun importCertificatesIntoRuntime(
         runtimeDir: File,
         certificates: List<File>,
         javaHome: File,

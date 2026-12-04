@@ -11,7 +11,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /** Environment variable pointing at a Node.js installation to use instead of downloading one. */
-public const val NODE_HOME_ENV: String = "NUCLEUS_NODE_HOME"
+internal const val NODE_HOME_ENV: String = "NUCLEUS_NODE_HOME"
 
 /**
  * What Node.js toolchain to provision for the current build machine.
@@ -19,7 +19,7 @@ public const val NODE_HOME_ENV: String = "NUCLEUS_NODE_HOME"
  * @param version a major line tracking its newest release (`"22"`), the newest LTS (`"lts"`),
  *   or a pinned release (`"22.11.0"`).
  */
-public data class NodeToolchainRequest(
+internal data class NodeToolchainRequest(
     val version: String,
     val os: OS,
     val arch: Arch,
@@ -30,7 +30,7 @@ public data class NodeToolchainRequest(
  * A provisioned Node.js installation: the directory the archive unpacked to, plus the two
  * executables the electron-builder pipeline runs.
  */
-public data class NodeInstallation(
+internal data class NodeInstallation(
     val home: File,
     val node: File,
     val npm: File,
@@ -51,7 +51,7 @@ public data class NodeInstallation(
  */
 // Small, unit-tested resolution steps; splitting the object would only scatter the provisioning logic.
 @Suppress("TooManyFunctions")
-public object NodeToolchainProvisioner {
+internal object NodeToolchainProvisioner {
     private const val MARKER_FILE = ".nucleus-provisioned"
     private const val NODE_DIST_BASE = "https://nodejs.org/dist"
     private const val NODE_INDEX_URL = "$NODE_DIST_BASE/index.json"
@@ -59,7 +59,7 @@ public object NodeToolchainProvisioner {
     private const val ELECTRON_BUILDER_NODE_PATH_PROPERTY = "compose.electronBuilder.nodePath"
 
     /** Resolves or downloads Node.js for [request] and returns its [NodeInstallation]. */
-    public fun provision(
+    fun provision(
         request: NodeToolchainRequest,
         exec: ProcessExecutor,
         logger: NucleusLogger,
@@ -77,11 +77,11 @@ public object NodeToolchainProvisioner {
     }
 
     /** The install directory name: the request's version, not the resolved one, so it stays sticky. */
-    public fun installationId(request: NodeToolchainRequest): String =
+    fun installationId(request: NodeToolchainRequest): String =
         "node-${request.version}-${platformToken(request.os)}-${archToken(request.arch)}"
 
     /** Node's own platform token, as it appears in the archive names. */
-    public fun platformToken(os: OS): String =
+    fun platformToken(os: OS): String =
         when (os) {
             OS.Windows -> "win"
             OS.MacOS -> "darwin"
@@ -89,14 +89,14 @@ public object NodeToolchainProvisioner {
         }
 
     /** Node's own architecture token — `arm64`, not the `aarch64` the JDK archives use. */
-    public fun archToken(arch: Arch): String =
+    fun archToken(arch: Arch): String =
         when (arch) {
             Arch.X64 -> "x64"
             Arch.Arm64 -> "arm64"
         }
 
     /** Archive name for a fully resolved version (`v22.11.0`). */
-    public fun archiveName(
+    fun archiveName(
         version: String,
         os: OS,
         arch: Arch,
@@ -109,7 +109,7 @@ public object NodeToolchainProvisioner {
      * Resolves [requested] to a concrete `v`-prefixed release, hitting `index.json` only for the
      * floating forms ("22", "lts"). A pinned version resolves offline.
      */
-    public fun resolveVersion(
+    fun resolveVersion(
         requested: String,
         index: () -> String,
     ): String {
@@ -138,7 +138,7 @@ public object NodeToolchainProvisioner {
     }
 
     /** Resolves the executables inside an unpacked (or user-supplied) Node.js home. */
-    public fun installationAt(home: File): NodeInstallation? {
+    fun installationAt(home: File): NodeInstallation? {
         val windows = home.resolve("node.exe")
         if (windows.isFile) {
             return NodeInstallation(home, windows, home.resolve("npm.cmd"))
@@ -151,7 +151,7 @@ public object NodeToolchainProvisioner {
     }
 
     /** Parses the leading major version number from a `v`-prefixed or bare Node.js version string. */
-    public fun majorOf(version: String): Int? = version.removePrefix("v").substringBefore('.').toIntOrNull()
+    fun majorOf(version: String): Int? = version.removePrefix("v").substringBefore('.').toIntOrNull()
 
     private fun environmentOverride(logger: NucleusLogger): NodeInstallation? {
         val home = System.getenv(NODE_HOME_ENV)?.takeIf { it.isNotBlank() } ?: return null

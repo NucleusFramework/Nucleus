@@ -5,7 +5,6 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
 import dev.nucleusframework.desktop.application.internal.ExternalToolRunner
 import dev.nucleusframework.desktop.application.internal.asCoreExec
 import dev.nucleusframework.desktop.application.internal.asPackagingServices
@@ -82,7 +81,7 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     val defaultComposeRulesFile: RegularFileProperty = objects.fileProperty()
 
-    /** Apply the keep rules the input JARs ship under `META-INF/proguard/` ([ConsumerProguardRules]). */
+    /** Apply the keep rules the input JARs ship under `META-INF/proguard/`. */
     @get:Input
     val consumerRules: Property<Boolean> = objects.notNullProperty(false)
 

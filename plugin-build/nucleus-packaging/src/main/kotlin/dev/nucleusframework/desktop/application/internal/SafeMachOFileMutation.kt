@@ -9,20 +9,20 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /** Exit code and combined output from a Mach-O tool invocation. */
-public data class MachOCommandResult(
+internal data class MachOCommandResult(
     val exitCode: Int,
     val output: String = "",
 )
 
 /** Abstraction for running macOS Mach-O inspection/mutation tools (`codesign`, `strip`, `otool`, `vtool`). */
-public fun interface MachOCommandRunner {
+internal fun interface MachOCommandRunner {
     /** Executes [command] and returns its [MachOCommandResult]. */
-    public fun run(command: List<String>): MachOCommandResult
+    fun run(command: List<String>): MachOCommandResult
 }
 
 /** Default [MachOCommandRunner] executing commands directly via [ProcessBuilder]. */
 @Suppress("TooGenericExceptionCaught")
-public val defaultMachOCommandRunner: MachOCommandRunner =
+internal val defaultMachOCommandRunner: MachOCommandRunner =
     MachOCommandRunner { command ->
         try {
             val process = ProcessBuilder(command).redirectErrorStream(true).start()
@@ -36,7 +36,7 @@ public val defaultMachOCommandRunner: MachOCommandRunner =
     }
 
 /** Safely strips local symbols (`strip -x`) from [binary] using a validated sibling copy. */
-public fun stripMachOFileSafely(
+internal fun stripMachOFileSafely(
     binary: File,
     logger: NucleusLogger,
     commandRunner: MachOCommandRunner = defaultMachOCommandRunner,
@@ -56,7 +56,7 @@ public fun stripMachOFileSafely(
  * (and optional [validateExtra]), and atomically replaces the original only on success.
  */
 @Suppress("ReturnCount")
-public fun mutateMachOFileSafely(
+internal fun mutateMachOFileSafely(
     binary: File,
     operation: String,
     logger: NucleusLogger,

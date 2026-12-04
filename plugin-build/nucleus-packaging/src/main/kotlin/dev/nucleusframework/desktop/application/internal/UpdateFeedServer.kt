@@ -13,15 +13,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Options controlling the local loopback auto-update feed HTTP server. */
-public data class UpdateFeedServerOptions(
-    public val port: Int = DEFAULT_PORT,
-    public val throttleBytesPerSecond: Long? = null,
-    public val latencyMillis: Long? = null,
-    public val timeoutSeconds: Long? = null,
+internal data class UpdateFeedServerOptions(
+    val port: Int = DEFAULT_PORT,
+    val throttleBytesPerSecond: Long? = null,
+    val latencyMillis: Long? = null,
+    val timeoutSeconds: Long? = null,
 ) {
     /** Default port constant. */
-    public companion object {
-        public const val DEFAULT_PORT: Int = 8421
+    companion object {
+        const val DEFAULT_PORT: Int = 8421
     }
 }
 
@@ -29,9 +29,9 @@ public data class UpdateFeedServerOptions(
  * Serves merged auto-update manifests and packaged artifacts over loopback HTTP (`127.0.0.1`),
  * supporting `Range` requests, optional simulated latency, and bandwidth throttling.
  */
-public object UpdateFeedServer {
+internal object UpdateFeedServer {
     /** Default loopback HTTP port. */
-    public const val DEFAULT_PORT: Int = UpdateFeedServerOptions.DEFAULT_PORT
+    const val DEFAULT_PORT: Int = UpdateFeedServerOptions.DEFAULT_PORT
 
     private const val HTTP_OK = 200
     private const val HTTP_PARTIAL_CONTENT = 206
@@ -47,7 +47,7 @@ public object UpdateFeedServer {
      * Discovers and merges manifests across [outputDirs] and serves them with their sibling
      * artifacts until interrupted or [options.timeoutSeconds] elapses.
      */
-    public fun serve(
+    fun serve(
         outputDirs: List<File>,
         options: UpdateFeedServerOptions,
         logger: NucleusLogger,
@@ -100,7 +100,7 @@ public object UpdateFeedServer {
     }
 
     /** Parses a single `bytes=a-b`, `bytes=a-` or `bytes=-n` range; `null` for anything else. */
-    public fun parseRange(
+    fun parseRange(
         header: String,
         length: Long,
     ): Pair<Long, Long>? {

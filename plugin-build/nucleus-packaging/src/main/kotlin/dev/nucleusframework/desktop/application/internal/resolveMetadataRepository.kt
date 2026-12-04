@@ -18,7 +18,7 @@ private const val MAVEN_TRAILING_SEGMENTS = 3
  * Maven coordinates of a runtime dependency JAR used to look up metadata in the Oracle
  * GraalVM reachability metadata repository.
  */
-public data class ArtifactCoordinates(
+internal data class ArtifactCoordinates(
     val group: String,
     val name: String,
     val version: String,
@@ -29,7 +29,7 @@ public data class ArtifactCoordinates(
  * Gradle caches JARs in: `~/.gradle/caches/modules-2/files-2.1/<group>/<name>/<version>/<hash>/<name>-<version>.jar`
  * Maven local stores in: `~/.m2/repository/<group-path>/<name>/<version>/<name>-<version>.jar`
  */
-public fun parseArtifactsFromClasspath(files: Set<File>): List<ArtifactCoordinates> =
+internal fun parseArtifactsFromClasspath(files: Set<File>): List<ArtifactCoordinates> =
     files
         .asSequence()
         .filter { it.name.endsWith(".jar") }
@@ -38,23 +38,20 @@ public fun parseArtifactsFromClasspath(files: Set<File>): List<ArtifactCoordinat
         .toList()
 
 /**
- * Discovers Maven artifact coordinates from [files] by inspecting embedded
- * `META-INF/maven/.../pom.properties` entries inside each JAR and falling back to
- * [parseArtifactsFromClasspath] path parsing for JARs without `pom.properties`.
+ * Discovers Maven artifact coordinates from [files] using Gradle cache / Maven local path
+ * parsing first (matching [parseArtifactsFromClasspath] without unpacking shaded `pom.properties`),
+ * and falling back to embedded `META-INF/maven/.../pom.properties` entries for flat JAR layouts.
  */
-public fun discoverMavenArtifactCoordinates(files: Collection<File>): List<ArtifactCoordinates> {
+internal fun discoverMavenArtifactCoordinates(files: Collection<File>): List<ArtifactCoordinates> {
     val result = linkedMapOf<String, ArtifactCoordinates>()
     for (file in files) {
         if (!file.isFile || !file.name.endsWith(".jar")) continue
-        val embedded = readPomPropertiesCoordinates(file)
-        if (embedded.isNotEmpty()) {
-            for (coord in embedded) {
-                result.putIfAbsent("${coord.group}:${coord.name}", coord)
-            }
+        val fromPath = parseGradleCacheCoordinates(file) ?: parseMavenLocalCoordinates(file)
+        if (fromPath != null) {
+            result.putIfAbsent("${fromPath.group}:${fromPath.name}", fromPath)
         } else {
-            val fromPath = parseGradleCacheCoordinates(file) ?: parseMavenLocalCoordinates(file)
-            if (fromPath != null) {
-                result.putIfAbsent("${fromPath.group}:${fromPath.name}", fromPath)
+            for (coord in readPomPropertiesCoordinates(file)) {
+                result.putIfAbsent("${coord.group}:${coord.name}", coord)
             }
         }
     }
@@ -125,7 +122,7 @@ private fun parseMavenLocalCoordinates(file: File): ArtifactCoordinates? {
  * @see <a href="https://github.com/oracle/graalvm-reachability-metadata">oracle/graalvm-reachability-metadata</a>
  */
 @Suppress("LongParameterList")
-public fun resolveMetadataRepositoryFromArtifacts(
+internal fun resolveMetadataRepositoryFromArtifacts(
     zipFile: File,
     version: String,
     excludedModules: Set<String>,

@@ -3,6 +3,7 @@ package dev.nucleusframework.desktop.application.internal
 import dev.nucleusframework.packaging.NoopNucleusLogger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,5 +44,52 @@ class CoreNotarizationTest {
         val refreshed = yml.readText()
         assertFalse(refreshed.contains("OLD_HASH"))
         assertTrue(refreshed.contains("size: ${dmg.length()}"))
+    }
+
+    @Test
+    fun `toNotaryToolArgs builds apple-id args with password as stdin`() {
+        val auth = NotarizationAuth.AppleId("dev@example.com", "pwd", "TEAMID")
+        val (args, stdin) = auth.toNotaryToolArgs()
+        assertEquals(listOf("--apple-id", "dev@example.com", "--team-id", "TEAMID"), args)
+        assertEquals("pwd", stdin)
+    }
+
+    @Test
+    fun `toNotaryToolArgs builds keychain-profile args with no stdin`() {
+        val auth = NotarizationAuth.KeychainProfile("AC_PASSWORD", null)
+        val (args, stdin) = auth.toNotaryToolArgs()
+        assertEquals(listOf("--keychain-profile", "AC_PASSWORD"), args)
+        assertNull(stdin)
+    }
+
+    @Test
+    fun `toNotaryToolArgs appends keychain path when set`() {
+        val auth = NotarizationAuth.KeychainProfile("AC_PASSWORD", "/path/to/login.keychain-db")
+        val (args, stdin) = auth.toNotaryToolArgs()
+        assertEquals(
+            listOf("--keychain-profile", "AC_PASSWORD", "--keychain", "/path/to/login.keychain-db"),
+            args,
+        )
+        assertNull(stdin)
+    }
+
+    @Test
+    fun `toNotaryToolArgs builds api-key args with no stdin`() {
+        val auth =
+            NotarizationAuth.ApiKey(
+                keyPath = "/path/to/AuthKey.p8",
+                keyId = "ABC123",
+                issuerId = "issuer-uuid",
+            )
+        val (args, stdin) = auth.toNotaryToolArgs()
+        assertEquals(
+            listOf(
+                "--key", "/path/to/AuthKey.p8",
+                "--key-id", "ABC123",
+                "--issuer", "issuer-uuid",
+            ),
+            args,
+        )
+        assertNull(stdin)
     }
 }

@@ -4,6 +4,7 @@ import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.File
 
 private val SKIKO_NATIVE_ENTRY = Regex("""^(lib)?skiko-(linux|macos|windows)-[a-z0-9]+\.(so|dylib|dll)$""")
@@ -12,7 +13,7 @@ private const val SKIKO_ICU_DATA = "icudtl.dat"
 /**
  * Returns the Skiko native file names required at runtime for [os] / [arch].
  */
-public fun skikoNativeEntriesFor(
+internal fun skikoNativeEntriesFor(
     os: OS = currentOS,
     arch: Arch = currentArch,
 ): Set<String> =
@@ -27,6 +28,7 @@ public fun skikoNativeEntriesFor(
  * `.sha256`, or the Windows-only ICU data, that [os] / [arch] never loads.
  * The uber jar drops them: `skiko-awt-runtime-all` carries every platform's.
  */
+@InternalNucleusPackagingApi
 public fun isForeignSkikoNative(
     fileName: String,
     os: OS = currentOS,
@@ -47,7 +49,7 @@ public fun isForeignSkikoNative(
 /**
  * Returns `true` if [jar] contains any Skiko native library entry (`libskiko-*.so`/`.dylib` or `skiko-*.dll`).
  */
-public fun jarContainsSkikoNative(jar: File): Boolean =
+internal fun jarContainsSkikoNative(jar: File): Boolean =
     runCatching {
         jar.hasZipEntry { entryName ->
             val fileName = entryName.substringAfterLast("/").removeSuffix(".sha256")
@@ -62,7 +64,7 @@ public fun jarContainsSkikoNative(jar: File): Boolean =
  *
  * Returns `[targetJar]` followed by every unpacked native file.
  */
-public fun unpackSkikoNatives(
+internal fun unpackSkikoNatives(
     sourceJar: File,
     targetJar: File,
     libsDir: File,

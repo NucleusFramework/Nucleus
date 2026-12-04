@@ -27,7 +27,7 @@ import java.util.jar.JarFile
  * classpath walk also collects type-use references and project class header facts, then
  * runs [OrphanProjectClassDetector] — no second JAR pass (#441).
  */
-public object BytecodeAnalyzer {
+internal object BytecodeAnalyzer {
     /**
      * Analyzes a single JAR file.
      *
@@ -35,7 +35,7 @@ public object BytecodeAnalyzer {
      *   multi-release JAR is read as that JDK sees it: each class from the highest
      *   `META-INF/versions/N` that applies, else the base entry. Null reads the base entries only.
      */
-    public fun analyzeJar(
+    fun analyzeJar(
         jarPath: File,
         targetJavaVersion: Int? = null,
     ): AnalysisResult =
@@ -44,7 +44,7 @@ public object BytecodeAnalyzer {
     /**
      * Analyzes a directory of compiled .class files (e.g. build/classes/kotlin/jvm/main).
      */
-    public fun analyzeClassDir(dir: File): AnalysisResult =
+    fun analyzeClassDir(dir: File): AnalysisResult =
         analyzeClassDirInternal(
             dir = dir,
             collectReferences = false,
@@ -64,7 +64,7 @@ public object BytecodeAnalyzer {
      * @param targetJavaVersion the feature version of the JDK native-image runs on; multi-release
      *   JARs are read for it (see [analyzeJar]). Required, so no caller falls back to base classes.
      */
-    public fun analyzeClasspath(
+    fun analyzeClasspath(
         files: Iterable<File>,
         projectClassDirs: Collection<File> = emptyList(),
         detectOrphanProjectClasses: Boolean = false,
@@ -155,7 +155,7 @@ public object BytecodeAnalyzer {
     /**
      * Analyzes multiple JARs and merges results.
      */
-    public fun analyzeJars(jarPaths: List<File>): AnalysisResult {
+    fun analyzeJars(jarPaths: List<File>): AnalysisResult {
         var merged = AnalysisResult()
         for (jar in jarPaths) {
             merged = merged + analyzeJar(jar)

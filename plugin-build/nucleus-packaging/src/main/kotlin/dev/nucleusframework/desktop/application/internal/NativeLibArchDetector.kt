@@ -7,6 +7,7 @@ package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -22,15 +23,18 @@ import java.util.zip.ZipOutputStream
  * Detects target OS and CPU architecture of native library entries inside JARs by combining
  * path-segment heuristics with binary header inspection (PE, ELF, Mach-O / universal binaries).
  */
+@InternalNucleusPackagingApi
 public object NativeLibArchDetector {
     /** Detected CPU architecture of a native library. */
+    @InternalNucleusPackagingApi
     public enum class NativeArch { X86, X64, ARM64, UNIVERSAL, OTHER, UNKNOWN }
 
     /** Detected operating system of a native library. */
+    @InternalNucleusPackagingApi
     public enum class NativeOs { WINDOWS, LINUX, MACOS, OTHER, UNKNOWN }
 
     /** Combined OS and architecture classification for a native library entry. */
-    public data class NativeInfo(
+    internal data class NativeInfo(
         val os: NativeOs,
         val arch: NativeArch,
     )
@@ -40,12 +44,12 @@ public object NativeLibArchDetector {
      * The PE one is the furthest away: it sits at `e_lfanew + 4`, and `e_lfanew` is routinely
      * past the first 64 bytes (0x78 in the zstd-kmp dlls, for instance).
      */
-    public const val HEADER_BYTES: Int = 4096
+    internal const val HEADER_BYTES: Int = 4096
 
     private val NATIVE_EXTENSIONS = setOf(".dll", ".so", ".dylib", ".jnilib")
 
     /** Returns `true` if [fileName] ends with a recognized native shared library extension. */
-    public fun isNativeLib(fileName: String): Boolean {
+    internal fun isNativeLib(fileName: String): Boolean {
         val lower = fileName.lowercase()
         return NATIVE_EXTENSIONS.any { lower.endsWith(it) }
     }
@@ -61,7 +65,7 @@ public object NativeLibArchDetector {
      * [readHeader] is invoked at most once, only when the path leaves a field unresolved, and
      * must return up to [HEADER_BYTES] bytes from the start of the entry (empty if unreadable).
      */
-    public fun detectEntry(
+    internal fun detectEntry(
         entryPath: String,
         readHeader: () -> ByteArray,
     ): NativeInfo {
@@ -79,7 +83,7 @@ public object NativeLibArchDetector {
     }
 
     /** Reads up to [HEADER_BYTES] bytes from [input], returning exactly what was available. */
-    public fun readHeaderBytes(input: InputStream): ByteArray {
+    internal fun readHeaderBytes(input: InputStream): ByteArray {
         val buffer = ByteArray(HEADER_BYTES)
         var totalRead = 0
         while (totalRead < buffer.size) {
@@ -150,7 +154,7 @@ public object NativeLibArchDetector {
      * Detect platform from a JAR entry path by analyzing path segments.
      * Returns non-UNKNOWN info only when the path clearly indicates a platform-specific directory.
      */
-    public fun detectFromPath(entryPath: String): NativeInfo {
+    internal fun detectFromPath(entryPath: String): NativeInfo {
         val segments = entryPath.split('/')
 
         var detectedOs = NativeOs.UNKNOWN
@@ -204,7 +208,7 @@ public object NativeLibArchDetector {
     }
 
     /** Detects OS and architecture from the leading binary header bytes of a native library. */
-    public fun detectFromHeader(bytes: ByteArray): NativeInfo {
+    internal fun detectFromHeader(bytes: ByteArray): NativeInfo {
         if (bytes.size < MAGIC_SIZE) return NativeInfo(NativeOs.UNKNOWN, NativeArch.UNKNOWN)
 
         if (bytes[0] == PE_MAGIC_M && bytes[1] == PE_MAGIC_Z) {
@@ -367,6 +371,7 @@ public object NativeLibArchDetector {
 }
 
 /** Maps a core [OS] to [NativeLibArchDetector.NativeOs]. */
+@InternalNucleusPackagingApi
 public fun nativeOsFor(os: OS): NativeLibArchDetector.NativeOs =
     when (os) {
         OS.Linux -> NativeLibArchDetector.NativeOs.LINUX
@@ -375,6 +380,7 @@ public fun nativeOsFor(os: OS): NativeLibArchDetector.NativeOs =
     }
 
 /** Maps a core [Arch] to [NativeLibArchDetector.NativeArch]. */
+@InternalNucleusPackagingApi
 public fun nativeArchFor(arch: Arch): NativeLibArchDetector.NativeArch =
     when (arch) {
         Arch.X64 -> NativeLibArchDetector.NativeArch.X64
@@ -387,7 +393,7 @@ public fun nativeArchFor(arch: Arch): NativeLibArchDetector.NativeArch =
  * Deliberately conservative: anything the detector can't pin down is kept, so an unrecognised
  * layout costs a few bytes rather than a missing library at runtime.
  */
-public fun shouldRemoveNativeLib(
+internal fun shouldRemoveNativeLib(
     entryPath: String,
     expectedOs: NativeLibArchDetector.NativeOs,
     expectedArch: NativeLibArchDetector.NativeArch,

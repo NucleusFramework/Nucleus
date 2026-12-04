@@ -33,7 +33,7 @@ private val ALL_DECLARED_KEY_BY_MEMBER =
  * Manual enrichments like `allDeclaredFields: true` are never overwritten by the agent's
  * narrower view.
  */
-public fun mergeReachabilityMetadata(
+internal fun mergeReachabilityMetadata(
     agentDir: File,
     targetDir: File,
 ) {
@@ -212,7 +212,7 @@ private fun mergeSimpleEntries(
  * A reflection/jni entry is removed only when the baseline is a **strict superset** —
  * all methods, fields, and flags in the project entry are present in the baseline.
  */
-public fun deduplicateAgainstLibraryMetadata(
+internal fun deduplicateAgainstLibraryMetadata(
     classpathFiles: Iterable<File>,
     targetDir: File,
     platformName: String? = null,
@@ -541,7 +541,7 @@ private fun libraryCoversProject(
  * The plugin ships pre-built metadata for each platform under
  * `nucleus/graalvm/platform-metadata/{windows,macos,linux}-reachability-metadata.json`.
  */
-public fun writePlatformMetadata(
+internal fun writePlatformMetadata(
     platform: String,
     outputDir: File,
     mainClass: String? = null,
@@ -604,7 +604,7 @@ public fun writePlatformMetadata(
  * Merges individual JSON array config files (reflect-config.json, jni-config.json, etc.)
  * that the agent may generate in the old format.
  */
-public fun mergeJsonArrayConfig(
+internal fun mergeJsonArrayConfig(
     agentFile: File,
     targetFile: File,
 ) {

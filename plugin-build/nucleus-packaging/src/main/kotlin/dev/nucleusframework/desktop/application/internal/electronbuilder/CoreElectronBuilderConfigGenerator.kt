@@ -10,12 +10,12 @@ import dev.nucleusframework.internal.utils.currentOS
  * Shared between `:plugin` (Gradle DSL) and `:cli` (TOML/YAML config) so both produce
  * identical electron-builder configurations.
  */
-public object CoreElectronBuilderConfigGenerator {
+internal object CoreElectronBuilderConfigGenerator {
     /** Desktop entry keys that electron-builder recomputes after merging `linux.desktop.entry`. */
-    public val ELECTRON_BUILDER_OWNED_DESKTOP_KEYS: List<String> = listOf("Categories", "Comment")
+    val ELECTRON_BUILDER_OWNED_DESKTOP_KEYS: List<String> = listOf("Categories", "Comment")
 
     /** Renders the complete `electron-builder.yml` text for [spec]. */
-    public fun generate(spec: ElectronBuilderSpec): String {
+    fun generate(spec: ElectronBuilderSpec): String {
         val yaml = StringBuilder()
         val targetOS = spec.targetFormat.targetOS
 
@@ -48,7 +48,7 @@ public object CoreElectronBuilderConfigGenerator {
     }
 
     /** Renders only the `mac:` + `dmg:`/`pkg:` sections (for modular testing and reuse). */
-    public fun renderMacSection(
+    fun renderMacSection(
         yaml: StringBuilder,
         mac: EbMacSpec,
         targetFormat: TargetFormat,
@@ -56,7 +56,7 @@ public object CoreElectronBuilderConfigGenerator {
     ): Unit = appendMacSection(yaml, mac, targetFormat, targetArch)
 
     /** Renders only the `win:` + format-specific Windows sections. */
-    public fun renderWindowsSection(
+    fun renderWindowsSection(
         yaml: StringBuilder,
         windows: EbWindowsSpec,
         targetFormat: TargetFormat,
@@ -64,7 +64,7 @@ public object CoreElectronBuilderConfigGenerator {
     ): Unit = appendWindowsSection(yaml, windows, targetFormat, targetArch)
 
     /** Renders only the `linux:` + format-specific Linux sections. */
-    public fun renderLinuxSection(
+    fun renderLinuxSection(
         yaml: StringBuilder,
         linux: EbLinuxSpec,
         targetFormat: TargetFormat,
@@ -72,7 +72,7 @@ public object CoreElectronBuilderConfigGenerator {
     ): Unit = appendLinuxSection(yaml, linux, targetFormat, targetArch)
 
     /** Renders only the `publish:` section. */
-    public fun renderPublishSection(
+    fun renderPublishSection(
         yaml: StringBuilder,
         publish: EbPublishSpec,
     ): Unit = appendPublishSection(yaml, publish)
@@ -81,7 +81,7 @@ public object CoreElectronBuilderConfigGenerator {
      * Appends a format disambiguation suffix (`-nsis`, `-nsis-web`, `-portable`) to [artifactName]
      * for Windows `.exe`-producing formats whose target id differs from their file extension.
      */
-    public fun withTargetSuffix(
+    fun withTargetSuffix(
         artifactName: String,
         targetFormat: TargetFormat,
     ): String {
@@ -100,7 +100,7 @@ public object CoreElectronBuilderConfigGenerator {
      * Computes Linux `desktop.entry` map from explicit overrides, display [appName],
      * [startupWMClass], [fileAssociationMimeTypes], and [protocolSchemes].
      */
-    public fun buildLinuxDesktopEntries(
+    fun buildLinuxDesktopEntries(
         explicitEntries: Map<String, String>,
         appName: String?,
         startupWMClass: String?,

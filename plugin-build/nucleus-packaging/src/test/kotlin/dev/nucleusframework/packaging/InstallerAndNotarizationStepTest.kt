@@ -35,8 +35,9 @@ class InstallerAndNotarizationStepTest {
             )
         val baseDir = tempFolder.newFolder("eb-cfg")
 
+        val builder = ElectronBuilderConfigBuilder()
         val rpmYaml =
-            ElectronBuilderConfigBuilder.generate(
+            builder.generate(
                 ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Rpm, TargetArch.X64, "demo"),
             )
         assertTrue(rpmYaml.contains("--rpm-auto-add-directories"))
@@ -44,7 +45,7 @@ class InstallerAndNotarizationStepTest {
         assertTrue(rpmYaml.contains("publish: null"))
 
         val dmgYaml =
-            ElectronBuilderConfigBuilder.generate(
+            builder.generate(
                 ElectronBuilderConfigContext(
                     dist,
                     baseDir,
@@ -58,7 +59,7 @@ class InstallerAndNotarizationStepTest {
         assertTrue(dmgYaml.contains("productName: \"Demo App\""))
 
         val nsisYaml =
-            ElectronBuilderConfigBuilder.generate(
+            builder.generate(
                 ElectronBuilderConfigContext(dist, baseDir, TargetFormat.Nsis, TargetArch.X64, "demo"),
             )
         assertTrue(nsisYaml.contains("oneClick: false"))

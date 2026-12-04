@@ -1,7 +1,8 @@
 package dev.nucleusframework.desktop.application.internal
 
-import dev.nucleusframework.packaging.NucleusLogger
 import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
+import dev.nucleusframework.packaging.NucleusLogger
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -10,10 +11,12 @@ import java.nio.ByteOrder
  * Locates the MSVC C/C++ runtime redistributable of the newest Visual Studio install
  * (`VC\Redist\MSVC\<version>\<arch>\Microsoft.VC14x.CRT`) and bundles it into Windows app images.
  */
+@InternalNucleusPackagingApi
 public object MsvcRedistLocator {
     /**
      * Full C++ runtime DLL list (~1.4 MB) needed by JNI libraries loaded at runtime.
      */
+    @InternalNucleusPackagingApi
     public val CPP_RUNTIME_DLLS: List<String> =
         listOf(
             "vcruntime140.dll",
@@ -27,7 +30,7 @@ public object MsvcRedistLocator {
     private val crtDirRegex = Regex("""Microsoft\.VC14\d\.CRT""")
 
     /** Locates the newest MSVC CRT directory for [architecture] (`x64` or `arm64`). */
-    public fun locateCrtDir(architecture: String): File? {
+    internal fun locateCrtDir(architecture: String): File? {
         System.getenv("VCToolsRedistDir")?.let { redist ->
             findCrtDir(File(redist, architecture))?.let { return it }
         }
@@ -41,7 +44,7 @@ public object MsvcRedistLocator {
      * Completes the C++ runtime of the jpackage app image(s) under [destinationDir] with [dlls]
      * from [crtDir], keeping newer JDK-shipped DLLs when appropriate.
      */
-    public fun bundleIntoAppImage(
+    internal fun bundleIntoAppImage(
         destinationDir: File,
         dlls: List<String>,
         logger: NucleusLogger,
@@ -91,7 +94,7 @@ public object MsvcRedistLocator {
      * Reads the file version of a PE file from its `VS_FIXEDFILEINFO`, e.g. `[14, 42, 34438, 0]`,
      * or `null` when absent.
      */
-    public fun peFileVersion(file: File): List<Int>? {
+    internal fun peFileVersion(file: File): List<Int>? {
         if (!file.isFile) return null
         val bytes = file.readBytes()
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -106,7 +109,7 @@ public object MsvcRedistLocator {
     }
 
     /** Searches `<root>\<year>\<edition>\VC\Redist\MSVC\<version>`, newest version first. */
-    public fun locateCrtDir(
+    internal fun locateCrtDir(
         visualStudioRoots: List<File>,
         architecture: String,
     ): File? =

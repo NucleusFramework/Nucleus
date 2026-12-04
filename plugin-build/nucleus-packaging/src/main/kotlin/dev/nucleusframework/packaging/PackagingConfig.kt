@@ -93,12 +93,15 @@ public data class DebugConfig(
 @Serializable
 public data class AdditionalLauncherConfig(
     val name: String,
-    val mainClass: String,
+    val mainClass: String? = null,
     val args: List<String> = emptyList(),
     val jvmArgs: List<String> = emptyList(),
     val iconFile: String? = null,
     val description: String? = null,
     val winConsole: Boolean? = null,
+    val appVersion: String? = null,
+    val module: String? = null,
+    val mainJar: String? = null,
 )
 
 /** Release build type configuration (ProGuard). */
@@ -190,6 +193,7 @@ public data class GenericPublishConfig(
     val enabled: Boolean = false,
     val url: String? = null,
     val channel: ReleaseChannel = ReleaseChannel.Latest,
+    val useMultipleRangeRequest: Boolean = true,
 )
 
 /** Auto-update publishing providers configuration. */
@@ -266,6 +270,7 @@ public data class GraalvmToolchainConfig(
     val version: String? = null,
     val home: String? = null,
     val installDir: String? = null,
+    val macosIntelFallback: Boolean = true,
 )
 
 /** GraalVM Profile-Guided Optimization settings (Oracle GraalVM). */
@@ -283,6 +288,26 @@ public data class GraalvmMetadataRepoConfig(
     val enabled: Boolean = true,
     val version: String = "1.1.4",
     val localZip: String? = null,
+    val excludedModules: Set<String> = emptySet(),
+    val moduleToConfigVersion: Map<String, String> = emptyMap(),
+)
+
+/** macOS-specific settings for GraalVM native images. */
+@ExperimentalNucleusPackagingApi
+@Serializable
+public data class GraalvmMacOSConfig(
+    val cStubsSrc: String? = null,
+    val minimumSystemVersion: String = "12.0",
+    val macOsSdkVersion: String = "26.0",
+)
+
+/** Windows-specific settings for GraalVM native images. */
+@ExperimentalNucleusPackagingApi
+@Serializable
+public data class GraalvmWindowsConfig(
+    val bundleCRuntime: Boolean = true,
+    val dlls: List<String> = emptyList(),
+    val sourceDir: String? = null,
 )
 
 /** Full `graalvm` native-image configuration mirroring `GraalvmSettings`. */
@@ -313,4 +338,7 @@ public data class GraalvmConfig(
     val metadataRepository: GraalvmMetadataRepoConfig = GraalvmMetadataRepoConfig(),
     val cRuntimeDlls: List<String> = emptyList(),
     val metadataDir: String? = null,
+    val nativeImageConfigBaseDir: String? = null,
+    val macOS: GraalvmMacOSConfig = GraalvmMacOSConfig(),
+    val windows: GraalvmWindowsConfig = GraalvmWindowsConfig(),
 )

@@ -11,7 +11,7 @@ import dev.nucleusframework.desktop.application.dsl.NativeImageGarbageCollector
  * [gc] is `null` when nothing was requested, or when the request was dropped — in which case
  * [warning] explains why and native-image falls back to its default Serial GC.
  */
-public data class NativeImageGcResolution(
+internal data class NativeImageGcResolution(
     val gc: NativeImageGarbageCollector?,
     val warning: String?,
 )
@@ -24,7 +24,7 @@ public data class NativeImageGcResolution(
  * @param graalvmVersion the toolchain's `GRAALVM_VERSION` ([graalvmVersionOf]). An unreadable
  *   version is treated as too old off Linux, since the build would fail rather than warn.
  */
-public fun resolveNativeImageGc(
+internal fun resolveNativeImageGc(
     requested: NativeImageGarbageCollector?,
     isOracleGraalvm: Boolean,
     isLinux: Boolean,
@@ -82,7 +82,7 @@ private fun isAtLeastVersion(
  * three and takes precedence over [maxHeapSizePercent]. Everything is baked as a default only,
  * still overridable at runtime with `-Xmx`.
  */
-public fun nativeImageGcArgs(
+internal fun nativeImageGcArgs(
     gc: NativeImageGarbageCollector?,
     maxHeapSize: String?,
     maxHeapSizePercent: Int,

@@ -16,10 +16,10 @@ import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
 /** A logo the AppX manifest references, at its scale-100 size. */
-public enum class AppXLogo(
-    public val baseName: String,
-    public val width: Int,
-    public val height: Int,
+internal enum class AppXLogo(
+    val baseName: String,
+    val width: Int,
+    val height: Int,
 ) {
     StoreLogo("StoreLogo", 50, 50),
     Square44x44Logo("Square44x44Logo", 44, 44),
@@ -28,10 +28,10 @@ public enum class AppXLogo(
 }
 
 /** One generated file: its name in the package's `assets` folder and its size in pixels. */
-public data class AppXAssetFile(
-    public val fileName: String,
-    public val width: Int,
-    public val height: Int,
+internal data class AppXAssetFile(
+    val fileName: String,
+    val width: Int,
+    val height: Int,
 )
 
 private val APPX_SCALES = listOf(100, 125, 150, 200, 400)
@@ -42,7 +42,7 @@ private const val PERCENT = 100.0
 /**
  * Every file of [logo]: its scale variants and, for the app icon, its target-size ones.
  */
-public fun appXAssetFiles(logo: AppXLogo): List<AppXAssetFile> {
+internal fun appXAssetFiles(logo: AppXLogo): List<AppXAssetFile> {
     val scaled =
         APPX_SCALES.map { scale ->
             AppXAssetFile(
@@ -65,7 +65,7 @@ public fun appXAssetFiles(logo: AppXLogo): List<AppXAssetFile> {
  * Writes every file of [logo] into [assetsDir], [source] resized to fit and centered on a
  * transparent canvas of the file's size. Returns the files [source] had to be enlarged for.
  */
-public fun writeAppXAssets(
+internal fun writeAppXAssets(
     logo: AppXLogo,
     source: BufferedImage,
     assetsDir: File,
@@ -82,7 +82,7 @@ public fun writeAppXAssets(
  * Stages all AppX logo files into [assetsDir] from [logoFiles] (falling back to the first
  * readable image in [fallbackIcons]). Invokes [onWarn] when a logo is missing or upscaled.
  */
-public fun stageAppXAssets(
+internal fun stageAppXAssets(
     assetsDir: File,
     logoFiles: Map<AppXLogo, File?>,
     fallbackIcons: List<File?>,
@@ -135,7 +135,7 @@ private fun fitToCanvas(
         .asBufferedImage()
 
 /** Reads [file] as an image, a Windows `.ico` included (its largest entry), or null. */
-public fun readIconImage(file: File?): BufferedImage? {
+internal fun readIconImage(file: File?): BufferedImage? {
     if (file == null || !file.isFile) return null
     return if (file.extension.equals("ico", ignoreCase = true)) readIco(file.readBytes()) else ImageIO.read(file)
 }
@@ -153,7 +153,7 @@ private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.co
  * The largest image of an `.ico` ([bytes]), which `ImageIO` cannot read: its PNG entries and
  * its 32 or 24 bit bitmaps. Null if none of them decodes.
  */
-public fun readIco(bytes: ByteArray): BufferedImage? {
+internal fun readIco(bytes: ByteArray): BufferedImage? {
     if (bytes.size < ICO_HEADER_SIZE) return null
     val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
     if (buffer.getShort(2).toInt() != ICO_TYPE_ICON) return null

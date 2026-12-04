@@ -10,26 +10,26 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /** Feature version of the pinned OpenJDK used when `nucleusOptimization.lastJdk` is enabled. */
-public const val OPENJDK_27_FEATURE: Int = 27
+internal const val OPENJDK_27_FEATURE: Int = 27
 
 /** Build number of the pinned OpenJDK 27 GA release. */
-public const val OPENJDK_27_BUILD: Int = 35
+internal const val OPENJDK_27_BUILD: Int = 35
 
 /** Official download hash for the pinned OpenJDK 27 GA release. */
-public const val OPENJDK_27_HASH: String = "55ce5470a6294008af0057ff4626d0e5"
+internal const val OPENJDK_27_HASH: String = "55ce5470a6294008af0057ff4626d0e5"
 
 /** Install directory prefix for the pinned OpenJDK 27 GA release. */
-public const val OPENJDK_27_INSTALL_ID: String = "openjdk-27"
+internal const val OPENJDK_27_INSTALL_ID: String = "openjdk-27"
 
 private const val OPENJDK_27_DOWNLOAD_BASE =
     "https://download.java.net/java/GA/jdk27/$OPENJDK_27_HASH/$OPENJDK_27_BUILD/GPL"
 
 /** BellSoft Liberica JDK 27 download URL for macOS Intel (Oracle dropped macOS x64). */
-public const val LIBERICA_27_MACOS_X64_URL: String =
+internal const val LIBERICA_27_MACOS_X64_URL: String =
     "https://github.com/bell-sw/Liberica/releases/download/27+36/bellsoft-jdk27+36-macos-amd64.tar.gz"
 
 /** BellSoft Liberica JDK 27 download URL for Windows ARM64 (Oracle dropped Windows aarch64). */
-public const val LIBERICA_27_WINDOWS_AARCH64_URL: String =
+internal const val LIBERICA_27_WINDOWS_AARCH64_URL: String =
     "https://github.com/bell-sw/Liberica/releases/download/27+36/bellsoft-jdk27+36-windows-aarch64.zip"
 
 private const val LIBERICA_27_MACOS_X64_SHA1 = "00c2e885219f9454a08aae944175758c8c2d3831"
@@ -37,7 +37,7 @@ private const val LIBERICA_27_WINDOWS_AARCH64_SHA1 = "a0f9353138c99b090c101d452f
 private const val LIBERICA_27_INSTALL_ID = "liberica-jdk-27"
 
 /** Target platform and installation base directory for [NucleusJdkToolchainProvisioner]. */
-public data class NucleusJdkToolchainRequest(
+internal data class NucleusJdkToolchainRequest(
     val os: OS,
     val arch: Arch,
     val installBaseDir: File,
@@ -52,12 +52,12 @@ public data class NucleusJdkToolchainRequest(
  * JDK 27 (Oracle dropped those ports).
  */
 @Suppress("TooManyFunctions")
-public object NucleusJdkToolchainProvisioner {
+internal object NucleusJdkToolchainProvisioner {
     private const val MARKER_FILE = ".nucleus-provisioned"
     private const val ENV_JDK_HOME = "NUCLEUS_JDK_HOME"
 
     /** Resolves or downloads OpenJDK 27 for [request], returning its `JAVA_HOME`. */
-    public fun provision(
+    fun provision(
         request: NucleusJdkToolchainRequest,
         exec: ProcessExecutor,
         logger: NucleusLogger,
@@ -74,7 +74,7 @@ public object NucleusJdkToolchainProvisioner {
     }
 
     /** Returns the download URL for OpenJDK 27 (or Liberica fallback) on [os]/[arch]. */
-    public fun downloadUrl(
+    fun downloadUrl(
         os: OS,
         arch: Arch,
     ): String =
@@ -85,7 +85,7 @@ public object NucleusJdkToolchainProvisioner {
         }
 
     /** Returns the stable cache directory name for [request]. */
-    public fun installationId(request: NucleusJdkToolchainRequest): String {
+    fun installationId(request: NucleusJdkToolchainRequest): String {
         val vendor =
             if (usesLibericaFallback(request.os, request.arch)) {
                 LIBERICA_27_INSTALL_ID
@@ -96,7 +96,7 @@ public object NucleusJdkToolchainProvisioner {
     }
 
     /** True when [os]/[arch] requires BellSoft Liberica instead of Oracle OpenJDK. */
-    public fun usesLibericaFallback(
+    fun usesLibericaFallback(
         os: OS,
         arch: Arch,
     ): Boolean =
@@ -104,7 +104,7 @@ public object NucleusJdkToolchainProvisioner {
             (os == OS.Windows && arch == Arch.Arm64)
 
     /** Returns the OpenJDK architecture token (`x64` or `aarch64`) for [arch]. */
-    public fun archToken(arch: Arch): String =
+    fun archToken(arch: Arch): String =
         when (arch) {
             Arch.X64 -> "x64"
             Arch.Arm64 -> "aarch64"

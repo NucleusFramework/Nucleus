@@ -3,6 +3,10 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -18,12 +22,25 @@ class ResolveCompressionLevelTest {
     private fun distributions(): JvmApplicationDistributions =
         ProjectBuilder.builder().build().objects.newInstance(JvmApplicationDistributions::class.java)
 
+    private fun resolvedCompressionId(
+        dist: JvmApplicationDistributions,
+        format: TargetFormat,
+    ): String? {
+        val yaml =
+            NucleusPackaging
+                .resolveInstallerInputs(
+                    config = PackagingConfig(nativeDistributions = dist.toDistributionsConfig()),
+                    request = ResolveInstallerInputsRequest(targetFormat = format, fallbackPackageName = "demo"),
+                ).configYaml
+        return Regex("^compression: \"([^\"]+)\"$", RegexOption.MULTILINE).find(yaml)?.groupValues?.get(1)
+    }
+
     @Test
     fun `null global and no override yields null`() {
         val dist = distributions()
-        assertNull(resolveCompressionLevel(dist, TargetFormat.AppImage))
-        assertNull(resolveCompressionLevel(dist, TargetFormat.Portable))
-        assertNull(resolveCompressionLevel(dist, TargetFormat.Deb))
+        assertNull(resolvedCompressionId(dist, TargetFormat.AppImage))
+        assertNull(resolvedCompressionId(dist, TargetFormat.Portable))
+        assertNull(resolvedCompressionId(dist, TargetFormat.Deb))
     }
 
     @Test
@@ -31,11 +48,11 @@ class ResolveCompressionLevelTest {
         val dist = distributions()
         dist.compressionLevel = CompressionLevel.Ultra
 
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.AppImage))
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Portable))
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Deb))
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Nsis))
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Dmg))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.AppImage))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Portable))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Deb))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Nsis))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Dmg))
     }
 
     @Test
@@ -44,10 +61,10 @@ class ResolveCompressionLevelTest {
         dist.compressionLevel = CompressionLevel.Ultra
         dist.linux.appImage.compressionLevel = CompressionLevel.Normal
 
-        assertEquals(CompressionLevel.Normal, resolveCompressionLevel(dist, TargetFormat.AppImage))
+        assertEquals(CompressionLevel.Normal.id, resolvedCompressionId(dist, TargetFormat.AppImage))
         // Sibling Linux formats keep the global level.
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Deb))
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Rpm))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Deb))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Rpm))
     }
 
     @Test
@@ -56,10 +73,10 @@ class ResolveCompressionLevelTest {
         dist.compressionLevel = CompressionLevel.Ultra
         dist.windows.portable.compressionLevel = CompressionLevel.Store
 
-        assertEquals(CompressionLevel.Store, resolveCompressionLevel(dist, TargetFormat.Portable))
+        assertEquals(CompressionLevel.Store.id, resolvedCompressionId(dist, TargetFormat.Portable))
         // Sibling Windows formats keep the global level.
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Nsis))
-        assertEquals(CompressionLevel.Ultra, resolveCompressionLevel(dist, TargetFormat.Msi))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Nsis))
+        assertEquals(CompressionLevel.Ultra.id, resolvedCompressionId(dist, TargetFormat.Msi))
     }
 
     @Test
@@ -68,9 +85,9 @@ class ResolveCompressionLevelTest {
         dist.linux.appImage.compressionLevel = CompressionLevel.Store
         dist.windows.portable.compressionLevel = CompressionLevel.Normal
 
-        assertEquals(CompressionLevel.Store, resolveCompressionLevel(dist, TargetFormat.AppImage))
-        assertEquals(CompressionLevel.Normal, resolveCompressionLevel(dist, TargetFormat.Portable))
-        assertNull(resolveCompressionLevel(dist, TargetFormat.Deb))
+        assertEquals(CompressionLevel.Store.id, resolvedCompressionId(dist, TargetFormat.AppImage))
+        assertEquals(CompressionLevel.Normal.id, resolvedCompressionId(dist, TargetFormat.Portable))
+        assertNull(resolvedCompressionId(dist, TargetFormat.Deb))
     }
 
     @Test
@@ -80,8 +97,8 @@ class ResolveCompressionLevelTest {
         dist.linux.appImage.compressionLevel = CompressionLevel.Normal
         dist.windows.portable.compressionLevel = CompressionLevel.Store
 
-        assertEquals(CompressionLevel.Normal, resolveCompressionLevel(dist, TargetFormat.AppImage))
-        assertEquals(CompressionLevel.Store, resolveCompressionLevel(dist, TargetFormat.Portable))
-        assertEquals(CompressionLevel.Maximum, resolveCompressionLevel(dist, TargetFormat.Nsis))
+        assertEquals(CompressionLevel.Normal.id, resolvedCompressionId(dist, TargetFormat.AppImage))
+        assertEquals(CompressionLevel.Store.id, resolvedCompressionId(dist, TargetFormat.Portable))
+        assertEquals(CompressionLevel.Maximum.id, resolvedCompressionId(dist, TargetFormat.Nsis))
     }
 }

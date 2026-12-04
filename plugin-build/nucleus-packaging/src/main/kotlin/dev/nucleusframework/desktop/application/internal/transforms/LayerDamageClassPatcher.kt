@@ -16,7 +16,7 @@ import java.util.zip.ZipEntry
  * `GraphicsLayerOwnerLayer` (bumped on `invalidate()` and `triggerRepaint()`) and
  * generates `androidx.compose.ui.node.NucleusLayerDamage.contentVersion(Object)`.
  */
-public object LayerDamageClassPatcher {
+internal object LayerDamageClassPatcher {
     private const val LAYER = "androidx/compose/ui/node/GraphicsLayerOwnerLayer"
     private const val LAYER_ENTRY = "$LAYER.class"
     private const val ACCESS = "androidx/compose/ui/node/NucleusLayerDamage"
@@ -26,7 +26,7 @@ public object LayerDamageClassPatcher {
     private val BUMPED_METHODS = setOf("invalidate", "triggerRepaint")
 
     /** Whether [jar] holds an unpatched `GraphicsLayerOwnerLayer`. */
-    public fun hasLayerClass(jar: File): Boolean =
+    fun hasLayerClass(jar: File): Boolean =
         JarFile(jar).use { it.getJarEntry(LAYER_ENTRY) != null && it.getJarEntry(ACCESS_ENTRY) == null }
 
     /**
@@ -34,7 +34,7 @@ public object LayerDamageClassPatcher {
      * unmodified copy — when the layer class or one of the bumped methods is
      * missing, or the jar was already patched.
      */
-    public fun patchJar(
+    fun patchJar(
         input: File,
         output: File,
     ): Boolean {
@@ -66,7 +66,7 @@ public object LayerDamageClassPatcher {
      * Adds the counter and bumps it at the entry of every method in
      * [BUMPED_METHODS]. Returns null when one of them is missing.
      */
-    public fun patchLayer(classBytes: ByteArray): ByteArray? {
+    fun patchLayer(classBytes: ByteArray): ByteArray? {
         val reader = ClassReader(classBytes)
         val writer = ClassWriter(reader, 0)
         val bumped = mutableSetOf<String>()

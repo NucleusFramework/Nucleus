@@ -6,9 +6,9 @@
 package dev.nucleusframework.desktop.application.internal
 
 /** `jlink --compress` compression level identifier. */
-public enum class RuntimeCompressionLevel(
+internal enum class RuntimeCompressionLevel(
     /** Numeric flag value passed to `--compress`. */
-    public val id: Int,
+    val id: Int,
 ) {
     // For ID values see the docs on "--compress" https://docs.oracle.com/javase/9/tools/jlink.htm
 

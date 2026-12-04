@@ -10,7 +10,7 @@ import java.io.File
  * Covers the JDK and the classic `sun.*` / `com.sun.*` public trees that live in
  * the image runtime, not in application JARs.
  */
-public val JDK_TYPE_PREFIXES: List<String> =
+internal val JDK_TYPE_PREFIXES: List<String> =
     listOf(
         "java.",
         "javax.",
@@ -30,7 +30,7 @@ private val JVM_PRIMITIVE_KEYWORDS =
  *
  * Pure policy — no I/O, no logging. The task only partitions and prints.
  */
-public enum class UnresolvableDisposition {
+internal enum class UnresolvableDisposition {
     /** Type exists on the classpath (or is JDK/primitive). Leave alone. */
     RESOLVABLE,
 
@@ -103,7 +103,7 @@ private val KOTLIN_COLLECTIONS_AGENT_NOISE =
  * Only meaningful for types that already failed [isTypeResolvable] — real stdlib
  * classes (`kotlin.Unit`, `kotlin.coroutines.*`, …) resolve via the classpath.
  */
-public fun isKotlinAgentNoiseType(typeName: String): Boolean {
+internal fun isKotlinAgentNoiseType(typeName: String): Boolean {
     val normalized = normalizeTypeForLookup(typeName) ?: return false
     if (normalized in KOTLIN_AGENT_NOISE_EXACT) return true
     if (normalized.startsWith("kotlin.Function")) {
@@ -118,7 +118,7 @@ public fun isKotlinAgentNoiseType(typeName: String): Boolean {
 }
 
 /** True when every type on [entry] is agent noise (proxies never are). */
-public fun isKotlinAgentNoiseEntry(entry: Map<String, Any?>): Boolean {
+internal fun isKotlinAgentNoiseEntry(entry: Map<String, Any?>): Boolean {
     if (proxyInterfaceNames(entry).isNotEmpty()) return false
     val typeName = typeNameOfEntry(entry) ?: return false
     return isKotlinAgentNoiseType(typeName)
@@ -135,7 +135,7 @@ public fun isKotlinAgentNoiseEntry(entry: Map<String, Any?>): Boolean {
  * Kotlin agent phantoms (`kotlin.Any`, …) always return [UnresolvableDisposition.AGENT_NOISE]
  * — they are never exact-protected and do not require `-P…removeUnresolvable`.
  */
-public fun classifyUnresolvableEntry(
+internal fun classifyUnresolvableEntry(
     entry: Map<String, Any?>,
     classIndex: Set<String>,
     exactPackages: Collection<String>,
@@ -154,7 +154,7 @@ public fun classifyUnresolvableEntry(
 }
 
 /** One-line log label for a classified entry: `[kind] [section] name`. */
-public fun formatDispositionLine(
+internal fun formatDispositionLine(
     kind: String,
     section: String,
     entry: Map<String, Any?>,
@@ -168,7 +168,7 @@ public fun formatDispositionLine(
  * Multi-release JARs are read as a JDK of [targetJavaVersion] (the one native-image runs on)
  * reads them: a class that exists only under `META-INF/versions/N` with `N` above it is absent.
  */
-public fun buildClasspathClassIndex(
+internal fun buildClasspathClassIndex(
     files: Collection<File>,
     targetJavaVersion: Int,
 ): Set<String> {
@@ -218,7 +218,7 @@ private fun indexJar(
  * Package names present on the classpath, derived from [buildClasspathClassIndex].
  * Shared by library-metadata filtering and any other package-presence checks.
  */
-public fun buildClasspathPackageIndex(
+internal fun buildClasspathPackageIndex(
     files: Collection<File>,
     targetJavaVersion: Int,
 ): Set<String> =
@@ -234,7 +234,7 @@ public fun buildClasspathPackageIndex(
  * Multi-release JAR entries arrive already resolved to their unversioned path (see
  * [versionedClassEntries]); a raw `META-INF/versions/N/...` path is never a class by itself.
  */
-public fun classNameFromClassPath(entryName: String): String? {
+internal fun classNameFromClassPath(entryName: String): String? {
     if (!entryName.endsWith(".class")) return null
     if (entryName.endsWith("module-info.class")) return null
     if (entryName.startsWith("META-INF/")) return null
@@ -247,7 +247,7 @@ public fun classNameFromClassPath(entryName: String): String? {
  * Returns the normalized name, or `null` when the descriptor is a primitive array
  * (always resolvable — caller should treat as present).
  */
-public fun normalizeTypeForLookup(typeName: String): String? {
+internal fun normalizeTypeForLookup(typeName: String): String? {
     var name = typeName.trim()
     if (name.isEmpty()) return name
 
@@ -276,7 +276,7 @@ public fun normalizeTypeForLookup(typeName: String): String? {
  * True when [typeName] can be found as a `.class` on the runtime classpath, or is a
  * JDK/primitive type that lives in the image runtime rather than application JARs.
  */
-public fun isTypeResolvable(
+internal fun isTypeResolvable(
     typeName: String,
     classIndex: Set<String>,
 ): Boolean {
@@ -292,7 +292,7 @@ public fun isTypeResolvable(
  * (prefix match, same rule as `--exact-reachability-metadata=`).
  * Empty [packages] means exact mode is off → nothing is protected.
  */
-public fun isUnderExactReachabilityPackages(
+internal fun isUnderExactReachabilityPackages(
     typeName: String,
     packages: Collection<String>,
 ): Boolean {
@@ -304,13 +304,13 @@ public fun isUnderExactReachabilityPackages(
 }
 
 /** Type string from a reflection/jni/serialization entry, or null for proxies / missing type. */
-public fun typeNameOfEntry(entry: Map<String, Any?>): String? = entry["type"] as? String
+internal fun typeNameOfEntry(entry: Map<String, Any?>): String? = entry["type"] as? String
 
 /**
  * Interface names listed on a proxy entry, or empty when [entry] is not a proxy.
  */
 @Suppress("UNCHECKED_CAST")
-public fun proxyInterfaceNames(entry: Map<String, Any?>): List<String> {
+internal fun proxyInterfaceNames(entry: Map<String, Any?>): List<String> {
     val typeValue = entry["type"] as? Map<String, Any?> ?: return emptyList()
     val proxyList = typeValue["proxy"] as? List<*> ?: return emptyList()
     return proxyList.mapNotNull { it as? String }
@@ -320,7 +320,7 @@ public fun proxyInterfaceNames(entry: Map<String, Any?>): List<String> {
  * Canonical key for proxy entries (`sorted interfaces joined by comma`), or null if not a proxy.
  * Shared by baseline dedup and resolvability.
  */
-public fun proxyKey(entry: Map<String, Any?>): String? {
+internal fun proxyKey(entry: Map<String, Any?>): String? {
     val interfaces = proxyInterfaceNames(entry)
     if (interfaces.isEmpty()) return null
     return interfaces.sorted().joinToString(",")
@@ -331,7 +331,7 @@ public fun proxyKey(entry: Map<String, Any?>): String? {
  * Proxy entries require every interface to resolve. Entries without a type field
  * are treated as resolvable (nothing to check).
  */
-public fun isEntryResolvable(
+internal fun isEntryResolvable(
     entry: Map<String, Any?>,
     classIndex: Set<String>,
 ): Boolean {
@@ -348,7 +348,7 @@ public fun isEntryResolvable(
  * reachability packages cover it. For proxies, any interface under the scope keeps
  * the whole entry.
  */
-public fun isEntryProtectedByExactReachability(
+internal fun isEntryProtectedByExactReachability(
     entry: Map<String, Any?>,
     packages: Collection<String>,
 ): Boolean {
@@ -362,7 +362,7 @@ public fun isEntryProtectedByExactReachability(
 }
 
 /** Display label for an entry used in task logs. */
-public fun entryDisplayName(entry: Map<String, Any?>): String {
+internal fun entryDisplayName(entry: Map<String, Any?>): String {
     val proxies = proxyInterfaceNames(entry)
     if (proxies.isNotEmpty()) return "proxy[${proxies.sorted().joinToString(",")}]"
     return typeNameOfEntry(entry) ?: "?"

@@ -2,9 +2,12 @@
 
 package dev.nucleusframework.desktop.application.internal
 
-import dev.nucleusframework.desktop.application.dsl.LaunchAgentDefinition
-import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.currentArch
+import dev.nucleusframework.desktop.application.dsl.AbstractDistributions
+import dev.nucleusframework.desktop.application.dsl.AbstractMacOSPlatformSettings
+import dev.nucleusframework.desktop.application.dsl.MacAppExtension
+import dev.nucleusframework.desktop.application.dsl.MacWidgetsSettings
+import dev.nucleusframework.packaging.MacAppExtensionConfig
+import dev.nucleusframework.packaging.MacWidgetsConfig
 import dev.nucleusframework.packaging.NucleusLogger
 import dev.nucleusframework.packaging.PackagingServices
 import dev.nucleusframework.packaging.ProcessBuilderExecutor
@@ -87,73 +90,51 @@ internal fun ExternalToolRunner.asCoreExec(
         ProcessResult(result.exitValue, output = capturedStdout, stdout = capturedStdout, stderr = "")
     }
 
-/** Gradle factory for `:core`'s [LinuxSigner] backed by [ExternalToolRunner] and Gradle [Logger]. */
-internal fun LinuxSigner(
-    runTool: ExternalToolRunner,
-    logger: Logger,
-): LinuxSigner = LinuxSigner(runTool.asCoreExec(), logger.asNucleusLogger())
+/** Resolves the macOS `.app` bundle directory name from Gradle DSL [distributions] and [macOS]. */
+internal fun resolveMacBundleName(
+    distributions: AbstractDistributions,
+    macOS: AbstractMacOSPlatformSettings,
+    fallback: String,
+): String =
+    resolveMacBundleName(
+        bundleName = macOS.bundleName,
+        appName = distributions.appName,
+        packageName = macOS.packageName ?: distributions.packageName,
+        fallback = fallback,
+    )
 
-/** Gradle [Logger] overload delegating to `:core`'s [updateExecutableTypeInAppImage]. */
-internal fun updateExecutableTypeInAppImage(
-    appImageDir: File,
-    targetFormat: TargetFormat,
-    logger: Logger,
-    appVersion: String? = null,
-) = updateExecutableTypeInAppImage(appImageDir, targetFormat, logger.asNucleusLogger(), appVersion)
+/** Converts DSL [MacWidgetsSettings] into [MacWidgetsConfig]. */
+internal fun MacWidgetsSettings.toConfig(): MacWidgetsConfig =
+    MacWidgetsConfig(
+        enabled = definitions.isNotEmpty(),
+        appGroupId = appGroup,
+        definitions =
+            definitions.map { w ->
+                dev.nucleusframework.packaging.MacWidgetDefinitionConfig(
+                    kind = w.kind,
+                    displayName = w.displayName,
+                    description = w.description,
+                    families = w.families.map { it.rawValue },
+                )
+            },
+    )
 
-/** Gradle [Logger] overload delegating to `:core`'s [stripMachOFileSafely]. */
-internal fun stripMachOFileSafely(
-    binary: File,
-    logger: Logger,
-    commandRunner: MachOCommandRunner = defaultMachOCommandRunner,
-): Boolean = stripMachOFileSafely(binary, logger.asNucleusLogger(), commandRunner)
-
-/** Gradle [Logger] overload delegating to `:core`'s [mutateMachOFileSafely]. */
-@Suppress("LongParameterList")
-internal fun mutateMachOFileSafely(
-    binary: File,
-    operation: String,
-    logger: Logger,
-    commandRunner: MachOCommandRunner = defaultMachOCommandRunner,
-    mutate: (copy: File, commandRunner: MachOCommandRunner) -> MachOCommandResult,
-    validateExtra: ((copy: File, commandRunner: MachOCommandRunner) -> String?)? = null,
-): Boolean = mutateMachOFileSafely(binary, operation, logger.asNucleusLogger(), commandRunner, mutate, validateExtra)
-
-/** Gradle [Logger] overload delegating to `:core`'s [patchMachOBuildVersion]. */
-internal fun patchMachOBuildVersion(
-    binary: File,
-    minVersion: String,
-    sdkVersion: String,
-    logger: Logger,
-): Boolean = patchMachOBuildVersion(binary, minVersion, sdkVersion, logger.asNucleusLogger())
-
-/** Gradle [Logger] overload delegating to `:core`'s [padDmgBackgroundForTitleBar]. */
-internal fun padDmgBackgroundForTitleBar(
-    source: File,
-    outputDir: File,
-    logger: Logger,
-): File = padDmgBackgroundForTitleBar(source, outputDir, logger.asNucleusLogger())
-
-/** Gradle [Logger] overload delegating to `:core`'s [MsvcRedistLocator.bundleIntoAppImage]. */
-internal fun MsvcRedistLocator.bundleIntoAppImage(
-    destinationDir: File,
-    dlls: List<String>,
-    logger: Logger,
-    crtDir: File? = if (dlls.isEmpty()) null else locateCrtDir(currentArch.id),
-) = bundleIntoAppImage(destinationDir, dlls, logger.asNucleusLogger(), crtDir)
-
-/** Gradle DSL overload delegating to `:core`'s [LaunchAgentPlistGenerator.generate]. */
-internal fun LaunchAgentPlistGenerator.generate(
-    agent: LaunchAgentDefinition,
-    destDir: File,
-    packageName: String,
-) = generate(agent.toSpec(), destDir, packageName)
+/** Converts DSL [MacAppExtension] into [MacAppExtensionConfig] when `.appex` is configured. */
+internal fun MacAppExtension.toConfigOrNull(): MacAppExtensionConfig? =
+    appex?.let { file ->
+        MacAppExtensionConfig(
+            path = file.absolutePath,
+            entitlementsFile = entitlements?.absolutePath,
+            provisioningProfile = provisioningProfile?.absolutePath,
+            name = name,
+        )
+    }
 
 /**
  * `group:module` of a resolved module, or the project path (`:shared`) of a project dependency;
  * `null` for anything else (a file dependency).
  */
-internal fun ConsumerProguardRules.coordinateOf(id: ComponentIdentifier): String? =
+internal fun coordinateOf(id: ComponentIdentifier): String? =
     when (id) {
         is ModuleComponentIdentifier -> "${id.group}:${id.module}"
         is ProjectComponentIdentifier -> id.projectPath

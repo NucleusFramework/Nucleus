@@ -1,8 +1,6 @@
 package dev.nucleusframework.desktop.application.internal.validation
 
 import dev.nucleusframework.desktop.application.dsl.MacOSNotarizationSettings
-import dev.nucleusframework.desktop.application.internal.NotarizationAuth
-import dev.nucleusframework.desktop.application.internal.toNotaryToolArgs
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -52,10 +50,9 @@ class ValidatedMacOSNotarizationSettingsTest {
         settings.teamID.set("TEAMID")
 
         val validated = settings.validate()
-        val auth = validated.auth as NotarizationAuth.AppleId
-        assertEquals("dev@example.com", auth.appleID)
-        assertEquals("@keychain:AC_PASSWORD", auth.password)
-        assertEquals("TEAMID", auth.teamID)
+        assertEquals("dev@example.com", validated.config.appleID)
+        assertEquals("@keychain:AC_PASSWORD", validated.config.password)
+        assertEquals("TEAMID", validated.config.teamID)
     }
 
     @Test
@@ -97,9 +94,8 @@ class ValidatedMacOSNotarizationSettingsTest {
         settings.keychainProfile.set("AC_PASSWORD")
 
         val validated = settings.validate()
-        val auth = validated.auth as NotarizationAuth.KeychainProfile
-        assertEquals("AC_PASSWORD", auth.profileName)
-        assertNull(auth.keychainPath)
+        assertEquals("AC_PASSWORD", validated.config.keychainProfile)
+        assertNull(validated.config.keychainPath)
     }
 
     @Test
@@ -109,9 +105,8 @@ class ValidatedMacOSNotarizationSettingsTest {
         settings.keychainPath.set("/Users/me/Library/Keychains/login.keychain-db")
 
         val validated = settings.validate()
-        val auth = validated.auth as NotarizationAuth.KeychainProfile
-        assertEquals("AC_PASSWORD", auth.profileName)
-        assertEquals("/Users/me/Library/Keychains/login.keychain-db", auth.keychainPath)
+        assertEquals("AC_PASSWORD", validated.config.keychainProfile)
+        assertEquals("/Users/me/Library/Keychains/login.keychain-db", validated.config.keychainPath)
     }
 
     @Test
@@ -151,10 +146,9 @@ class ValidatedMacOSNotarizationSettingsTest {
         settings.apiIssuer.set("12345678-90ab-cdef-1234-567890abcdef")
 
         val validated = settings.validate()
-        val auth = validated.auth as NotarizationAuth.ApiKey
-        assertEquals("/path/to/AuthKey_ABC123.p8", auth.keyPath)
-        assertEquals("ABC123", auth.keyId)
-        assertEquals("12345678-90ab-cdef-1234-567890abcdef", auth.issuerId)
+        assertEquals("/path/to/AuthKey_ABC123.p8", validated.config.apiKeyFile)
+        assertEquals("ABC123", validated.config.apiKeyId)
+        assertEquals("12345678-90ab-cdef-1234-567890abcdef", validated.config.apiIssuer)
     }
 
     @Test
@@ -216,52 +210,5 @@ class ValidatedMacOSNotarizationSettingsTest {
         assertFailsWith("mutually exclusive") {
             settings.validate()
         }
-    }
-
-    @Test
-    fun `toNotaryToolArgs builds apple-id args with password as stdin`() {
-        val auth = NotarizationAuth.AppleId("dev@example.com", "pwd", "TEAMID")
-        val (args, stdin) = auth.toNotaryToolArgs()
-        assertEquals(listOf("--apple-id", "dev@example.com", "--team-id", "TEAMID"), args)
-        assertEquals("pwd", stdin)
-    }
-
-    @Test
-    fun `toNotaryToolArgs builds keychain-profile args with no stdin`() {
-        val auth = NotarizationAuth.KeychainProfile("AC_PASSWORD", null)
-        val (args, stdin) = auth.toNotaryToolArgs()
-        assertEquals(listOf("--keychain-profile", "AC_PASSWORD"), args)
-        assertNull(stdin)
-    }
-
-    @Test
-    fun `toNotaryToolArgs appends keychain path when set`() {
-        val auth = NotarizationAuth.KeychainProfile("AC_PASSWORD", "/path/to/login.keychain-db")
-        val (args, stdin) = auth.toNotaryToolArgs()
-        assertEquals(
-            listOf("--keychain-profile", "AC_PASSWORD", "--keychain", "/path/to/login.keychain-db"),
-            args,
-        )
-        assertNull(stdin)
-    }
-
-    @Test
-    fun `toNotaryToolArgs builds api-key args with no stdin`() {
-        val auth =
-            NotarizationAuth.ApiKey(
-                keyPath = "/path/to/AuthKey.p8",
-                keyId = "ABC123",
-                issuerId = "issuer-uuid",
-            )
-        val (args, stdin) = auth.toNotaryToolArgs()
-        assertEquals(
-            listOf(
-                "--key", "/path/to/AuthKey.p8",
-                "--key-id", "ABC123",
-                "--issuer", "issuer-uuid",
-            ),
-            args,
-        )
-        assertNull(stdin)
     }
 }

@@ -6,9 +6,9 @@ import java.io.File
  * Shared `@argfile` escaping and writing helpers for `java`, `native-image`, and `jpackage`
  * argument files across the Gradle plugin and CLI.
  */
-public object CoreArgFile {
+internal object CoreArgFile {
     /** Escapes and quotes a single argument token for `@argfile` syntax. */
-    public fun escapeToken(arg: String): String {
+    fun escapeToken(arg: String): String {
         require('\n' !in arg && '\r' !in arg) { "Argfile token must not contain newlines: $arg" }
         val needsQuoting = arg.isEmpty() || arg.any { it.isWhitespace() || it == '"' || it == '\\' }
         if (!needsQuoting) return arg
@@ -17,7 +17,7 @@ public object CoreArgFile {
     }
 
     /** Writes [args] as UTF-8 escaped tokens (one per line) to [file]. */
-    public fun writeArgFile(
+    fun writeArgFile(
         file: File,
         args: Iterable<String>,
     ) {

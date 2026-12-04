@@ -6,24 +6,24 @@ import java.util.zip.ZipFile
 /**
  * Generates ProGuard keep rules for `ServiceLoader` providers declared in `META-INF/services`.
  */
-public object ServiceProviderRules {
+internal object ServiceProviderRules {
     /** JAR entry directory containing service-provider configuration files. */
-    public const val DIRECTORY: String = "META-INF/services/"
+    const val DIRECTORY: String = "META-INF/services/"
 
     private val COMPILE_TIME_SERVICES = setOf("javax.annotation.processing.Processor")
     private val BINARY_NAME = Regex("""[\p{L}_$][\p{L}\p{N}_$]*(\.[\p{L}_$][\p{L}\p{N}_$]*)*""")
 
     /** Whether the application loads [service] at run time. */
-    public fun isRuntimeService(service: String): Boolean = service !in COMPILE_TIME_SERVICES
+    fun isRuntimeService(service: String): Boolean = service !in COMPILE_TIME_SERVICES
 
     /** The first of [service] and [providers] that is not a Java binary name, if any. */
-    public fun invalidName(
+    fun invalidName(
         service: String,
         providers: List<String>,
     ): String? = (listOf(service) + providers).firstOrNull { !it.matches(BINARY_NAME) }
 
     /** Provider class names of a `META-INF/services` file: one per line, `#` comments. */
-    public fun providers(content: String): List<String> =
+    fun providers(content: String): List<String> =
         content
             .lineSequence()
             .map { it.substringBefore('#').trim() }
@@ -35,7 +35,7 @@ public object ServiceProviderRules {
      * Generates ProGuard keep rules for every provider of [providers] (service binary name ->
      * provider binary names), guarding application-shipped services ([programClasses]) with `-if`.
      */
-    public fun rules(
+    fun rules(
         providers: Map<String, Set<String>>,
         programClasses: Set<String>,
     ): String =
@@ -52,7 +52,7 @@ public object ServiceProviderRules {
         }
 
     /** Binary names of every class in [jars]. */
-    public fun programClasses(jars: List<File>): Set<String> =
+    fun programClasses(jars: List<File>): Set<String> =
         jars
             .filter { it.isFile }
             .flatMap { jar ->

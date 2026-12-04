@@ -1,20 +1,23 @@
 package dev.nucleusframework.desktop.application.internal.transforms
 
 import dev.nucleusframework.desktop.application.internal.files.isJarFile
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.File
 
 /**
  * Shared artifact matching and output naming for Compose Desktop bytecode transforms
  * (`LcdTextDefault` and `LayerDamage`), used by both the Gradle artifact transforms and the CLI.
  */
+@InternalNucleusPackagingApi
 public object ComposeBytecodePatcher {
-    public const val UI_TEXT_ARTIFACT_PREFIX: String = "ui-text-desktop"
-    public const val UI_ARTIFACT_PREFIX: String = "ui-desktop-"
-    public const val UI_GRAPHICS_ARTIFACT_PREFIX: String = "ui-graphics-desktop-"
-    public const val LCD_JAR_SUFFIX: String = "-nucleus-lcd"
-    public const val DAMAGE_JAR_SUFFIX: String = "-nucleus-damage"
+    internal const val UI_TEXT_ARTIFACT_PREFIX: String = "ui-text-desktop"
+    internal const val UI_ARTIFACT_PREFIX: String = "ui-desktop-"
+    internal const val UI_GRAPHICS_ARTIFACT_PREFIX: String = "ui-graphics-desktop-"
+    internal const val LCD_JAR_SUFFIX: String = "-nucleus-lcd"
+    internal const val DAMAGE_JAR_SUFFIX: String = "-nucleus-damage"
 
     /** Outcome of attempting a partial-redraw bytecode patch on a JAR. */
+    @InternalNucleusPackagingApi
     public enum class PartialRedrawOutcome {
         /** The JAR is not a target Compose artifact (copied or skipped unchanged). */
         NOT_APPLICABLE,
@@ -27,15 +30,15 @@ public object ComposeBytecodePatcher {
     }
 
     /** Returns `true` if [jar] is a `ui-text-desktop` JAR eligible for LCD text patching. */
-    public fun isLcdTextArtifact(jar: File): Boolean =
+    internal fun isLcdTextArtifact(jar: File): Boolean =
         jar.isJarFile && jar.name.startsWith(UI_TEXT_ARTIFACT_PREFIX)
 
     /** Returns `true` if [jar] is a `ui-desktop` JAR with an unpatched `GraphicsLayerOwnerLayer`. */
-    public fun isLayerDamageArtifact(jar: File): Boolean =
+    internal fun isLayerDamageArtifact(jar: File): Boolean =
         jar.isJarFile && jar.name.startsWith(UI_ARTIFACT_PREFIX) && LayerDamageClassPatcher.hasLayerClass(jar)
 
     /** Returns `true` if [jar] is a `ui-graphics-desktop` JAR with an unpatched `GraphicsLayer`. */
-    public fun isGraphicsLayerArtifact(jar: File): Boolean =
+    internal fun isGraphicsLayerArtifact(jar: File): Boolean =
         jar.isJarFile &&
             jar.name.startsWith(UI_GRAPHICS_ARTIFACT_PREFIX) &&
             GraphicsLayerHooksPatcher.hasGraphicsLayerClass(jar)

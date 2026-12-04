@@ -8,14 +8,20 @@
     SnapCompressionSerializer::class,
     FlathubArchSerializer::class,
     PolkitAuthorizationSerializer::class,
+    MacOSDocumentRoleSerializer::class,
+    MacOSHandlerRankSerializer::class,
+    DebSignMethodSerializer::class,
 )
 
 package dev.nucleusframework.packaging
 
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
+import dev.nucleusframework.desktop.application.dsl.DebSignMethod
 import dev.nucleusframework.desktop.application.dsl.DmgContentType
 import dev.nucleusframework.desktop.application.dsl.DmgFormat
 import dev.nucleusframework.desktop.application.dsl.FlathubArch
+import dev.nucleusframework.desktop.application.dsl.MacOSDocumentRole
+import dev.nucleusframework.desktop.application.dsl.MacOSHandlerRank
 import dev.nucleusframework.desktop.application.dsl.PolkitAuthorization
 import dev.nucleusframework.desktop.application.dsl.SigningAlgorithm
 import dev.nucleusframework.desktop.application.dsl.SnapCompression
@@ -32,6 +38,8 @@ public data class FileAssociationConfig(
     val extension: String,
     val description: String = "",
     val iconFile: String? = null,
+    val macOSRole: MacOSDocumentRole = MacOSDocumentRole.Editor,
+    val macOSRank: MacOSHandlerRank = MacOSHandlerRank.Default,
 )
 
 /** Custom URL scheme registered by installers (e.g. `myapp://`). */
@@ -73,7 +81,7 @@ public data class MacOSNotarizationConfig(
 public data class DmgContentEntryConfig(
     val x: Int,
     val y: Int,
-    val type: DmgContentType = DmgContentType.File,
+    val type: DmgContentType? = null,
     val path: String? = null,
     val name: String? = null,
 )
@@ -84,8 +92,8 @@ public data class DmgContentEntryConfig(
 public data class DmgWindowConfig(
     val x: Int? = null,
     val y: Int? = null,
-    val width: Int = 540,
-    val height: Int = 380,
+    val width: Int? = null,
+    val height: Int? = null,
 )
 
 /** macOS DMG packaging settings. */
@@ -95,13 +103,17 @@ public data class DmgConfig(
     val title: String? = null,
     val background: String? = null,
     val backgroundColor: String? = null,
-    val iconSize: Int = 80,
-    val iconTextSize: Int = 12,
-    val format: DmgFormat = DmgFormat.UDZO,
-    val internetEnabled: Boolean = false,
+    val iconSize: Int? = null,
+    val iconTextSize: Int? = null,
+    val format: DmgFormat? = null,
+    val internetEnabled: Boolean? = null,
     val sign: Boolean = false,
     val window: DmgWindowConfig = DmgWindowConfig(),
     val contents: List<DmgContentEntryConfig> = emptyList(),
+    val icon: String? = null,
+    val badgeIcon: String? = null,
+    val shrink: Boolean? = null,
+    val size: String? = null,
 )
 
 /** macOS PKG installer settings (App Store sandboxed vs Developer ID). */
@@ -110,12 +122,23 @@ public data class DmgConfig(
 public data class PkgConfig(
     val appStore: Boolean = true,
     val identity: String? = null,
-    val installLocation: String = "/Applications",
-    val allowAnywhere: Boolean = false,
-    val allowCurrentUserHome: Boolean = false,
-    val allowRootDirectory: Boolean = true,
+    val installLocation: String? = null,
+    val allowAnywhere: Boolean? = null,
+    val allowCurrentUserHome: Boolean? = null,
+    val allowRootDirectory: Boolean? = null,
     val preInstallScript: String? = null,
     val postInstallScript: String? = null,
+)
+
+/** Calendar interval entry for [LaunchAgentConfig]. */
+@ExperimentalNucleusPackagingApi
+@Serializable
+public data class CalendarIntervalConfig(
+    val month: Int? = null,
+    val day: Int? = null,
+    val weekday: Int? = null,
+    val hour: Int? = null,
+    val minute: Int? = null,
 )
 
 /** macOS LaunchAgent plist entry embedded in `Contents/Library/LaunchAgents/`. */
@@ -128,6 +151,9 @@ public data class LaunchAgentConfig(
     val keepAlive: Boolean = false,
     val startInterval: Int? = null,
     val environmentVariables: Map<String, String> = emptyMap(),
+    val bundleProgram: String? = null,
+    val processType: String = "Background",
+    val calendarIntervals: List<CalendarIntervalConfig> = emptyList(),
 )
 
 /** macOS App Extension (`.appex`) embedded in `Contents/PlugIns/`. */
@@ -137,6 +163,17 @@ public data class MacAppExtensionConfig(
     val path: String,
     val entitlementsFile: String? = null,
     val provisioningProfile: String? = null,
+    val name: String? = null,
+)
+
+/** Single macOS WidgetKit widget declaration inside [MacWidgetsConfig]. */
+@ExperimentalNucleusPackagingApi
+@Serializable
+public data class MacWidgetDefinitionConfig(
+    val kind: String,
+    val displayName: String? = null,
+    val description: String? = null,
+    val families: List<String> = listOf("systemSmall", "systemMedium", "systemLarge"),
 )
 
 /** macOS WidgetKit extension configuration. */
@@ -148,6 +185,7 @@ public data class MacWidgetsConfig(
     val appGroupId: String? = null,
     val entitlementsFile: String? = null,
     val provisioningProfile: String? = null,
+    val definitions: List<MacWidgetDefinitionConfig> = emptyList(),
 )
 
 /** Complete macOS platform settings. */
@@ -185,6 +223,9 @@ public data class MacOSConfig(
     val widgets: MacWidgetsConfig = MacWidgetsConfig(),
     val fileAssociations: List<FileAssociationConfig> = emptyList(),
     val urlProtocols: List<UrlProtocolConfig> = emptyList(),
+    val setDockNameSameAsPackageName: Boolean = true,
+    val pkgPackageVersion: String? = null,
+    val pkgPackageBuildVersion: String? = null,
 )
 
 /** Windows Authenticode & Azure Artifact Signing settings. */
@@ -196,13 +237,14 @@ public data class WindowsSigningConfig(
     val certificatePassword: String? = null,
     val certificateSha1: String? = null,
     val certificateSubjectName: String? = null,
-    val timestampServer: String = "http://timestamp.digicert.com",
+    val timestampServer: String? = null,
     val algorithm: SigningAlgorithm = SigningAlgorithm.Sha256,
     val signNativeLibraries: Boolean = true,
     val azureEndpoint: String? = null,
     val azureCodeSigningAccountName: String? = null,
     val azureCertificateProfileName: String? = null,
     val azureTenantId: String? = null,
+    val publisherName: String? = null,
 )
 
 /** Windows NSIS installer configuration. */
@@ -211,7 +253,7 @@ public data class WindowsSigningConfig(
 public data class NsisConfig(
     val oneClick: Boolean = true,
     val perMachine: Boolean = false,
-    val allowElevation: Boolean = true,
+    val allowElevation: Boolean = false,
     val allowToChangeInstallationDirectory: Boolean = false,
     val createDesktopShortcut: Boolean = true,
     val createStartMenuShortcut: Boolean = true,
@@ -226,6 +268,9 @@ public data class NsisConfig(
     val installerSidebar: String? = null,
     val license: String? = null,
     val hotUpdate: Boolean = true,
+    val multiLanguageInstaller: Boolean = false,
+    val installerLanguages: List<String> = emptyList(),
+    val script: String? = null,
 )
 
 /** Windows MSI installer configuration. */
@@ -260,6 +305,12 @@ public data class AppXConfig(
     val square44x44Logo: String? = null,
     val square150x150Logo: String? = null,
     val wide310x150Logo: String? = null,
+    val showNameOnTiles: Boolean = false,
+    val minVersion: String? = null,
+    val maxVersionTested: String? = null,
+    val capabilities: List<String>? = null,
+    val customManifest: String? = null,
+    val customExtensions: String? = null,
 )
 
 /** Windows Portable executable configuration. */
@@ -268,7 +319,7 @@ public data class AppXConfig(
 public data class PortableConfig(
     val splashImage: String? = null,
     val unpackDirName: String? = null,
-    val requestExecutionLevel: String = "user",
+    val requestExecutionLevel: String? = null,
     val compressionLevel: CompressionLevel? = null,
 )
 
@@ -280,6 +331,7 @@ public data class WindowsWidgetsConfig(
     val clsid: String? = null,
     val providerName: String? = null,
     val definitions: List<WindowsWidgetDefinitionConfig> = emptyList(),
+    val windowsAppSdkVersion: String = "1.8",
 )
 
 /** Single Windows widget declaration inside [WindowsWidgetsConfig]. */
@@ -291,6 +343,12 @@ public data class WindowsWidgetDefinitionConfig(
     val description: String = "",
     val screenshotPath: String? = null,
     val sizes: List<String> = listOf("medium"),
+    val customizable: Boolean = false,
+    val allowMultiple: Boolean = true,
+    val webRequestFilter: String? = null,
+    val iconPath: String? = null,
+    val previewDarkPath: String? = null,
+    val previewLightPath: String? = null,
 )
 
 /** Complete Windows platform settings. */
@@ -319,6 +377,7 @@ public data class WindowsConfig(
     val widgets: WindowsWidgetsConfig = WindowsWidgetsConfig(),
     val fileAssociations: List<FileAssociationConfig> = emptyList(),
     val urlProtocols: List<UrlProtocolConfig> = emptyList(),
+    val bundleCRuntime: Boolean = true,
 )
 
 /** Linux GPG / package signing configuration. */
@@ -332,6 +391,8 @@ public data class LinuxSigningConfig(
     val signDeb: Boolean = true,
     val signRpm: Boolean = true,
     val signAppImage: Boolean = true,
+    val debMethod: DebSignMethod = DebSignMethod.Detached,
+    val silentUpdate: Boolean = false,
 )
 
 /** Linux AppImage packaging settings. */
@@ -341,6 +402,8 @@ public data class AppImageConfig(
     val category: String? = null,
     val synopsis: String? = null,
     val compressionLevel: CompressionLevel? = null,
+    val genericName: String? = null,
+    val desktopEntries: Map<String, String> = emptyMap(),
 )
 
 /** Linux Flatpak packaging settings. */
@@ -409,6 +472,8 @@ public data class FlathubConfig(
     val outputDir: String? = null,
     val releaseDate: String? = null,
     val version: String? = null,
+    val executable: String? = null,
+    val iconFile: String? = null,
 )
 
 /** Linux Snap packaging settings. */
@@ -421,6 +486,9 @@ public data class SnapConfig(
     val compression: SnapCompression? = null,
     val plugs: List<String> = listOf("desktop", "desktop-legacy", "home", "x11", "wayland", "network", "opengl"),
     val stagePackages: List<String> = emptyList(),
+    val name: String? = null,
+    val base: String? = null,
+    val autoStart: Boolean = false,
 )
 
 /** Linux Polkit action definition (`linux.polkitActions`). */
@@ -443,7 +511,7 @@ public data class LinuxConfig(
     val packageVersion: String? = null,
     val debPackageVersion: String? = null,
     val rpmPackageVersion: String? = null,
-    val appCategory: String = "Utility",
+    val appCategory: String? = null,
     val debMaintainer: String? = null,
     val menuGroup: String? = null,
     val appRelease: String? = null,
@@ -465,4 +533,10 @@ public data class LinuxConfig(
     val polkitActions: List<PolkitActionConfig> = emptyList(),
     val fileAssociations: List<FileAssociationConfig> = emptyList(),
     val urlProtocols: List<UrlProtocolConfig> = emptyList(),
+    val rpmLicenseType: String? = null,
+    val pacmanPackageVersion: String? = null,
+    val rpmRequires: List<String> = emptyList(),
+    val pacmanDepends: List<String> = emptyList(),
+    val afterUpgrade: String? = null,
+    val beforeUpgrade: String? = null,
 )

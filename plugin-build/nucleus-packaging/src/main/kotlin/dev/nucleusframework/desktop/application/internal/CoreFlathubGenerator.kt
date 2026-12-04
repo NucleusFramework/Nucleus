@@ -17,7 +17,7 @@ import java.util.Locale
  * local archive or remote release URLs, writing `<appId>.yml` and optional `flathub.json`, and
  * removing legacy sidecar files.
  */
-public object CoreFlathubGenerator {
+internal object CoreFlathubGenerator {
     private const val HTTP_OK = 200
     private val LEGACY_FILES = listOf(".desktop", ".metainfo.xml", ".png", ".mime.xml")
 
@@ -26,7 +26,7 @@ public object CoreFlathubGenerator {
      * contents (such as a `.git` clone of `github.com/flathub/<appId>`).
      */
     @Suppress("LongParameterList")
-    public fun generate(
+    fun generate(
         spec: FlathubSpec,
         outputDir: File,
         localArchive: File?,

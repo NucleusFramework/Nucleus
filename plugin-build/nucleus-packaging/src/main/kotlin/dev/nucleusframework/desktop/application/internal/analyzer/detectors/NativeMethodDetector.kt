@@ -23,7 +23,7 @@ import org.objectweb.asm.Type
  * called"); [isGraalvmWordType] lets the analyzer keep word types out of the JNI metadata whatever
  * route leads to them.
  */
-public object NativeMethodDetector {
+internal object NativeMethodDetector {
     /** Descriptor prefix of the GraalVM C interop annotations (`@CFunction`, `@CConstant`, …). */
     private const val GRAALVM_C_INTEROP_PACKAGE = "Lorg/graalvm/nativeimage/c/"
 
@@ -31,7 +31,7 @@ public object NativeMethodDetector {
     private const val GRAALVM_WORD_PACKAGE = "org/graalvm/word/"
 
     /** Result of scanning a class for JNI native methods and their referenced callback types. */
-    public data class NativeMethodResult(
+    data class NativeMethodResult(
         val jniEntries: Set<JniEntry>,
         val referencedTypes: Set<String>,
         /** Field types of classes that have native methods (potential JNI callback types). */
@@ -41,10 +41,10 @@ public object NativeMethodDetector {
     )
 
     /** Detects JNI native methods in [classBytes]. */
-    public fun detect(classBytes: ByteArray): Set<JniEntry> = detectWithReferences(classBytes).jniEntries
+    fun detect(classBytes: ByteArray): Set<JniEntry> = detectWithReferences(classBytes).jniEntries
 
     /** Detects JNI native methods and all referenced parameter, return, and field types in [classBytes]. */
-    public fun detectWithReferences(classBytes: ByteArray): NativeMethodResult {
+    fun detectWithReferences(classBytes: ByteArray): NativeMethodResult {
         val entries = mutableMapOf<String, MutableSet<MethodSignature>>()
         val referencedTypes = mutableSetOf<String>()
         val fieldTypes = mutableSetOf<String>()
@@ -123,7 +123,7 @@ public object NativeMethodDetector {
      * with `jniAccessible` semantics. Used for types referenced as fields in JNI classes
      * (these are callback types called from native code).
      */
-    public fun extractJniCallbackEntry(classBytes: ByteArray): JniEntry? {
+    fun extractJniCallbackEntry(classBytes: ByteArray): JniEntry? {
         var className = ""
         val methods = mutableSetOf<MethodSignature>()
         val fields = mutableSetOf<String>()
@@ -190,7 +190,7 @@ public object NativeMethodDetector {
      * all word types. A supertype outside [classBytesIndex] is not followed, so a word type whose
      * chain passes through a class on another JAR is not recognized.
      */
-    public fun isGraalvmWordType(
+    fun isGraalvmWordType(
         internalName: String,
         classBytesIndex: Map<String, ByteArray>,
         visited: MutableSet<String> = mutableSetOf(),

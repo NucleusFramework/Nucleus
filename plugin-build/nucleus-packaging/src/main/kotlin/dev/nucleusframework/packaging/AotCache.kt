@@ -3,8 +3,10 @@ package dev.nucleusframework.packaging
 import dev.nucleusframework.desktop.application.internal.AotJarTimestamps
 import dev.nucleusframework.desktop.application.internal.CoreAotCache
 import dev.nucleusframework.desktop.application.internal.CoreArgFile
+import dev.nucleusframework.desktop.application.internal.WindowsAppImageSigner
 import dev.nucleusframework.internal.utils.findExecutableInPath
 import java.io.File
+import java.nio.file.Files
 
 /**
  * Inputs for [NucleusPackaging.generateAotCache], training a JDK 25+ Project Leyden AOT cache
@@ -30,6 +32,14 @@ public data class AotCacheRequest(
     val macRuntimeEntitlementsFile: File? = null,
     /** Target operating system (defaults to the current host OS). */
     val targetOs: TargetOs = TargetOs.current(),
+    /** Target CPU architecture (defaults to the current host architecture). */
+    val targetArch: TargetArch = TargetArch.current(),
+    /** Whether unsigned DLLs inside JARs are Authenticode-signed on Windows before training. */
+    val signJarLibraries: Boolean = false,
+    /** Optional Authenticode description stamped on JAR libraries before training. */
+    val windowsSigningDescription: String? = null,
+    /** Optional scratch directory for Windows JAR library signing. */
+    val signingWorkDir: File? = null,
 )
 
 @OptIn(ExperimentalNucleusPackagingApi::class)
@@ -52,6 +62,7 @@ internal object AotCacheStep {
         validateJdkVersion(request, effectiveAdapterCaching, services)
 
         val appDir = resolveAppDir(request.appDir)
+        signJarLibrariesBeforeTraining(config, request, appDir, services)
         val appJarDir = CoreAotCache.findAppJarDir(appDir)
         val cfgFile =
             appJarDir.listFiles()?.firstOrNull { it.extension == "cfg" }
@@ -151,6 +162,38 @@ internal object AotCacheStep {
         val directAppPayload =
             listOf("Contents/app", "app", "lib/app").any { File(dir, it).isDirectory }
         return if (directAppPayload) dir else CoreAotCache.findAppDir(dir)
+    }
+
+    private fun signJarLibrariesBeforeTraining(
+        config: PackagingConfig,
+        request: AotCacheRequest,
+        appDir: File,
+        services: PackagingServices,
+    ) {
+        if (!request.signJarLibraries || request.targetOs != TargetOs.Windows) return
+        val dist = config.nativeDistributions
+        val signing = dist.windows.signing
+        if (!signing.enabled) return
+        val ownedWorkDir = request.signingWorkDir == null
+        val workDir =
+            request.signingWorkDir ?: Files.createTempDirectory("nucleus-aot-signing").toFile()
+        try {
+            val description =
+                request.windowsSigningDescription
+                    ?: dist.appName
+                    ?: dist.packageName
+                    ?: appDir.name
+            WindowsAppImageSigner(
+                settings = signing,
+                description = description,
+                architecture = request.targetArch.toInternalArch(),
+                workDir = workDir,
+                exec = services.processExecutor,
+                logger = services.logger,
+            ).sign(appDir, WindowsAppImageSigner.Scope.JarLibraries)
+        } finally {
+            if (ownedWorkDir) workDir.deleteRecursively()
+        }
     }
 
     @Suppress("LongParameterList")

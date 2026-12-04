@@ -3,7 +3,7 @@ package dev.nucleusframework.desktop.application.internal.analyzer
 /**
  * A single reflection type entry discovered by static analysis.
  */
-public data class ReflectionEntry(
+internal data class ReflectionEntry(
     val type: String,
     val allDeclaredFields: Boolean = false,
     val allDeclaredMethods: Boolean = false,
@@ -19,7 +19,7 @@ public data class ReflectionEntry(
 /**
  * A single JNI type entry discovered by static analysis.
  */
-public data class JniEntry(
+internal data class JniEntry(
     val type: String,
     val methods: Set<MethodSignature> = emptySet(),
     val fields: Set<String> = emptySet(),
@@ -29,7 +29,7 @@ public data class JniEntry(
 /**
  * A method signature with name and parameter types.
  */
-public data class MethodSignature(
+internal data class MethodSignature(
     val name: String,
     val parameterTypes: List<String> = emptyList(),
 )
@@ -37,7 +37,7 @@ public data class MethodSignature(
 /**
  * A resource access pattern discovered by static analysis.
  */
-public data class ResourcePattern(
+internal data class ResourcePattern(
     val glob: String? = null,
     val bundle: String? = null,
     val module: String? = null,
@@ -50,7 +50,7 @@ public data class ResourcePattern(
  * kept separate so the Gradle task can log them without re-deriving the set.
  * They are included in [allReflectionEntries].
  */
-public data class AnalysisResult(
+internal data class AnalysisResult(
     val reflectionEntries: Set<ReflectionEntry> = emptySet(),
     val jniEntries: Set<JniEntry> = emptySet(),
     val resourcePatterns: Set<ResourcePattern> = emptySet(),
@@ -62,14 +62,14 @@ public data class AnalysisResult(
      * detector output, merged by type so each type appears only once with combined
      * methods/fields/flags.
      */
-    public val allReflectionEntries: Set<ReflectionEntry>
+    val allReflectionEntries: Set<ReflectionEntry>
         get() = mergeReflectionEntries(reflectionEntries + serviceLoaderEntries + projectClassEntries)
 
     /**
      * Merges this result with another. [projectClassEntries] are unioned (used when
      * partial scans are merged before the orphan pass attaches the final set once).
      */
-    public operator fun plus(other: AnalysisResult): AnalysisResult =
+    operator fun plus(other: AnalysisResult): AnalysisResult =
         AnalysisResult(
             reflectionEntries = reflectionEntries + other.reflectionEntries,
             jniEntries = jniEntries + other.jniEntries,
@@ -84,7 +84,7 @@ public data class AnalysisResult(
  * with combined methods, fields, and the union of boolean flags.
  * This prevents duplicate type entries in the output JSON.
  */
-public fun mergeReflectionEntries(entries: Set<ReflectionEntry>): Set<ReflectionEntry> =
+internal fun mergeReflectionEntries(entries: Set<ReflectionEntry>): Set<ReflectionEntry> =
     entries
         .groupBy { it.type }
         .map { (_, group) ->

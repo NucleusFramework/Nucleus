@@ -1,6 +1,12 @@
 package dev.nucleusframework.desktop.application.internal.electronbuilder
 
+import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.PublishSettings
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,22 +19,28 @@ import org.junit.Test
  * manifest), while artifacts and other providers are untouched.
  */
 class ElectronBuilderPublishConfigTest {
-    private fun publishSettings(): PublishSettings =
-        ProjectBuilder.builder().build().objects.newInstance(PublishSettings::class.java)
-
-    private fun render(publish: PublishSettings): String {
-        val yaml = StringBuilder()
-        ElectronBuilderConfigGenerator().generatePublishConfig(yaml, publish)
-        return yaml.toString()
+    private fun render(configure: PublishSettings.() -> Unit): String {
+        val dist = ProjectBuilder.builder().build().objects.newInstance(JvmApplicationDistributions::class.java)
+        dist.publish.configure()
+        return NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = dist.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = TargetFormat.Deb,
+                        fallbackPackageName = "demo",
+                        redactSecrets = false,
+                    ),
+            ).configYaml
     }
 
     @Test
     fun `s3 publish always emits publishAutoUpdate false`() {
-        val publish = publishSettings()
-        publish.s3.enabled = true
-        publish.s3.bucket = "my-bucket"
-
-        val yaml = render(publish)
+        val yaml =
+            render {
+                s3.enabled = true
+                s3.bucket = "my-bucket"
+            }
 
         assertTrue(yaml, yaml.contains("- provider: s3"))
         assertTrue(yaml, yaml.contains("publishAutoUpdate: false"))
@@ -36,12 +48,12 @@ class ElectronBuilderPublishConfigTest {
 
     @Test
     fun `github-only publish never emits publishAutoUpdate`() {
-        val publish = publishSettings()
-        publish.github.enabled = true
-        publish.github.owner = "owner"
-        publish.github.repo = "repo"
-
-        val yaml = render(publish)
+        val yaml =
+            render {
+                github.enabled = true
+                github.owner = "owner"
+                github.repo = "repo"
+            }
 
         assertTrue(yaml, yaml.contains("- provider: github"))
         assertFalse(yaml, yaml.contains("publishAutoUpdate"))
@@ -49,14 +61,14 @@ class ElectronBuilderPublishConfigTest {
 
     @Test
     fun `mixed providers suppress only the s3 manifest`() {
-        val publish = publishSettings()
-        publish.github.enabled = true
-        publish.github.owner = "owner"
-        publish.github.repo = "repo"
-        publish.s3.enabled = true
-        publish.s3.bucket = "my-bucket"
-
-        val yaml = render(publish)
+        val yaml =
+            render {
+                github.enabled = true
+                github.owner = "owner"
+                github.repo = "repo"
+                s3.enabled = true
+                s3.bucket = "my-bucket"
+            }
 
         // publishAutoUpdate: false appears exactly once (under the s3 entry, not the github entry).
         assertTrue(yaml, yaml.contains("- provider: github"))

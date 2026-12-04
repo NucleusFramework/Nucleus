@@ -4,6 +4,7 @@ package dev.nucleusframework.packaging
 
 import dev.nucleusframework.desktop.application.dsl.AotCacheCompatibility
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
+import dev.nucleusframework.desktop.application.dsl.DebSignMethod
 import dev.nucleusframework.desktop.application.dsl.DmgContentType
 import dev.nucleusframework.desktop.application.dsl.DmgFormat
 import dev.nucleusframework.desktop.application.dsl.ExactReachabilityMetadata
@@ -11,6 +12,8 @@ import dev.nucleusframework.desktop.application.dsl.FlathubArch
 import dev.nucleusframework.desktop.application.dsl.GarbageCollector
 import dev.nucleusframework.desktop.application.dsl.GraalvmChannel
 import dev.nucleusframework.desktop.application.dsl.GraalvmDistribution
+import dev.nucleusframework.desktop.application.dsl.MacOSDocumentRole
+import dev.nucleusframework.desktop.application.dsl.MacOSHandlerRank
 import dev.nucleusframework.desktop.application.dsl.NativeImageGarbageCollector
 import dev.nucleusframework.desktop.application.dsl.NativeImageMarch
 import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
@@ -231,5 +234,27 @@ internal object ExactReachabilityKindSerializer :
             ExactReachabilityMetadata.Kind.OFF to "off",
             ExactReachabilityMetadata.Kind.APP_PACKAGES to "appPackages",
             ExactReachabilityMetadata.Kind.PACKAGES to "packages",
+        ),
+    )
+
+internal object MacOSDocumentRoleSerializer :
+    MappingEnumSerializer<MacOSDocumentRole>(
+        "dev.nucleusframework.desktop.application.dsl.MacOSDocumentRole",
+        MacOSDocumentRole.entries.map { it to it.id },
+    )
+
+internal object MacOSHandlerRankSerializer :
+    MappingEnumSerializer<MacOSHandlerRank>(
+        "dev.nucleusframework.desktop.application.dsl.MacOSHandlerRank",
+        MacOSHandlerRank.entries.map { it to it.id },
+    )
+
+internal object DebSignMethodSerializer :
+    MappingEnumSerializer<DebSignMethod>(
+        "dev.nucleusframework.desktop.application.dsl.DebSignMethod",
+        listOf(
+            DebSignMethod.Detached to "detached",
+            DebSignMethod.DpkgSig to "dpkg-sig",
+            DebSignMethod.Debsig to "debsigs",
         ),
     )

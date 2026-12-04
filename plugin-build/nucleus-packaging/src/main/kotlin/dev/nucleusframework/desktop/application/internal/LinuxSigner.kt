@@ -17,7 +17,7 @@ import java.util.EnumSet
  * Signs Linux `.deb` / `.rpm` / `.AppImage` packages with a GPG key inside a throwaway `GNUPGHOME`
  * so the user's keyring is never touched, and exports the public key next to the signed artifacts.
  */
-public class LinuxSigner(
+internal class LinuxSigner(
     private val exec: ProcessExecutor,
     private val logger: NucleusLogger,
 ) {
@@ -26,7 +26,7 @@ public class LinuxSigner(
      * each one. Missing optional tools (`gpg`, `dpkg-sig`, `debsigs`, `rpmsign`) are warned and
      * skipped rather than failing the build.
      */
-    public fun sign(
+    fun sign(
         packages: List<File>,
         keyId: String,
         keyFile: File?,
@@ -68,7 +68,7 @@ public class LinuxSigner(
     /**
      * Exports just the public key for [keyId] to [destination], without touching any package.
      */
-    public fun exportPublicKey(
+    fun exportPublicKey(
         keyId: String,
         keyFile: File?,
         passphrase: String?,
