@@ -520,9 +520,12 @@ private object ArtifactToolchainResolver {
         }
         val cached = request.cacheDir.resolve("graalvm-reachability-metadata-${repoCfg.version}.zip")
         if (!cached.isFile) {
+            // Same artifact the Gradle plugin resolves
+            // (org.graalvm.buildtools:graalvm-reachability-metadata:<version>:repository@zip). Oracle's
+            // GitHub releases publish no such zip: that URL answers 404 and silently dropped L2.
             val url =
-                "https://github.com/oracle/graalvm-reachability-metadata/releases/download/" +
-                    "${repoCfg.version}/graalvm-reachability-metadata-${repoCfg.version}.zip"
+                "https://repo1.maven.org/maven2/org/graalvm/buildtools/graalvm-reachability-metadata/" +
+                    "${repoCfg.version}/graalvm-reachability-metadata-${repoCfg.version}-repository.zip"
             runCatching {
                 services.logger.lifecycle("Downloading Oracle GraalVM metadata repository v${repoCfg.version}...")
                 ToolchainDownloads.downloadAtomically(url = url, dest = cached, headers = defaultHeaders)

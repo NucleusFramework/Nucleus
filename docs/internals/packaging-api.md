@@ -163,3 +163,38 @@ GITHUB_REF=refs/tags/vdev ./gradlew -p plugin-build \
 # Build standalone GraalVM native CLI binary:
 ./gradlew -p plugin-build :cli:nativeBinary --no-configuration-cache
 ```
+
+A green `check` is not enough: package the Lab through the plugin (`:examples:lab:app:packageDistributionForCurrentOS`
+and `packageGraalvmNativeDistributionForCurrentOS`) and `examples/kotlin-toolchain-demo` through the CLI
+(`nucleus package`, `nucleus graalvm build`, `nucleus graalvm package`), then launch every result. Run the
+staged native binary (`build/nucleus/graalvm/dist/<name>/<name>`), not the raw `graalvm/compile/` output, which has
+no JNI libraries beside it and fails with `nucleus_tao native library is not available`.
+
+## Pitfalls & Abandoned Approaches
+
+- **The CLI as a second packaging pipeline (first version of #1016).** The CLI first reimplemented the whole
+  orchestration (`cli/pipeline/*Engine`, ~4k lines) next to the Gradle tasks, sharing only low-level helpers.
+  Abandoned: two implementations drift, and a third adapter (Kotlin Toolchain) would have needed a third copy.
+  Every packaging behaviour lives in `nucleus-packaging`; adapters only map their model to `PackagingConfig`,
+  resolve inputs and call stages.
+- **Stages written for one adapter only.** The first extraction moved the CLI's engines into the API while the
+  plugin kept its own jlink / jpackage / electron-builder / GraalVM tasks, so the heaviest stages existed twice
+  and Lab packaging did not exercise the API at all. Check that both adapters call the same stage
+  (`grep NucleusPackaging.` in `:plugin` and `:cli`), and treat the plugin's implementation as the reference when
+  merging: it is the one in production (Windows app-image signing, `Info.plist`, widgets, app links, DMG, …).
+- **`ignoredPackages` hides, it does not seal.** Excluding the `internal` packages from BCV kept ~250 declarations
+  public in the published JAR, usable by an external adapter without `apiCheck` noticing. Implementation code is
+  Kotlin `internal`; what `:plugin` / `:cli` genuinely need carries `@InternalNucleusPackagingApi`, declared in
+  BCV's `nonPublicMarkers`.
+- **L2 metadata from GitHub releases.** `NucleusToolchains.resolveOracleMetadataRepo` first downloaded
+  `github.com/oracle/graalvm-reachability-metadata/releases/download/<v>/…zip`, which does not exist (404). The
+  failure is only a warning, so the CLI silently built native images without L2. The repository ships on Maven
+  Central as `org.graalvm.buildtools:graalvm-reachability-metadata:<v>:repository@zip`, the artifact the Gradle
+  plugin resolves; both adapters must use it.
+- **A pinned Gradle daemon JVM breaks `checkRuntime`.** A `gradle/gradle-daemon-jvm.properties` asking for a
+  JetBrains 25 JVM (written by `:updateDaemonJvm` or the IDE) runs the daemon on Android Studio's JBR, which has no
+  `jpackage`. The Lab's 25 toolchain then resolves to that JBR and packaging fails with "'jpackage' is missing".
+  `-Dorg.gradle.java.home` does not override the file. Do not commit it.
+- **Moving and editing in the same commit.** Files moved from `:plugin` to `nucleus-packaging` and edited in the
+  same commit lose git's rename detection: ~17k moved lines showed up as deleted and re-added, and the PR could not
+  be reviewed. Move with `git mv` in a commit of its own, edit in the next one.
