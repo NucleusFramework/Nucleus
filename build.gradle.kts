@@ -236,13 +236,16 @@ tasks.register("reformatAll") {
     description = "Reformat all the Kotlin Code"
 
     dependsOn("ktlintFormat")
+    dependsOn(gradle.includedBuild("plugin-build").task(":nucleus-packaging:ktlintFormat"))
     dependsOn(gradle.includedBuild("plugin-build").task(":plugin:ktlintFormat"))
+    dependsOn(gradle.includedBuild("plugin-build").task(":cli:ktlintFormat"))
 }
 
 val publishAllToMavenLocal = tasks.register("publishAllToMavenLocal") {
     group = "publishing"
-    description = "Publishes all runtime libraries and the Gradle plugin to Maven Local."
+    description = "Publishes all runtime libraries, nucleus-packaging, and the Gradle plugin to Maven Local."
 
+    dependsOn(gradle.includedBuild("plugin-build").task(":nucleus-packaging:publishToMavenLocal"))
     dependsOn(gradle.includedBuild("plugin-build").task(":plugin:publishToMavenLocal"))
 }
 
@@ -250,6 +253,16 @@ gradle.projectsEvaluated {
     publishAllToMavenLocal.configure {
         dependsOn(subprojects.mapNotNull { it.tasks.findByName("publishToMavenLocal") })
     }
+}
+
+// publish-maven.yaml runs `publishAndReleaseToMavenCentral`, which only reaches this build's
+// projects: nucleus-packaging lives in the included plugin-build, so without this root task the
+// packaging API (consumed by external build-tool adapters) never reached Maven Central. The
+// Gradle plugin itself goes to the Plugin Portal (publish-plugin.yaml), with the API embedded.
+tasks.register("publishAndReleaseToMavenCentral") {
+    group = "publishing"
+    description = "Publishes nucleus-packaging from the included plugin-build to Maven Central."
+    dependsOn(gradle.includedBuild("plugin-build").task(":nucleus-packaging:publishAndReleaseToMavenCentral"))
 }
 
 tasks.register<Exec>("publishDevToMavenLocal") {
@@ -297,6 +310,7 @@ tasks.register("preMerge") {
                 .map { it.tasks.named("check") }
         },
     )
+    dependsOn(gradle.includedBuild("plugin-build").task(":nucleus-packaging:check"))
     dependsOn(gradle.includedBuild("plugin-build").task(":plugin:check"))
     dependsOn(gradle.includedBuild("plugin-build").task(":plugin:validatePlugins"))
 }

@@ -6,8 +6,8 @@
 package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeArch
-import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeInfo
 import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector.NativeOs
+import dev.nucleusframework.desktop.application.internal.transforms.requestPatchedRuntimeVariant
 import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentArch
@@ -18,20 +18,12 @@ import org.gradle.api.artifacts.transform.TransformAction
 import org.gradle.api.artifacts.transform.TransformOutputs
 import org.gradle.api.artifacts.transform.TransformParameters
 import org.gradle.api.attributes.Attribute
-import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.work.DisableCachingByDefault
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 @DisableCachingByDefault(because = "Stripping native libs from JARs is fast and not worth caching")
 internal abstract class CleanNativeLibsTransform : TransformAction<CleanNativeLibsTransform.Parameters> {
@@ -54,161 +46,38 @@ internal abstract class CleanNativeLibsTransform : TransformAction<CleanNativeLi
             return
         }
 
-        val targetOs = parameters.targetOs.get()
-        val targetArch = parameters.targetArch.get()
         val expectedOs =
-            mapOs(targetOs) ?: run {
+            mapOs(parameters.targetOs.get()) ?: run {
                 outputs.file(inputFile)
                 return
             }
         val expectedArch =
-            mapArch(targetArch) ?: run {
+            mapArch(parameters.targetArch.get()) ?: run {
                 outputs.file(inputFile)
                 return
             }
 
-        // First pass: determine which entries to remove
-        val entriesToRemove = collectEntriesToRemove(inputFile, expectedOs, expectedArch)
+        val entriesToRemove = NativeLibArchDetector.collectForeignNativeEntries(inputFile, expectedOs, expectedArch)
         if (entriesToRemove.isEmpty()) {
             outputs.file(inputFile)
             return
         }
 
-        // Second pass: copy JAR without removed entries
-        copyJarWithout(inputFile, outputs.file(inputFile.name), entriesToRemove)
-    }
-
-    private fun collectEntriesToRemove(
-        inputFile: File,
-        expectedOs: NativeOs,
-        expectedArch: NativeArch,
-    ): Set<String> {
-        val entriesToRemove = mutableSetOf<String>()
-        ZipInputStream(BufferedInputStream(inputFile.inputStream())).use { zis ->
-            var entry = zis.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory && NativeLibArchDetector.isNativeLib(entry.name)) {
-                    // Only process files with native extensions (.dll, .so, .dylib, .jnilib)
-                    // Never touch .class or other Java files
-                    val remove =
-                        shouldRemoveNativeLib(entry.name, expectedOs, expectedArch) {
-                            NativeLibArchDetector.readHeaderBytes(zis)
-                        }
-                    if (remove) {
-                        entriesToRemove.add(entry.name)
-                    }
-                }
-                entry = zis.nextEntry
-            }
-        }
-        return entriesToRemove
-    }
-
-    private fun copyJarWithout(
-        inputFile: File,
-        outputFile: File,
-        entriesToRemove: Set<String>,
-    ) {
-        ZipInputStream(BufferedInputStream(inputFile.inputStream())).use { zis ->
-            ZipOutputStream(BufferedOutputStream(FileOutputStream(outputFile))).use { zos ->
-                var entry = zis.nextEntry
-                while (entry != null) {
-                    val shouldSkip = !entry.isDirectory && entry.name in entriesToRemove
-                    if (!shouldSkip) copyEntry(entry, zis, zos)
-                    entry = zis.nextEntry
-                }
-            }
-        }
-    }
-
-    private fun copyEntry(
-        entry: ZipEntry,
-        zis: ZipInputStream,
-        zos: ZipOutputStream,
-    ) {
-        zos.putNextEntry(
-            ZipEntry(entry.name).apply {
-                time = entry.time
-                if (entry.method == ZipEntry.STORED) {
-                    method = ZipEntry.STORED
-                    size = entry.size
-                    compressedSize = entry.compressedSize
-                    crc = entry.crc
-                }
-            },
-        )
-        if (!entry.isDirectory) {
-            zis.copyTo(zos)
-        }
-        zos.closeEntry()
+        NativeLibArchDetector.copyJarWithout(inputFile, outputs.file(inputFile.name), entriesToRemove)
     }
 
     private fun mapOs(os: String): NativeOs? =
-        when (os) {
-            "windows" -> NativeOs.WINDOWS
-            "linux" -> NativeOs.LINUX
-            "macos" -> NativeOs.MACOS
-            else -> null
-        }
+        OS.entries.firstOrNull { it.id == os }?.let(::nativeOsFor)
 
     private fun mapArch(arch: String): NativeArch? =
-        when (arch) {
-            "x64" -> NativeArch.X64
-            "arm64" -> NativeArch.ARM64
-            else -> null
-        }
-}
-
-/**
- * Whether a native lib entry can be stripped from a JAR for the given target.
- *
- * Deliberately conservative: anything the detector can't pin down is kept, so an unrecognised
- * layout costs a few bytes rather than a missing library at runtime. Extracted from the transform
- * so the decision can be unit-tested without a Gradle artifact-transform execution.
- */
-internal fun shouldRemoveNativeLib(
-    entryPath: String,
-    expectedOs: NativeOs,
-    expectedArch: NativeArch,
-    readHeader: () -> ByteArray,
-): Boolean = shouldRemoveByInfo(NativeLibArchDetector.detectEntry(entryPath, readHeader), expectedOs, expectedArch)
-
-private fun shouldRemoveByInfo(
-    info: NativeInfo,
-    expectedOs: NativeOs,
-    expectedArch: NativeArch,
-): Boolean {
-    // Exotic/unsupported OS (freebsd, aix, android, etc.) → always remove
-    if (info.os == NativeOs.OTHER) return true
-    // Known OS that doesn't match target → remove
-    if (info.os != NativeOs.UNKNOWN && info.os != expectedOs) return true
-    // OS matches but exotic/unsupported arch (ppc, arm32, riscv, etc.) → remove
-    if (info.arch == NativeArch.OTHER) return true
-    // OS matches but arch doesn't → remove (unless arch is unknown/universal)
-    if (info.os == expectedOs &&
-        info.arch != NativeArch.UNKNOWN &&
-        info.arch != NativeArch.UNIVERSAL &&
-        info.arch != expectedArch
-    ) {
-        return true
-    }
-    return false
+        Arch.entries.firstOrNull { it.id == arch }?.let(::nativeArchFor)
 }
 
 private val NATIVE_LIBS_CLEANED = Attribute.of("native-libs-cleaned", Boolean::class.javaObjectType)
 
 internal fun registerCleanNativeLibsTransform(project: Project) {
-    val osName =
-        when (currentOS) {
-            OS.Windows -> "windows"
-            OS.Linux -> "linux"
-            OS.MacOS -> "macos"
-        }
-    val archName =
-        when (currentArch) {
-            Arch.X64 -> "x64"
-            Arch.Arm64 -> "arm64"
-        }
+    val osName = currentOS.id
+    val archName = currentArch.id
 
     project.dependencies.registerTransform(CleanNativeLibsTransform::class.java) { spec ->
         spec.from.attribute(NATIVE_LIBS_CLEANED, false)
@@ -217,44 +86,5 @@ internal fun registerCleanNativeLibsTransform(project: Project) {
         spec.parameters.targetArch.set(archName)
     }
 
-    // Kotlin Multiplatform desktop runtime classpaths resolve project dependencies to
-    // their `classes` + `resources` directory sub-variants (unlike plain JVM, which
-    // resolves to the jar variant). Those directories carry no `native-libs-cleaned`
-    // attribute, so requiring it makes artifact selection ambiguous, and the JAR-based
-    // transform can't clean directories anyway. Requesting the `jar` LibraryElements
-    // forces KMP project deps to resolve to their jar variant, restoring the same
-    // resolution as plain JVM so the cleanup transform applies uniformly.
-    val isMultiplatform = project.plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")
-    val jarLibraryElements =
-        project.objects.named(LibraryElements::class.java, LibraryElements.JAR)
-
-    project.configurations.configureEach { configuration ->
-        val name = configuration.name
-        if (name.endsWith("RuntimeClasspath", ignoreCase = true) && !name.contains("Test", ignoreCase = true)) {
-            // Skip Android configurations to avoid breaking Android builds.
-            // Android's dexing transforms produce directories, not JARs, so applying
-            // our JAR-based transform to Android configurations causes failures.
-            val isAndroid = configuration.attributes.keySet().any { it.name.startsWith("com.android") }
-            // Skip Compose Hot Reload dev classpath: its custom usage type
-            // (compose-dev-java-runtime) consumes project variants that can't be
-            // disambiguated when an extra attribute is added. Hot Reload runs the
-            // app in-place and never packages, so native-lib cleanup is a no-op.
-            val isHotReload = name.contains("HotReload", ignoreCase = true)
-            if (!isAndroid && !isHotReload) {
-                configuration.attributes.attribute(NATIVE_LIBS_CLEANED, true)
-                if (isMultiplatform) {
-                    configuration.attributes.attribute(
-                        LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
-                        jarLibraryElements,
-                    )
-                }
-            }
-        }
-    }
-
-    project.dependencies.artifactTypes.configureEach { artifactType ->
-        if (artifactType.name == "jar") {
-            artifactType.attributes.attribute(NATIVE_LIBS_CLEANED, false)
-        }
-    }
+    requestPatchedRuntimeVariant(project, NATIVE_LIBS_CLEANED)
 }

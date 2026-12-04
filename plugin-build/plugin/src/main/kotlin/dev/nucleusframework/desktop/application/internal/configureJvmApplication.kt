@@ -13,6 +13,10 @@ import dev.nucleusframework.desktop.application.dsl.PackagingBackend
 import dev.nucleusframework.desktop.application.dsl.PkgSettings
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
+import dev.nucleusframework.packaging.AppPropertiesRequest
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.RunJvmArgsRequest
+import dev.nucleusframework.packaging.TargetOs
 import dev.nucleusframework.desktop.application.internal.transforms.configureLayerDamageTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLcdTextDefaultTransform
 import dev.nucleusframework.desktop.application.internal.validation.validateMacBundleName
@@ -30,6 +34,7 @@ import dev.nucleusframework.desktop.application.tasks.AbstractMergeUpdateYmlTask
 import dev.nucleusframework.desktop.application.tasks.AbstractNotarizationTask
 import dev.nucleusframework.desktop.application.tasks.AbstractPatchCaCertificatesTask
 import dev.nucleusframework.desktop.application.tasks.AbstractPatchMacJvmTask
+import dev.nucleusframework.desktop.application.tasks.AbstractPrepareAppResourcesTask
 import dev.nucleusframework.desktop.application.tasks.AbstractProguardTask
 import dev.nucleusframework.desktop.application.tasks.AbstractRunAppXTask
 import dev.nucleusframework.desktop.application.tasks.AbstractRunStoreKitTask
@@ -37,6 +42,7 @@ import dev.nucleusframework.desktop.application.tasks.AbstractRunDistributableTa
 import dev.nucleusframework.desktop.application.tasks.AbstractServeUpdateFeedTask
 import dev.nucleusframework.desktop.application.tasks.AbstractStripNativeLibsFromJarsTask
 import dev.nucleusframework.desktop.application.tasks.AbstractSuggestModulesTask
+import dev.nucleusframework.desktop.application.tasks.toFlathubTaskInput
 import dev.nucleusframework.desktop.tasks.AbstractJarsFlattenTask
 import dev.nucleusframework.desktop.tasks.AbstractUnpackDefaultApplicationResourcesTask
 import dev.nucleusframework.internal.KOTLIN_JVM_PLUGIN_ID
@@ -53,7 +59,6 @@ import dev.nucleusframework.internal.utils.dir
 import dev.nucleusframework.internal.utils.excludeTransitiveDependencies
 import dev.nucleusframework.internal.utils.file
 import dev.nucleusframework.internal.utils.ioFile
-import dev.nucleusframework.internal.utils.ioFileOrNull
 import dev.nucleusframework.internal.utils.javaExecutable
 import dev.nucleusframework.internal.utils.jdkArch
 import dev.nucleusframework.internal.utils.provider
@@ -62,25 +67,10 @@ import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.JavaExec
-import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.jvm.tasks.Jar
 
-private val defaultJvmArgs: List<String> =
-    buildList {
-        add("-D$CONFIGURE_SWING_GLOBALS=true")
-        // Nucleus runtime modules load native libraries via JNI; without this flag
-        // JDK 24+ (JEP 472) emits warnings and future JDKs will refuse access.
-        add("--enable-native-access=ALL-UNNAMED")
-        if (currentOS == OS.MacOS) {
-            // The decorated-window module uses reflection on java.desktop internals
-            // (sun.awt.AWTAccessor) to obtain the native NSWindow pointer.
-            // These --add-opens ensure setAccessible works in modular JDKs.
-            add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
-            add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
-            add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
-        }
-    }
+private val defaultJvmArgs: List<String> = defaultDesktopJvmArgs(includeNativeAccess = true)
 internal const val NUCLEUS_TASK_GROUP = "nucleus"
 
 // todo: file associations
@@ -123,8 +113,8 @@ internal class CommonJvmDesktopTasks(
     val unpackDefaultResources: TaskProvider<AbstractUnpackDefaultApplicationResourcesTask>,
     val checkRuntime: TaskProvider<AbstractCheckNativeDistributionRuntime>,
     val suggestRuntimeModules: TaskProvider<AbstractSuggestModulesTask>,
-    val prepareAppResources: TaskProvider<Sync>,
-    val prepareSandboxedAppResources: TaskProvider<Sync>?,
+    val prepareAppResources: TaskProvider<AbstractPrepareAppResourcesTask>,
+    val prepareSandboxedAppResources: TaskProvider<AbstractPrepareAppResourcesTask>?,
     val createRuntimeImage: TaskProvider<AbstractJLinkTask>,
     val patchCaCertificates: TaskProvider<AbstractPatchCaCertificatesTask>?,
 )
@@ -201,39 +191,47 @@ private fun JvmApplicationContext.configureCommonJvmDesktopTasks(): CommonJvmDes
             null
         }
 
+    val appResourcesRootDir = app.nativeDistributions.appResourcesRootDir
+    val osId = currentOS.id
+    val targetId = targetTarget.id
+    val archId = targetArch.id
+
     val prepareAppResources =
-        tasks.register<Sync>(
+        tasks.register<AbstractPrepareAppResourcesTask>(
             taskNameAction = "prepare",
             taskNameObject = "appResources",
         ) {
-            val appResourcesRootDir = app.nativeDistributions.appResourcesRootDir
             if (appResourcesRootDir.isPresent) {
-                from(appResourcesRootDir.dir("common"))
-                from(appResourcesRootDir.dir(currentOS.id))
-                from(appResourcesRootDir.dir(targetTarget.id))
+                this.appResourcesRootDir.set(appResourcesRootDir)
+                resourceLayerFiles.from(
+                    project.fileTree(appResourcesRootDir.dir("common")),
+                    project.fileTree(appResourcesRootDir.dir(osId)),
+                    project.fileTree(appResourcesRootDir.dir(targetId)),
+                )
             }
-
-            into(jvmTmpDirForTask())
+            targetArchId.set(archId)
+            destinationDir.set(jvmTmpDirForTask())
         }
 
     // Separate resources task for the sandboxed pipeline, including extracted native libs
     val prepareSandboxedAppResources =
         if (extractNativeLibs != null) {
-            tasks.register<Sync>(
+            tasks.register<AbstractPrepareAppResourcesTask>(
                 taskNameAction = "prepare",
                 taskNameObject = "sandboxedAppResources",
             ) {
-                val appResourcesRootDir = app.nativeDistributions.appResourcesRootDir
                 if (appResourcesRootDir.isPresent) {
-                    from(appResourcesRootDir.dir("common"))
-                    from(appResourcesRootDir.dir(currentOS.id))
-                    from(appResourcesRootDir.dir(targetTarget.id))
+                    this.appResourcesRootDir.set(appResourcesRootDir)
+                    resourceLayerFiles.from(
+                        project.fileTree(appResourcesRootDir.dir("common")),
+                        project.fileTree(appResourcesRootDir.dir(osId)),
+                        project.fileTree(appResourcesRootDir.dir(targetId)),
+                    )
                 }
-
                 dependsOn(extractNativeLibs)
-                from(extractNativeLibs.flatMap { it.outputDir })
-
-                into(jvmTmpDirForTask())
+                extraDirs.from(extractNativeLibs.flatMap { it.outputDir })
+                targetArchId.set(archId)
+                destinationDir.set(jvmTmpDirForTask())
             }
         } else {
             null
@@ -285,63 +283,37 @@ private fun JvmApplicationContext.configureCommonJvmDesktopTasks(): CommonJvmDes
  * to the main resources of the JVM target.
  */
 private fun JvmApplicationContext.registerGenerateAppProperties() {
+    val resolvedProps =
+        project.provider {
+            NucleusPackaging.resolveAppProperties(
+                config = app.toPackagingConfig(),
+                request =
+                    AppPropertiesRequest(
+                        fallbackAppName = project.name,
+                        fallbackVersion = project.version.toString().takeIf { it != "unspecified" },
+                        mainClass = app.mainClass,
+                        targetOs = TargetOs.current(),
+                    ),
+            )
+        }
     val generateAppProperties =
         tasks.register<AbstractGenerateAppPropertiesTask>(
             taskNameAction = "generate",
             taskNameObject = "appProperties",
         ) {
-            appId.set(resolvedAppIdProvider())
-            val resolvedAppName = app.nativeDistributions.appName
-                ?: app.nativeDistributions.packageName
-                ?: project.name
-            appName.set(resolvedAppName)
-            // AUMID must match the electron-builder appId (used in NSIS/MSI shortcut properties)
-            val resolvedAumid = app.nativeDistributions.packageName?.let { "com.app.$it" }
-            resolvedAumid?.let { appAumid.set(it) }
-            // The app image's version, in full: jpackage.app-version has the SemVer suffix
-            // dropped on Windows and macOS, so this is the only place the app reads it from.
-            appVersion.set(configuredPackageVersionFor(TargetFormat.RawAppImage))
-            app.nativeDistributions.vendor?.let { appVendor.set(it) }
-            app.nativeDistributions.description?.let { appDescription.set(it) }
-            // Store the computed StartupWMClass so graalvm-runtime can use it as
-            // WM_CLASS and GNOME can match the window to the .desktop file icon.
-            val wmClass =
-                app.nativeDistributions.linux.startupWMClass
-                    ?.takeIf { it.isNotBlank() }
-                    ?: app.mainClass?.replace('.', '-')
-            wmClass?.let { startupWmClass.set(it) }
-            // The Linux packages name their .desktop file after the executable
-            // (`linux.packageName ?: packageName`, see `executableName` below), while the
-            // jpackage launcher GTK takes its Wayland app_id from is named after the root
-            // packageName. Baked so the Tao backend can send the entry's name as the app_id.
-            (app.nativeDistributions.linux.packageName ?: app.nativeDistributions.packageName)
-                ?.takeIf { it.isNotBlank() }
-                ?.let { linuxDesktopEntryId.set(it) }
-            // Resolve AppX StartupTask TaskId (MSIX auto-launch injection).
-            // electron-builder hardcodes TaskId="SlackStartup" in the injected manifest
-            // (legacy from its Slack origins) — this is the TaskId the runtime must use
-            // to match the installed MSIX package. Custom overrides are possible but
-            // require the user to patch the generated manifest themselves.
-            val appxSettings = app.nativeDistributions.windows.appx
-            if (appxSettings.addAutoLaunchExtension) {
-                val taskId = appxSettings.startupTaskId ?: "SlackStartup"
-                startupTaskId.set(taskId)
-            }
-            // The COM class the widgets board activates: the same CLSID the AppX manifest declares.
-            windowsWidgetsClsid.set(
-                project.provider {
-                    val distributions = app.nativeDistributions
-                    if (distributions.windows.widgets.definitions.isEmpty()) {
-                        null
-                    } else {
-                        WindowsWidgetsPackaging.clsid(WindowsWidgetsPackaging.identity(distributions)).toString()
-                    }
-                },
-            )
-            // Native images have no launcher .cfg for the idle-GC -D flag; bake it here too.
-            idleGc.set(project.provider { app.optIdleGc })
-            partialRedraw.set(project.provider { app.optPartialRedraw })
-            mallocArenas.set(project.provider { app.optMallocArenas })
+            appId.set(resolvedProps.map { it.appId })
+            appName.set(project.provider { resolvedProps.get().appName })
+            appAumid.set(resolvedProps.map { it.appAumid })
+            appVersion.set(project.provider { resolvedProps.get().appVersion })
+            appVendor.set(project.provider { resolvedProps.get().appVendor })
+            appDescription.set(project.provider { resolvedProps.get().appDescription })
+            startupWmClass.set(project.provider { resolvedProps.get().startupWmClass })
+            linuxDesktopEntryId.set(project.provider { resolvedProps.get().linuxDesktopEntryId })
+            startupTaskId.set(project.provider { resolvedProps.get().startupTaskId })
+            windowsWidgetsClsid.set(project.provider { resolvedProps.get().windowsWidgetsClsid })
+            idleGc.set(resolvedProps.map { it.idleGc })
+            partialRedraw.set(resolvedProps.map { it.partialRedraw })
+            mallocArenas.set(resolvedProps.map { it.mallocArenas })
             outputDir.set(appTmpDir.dir("app-properties"))
         }
 
@@ -402,9 +374,9 @@ private fun JvmApplicationContext.configurePackagingTasks(commonTasks: CommonJvm
     // proguard is off the runtime jars — and thus the marker shas — are identical, so the default
     // manifest matches the release strip output too).
     if (stripNativeLibsFromJars != null && buildType === app.buildTypes.default) {
-        commonTasks.prepareSandboxedAppResources?.configure { sync ->
-            sync.dependsOn(stripNativeLibsFromJars)
-            sync.from(stripNativeLibsFromJars.flatMap { it.manifestOutputDir })
+        commonTasks.prepareSandboxedAppResources?.configure { prep ->
+            prep.dependsOn(stripNativeLibsFromJars)
+            prep.extraDirs.from(stripNativeLibsFromJars.flatMap { it.manifestOutputDir })
         }
     }
 
@@ -590,7 +562,7 @@ private fun JvmApplicationContext.configurePackagingTasks(commonTasks: CommonJvm
 
 /** Registers `runStoreKit`: the app as a development bundle served by StoreKit Testing. */
 private fun JvmApplicationContext.registerRunStoreKit(
-    prepareAppResources: TaskProvider<Sync>,
+    prepareAppResources: TaskProvider<AbstractPrepareAppResourcesTask>,
     runProguard: Provider<AbstractProguardTask>?,
 ) {
     tasks.register<AbstractRunStoreKitTask>(
@@ -986,7 +958,7 @@ private fun JvmApplicationContext.configureProguardTask(
 private fun JvmApplicationContext.configurePackageTask(
     packageTask: AbstractJPackageTask,
     createRuntimeImage: TaskProvider<AbstractJLinkTask>? = null,
-    prepareAppResources: TaskProvider<Sync>? = null,
+    prepareAppResources: TaskProvider<AbstractPrepareAppResourcesTask>? = null,
     checkRuntime: TaskProvider<AbstractCheckNativeDistributionRuntime>? = null,
     unpackDefaultResources: TaskProvider<AbstractUnpackDefaultApplicationResourcesTask>,
     runProguard: Provider<AbstractProguardTask>? = null,
@@ -1009,8 +981,7 @@ private fun JvmApplicationContext.configurePackageTask(
 
     prepareAppResources?.let { prepareResources ->
         packageTask.dependsOn(prepareResources)
-        val resourcesDir = packageTask.project.layout.dir(prepareResources.map { it.destinationDir })
-        packageTask.appResourcesDir.set(resourcesDir)
+        packageTask.appResourcesDir.set(prepareResources.flatMap { it.destinationDir })
     }
 
     checkRuntime?.let { checkRuntimeTask ->
@@ -1044,6 +1015,11 @@ private fun JvmApplicationContext.configurePackageTask(
         },
     )
     packageTask.javaHome.set(app.javaHomeProvider)
+    packageTask.packagingConfig.set(project.provider { app.toPackagingConfig() })
+    packageTask.fallbackAppName.set(project.name)
+    packageTask.fallbackVersion.set(project.provider { project.version.toString().takeIf { it != "unspecified" } })
+    packageTask.projectDirPath.set(project.projectDir)
+    packageTask.rootProjectDirPath.set(project.rootProject.projectDir)
 
     wirePackageTaskJars(packageTask, runProguard, flattenJars, stripNativeLibs)
 
@@ -1063,7 +1039,7 @@ private fun JvmApplicationContext.configurePackageTask(
             }
             if (sandboxed) {
                 val nativeLibPath = if (currentOS == OS.MacOS) "\$APPDIR/../Frameworks" else "\$APPDIR/resources"
-                args = args + sandboxingJvmArgs(nativeLibPath)
+                args = args + SandboxMarkers.sandboxingJvmArgs(nativeLibPath)
             }
             args
         },
@@ -1375,7 +1351,7 @@ internal fun JvmApplicationContext.configurePlatformSettings(
 
 private fun JvmApplicationContext.configureRunTask(
     exec: JavaExec,
-    prepareAppResources: TaskProvider<Sync>,
+    prepareAppResources: TaskProvider<AbstractPrepareAppResourcesTask>,
     runProguard: Provider<AbstractProguardTask>?,
     patchMacJvmTask: TaskProvider<AbstractPatchMacJvmTask>?,
 ) {
@@ -1441,40 +1417,25 @@ private fun JvmApplicationContext.configureRunTask(
  * The JVM arguments of a development launch (`run`, `runStoreKit`): app identity, updater test
  * switches, Dock name and icon, resources directory, splash, debug and dev AOT.
  */
-private fun JvmApplicationContext.devJvmArgs(prepareAppResources: TaskProvider<Sync>): List<String> =
+private fun JvmApplicationContext.devJvmArgs(
+    prepareAppResources: TaskProvider<AbstractPrepareAppResourcesTask>,
+): List<String> =
     arrayListOf<String>().apply {
-        addAll(defaultJvmArgs)
-        // Same collector in dev as in the packaged app; before app.jvmArgs so an
-        // explicit -XX:+Use…GC there still wins.
-        app.garbageCollector?.let { addAll(it.jvmArgs) }
-        add("-D$APP_EXECUTABLE_TYPE=$EXECUTABLE_TYPE_DEV")
-        add("-D$APP_ID=${resolvedAppIdProvider().get()}")
-        // ./gradlew run -Pnucleus.updater.simulate=update / -Pnucleus.updater.feedUrl=<dir or url>
-        UpdaterLaunchSettings.systemProperties(project.providers).forEach { (key, value) -> add("-D$key=$value") }
-
-        if (currentOS == OS.MacOS) {
-            val dockName =
-                app.nativeDistributions.appName
-                    ?: app.nativeDistributions.packageName
-                    ?: project.name
-            add("-Dapple.awt.application.name=$dockName")
-            val file = app.nativeDistributions.macOS.iconFile.ioFileOrNull
-            if (file != null) add("-Xdock:icon=$file")
-        }
-
-        addAll(app.jvmArgs)
-        // debug { } and -Pnucleus.debug: the run task only, never a package
         val debugProperty = project.providers.gradleProperty(NUCLEUS_DEBUG_GRADLE_PROPERTY).orNull
-        addAll(nucleusDebugJvmArgs(app, debugProperty, project.logger))
-        val appResourcesDir = prepareAppResources.get().destinationDir
-        add("-D$APP_RESOURCES_DIR=${appResourcesDir.absolutePath}")
-
-        app.nativeDistributions.splashImage?.let { splash ->
-            val splashFile = appResourcesDir.resolve(splash)
-            if (splashFile.exists()) {
-                add("-splash:${splashFile.absolutePath}")
-            }
-        }
+        addAll(
+            NucleusPackaging.runJvmArgs(
+                config = app.toPackagingConfig(),
+                request =
+                    RunJvmArgsRequest(
+                        fallbackAppName = project.name,
+                        projectDir = project.projectDir,
+                        appResourcesDir = prepareAppResources.get().destinationDir.get().asFile,
+                        debugSwitches = NucleusDebugFlags.parseSwitches(debugProperty),
+                        extraSystemProperties = UpdaterLaunchSettings.systemProperties(project.providers),
+                    ),
+                services = project.logger.asPackagingServices(),
+            ),
+        )
 
         // Dev mode AOT: ./gradlew run -Paot=train|on|auto|off
         val aotCacheDir =
@@ -1548,25 +1509,6 @@ private fun JvmApplicationContext.configurePackageUberJarForCurrentOS(
 }
 
 /**
- * Builds the list of JVM args needed for sandboxing (loading native libs from the resources directory
- * instead of extracting them at runtime).
- *
- * JNA-specific args are always included: they are harmless if JNA is not on the classpath
- * (the JVM simply ignores unknown system properties).
- *
- * Native libs are extracted flat into [resourcesPath] (no platform subdirectories),
- * so a single directory entry is sufficient for all lookup mechanisms.
- */
-private fun sandboxingJvmArgs(resourcesPath: String): List<String> =
-    listOf(
-        "-Djava.library.path=$resourcesPath",
-        "-Djna.nounpack=true",
-        "-Djna.nosys=true",
-        "-Djna.boot.library.path=$resourcesPath",
-        "-Djna.library.path=$resourcesPath",
-    )
-
-/**
  * Registers (or reuses) the per-project task that produces a vtool-patched
  * copy of the source JDK's `java` binary for Liquid Glass. Shared across run
  * tasks of all build types since inputs (javaHome, SDK/min version) are
@@ -1606,75 +1548,37 @@ private fun JvmApplicationContext.registerPatchMacJvmTask(
     }
 }
 
-/**
- * `linux { flathub { } }` resolved for the generator and the `Tar` packaging, or `null` without an
- * `appId`. Every value is read when the task runs, from the DSL as a whole.
- */
-internal fun JvmApplicationContext.flathubSpecOrNull(): Provider<FlathubSpec>? {
-    val distributions = app.nativeDistributions
-    val linux = distributions.linux
-    val flathub = linux.flathub
-    val appId = flathub.appId ?: return null
-    val version = packageVersionFor(TargetFormat.Tar)
-    val graalvm = app.graalvm
-    val imageName = graalvm.imageName.orElse(packageNameProvider)
-    return project.provider {
-        val packageName = packageNameProvider.get()
-        FlathubSpec(
-            appId = appId,
-            name = distributions.appName ?: packageName,
-            version =
-                project.findProperty("nucleus.flathub.releaseVersion")?.toString()
-                    ?: flathub.releaseVersion
-                    ?: version.get(),
-            archiveVersion = version.get(),
-            releaseDate =
-                project.findProperty("nucleus.flathub.releaseDate")?.toString()
-                    ?: java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString(),
-            runtime = flathub.runtime,
-            runtimeVersion = flathub.runtimeVersion,
-            sdk = flathub.sdk,
-            finishArgs = flathub.finishArgs,
-            executable =
-                flathub.executable
-                    ?: if (graalvm.isEnabled.get()) imageName.get() else "bin/$packageName",
-            summary = flathub.summary.orEmpty(),
-            description = flathub.description ?: distributions.description.orEmpty(),
-            projectLicense = flathub.projectLicense.orEmpty(),
-            developerId = flathub.developerId ?: appId.substringBeforeLast('.'),
-            developerName = flathub.developerName ?: distributions.vendor.orEmpty(),
-            homepage = distributions.homepage,
-            bugtrackerUrl = flathub.bugtrackerUrl,
-            vcsBrowserUrl = flathub.vcsBrowserUrl,
-            categories =
-                flathub.categories.ifEmpty {
-                    (linux.appCategory ?: linux.menuGroup)
-                        ?.split(';')
-                        ?.map(String::trim)
-                        ?.filter(String::isNotEmpty)
-                        .orEmpty()
-                },
-            keywords = flathub.keywords,
-            brandingLight = flathub.brandingLight,
-            brandingDark = flathub.brandingDark,
-            screenshots = flathub.screenshots.toList(),
-            mimeTypes = linux.fileAssociations.map { FlathubMimeType(it.mimeType, it.extension, it.description) },
-            urlSchemes = distributions.protocols.flatMap { it.schemes },
-            arches = flathub.arches.sortedBy { it.ordinal },
-        )
-    }
-}
-
 /** Gives a `Tar` package task the Flathub metadata to bundle under `share/` when `flathub { }` is set. */
 internal fun JvmApplicationContext.configureFlathubMetadata(
     task: AbstractElectronBuilderPackageTask,
     targetFormat: TargetFormat,
 ) {
     if (targetFormat != TargetFormat.Tar) return
-    val spec = flathubSpecOrNull() ?: return
     val linux = app.nativeDistributions.linux
-    task.flathubSpec.set(spec)
-    task.flathubIcon.set(linux.flathub.iconFile.orElse(linux.iconFile))
+    val flathub = linux.flathub
+    if (flathub.appId == null) return
+    val version = packageVersionFor(TargetFormat.Tar)
+    val graalvm = app.graalvm
+    val imageName = graalvm.imageName.orElse(packageNameProvider)
+    val releaseVersionOverride = project.findProperty("nucleus.flathub.releaseVersion")?.toString()
+    val releaseDateOverride = project.findProperty("nucleus.flathub.releaseDate")?.toString()
+    task.flathubExecutable.set(
+        project.provider {
+            flathub.executable
+                ?: if (graalvm.isEnabled.get()) imageName.get() else "bin/${packageNameProvider.get()}"
+        },
+    )
+    task.flathubReleaseVersion.set(
+        project.provider {
+            releaseVersionOverride ?: flathub.releaseVersion ?: version.get()
+        },
+    )
+    task.flathubReleaseDate.set(
+        project.provider {
+            releaseDateOverride ?: java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
+        },
+    )
+    task.flathubIcon.set(flathub.iconFile.orElse(linux.iconFile))
 }
 
 /**
@@ -1683,15 +1587,33 @@ internal fun JvmApplicationContext.configureFlathubMetadata(
  */
 private fun JvmApplicationContext.registerFlathubRepositoryIfNeeded() {
     val flathub = app.nativeDistributions.linux.flathub
-    val spec = flathubSpecOrNull() ?: return
-    val appId = flathub.appId
+    val appId = flathub.appId ?: return
+    val fallbackVersion = packageVersionFor(TargetFormat.Tar)
+    val fallbackName = packageNameProvider
+    val graalvmEnabled = app.graalvm.isEnabled
+    val graalvmImageName = app.graalvm.imageName.orElse(fallbackName)
+    val releaseVersionOverride = project.findProperty("nucleus.flathub.releaseVersion")?.toString()
+    val releaseDateOverride = project.findProperty("nucleus.flathub.releaseDate")?.toString()
 
     tasks.register<AbstractGenerateFlathubRepositoryTask>(
         taskNameAction = "generate",
         taskNameObject = "flathubRepository",
     ) {
         description = "Writes the Flathub manifest of the app, which repackages its released tar.gz"
-        this.spec.set(spec)
+        flathubInput.set(
+            project.provider {
+                val config = app.toPackagingConfig()
+                val pkgName = fallbackName.get()
+                val execFallback = if (graalvmEnabled.get()) graalvmImageName.get() else "bin/$pkgName"
+                config.toFlathubTaskInput(
+                    fallbackPackageName = pkgName,
+                    fallbackVersion = fallbackVersion.get(),
+                    fallbackExecutableName = execFallback,
+                    releaseVersionOverride = releaseVersionOverride,
+                    releaseDateOverride = releaseDateOverride,
+                )
+            },
+        )
         flathub.archiveUrl?.let(archiveUrl::set)
         project.findProperty("nucleus.flathub.localArchive")?.let { localArchive.set(project.file(it)) }
         outputDir.set(flathub.outputDir.orElse(project.layout.buildDirectory.dir("flathub/$appId")))

@@ -3,7 +3,6 @@ package dev.nucleusframework.desktop.application.dsl
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.model.ObjectFactory
-import java.io.Serializable
 import javax.inject.Inject
 
 /**
@@ -132,25 +131,5 @@ abstract class FlathubSettings {
         caption: String? = null,
     ) {
         screenshots.add(FlathubScreenshot(url, caption))
-    }
-}
-
-/** A Flathub architecture: its Flatpak name and the `{arch}` of [FlathubSettings.archiveUrl]. */
-enum class FlathubArch(
-    val flatpakArch: String,
-    val archiveArch: String,
-) {
-    X86_64("x86_64", "x64"),
-    AARCH64("aarch64", "arm64"),
-}
-
-/** A store screenshot of [FlathubSettings]. */
-data class FlathubScreenshot(
-    val url: String,
-    val caption: String?,
-) : Serializable {
-    /** Serialization constants. */
-    companion object {
-        private const val serialVersionUID: Long = 1L
     }
 }

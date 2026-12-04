@@ -2,12 +2,15 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * `fileAssociation(...)` reached every Windows format but AppX (#922), so a Store install could
@@ -30,13 +33,17 @@ class ElectronBuilderAppXFileAssociationsConfigTest {
         distributions: JvmApplicationDistributions,
         targetFormat: TargetFormat,
     ): String =
-        ElectronBuilderConfigGenerator().generateConfig(
-            distributions = distributions,
-            targetFormat = targetFormat,
-            appImageDir = File("."),
-            targetArch = Arch.X64,
-            executableName = "demo",
-        )
+        NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = targetFormat,
+                        fallbackPackageName = "Demo",
+                        targetArch = TargetArch.X64,
+                        executableName = "demo",
+                    ),
+            ).configYaml
 
     @Test
     fun `appx gets the windows file associations`() {

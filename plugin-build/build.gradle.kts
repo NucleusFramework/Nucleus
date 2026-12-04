@@ -3,11 +3,21 @@ import dev.detekt.gradle.Detekt
 plugins {
     `java-base`
     alias(libs.plugins.kotlin) apply false
+    alias(libs.plugins.kotlinxSerialization) apply false
     alias(libs.plugins.pluginPublish) apply false
+    alias(libs.plugins.vanniktechMavenPublish) apply false
+    alias(libs.plugins.binaryCompatibilityValidator)
     alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.lighthouse)
     alias(libs.plugins.versionCheck)
+}
+
+apiValidation {
+    // :plugin and :cli are build-tool adapters; only :nucleus-packaging publishes the packaging API.
+    ignoredProjects.addAll(listOf("plugin", "cli"))
+    // Adapter-shared helpers inside internal packages are hidden behind @InternalNucleusPackagingApi.
+    nonPublicMarkers.add("dev.nucleusframework.packaging.InternalNucleusPackagingApi")
 }
 
 val resolvedVersion =
@@ -62,7 +72,15 @@ fun Project.configurePluginBuildQuality() {
 
 configurePluginBuildQuality()
 
+project(":nucleus-packaging") {
+    configurePluginBuildQuality()
+}
+
 project(":plugin") {
+    configurePluginBuildQuality()
+}
+
+project(":cli") {
     configurePluginBuildQuality()
 }
 

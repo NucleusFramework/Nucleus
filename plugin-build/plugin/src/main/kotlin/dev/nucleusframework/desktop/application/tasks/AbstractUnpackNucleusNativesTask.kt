@@ -1,9 +1,10 @@
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.files.nucleusNativeEntries
-import dev.nucleusframework.desktop.application.internal.files.nucleusPackagingOnlyEntries
-import dev.nucleusframework.desktop.application.internal.files.unpackNucleusNativeLibs
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.TargetArch
+import dev.nucleusframework.packaging.TargetOs
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
@@ -55,17 +56,31 @@ abstract class AbstractUnpackNucleusNativesTask : AbstractNucleusTask() {
     /** Writes [strippedJar] and refills [libsDir] from [uberJar]. */
     @TaskAction
     fun unpack() {
-        val libs = libsDir.get().asFile
-        libs.deleteRecursively()
         val source = uberJar.get().asFile
-        unpackNucleusNativeLibs(
-            sourceJar = source,
-            targetJar = strippedJar.get().asFile,
-            libsDir = libs,
-            platformDir = platformDir.get(),
-            nucleusEntries = source.nucleusNativeEntries(),
+        val outJar = strippedJar.get().asFile
+        val (targetOs, targetArch) = resolveTarget(platformDir.get())
+        NucleusPackaging.unpackNucleusNatives(
+            jars = listOf(source),
+            mainJar = source,
+            outJarsDir = outJar.parentFile,
+            nativesDir = libsDir.get().asFile,
+            targetOs = targetOs,
+            targetArch = targetArch,
+            services = logger.asPackagingServices(),
             droppedEntries = droppedEntries.get(),
-            packagingOnly = source.nucleusPackagingOnlyEntries(),
+            requireBundledMarker = false,
+            singleOutputJar = outJar,
         )
     }
+
+    private fun resolveTarget(platformDir: String): Pair<TargetOs, TargetArch> =
+        when (platformDir) {
+            "win32-x64" -> TargetOs.Windows to TargetArch.X64
+            "win32-aarch64" -> TargetOs.Windows to TargetArch.Arm64
+            "darwin-x64" -> TargetOs.MacOS to TargetArch.X64
+            "darwin-aarch64" -> TargetOs.MacOS to TargetArch.Arm64
+            "linux-x64" -> TargetOs.Linux to TargetArch.X64
+            "linux-aarch64" -> TargetOs.Linux to TargetArch.Arm64
+            else -> error("Unsupported Nucleus native platform directory: $platformDir")
+        }
 }

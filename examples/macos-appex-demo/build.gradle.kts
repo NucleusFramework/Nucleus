@@ -77,7 +77,7 @@ val appImageTasks =
     setOf(
         "createDistributable",
         "createReleaseDistributable",
-        "embedGraalvmAppExtensions",
-        "embedReleaseGraalvmAppExtensions",
+        "packageGraalvmNative",
+        "packageReleaseGraalvmNative",
     )
 tasks.matching { it.name in appImageTasks }.configureEach { dependsOn(buildAppex) }
