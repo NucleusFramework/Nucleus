@@ -7,21 +7,23 @@
 
 package dev.nucleusframework.desktop.application.internal
 
-import dev.nucleusframework.packaging.NucleusLogger
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
+import dev.nucleusframework.packaging.NucleusLogger
 import java.io.File
 
 /** Executable type value reported during development / raw app-image runs. */
-public const val EXECUTABLE_TYPE_DEV: String = "dev"
+internal const val EXECUTABLE_TYPE_DEV: String = "dev"
 
 /** Marker filename written for GraalVM native images that have no jpackage `.cfg` launcher. */
-public const val EXECUTABLE_TYPE_MARKER: String = ".nucleus-executable-type"
+internal const val EXECUTABLE_TYPE_MARKER: String = ".nucleus-executable-type"
 
 private const val JAVA_OPTIONS_SECTION = "[JavaOptions]"
 private const val JAVA_OPTIONS_PREFIX = "java-options="
 private const val EXECUTABLE_TYPE_OPTION_PREFIX = "$JAVA_OPTIONS_PREFIX-D$APP_EXECUTABLE_TYPE="
 
 /** Runtime `nucleus.executable.type` identifier for this [TargetFormat]. */
+@InternalNucleusPackagingApi
 public val TargetFormat.executableTypeValue: String
     get() =
         when (this) {
@@ -46,14 +48,14 @@ public val TargetFormat.executableTypeValue: String
         }
 
 /** Returns every launcher `.cfg` file (excluding `jvm.cfg`) inside [appImageDir]. */
-public fun findLauncherCfgFiles(appImageDir: File): List<File> =
+internal fun findLauncherCfgFiles(appImageDir: File): List<File> =
     appImageDir
         .walkTopDown()
         .filter { it.isFile && it.extension.equals("cfg", ignoreCase = true) && it.name != "jvm.cfg" }
         .toList()
 
 /** Returns the first launcher `.cfg` file (excluding `jvm.cfg`) inside [appImageDir], or `null`. */
-public fun findLauncherCfg(appImageDir: File): File? =
+internal fun findLauncherCfg(appImageDir: File): File? =
     appImageDir
         .walkTopDown()
         .firstOrNull { it.isFile && it.extension.equals("cfg", ignoreCase = true) && it.name != "jvm.cfg" }
@@ -62,7 +64,7 @@ public fun findLauncherCfg(appImageDir: File): File? =
  * Stamps [targetFormat]'s `nucleus.executable.type` into every jpackage launcher `.cfg` inside
  * [appImageDir], or writes [EXECUTABLE_TYPE_MARKER] for GraalVM native images without `.cfg` files.
  */
-public fun updateExecutableTypeInAppImage(
+internal fun updateExecutableTypeInAppImage(
     appImageDir: File,
     targetFormat: TargetFormat,
     logger: NucleusLogger,

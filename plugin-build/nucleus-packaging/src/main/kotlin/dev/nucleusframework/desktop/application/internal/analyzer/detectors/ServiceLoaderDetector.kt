@@ -13,15 +13,15 @@ import java.util.jar.JarFile
  * - Reflection entries for each implementation class (with no-arg constructor)
  * - A resource pattern for the service file itself
  */
-public object ServiceLoaderDetector {
+internal object ServiceLoaderDetector {
     /** Reflection entries and resource patterns discovered from `META-INF/services/` files. */
-    public data class ServiceResult(
+    data class ServiceResult(
         val reflectionEntries: Set<ReflectionEntry>,
         val resourcePatterns: Set<ResourcePattern>,
     )
 
     /** Scans [jarFile] for `META-INF/services/` descriptors and returns the discovered [ServiceResult]. */
-    public fun detect(jarFile: JarFile): ServiceResult {
+    fun detect(jarFile: JarFile): ServiceResult {
         val reflectionEntries = mutableSetOf<ReflectionEntry>()
         val resourcePatterns = mutableSetOf<ResourcePattern>()
 
@@ -54,7 +54,7 @@ public object ServiceLoaderDetector {
     /**
      * Parses a META-INF/services/ file, returning implementation class names.
      */
-    public fun parseServiceFile(input: InputStream): List<String> =
+    fun parseServiceFile(input: InputStream): List<String> =
         input.bufferedReader().useLines { lines ->
             lines
                 .map { it.substringBefore('#').trim() }

@@ -21,7 +21,7 @@ private val HEADLESS_SKIP_METADATA =
     )
 
 /** Summary counts returned by [filterLibraryMetadata]. */
-public data class LibraryMetadataFilterResult(
+internal data class LibraryMetadataFilterResult(
     val includedCount: Int,
     val skippedCount: Int,
 )
@@ -35,7 +35,7 @@ public data class LibraryMetadataFilterResult(
  * Files without `matchPackages` are always included unless skipped by [headless].
  */
 @Suppress("LongParameterList")
-public fun filterLibraryMetadata(
+internal fun filterLibraryMetadata(
     classpathFiles: Collection<File>,
     targetJavaVersion: Int,
     headless: Boolean,
@@ -96,7 +96,7 @@ public fun filterLibraryMetadata(
  *
  * Returns the number of registered resource globs.
  */
-public fun generateProjectResourceMetadata(
+internal fun generateProjectResourceMetadata(
     resourceDirs: Iterable<File>,
     outputDir: File,
     logger: NucleusLogger,

@@ -7,12 +7,12 @@ package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.dsl.AotCacheCompatibility
 import dev.nucleusframework.desktop.application.dsl.WindowsSigningSettings
-import dev.nucleusframework.desktop.application.internal.CoreAotCache
-import dev.nucleusframework.desktop.application.internal.CoreArgFile
 import dev.nucleusframework.desktop.application.internal.JvmRuntimeProperties
-import dev.nucleusframework.desktop.application.internal.WindowsAppImageSigner
+import dev.nucleusframework.desktop.application.internal.asCoreExec
 import dev.nucleusframework.desktop.application.internal.asPackagingServices
+import dev.nucleusframework.desktop.application.internal.toConfig
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
+import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.currentArch
 import dev.nucleusframework.internal.utils.notNullProperty
 import dev.nucleusframework.internal.utils.nullableProperty
@@ -22,6 +22,9 @@ import dev.nucleusframework.packaging.DistributionsConfig
 import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.TargetArch
+import dev.nucleusframework.packaging.WindowsConfig
+import dev.nucleusframework.packaging.WindowsSigningConfig
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -38,45 +41,9 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
 
-internal const val AOT_CACHE_FILENAME = CoreAotCache.AOT_CACHE_FILENAME
-
-internal fun buildAotJavaArgs(
-    classpath: String,
-    javaOptions: List<String>,
-    mainClass: String,
-    aotCacheFile: File,
-    tuningArgs: List<String> = emptyList(),
-): List<String> = CoreAotCache.buildAotJavaArgs(classpath, javaOptions, mainClass, aotCacheFile, tuningArgs)
-
-internal fun buildAotAdapterCachingArgs(adapterCaching: Boolean): List<String> =
-    CoreAotCache.buildAotAdapterCachingArgs(adapterCaching)
-
-internal fun buildAotTrainingTuningArgs(
-    adapterCachingArgs: List<String>,
-    extraArgs: List<String>,
-): List<String> = CoreAotCache.buildAotTrainingTuningArgs(adapterCachingArgs, extraArgs)
-
-internal fun writeJavaArgFile(
-    file: File,
-    args: List<String>,
-) = CoreArgFile.writeArgFile(file, args)
-
-internal fun escapeArgForArgFile(arg: String): String = CoreArgFile.escapeToken(arg)
-
-internal fun buildAotTempFileCandidateDirs(
-    appDir: File,
-    aotCacheFile: File,
-    tmpDirPath: String? = System.getProperty("java.io.tmpdir"),
-): List<File> = CoreAotCache.buildAotTempFileCandidateDirs(appDir, aotCacheFile, tmpDirPath)
-
-internal fun createAotTempFileWithFallback(
-    prefix: String,
-    suffix: String,
-    candidateDirs: List<File>,
-): File = CoreAotCache.createAotTempFileWithFallback(prefix, suffix, candidateDirs)
-
 /**
- * Generates a JDK 25+ AOT cache for a Compose Desktop distributable.
+ * Generates a JDK 25+ AOT cache for a Compose Desktop distributable via
+ * [NucleusPackaging.generateAotCache].
  *
  * The application **must** self-terminate during training by calling `System.exit(0)`.
  * Use `AotRuntime.isTraining()` from the `aot-runtime` module to detect training mode.
@@ -108,7 +75,7 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
     @get:Input
     val safetyTimeoutSeconds: Property<Long> =
         objects.notNullProperty<Long>().apply {
-            set(CoreAotCache.DEFAULT_SAFETY_TIMEOUT_SECONDS)
+            set(DEFAULT_SAFETY_TIMEOUT_SECONDS)
         }
 
     /**
@@ -144,10 +111,6 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
     @OptIn(ExperimentalNucleusPackagingApi::class)
     @TaskAction
     fun execute() {
-        val baseDir = distributableDir.get().asFile
-        val appDir = CoreAotCache.findAppDir(baseDir)
-        signJarLibrariesBeforeTraining(appDir)
-
         val jdkMajorVersion =
             javaRuntimePropertiesFile.orNull?.asFile
                 ?.takeIf { it.exists() }
@@ -170,6 +133,10 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
                                 adapterCaching = allowAdapters,
                                 extraTrainingJvmArgs = extraTrainingJvmArgs.get(),
                             ),
+                        windows =
+                            WindowsConfig(
+                                signing = windowsSigning?.toConfig() ?: WindowsSigningConfig(),
+                            ),
                     ),
             )
         try {
@@ -177,28 +144,23 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
                 config = config,
                 request =
                     AotCacheRequest(
-                        appDir = appDir,
+                        appDir = distributableDir.get().asFile,
                         javaHome = File(javaHome.get()),
                         jdkMajorVersion = jdkMajorVersion,
                         macRuntimeEntitlementsFile = macRuntimeEntitlementsFile.orNull?.asFile,
+                        targetArch = if (currentArch == Arch.Arm64) TargetArch.Arm64 else TargetArch.X64,
+                        signJarLibraries = signJarLibraries.get(),
+                        windowsSigningDescription = windowsSigningDescription.orNull,
+                        signingWorkDir = File(temporaryDir, "signing"),
                     ),
-                services = logger.asPackagingServices(),
+                services = logger.asPackagingServices(runExternalTool.asCoreExec()),
             )
         } catch (e: IllegalStateException) {
             throw GradleException(e.message ?: "AOT cache generation failed", e)
         }
     }
 
-    private fun signJarLibrariesBeforeTraining(appDir: File) {
-        if (!signJarLibraries.get()) return
-        val signing = windowsSigning ?: return
-        WindowsAppImageSigner(
-            settings = signing,
-            description = windowsSigningDescription.get(),
-            architecture = currentArch,
-            workDir = File(temporaryDir, "signing"),
-            runTool = runExternalTool,
-            logger = logger,
-        ).sign(appDir, WindowsAppImageSigner.Scope.JarLibraries)
+    private companion object {
+        const val DEFAULT_SAFETY_TIMEOUT_SECONDS: Long = 300L
     }
 }

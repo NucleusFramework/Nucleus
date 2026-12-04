@@ -27,11 +27,11 @@ class ApplyNucleusOptimizationTest {
         assertEquals(GarbageCollector.SERIAL, app.garbageCollector)
         assertEquals(
             listOf(
-                OPTIMIZED_XMS,
-                OPTIMIZED_MAX_RAM_PERCENTAGE,
-                OPTIMIZED_IDLE_GC_FLAG,
-                OPTIMIZED_PARTIAL_REDRAW_FLAG,
-                OPTIMIZED_MALLOC_ARENA_MAX_FLAG,
+                "-Xms32m",
+                "-XX:MaxRAMPercentage=25",
+                "-Dnucleus.optimization.idleGc=true",
+                "-Dnucleus.tao.partialRedraw=true",
+                "-Dnucleus.optimization.mallocArenaMax=2",
             ),
             app.jvmArgs.toList(),
         )
@@ -50,9 +50,9 @@ class ApplyNucleusOptimizationTest {
             listOf(
                 "-Xms64m",
                 "-XX:MaxRAMPercentage=40",
-                OPTIMIZED_IDLE_GC_FLAG,
-                OPTIMIZED_PARTIAL_REDRAW_FLAG,
-                OPTIMIZED_MALLOC_ARENA_MAX_FLAG,
+                "-Dnucleus.optimization.idleGc=true",
+                "-Dnucleus.tao.partialRedraw=true",
+                "-Dnucleus.optimization.mallocArenaMax=2",
             ),
             app.jvmArgs.toList(),
         )
@@ -77,10 +77,10 @@ class ApplyNucleusOptimizationTest {
         assertEquals(GarbageCollector.SERIAL, app.garbageCollector)
         assertEquals(
             listOf(
-                OPTIMIZED_XMS,
-                OPTIMIZED_MAX_RAM_PERCENTAGE,
-                OPTIMIZED_PARTIAL_REDRAW_FLAG,
-                OPTIMIZED_MALLOC_ARENA_MAX_FLAG,
+                "-Xms32m",
+                "-XX:MaxRAMPercentage=25",
+                "-Dnucleus.tao.partialRedraw=true",
+                "-Dnucleus.optimization.mallocArenaMax=2",
             ),
             app.jvmArgs.toList(),
         )
@@ -106,7 +106,7 @@ class ApplyNucleusOptimizationTest {
         app.nucleusOptimizationSettings.idleGc = true
         applyNucleusOptimization(app)
         assertNull(app.garbageCollector)
-        assertEquals(listOf(OPTIMIZED_IDLE_GC_FLAG), app.jvmArgs.toList())
+        assertEquals(listOf("-Dnucleus.optimization.idleGc=true"), app.jvmArgs.toList())
         assertFalse(app.optSerialGc)
         assertFalse(app.optCompactHeap)
         assertFalse(app.optSingleJar)
@@ -117,7 +117,7 @@ class ApplyNucleusOptimizationTest {
         val app = applicationData()
         applyNucleusOptimization(app)
         assertFalse(app.optPartialRedraw)
-        assertTrue(app.jvmArgs.none { it.startsWith("-D$NUCLEUS_PARTIAL_REDRAW_PROPERTY=") })
+        assertTrue(app.jvmArgs.none { it.startsWith("-Dnucleus.tao.partialRedraw=") })
     }
 
     @Test
@@ -125,7 +125,7 @@ class ApplyNucleusOptimizationTest {
         val app = applicationData()
         app.nucleusOptimizationSettings.partialRedraw = true
         applyNucleusOptimization(app)
-        assertEquals(listOf(OPTIMIZED_PARTIAL_REDRAW_FLAG), app.jvmArgs.toList())
+        assertEquals(listOf("-Dnucleus.tao.partialRedraw=true"), app.jvmArgs.toList())
         assertNull(app.garbageCollector)
         assertFalse(app.optIdleGc)
     }
@@ -137,7 +137,7 @@ class ApplyNucleusOptimizationTest {
         app.nucleusOptimizationSettings.partialRedraw = false
         applyNucleusOptimization(app)
         assertFalse(app.optPartialRedraw)
-        assertTrue(app.jvmArgs.none { it.startsWith("-D$NUCLEUS_PARTIAL_REDRAW_PROPERTY=") })
+        assertTrue(app.jvmArgs.none { it.startsWith("-Dnucleus.tao.partialRedraw=") })
     }
 
     @Test
@@ -145,7 +145,7 @@ class ApplyNucleusOptimizationTest {
         val app = applicationData()
         applyNucleusOptimization(app)
         assertFalse(app.optMallocArenas)
-        assertTrue(app.jvmArgs.none { it.startsWith("-D$NUCLEUS_MALLOC_ARENA_MAX_PROPERTY=") })
+        assertTrue(app.jvmArgs.none { it.startsWith("-Dnucleus.optimization.mallocArenaMax=") })
     }
 
     @Test
@@ -153,7 +153,7 @@ class ApplyNucleusOptimizationTest {
         val app = applicationData()
         app.nucleusOptimizationSettings.mallocArenas = true
         applyNucleusOptimization(app)
-        assertEquals(listOf(OPTIMIZED_MALLOC_ARENA_MAX_FLAG), app.jvmArgs.toList())
+        assertEquals(listOf("-Dnucleus.optimization.mallocArenaMax=2"), app.jvmArgs.toList())
     }
 
     @Test
@@ -162,16 +162,16 @@ class ApplyNucleusOptimizationTest {
         app.nucleusOptimization = true
         app.nucleusOptimizationSettings.mallocArenas = false
         applyNucleusOptimization(app)
-        assertTrue(app.jvmArgs.none { it.startsWith("-D$NUCLEUS_MALLOC_ARENA_MAX_PROPERTY=") })
+        assertTrue(app.jvmArgs.none { it.startsWith("-Dnucleus.optimization.mallocArenaMax=") })
     }
 
     @Test
     fun `an explicit arena cap is kept`() {
         val app = applicationData()
         app.nucleusOptimizationSettings.mallocArenas = true
-        app.jvmArgs.add("-D$NUCLEUS_MALLOC_ARENA_MAX_PROPERTY=4")
+        app.jvmArgs.add("-Dnucleus.optimization.mallocArenaMax=4")
         applyNucleusOptimization(app)
-        assertEquals(listOf("-D$NUCLEUS_MALLOC_ARENA_MAX_PROPERTY=4"), app.jvmArgs.toList())
+        assertEquals(listOf("-Dnucleus.optimization.mallocArenaMax=4"), app.jvmArgs.toList())
     }
 
     @Test
@@ -189,7 +189,7 @@ class ApplyNucleusOptimizationTest {
         app.nucleusOptimizationSettings.compactHeap = true
         applyNucleusOptimization(app)
         assertNull(app.garbageCollector)
-        assertEquals(listOf(OPTIMIZED_XMS, OPTIMIZED_MAX_RAM_PERCENTAGE), app.jvmArgs.toList())
+        assertEquals(listOf("-Xms32m", "-XX:MaxRAMPercentage=25"), app.jvmArgs.toList())
         assertFalse(app.optIdleGc)
     }
 

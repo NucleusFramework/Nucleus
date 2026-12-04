@@ -12,13 +12,13 @@ import javax.imageio.ImageIO
 /**
  * Height of the macOS DMG window title bar in pixels.
  */
-public const val MACOS_DMG_TITLE_BAR_HEIGHT: Int = 28
+internal const val MACOS_DMG_TITLE_BAR_HEIGHT: Int = 28
 
 /**
  * Copies a DMG background image (and any sibling `@2x` Retina variant) to [outputDir] without
  * re-encoding so multi-resolution TIFF metadata and PNG quality are preserved verbatim.
  */
-public fun padDmgBackgroundForTitleBar(
+internal fun padDmgBackgroundForTitleBar(
     source: File,
     outputDir: File,
     logger: NucleusLogger? = null,
@@ -43,7 +43,7 @@ public fun padDmgBackgroundForTitleBar(
  * @return a [Pair] of `(width, height)` in pixels, or `null` if the image cannot be read.
  */
 @Suppress("TooGenericExceptionCaught")
-public fun readImageDimensions(file: File): Pair<Int, Int>? =
+internal fun readImageDimensions(file: File): Pair<Int, Int>? =
     try {
         val readers = ImageIO.getImageReadersBySuffix(file.extension)
         if (!readers.hasNext()) {

@@ -1,5 +1,6 @@
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.packaging.NucleusPackaging
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -13,13 +14,8 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 /**
- * Filters per-library GraalVM metadata based on the runtime classpath and merges
- * the result into a single `reachability-metadata.json`.
- *
- * Each per-library file lives in `nucleus/graalvm/library-metadata/` inside the plugin
- * JAR and may declare `_meta.matchPackages`. If present, the file is only included when
- * at least one classpath JAR contains classes under one of those package prefixes.
- * Files without `matchPackages` are always included.
+ * Gradle task wrapper delegating L1 library GraalVM reachability metadata filtering to
+ * [NucleusPackaging.filterGraalvmLibraryMetadata].
  */
 @CacheableTask
 abstract class FilterLibraryMetadataTask : DefaultTask() {
@@ -42,21 +38,15 @@ abstract class FilterLibraryMetadataTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
-    /**
-     * Merges the `reflection` and `resources` sections of every bundled per-library
-     * metadata file whose `_meta.matchPackages` match [runtimeClasspath] into
-     * `reachability-metadata.json` in [outputDir]. GUI-only files are skipped when
-     * [headless] is set.
-     */
+    /** Filters and merges L1 library metadata into `reachability-metadata.json` in [outputDir]. */
     @TaskAction
     fun filter() {
-        filterLibraryMetadata(
-            classpathFiles = runtimeClasspath.files,
+        NucleusPackaging.filterGraalvmLibraryMetadata(
+            jars = runtimeClasspath.files.toList(),
             targetJavaVersion = targetJavaVersion.get(),
             headless = headless.get(),
             outputDir = outputDir.get().asFile,
-            logger = logger.asNucleusLogger(),
-            classLoader = javaClass.classLoader,
+            services = logger.asPackagingServices(),
         )
     }
 }

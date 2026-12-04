@@ -62,13 +62,21 @@ class PackagingConfigAdapterTest {
         assertEquals("dev-nucleusframework-demo-MainKt", props["startup.wm.class"])
         assertEquals("demo-linux", props["linux.desktop.entry.id"])
         assertEquals("SlackStartup", props["startup.task.id"])
-        assertEquals(
-            WindowsWidgetsPackaging.clsid(WindowsWidgetsPackaging.identity(app.nativeDistributions)).toString(),
-            props["windows.widgets.clsid"],
-        )
-        assertEquals("true", props[NUCLEUS_IDLE_GC_RESOURCE_KEY])
-        assertEquals("true", props[NUCLEUS_PARTIAL_REDRAW_RESOURCE_KEY])
-        assertNull(props[NUCLEUS_MALLOC_ARENA_MAX_RESOURCE_KEY])
+        val resolvedLinux =
+            NucleusPackaging.resolveAppProperties(
+                config = config,
+                request =
+                    AppPropertiesRequest(
+                        fallbackAppName = project.name,
+                        mainClass = app.mainClass,
+                        targetOs = TargetOs.Linux,
+                    ),
+            )
+        assertEquals(resolvedLinux.windowsWidgetsClsid, props["windows.widgets.clsid"])
+        assertTrue(java.util.UUID.fromString(props["windows.widgets.clsid"].toString()) != null)
+        assertEquals("true", props["optimization.idleGc"])
+        assertEquals("true", props["optimization.partialRedraw"])
+        assertNull(props["optimization.mallocArenaMax"])
 
         val macResolved =
             NucleusPackaging.resolveAppProperties(

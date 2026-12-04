@@ -100,6 +100,18 @@ public object NucleusPackaging {
     ): List<File> = PrepareJarsStep.cleanNativeLibs(jars, outputDir, targetOs, targetArch, services)
 
     /**
+     * Extracts native libraries matching [targetOs]/[targetArch] from dependency [jars] flat into
+     * [outputDir] for store sandboxing, and returns the extracted files.
+     */
+    public fun extractNativeLibs(
+        jars: List<File>,
+        outputDir: File,
+        targetOs: TargetOs = TargetOs.current(),
+        targetArch: TargetArch = TargetArch.current(),
+        services: PackagingServices = PackagingServices(),
+    ): List<File> = PrepareJarsStep.extractNativeLibs(jars, outputDir, targetOs, targetArch, services)
+
+    /**
      * Rewrites dependency JARs for store sandboxing (Mac App Store / Flatpak): replaces embedded
      * native libraries with deterministic markers, rewrites `System.load` / `Runtime.load` call
      * sites to route through the runtime sandbox shim, injects the shim JAR, and writes the
@@ -187,20 +199,31 @@ public object NucleusPackaging {
     ): File = RuntimeImageStep.patchCaCertificates(request, services)
 
     /**
+     * Creates a vtool-patched copy of the source JDK's `java` binary with `LC_BUILD_VERSION` set
+     * to [PatchMacJvmRequest.sdkVersion], enabling macOS SDK-gated features such as Liquid Glass.
+     */
+    public fun patchMacJvm(
+        request: PatchMacJvmRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = RuntimeImageStep.patchMacJvm(request, services)
+
+    /**
      * Stages an application resources root directory into [targetDir], merging platform layers
-     * (`common/`, `<os>/`, `<os>-<arch>/`) when present or copying the directory flat otherwise.
+     * (`common/`, `<os>/`, `<os>-<arch>/`) when present or copying the directory flat otherwise
+     * (unless [layeredOnly] is `true`).
      */
     public fun stageAppResources(
         sourceDir: File,
         targetDir: File,
         targetOs: TargetOs = TargetOs.current(),
         targetArch: TargetArch = TargetArch.current(),
-    ): File = AppImageStep.stageAppResources(sourceDir, targetDir, targetOs, targetArch)
+        layeredOnly: Boolean = false,
+    ): File = AppImageStep.stageAppResources(sourceDir, targetDir, targetOs, targetArch, layeredOnly)
 
     /**
      * Unpacks Nucleus JNI native libraries declared under `META-INF/nucleus/native-libraries/` out
-     * of [jars] into [nativesDir] and strips `META-INF/nucleus/packaging-only/` entries into
-     * [outJarsDir].
+     * of [jars] into [nativesDir] and strips `META-INF/nucleus/packaging-only/` (plus any
+     * [droppedEntries]) into [outJarsDir] or [singleOutputJar].
      */
     @Suppress("LongParameterList")
     public fun unpackNucleusNatives(
@@ -211,8 +234,22 @@ public object NucleusPackaging {
         targetOs: TargetOs = TargetOs.current(),
         targetArch: TargetArch = TargetArch.current(),
         services: PackagingServices = PackagingServices(),
+        droppedEntries: Set<String> = emptySet(),
+        requireBundledMarker: Boolean = true,
+        singleOutputJar: File? = null,
     ): UnpackedNativesResult =
-        AppImageStep.unpackNucleusNatives(jars, mainJar, outJarsDir, nativesDir, targetOs, targetArch, services)
+        AppImageStep.unpackNucleusNatives(
+            jars = jars,
+            mainJar = mainJar,
+            outJarsDir = outJarsDir,
+            nativesDir = nativesDir,
+            targetOs = targetOs,
+            targetArch = targetArch,
+            services = services,
+            droppedEntries = droppedEntries,
+            requireBundledMarker = requireBundledMarker,
+            singleOutputJar = singleOutputJar,
+        )
 
     /**
      * Builds a self-contained `jpackage --type app-image` distribution (including Nucleus JNI and
@@ -236,6 +273,16 @@ public object NucleusPackaging {
     ): File = AotCacheStep.generate(config, request, services)
 
     /**
+     * Resolves the rendered `electron-builder` configuration YAML, action-level settings fingerprint,
+     * and referenced input files for [ResolveInstallerInputsRequest.targetFormat] without executing
+     * `electron-builder`.
+     */
+    public fun resolveInstallerInputs(
+        config: PackagingConfig,
+        request: ResolveInstallerInputsRequest,
+    ): ResolvedInstallerInputs = InstallerStep.resolveInputs(config, request)
+
+    /**
      * Packages an app-image into a distributable installer or archive for
      * [PackageInstallerRequest.targetFormat] via `electron-builder` (including Linux icon sets,
      * Polkit policies, Flathub `tar.gz` metadata, AppX assets, DEB XZ recompression, GPG signing,
@@ -257,6 +304,180 @@ public object NucleusPackaging {
         request: NotarizeRequest,
         services: PackagingServices = PackagingServices(),
     ): NotarizeResult = NotarizationStep.notarize(config, request, services)
+
+    /**
+     * Filters bundled L1 library `reachability-metadata.json` files from [jars] according to
+     * [targetJavaVersion] and [headless] mode, writing accepted entries to [outputDir].
+     */
+    public fun filterGraalvmLibraryMetadata(
+        jars: List<File>,
+        targetJavaVersion: Int,
+        headless: Boolean,
+        outputDir: File,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmLibraryMetadataResult =
+        GraalvmMetadataStep.filterLibraryMetadataStep(jars, targetJavaVersion, headless, outputDir, services)
+
+    /**
+     * Resolves L2 GraalVM reachability metadata directories from [zipFile] (or
+     * `config.graalvm.metadataRepository.localZip`) matching Maven coordinates discovered in [jars].
+     * When [outputDirsFile] is provided, writes the resolved directory paths one per line.
+     */
+    public fun resolveGraalvmMetadataRepository(
+        config: PackagingConfig,
+        jars: List<File>,
+        zipFile: File? = null,
+        outputDir: File,
+        outputDirsFile: File? = null,
+        services: PackagingServices = PackagingServices(),
+    ): List<File> =
+        GraalvmMetadataStep.resolveOracleRepoStep(config, jars, zipFile, outputDir, outputDirsFile, services)
+
+    /**
+     * Generates L3 platform reachability metadata for [targetOs] into [outputDir], including AWT/GUI
+     * registrations when `headless` is disabled and optional [mainClass] entry-point reflection.
+     */
+    public fun generateGraalvmPlatformMetadata(
+        config: PackagingConfig,
+        outputDir: File,
+        mainClass: String? = config.mainClass,
+        targetOs: TargetOs = TargetOs.current(),
+        services: PackagingServices = PackagingServices(),
+    ): File = GraalvmMetadataStep.writePlatformMetadataStep(config, outputDir, mainClass, targetOs, services)
+
+    /**
+     * Runs static ASM bytecode analysis over classpath JARs and project class directories to produce
+     * `reachability-metadata.json` for reflection, JNI, resources, and orphan/project classes.
+     */
+    public fun analyzeGraalvmStaticMetadata(
+        request: GraalvmStaticMetadataRequest,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmStaticMetadataResult = GraalvmMetadataStep.analyzeStaticMetadataStep(request, services)
+
+    /**
+     * Scans [resourceDirs] for non-class project resources and writes `resource-config.json` into
+     * [outputDir], returning the number of resource patterns emitted.
+     */
+    public fun generateGraalvmProjectResources(
+        resourceDirs: List<File>,
+        outputDir: File,
+        services: PackagingServices = PackagingServices(),
+    ): Int = GraalvmMetadataStep.generateProjectResourcesStep(resourceDirs, outputDir, services)
+
+    /**
+     * Cleans and audits a manual `reachability-metadata.json` directory by stripping entries already
+     * covered by L1/L2/L3/static baselines or Kotlin agent noise, and optionally dropping
+     * unresolvable types outside `exactReachabilityPackages`.
+     */
+    public fun cleanupGraalvmMetadata(
+        request: GraalvmMetadataCleanupRequest,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmMetadataCleanupResult = GraalvmMetadataStep.cleanupMetadata(request, services)
+
+    /**
+     * Computes JVM arguments for launching the application under `-agentlib:native-image-agent` to
+     * capture runtime reachability metadata into [agentOutputDir].
+     */
+    public fun graalvmAgentJvmArgs(
+        config: PackagingConfig,
+        appResourcesDir: File?,
+        agentOutputDir: File,
+        fallbackAppName: String,
+        targetOs: TargetOs = TargetOs.current(),
+    ): List<String> =
+        GraalvmNativeImageStep.agentJvmArgs(config, appResourcesDir, agentOutputDir, fallbackAppName, targetOs)
+
+    /**
+     * Merges raw tracing-agent metadata from [GraalvmAgentMergeRequest.agentOutputDir] into
+     * [GraalvmAgentMergeRequest.targetDir] and deduplicates entries covered by L1/L2/L3/static
+     * baselines.
+     */
+    public fun mergeAndDeduplicateGraalvmAgentMetadata(
+        request: GraalvmAgentMergeRequest,
+        services: PackagingServices = PackagingServices(),
+    ): Unit = GraalvmNativeImageStep.mergeAndDeduplicateAgentMetadata(request, services)
+
+    /**
+     * Compiles macOS Objective-C/C native-image linker stubs into [outputObjFile] using `clang`.
+     */
+    public fun compileGraalvmMacOsStubs(
+        config: PackagingConfig,
+        outputObjFile: File,
+        workDir: File = outputObjFile.parentFile,
+        projectDir: File? = null,
+        services: PackagingServices = PackagingServices(),
+    ): File = GraalvmNativeImageStep.compileMacOsStubs(config, outputObjFile, workDir, projectDir, services)
+
+    /**
+     * Generates a DPI-aware/UTF-8 Windows application manifest and `.rc` version/icon resource
+     * script, compiling them into a `.res` object via `rc.exe`.
+     */
+    public fun compileGraalvmWindowsResources(
+        request: GraalvmWindowsResourcesRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = GraalvmNativeImageStep.compileWindowsResources(request, services)
+
+    /**
+     * Builds the ordered `native-image` CLI arguments from [config] and [request] (including
+     * `-march`, optimization/GC/memory, PGO, exact reachability, obfuscation SBOM, linker options,
+     * and `-H:ConfigurationFileDirectories=`).
+     */
+    public fun buildGraalvmNativeImageArgs(
+        config: PackagingConfig,
+        request: GraalvmCompileArgsRequest,
+        services: PackagingServices = PackagingServices(),
+    ): List<String> = GraalvmNativeImageStep.buildNativeImageArgs(config, request, services)
+
+    /**
+     * Formats [args] for `native-image` invocation, writing `@argfile` on Windows to avoid
+     * command-line length limits.
+     */
+    public fun formatGraalvmNativeImageCommandArgs(
+        args: List<String>,
+        argFile: File,
+        targetOs: TargetOs = TargetOs.current(),
+    ): List<String> = GraalvmNativeImageStep.formatCommandArgs(args, argFile, targetOs)
+
+    /**
+     * Resolves the effective package prefixes protected/tracked by exact reachability metadata for
+     * [config] and [mainClass].
+     */
+    public fun resolveGraalvmExactReachabilityPackages(
+        config: PackagingConfig,
+        mainClass: String? = config.mainClass,
+    ): List<String> = GraalvmNativeImageStep.exactReachabilityPackages(config, mainClass)
+
+    /**
+     * Computes exact reachability runtime flags (such as missing-registration reporting mode) to
+     * pass when running a compiled GraalVM native executable.
+     */
+    public fun graalvmExactRuntimeArgs(
+        config: PackagingConfig,
+        mainClass: String? = config.mainClass,
+        missingRegistrationMode: String? = null,
+    ): List<String> = GraalvmNativeImageStep.exactRuntimeArgs(config, mainClass, missingRegistrationMode)
+
+    /**
+     * Stages a compiled GraalVM native binary into a runnable distributable directory
+     * (`<macBundleName>.app` on macOS or `<packageName>/` on Windows/Linux), including JNI/Skiko/GUI
+     * companion libraries, layered resources, Windows C runtime DLLs, Linux `patchelf`/strip, and
+     * macOS signing/Info.plist/WidgetKit embedding.
+     */
+    public fun stageGraalvmDistributable(
+        config: PackagingConfig,
+        request: GraalvmStageDistributableRequest,
+        services: PackagingServices = PackagingServices(),
+    ): GraalvmStageDistributableResult = GraalvmNativeImageStep.stageDistributable(config, request, services)
+
+    /**
+     * Assembles a Mac App Store sandboxed GraalVM `.app` bundle from a regular `.app` bundle,
+     * replacing the binary, signing third-party libraries into `Contents/Frameworks/`, writing
+     * `nucleus-sandbox-manifest.properties`, patching Mach-O build versions, and re-signing.
+     */
+    public fun assembleSandboxedGraalvmMacApp(
+        request: SandboxedGraalvmMacAppRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = GraalvmNativeImageStep.assembleSandboxedMacApp(request, services)
 
     /**
      * Prepares the full GraalVM reachability metadata stack (L1 library metadata, L2 Oracle
@@ -328,6 +549,52 @@ public object NucleusPackaging {
         request: FlathubRepositoryRequest,
         services: PackagingServices = PackagingServices(),
     ): File = FlathubStep.generate(config, request, services)
+
+    /**
+     * Assembles the macOS WidgetKit extension (`NucleusWidgets.appex`) and its sandbox
+     * entitlements from `nativeDistributions.macOS.widgets` and the prebuilt extension carried by
+     * `nucleus.widget-macos`.
+     */
+    public fun prepareMacWidgetsExtension(
+        config: PackagingConfig,
+        request: MacWidgetsRequest,
+        services: PackagingServices = PackagingServices(),
+    ): MacWidgetsResult = MacWidgetsStep.prepare(config, request, services)
+
+    /**
+     * Assembles a macOS `.app` bundle directory (`<bundleName>.app`) around a Kotlin/Native
+     * executable, compiling optional layered icons via `actool`, writing `Info.plist`, and copying
+     * Compose resources.
+     */
+    public fun createNativeMacAppDir(
+        request: NativeMacAppDirRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = NativeMacAppStep.createAppDir(request, services)
+
+    /**
+     * Packages a macOS `.app` bundle created for Kotlin/Native into a `.dmg` disk image using
+     * `hdiutil` and `osascript`, returning the generated `.dmg` file.
+     */
+    public fun packageNativeMacDmg(
+        request: NativeMacDmgRequest,
+        services: PackagingServices = PackagingServices(),
+    ): File = NativeMacAppStep.packageDmg(request, services)
+
+    /**
+     * Resolves the canonical NFD-normalized macOS `.app` bundle directory name (without `.app`)
+     * shared across `jpackage`, GraalVM native bundles, Kotlin/Native bundles, and
+     * `electron-builder` installers.
+     */
+    public fun resolveMacBundleName(
+        config: PackagingConfig,
+        fallbackName: String,
+    ): String =
+        dev.nucleusframework.desktop.application.internal.resolveMacBundleName(
+            bundleName = config.nativeDistributions.macOS.bundleName,
+            appName = config.nativeDistributions.appName,
+            packageName = config.nativeDistributions.macOS.packageName ?: config.nativeDistributions.packageName,
+            fallback = fallbackName,
+        )
 
     /**
      * High-level end-to-end JVM desktop packaging orchestrator composing runtime validation,

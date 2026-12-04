@@ -7,6 +7,8 @@ import dev.nucleusframework.desktop.application.internal.files.resolvePath
 import dev.nucleusframework.internal.utils.MIN_JAVA_RUNTIME_VERSION
 import dev.nucleusframework.internal.utils.jvmToolPath
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** Probed capabilities and metadata of a packaging JDK installation. */
 @ExperimentalNucleusPackagingApi
@@ -85,8 +87,23 @@ public data class RuntimeImageRequest(
     val noManPages: Boolean = true,
     /** Passes `--strip-native-commands` to `jlink`. */
     val stripNativeCommands: Boolean = true,
-    /** Optional explicit `--compress` argument; defaults based on [jdkFeatureVersion]. */
+    /**
+     * Optional explicit `--compress` argument; defaults based on [jdkFeatureVersion]
+     * when [useDefaultCompression] is `true`.
+     */
     val compressionArg: String? = null,
+    /**
+     * When `true` (default), imports configured `trustedCertificates` into the
+     * generated runtime image's `cacerts`.
+     */
+    val importTrustedCertificates: Boolean = true,
+    /**
+     * When `true` (default) and [compressionArg] is null, applies the recommended
+     * `--compress` level for [jdkFeatureVersion].
+     */
+    val useDefaultCompression: Boolean = true,
+    /** Additional raw CLI arguments prepended before `jlink` options. */
+    val extraArgs: List<String> = emptyList(),
 )
 
 /** Inputs for [NucleusPackaging.patchCaCertificates], copying a runtime image and importing CA certs. */
@@ -100,6 +117,19 @@ public data class PatchCaCertificatesRequest(
     val certificates: List<File>,
     /** JDK home directory providing `keytool`. */
     val javaHome: File,
+)
+
+/** Inputs for [NucleusPackaging.patchMacJvm], creating a vtool-patched `java` launcher mirror. */
+@ExperimentalNucleusPackagingApi
+public data class PatchMacJvmRequest(
+    /** Source JDK home directory whose `bin/java` is copied and patched. */
+    val sourceJavaHome: File,
+    /** Destination mirror JDK directory receiving `bin/java` and symlinked `lib/`. */
+    val outputJavaHome: File,
+    /** Minimum macOS version passed to `vtool -set-build-version`. */
+    val minimumSystemVersion: String,
+    /** Target macOS SDK version passed to `vtool -set-build-version` (e.g. `"26.0"`). */
+    val sdkVersion: String,
 )
 
 @OptIn(ExperimentalNucleusPackagingApi::class)
@@ -275,18 +305,24 @@ internal object RuntimeImageStep {
 
         val jlink = jvmToolPath("jlink", request.javaHome)
         val compression =
-            request.compressionArg ?: CoreRuntimeImage.defaultJlinkCompressionArg(request.jdkFeatureVersion)
+            request.compressionArg
+                ?: if (request.useDefaultCompression) {
+                    CoreRuntimeImage.defaultJlinkCompressionArg(request.jdkFeatureVersion)
+                } else {
+                    null
+                }
         val args =
-            CoreRuntimeImage.buildJlinkArgs(
-                modules = modules,
-                outputDir = runtimeDir,
-                stripDebug = request.stripDebug,
-                noHeaderFiles = request.noHeaderFiles,
-                noManPages = request.noManPages,
-                stripNativeCommands = request.stripNativeCommands,
-                stripJreFonts = dist.stripJreFonts,
-                compressionArg = compression,
-            )
+            request.extraArgs +
+                CoreRuntimeImage.buildJlinkArgs(
+                    modules = modules,
+                    outputDir = runtimeDir,
+                    stripDebug = request.stripDebug,
+                    noHeaderFiles = request.noHeaderFiles,
+                    noManPages = request.noManPages,
+                    stripNativeCommands = request.stripNativeCommands,
+                    stripJreFonts = dist.stripJreFonts,
+                    compressionArg = compression,
+                )
 
         services.logger.lifecycle(
             "Creating custom JRE with jlink (${modules.size} modules, stripJreFonts=${dist.stripJreFonts})",
@@ -301,15 +337,22 @@ internal object RuntimeImageStep {
             error("jlink failed with exit code ${execResult.exitCode}:\n${execResult.output.trim()}")
         }
 
-        val certs = resolveTrustedCertificates(dist.trustedCertificates, request.projectDir, request.certificateFiles)
-        if (certs.isNotEmpty()) {
-            CoreRuntimeImage.importCertificatesIntoRuntime(
-                runtimeDir = runtimeDir,
-                certificates = certs,
-                javaHome = request.javaHome,
-                exec = services.processExecutor,
-                logger = services.logger,
-            )
+        if (request.importTrustedCertificates) {
+            val certs =
+                resolveTrustedCertificates(
+                    dist.trustedCertificates,
+                    request.projectDir,
+                    request.certificateFiles,
+                )
+            if (certs.isNotEmpty()) {
+                CoreRuntimeImage.importCertificatesIntoRuntime(
+                    runtimeDir = runtimeDir,
+                    certificates = certs,
+                    javaHome = request.javaHome,
+                    exec = services.processExecutor,
+                    logger = services.logger,
+                )
+            }
         }
         return runtimeDir
     }
@@ -327,6 +370,81 @@ internal object RuntimeImageStep {
             logger = services.logger,
         )
         return request.destRuntimeDir
+    }
+
+    fun patchMacJvm(
+        request: PatchMacJvmRequest,
+        services: PackagingServices,
+    ): File {
+        val sourceBin = File(request.sourceJavaHome, "bin/java")
+        if (!sourceBin.exists()) {
+            services.logger.warn("Source java binary not found at ${sourceBin.absolutePath} — skipping patch.")
+            return request.outputJavaHome
+        }
+        val vtool = File("/usr/bin/vtool")
+        if (!vtool.exists()) {
+            services.logger.warn(
+                "vtool not found at /usr/bin/vtool — skipping macOS SDK version patch. " +
+                    "Install Xcode Command Line Tools to enable Liquid Glass.",
+            )
+            return request.outputJavaHome
+        }
+
+        val outHome = request.outputJavaHome
+        outHome.mkdirs()
+        val binDir = File(outHome, "bin").apply { mkdirs() }
+        val patchedBin = File(binDir, "java")
+
+        val libLink = File(outHome, "lib")
+        if (Files.isSymbolicLink(libLink.toPath()) || libLink.exists()) libLink.delete()
+        Files.createSymbolicLink(libLink.toPath(), File(request.sourceJavaHome, "lib").toPath())
+
+        Files.copy(sourceBin.toPath(), patchedBin.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        patchedBin.setExecutable(true)
+
+        services.logger.lifecycle(
+            "Patching JVM binary: minos=${request.minimumSystemVersion} sdk=${request.sdkVersion} (Liquid Glass)...",
+        )
+
+        services.processExecutor.exec(
+            command = listOf("/usr/bin/codesign", "--remove-signature", patchedBin.absolutePath),
+            workingDir = null,
+            environment = emptyMap(),
+        )
+        val vtoolResult =
+            services.processExecutor.exec(
+                command =
+                    listOf(
+                        "/usr/bin/vtool",
+                        "-set-build-version",
+                        "macos",
+                        request.minimumSystemVersion,
+                        request.sdkVersion,
+                        "-tool",
+                        "ld",
+                        "0.0",
+                        "-replace",
+                        "-output",
+                        patchedBin.absolutePath,
+                        patchedBin.absolutePath,
+                    ),
+                workingDir = null,
+                environment = emptyMap(),
+            )
+        if (!vtoolResult.succeeded) {
+            services.logger.warn(
+                "vtool exited with code ${vtoolResult.exitCode} — Liquid Glass patch may have failed",
+            )
+            return outHome
+        }
+        services.processExecutor.exec(
+            command = listOf("/usr/bin/codesign", "-s", "-", "-f", patchedBin.absolutePath),
+            workingDir = null,
+            environment = emptyMap(),
+        )
+
+        services.logger.lifecycle("Patched binary cached at ${patchedBin.absolutePath}")
+        return outHome
     }
 
     internal fun parseFeatureVersion(raw: String): Int {

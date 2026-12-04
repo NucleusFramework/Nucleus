@@ -2,7 +2,11 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,20 +31,24 @@ class ElectronBuilderAppImageConfigTest {
             }
 
     private fun render(targetFormat: TargetFormat): String =
-        ElectronBuilderConfigGenerator().generateConfig(
-            distributions = distributions(),
-            targetFormat = targetFormat,
-            appImageDir = java.io.File("."),
-            targetArch = Arch.X64,
-            executableName = "appimagedemo",
-        )
+        NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions().toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = targetFormat,
+                        fallbackPackageName = "AppImageDemo",
+                        targetArch = TargetArch.X64,
+                        executableName = "appimagedemo",
+                    ),
+            ).configYaml
 
     @Test
     fun `appimage config selects the static runtime toolset`() {
         val yaml = render(TargetFormat.AppImage)
 
         assertTrue(yaml, yaml.contains("toolsets:\n"))
-        assertTrue(yaml, yaml.contains("\n  appimage: \"$APPIMAGE_TOOLSET_VERSION\"\n"))
+        assertTrue(yaml, yaml.contains("\n  appimage: \"1.0.3\"\n"))
         assertEquals(yaml, 1, Regex("^toolsets:", RegexOption.MULTILINE).findAll(yaml).count())
     }
 

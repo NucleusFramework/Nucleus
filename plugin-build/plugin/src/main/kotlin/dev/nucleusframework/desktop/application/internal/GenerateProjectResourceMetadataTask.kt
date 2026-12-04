@@ -1,5 +1,6 @@
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.packaging.NucleusPackaging
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -11,18 +12,8 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 /**
- * Registers the project's own resources for inclusion in the GraalVM native image.
- *
- * native-image only embeds resources that are explicitly registered; statically we cannot
- * resolve dynamic `getResourceAsStream(path)` calls (paths coming from an index file, a
- * database, user input, …). To match the JVM distribution — where every resource ends up in
- * the uber JAR — this task walks the project's resource source directories (its own source
- * sets plus those of `project(...)` module dependencies) and emits one glob per top-level
- * entry: a directory is registered recursively (e.g. `commands` → all files under it), a file
- * keeps its own name (e.g. `tips.md`).
- *
- * The output is a standard `reachability-metadata.json`, passed to native-image via
- * `-H:ConfigurationFileDirectories=`.
+ * Gradle task wrapper delegating project resource glob generation to
+ * [NucleusPackaging.generateGraalvmProjectResources].
  */
 @CacheableTask
 abstract class GenerateProjectResourceMetadataTask : DefaultTask() {
@@ -31,20 +22,17 @@ abstract class GenerateProjectResourceMetadataTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val resourceDirs: ConfigurableFileCollection
 
-    /** Output directory where reachability-metadata.json is written. */
+    /** Output directory where `reachability-metadata.json` is written. */
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
-    /**
-     * Writes `reachability-metadata.json` to [outputDir] with one resource glob per top-level
-     * entry of [resourceDirs], skipping hidden entries and `META-INF`.
-     */
+    /** Writes `reachability-metadata.json` to [outputDir] with one glob per top-level entry. */
     @TaskAction
     fun generate() {
-        generateProjectResourceMetadata(
-            resourceDirs = resourceDirs.files,
+        NucleusPackaging.generateGraalvmProjectResources(
+            resourceDirs = resourceDirs.files.toList(),
             outputDir = outputDir.get().asFile,
-            logger = logger.asNucleusLogger(),
+            services = logger.asPackagingServices(),
         )
     }
 }

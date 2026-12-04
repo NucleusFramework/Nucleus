@@ -6,11 +6,14 @@
 package dev.nucleusframework.desktop.application.internal.validation
 
 import dev.nucleusframework.desktop.application.dsl.MacOSNotarizationSettings
-import dev.nucleusframework.desktop.application.internal.NotarizationAuth
 import dev.nucleusframework.desktop.application.internal.NucleusProperties
+import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
+import dev.nucleusframework.packaging.MacOSNotarizationConfig
 
-internal data class ValidatedMacOSNotarizationSettings(val auth: NotarizationAuth)
+@OptIn(ExperimentalNucleusPackagingApi::class)
+internal data class ValidatedMacOSNotarizationSettings(val config: MacOSNotarizationConfig)
 
+@OptIn(ExperimentalNucleusPackagingApi::class)
 internal fun MacOSNotarizationSettings?.validate(): ValidatedMacOSNotarizationSettings {
     checkNotNull(this) {
         ERR_NOTARIZATION_SETTINGS_ARE_NOT_PROVIDED
@@ -43,17 +46,17 @@ internal fun MacOSNotarizationSettings?.validate(): ValidatedMacOSNotarizationSe
             checkNotNull(keyId) { ERR_API_KEY_ID_IS_EMPTY }
             checkNotNull(issuer) { ERR_API_ISSUER_IS_EMPTY }
             ValidatedMacOSNotarizationSettings(
-                NotarizationAuth.ApiKey(
-                    keyPath = key,
-                    keyId = keyId,
-                    issuerId = issuer,
+                MacOSNotarizationConfig(
+                    apiKeyFile = key,
+                    apiKeyId = keyId,
+                    apiIssuer = issuer,
                 ),
             )
         }
         profile != null -> {
             ValidatedMacOSNotarizationSettings(
-                NotarizationAuth.KeychainProfile(
-                    profileName = profile,
+                MacOSNotarizationConfig(
+                    keychainProfile = profile,
                     keychainPath = keychainPathValue,
                 ),
             )
@@ -63,7 +66,7 @@ internal fun MacOSNotarizationSettings?.validate(): ValidatedMacOSNotarizationSe
             checkNotNull(pwd) { ERR_PASSWORD_IS_EMPTY }
             checkNotNull(team) { ERR_TEAM_ID_IS_EMPTY }
             ValidatedMacOSNotarizationSettings(
-                NotarizationAuth.AppleId(
+                MacOSNotarizationConfig(
                     appleID = appleId,
                     password = pwd,
                     teamID = team,

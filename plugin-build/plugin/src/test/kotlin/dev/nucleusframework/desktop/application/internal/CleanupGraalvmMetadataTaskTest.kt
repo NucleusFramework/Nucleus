@@ -8,7 +8,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 import java.io.File
+import java.util.jar.Attributes
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import java.util.jar.Manifest
 
 /**
  * End-to-end coverage for issue #439: single disposition table, report-by-default,
@@ -62,6 +68,39 @@ class CleanupGraalvmMetadataTaskTest {
         @Suppress("UNCHECKED_CAST")
         val entries = root[section] as? List<Map<String, Any?>> ?: return emptyList()
         return entries.mapNotNull { it["type"] as? String }
+    }
+
+    private fun proxyInterfaceNames(entry: Map<String, Any?>): List<String> {
+        val type = entry["type"] as? Map<*, *> ?: return emptyList()
+        val proxy = type["proxy"] as? List<*> ?: return emptyList()
+        return proxy.filterIsInstance<String>()
+    }
+
+    private fun multiReleaseJar(file: File): File {
+        val manifest =
+            Manifest().apply {
+                mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
+                mainAttributes[Attributes.Name("Multi-Release")] = "true"
+            }
+        JarOutputStream(file.outputStream(), manifest).use { out ->
+            out.putClass("demo/Upcalls")
+            out.putClass("demo/Upcalls", entryPrefix = "META-INF/versions/25/")
+            out.putClass("demo/ffm/UpcallBinder", entryPrefix = "META-INF/versions/25/")
+            out.putClass("demo/next/FutureApi", entryPrefix = "META-INF/versions/26/")
+        }
+        return file
+    }
+
+    private fun JarOutputStream.putClass(
+        internalName: String,
+        entryPrefix: String = "",
+    ) {
+        val writer = ClassWriter(0)
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        writer.visitEnd()
+        putNextEntry(JarEntry("$entryPrefix$internalName.class"))
+        write(writer.toByteArray())
+        closeEntry()
     }
 
     /**
@@ -258,13 +297,13 @@ class CleanupGraalvmMetadataTaskTest {
                 """.trimIndent(),
             )
         val library = tmp.newFile("library.jar")
-        java.util.jar.JarOutputStream(library.outputStream()).use { out ->
-            out.putNextEntry(java.util.jar.JarEntry("META-INF/native-image/acme/lib/reachability-metadata.json"))
+        JarOutputStream(library.outputStream()).use { out ->
+            out.putNextEntry(JarEntry("META-INF/native-image/acme/lib/reachability-metadata.json"))
             out.write("""{ "reflection": [ { "type": "acme.app.FromRoot" } ] }""".toByteArray())
             out.closeEntry()
             // native-image never discovers this copy, so it covers nothing.
             out.putNextEntry(
-                java.util.jar.JarEntry("META-INF/versions/25/META-INF/native-image/acme/lib/reachability-metadata.json"),
+                JarEntry("META-INF/versions/25/META-INF/native-image/acme/lib/reachability-metadata.json"),
             )
             out.write("""{ "reflection": [ { "type": "acme.app.FromVersioned" } ] }""".toByteArray())
             out.closeEntry()

@@ -19,7 +19,7 @@ private const val SERVICES_PREFIX = "META-INF/services/"
 private val SIGNATURE_SUFFIXES = listOf(".SF", ".DSA", ".RSA", ".EC")
 
 /** Options controlling [CoreJarFlattener.flatten]. */
-public data class CoreJarFlattenOptions(
+internal data class CoreJarFlattenOptions(
     val mainClass: String? = null,
     val dropEntries: Set<String> = emptySet(),
     val stripSignatures: Boolean = false,
@@ -33,11 +33,11 @@ public data class CoreJarFlattenOptions(
  * Merges multiple JARs (and optional plain files) into a single JAR while concatenating or
  * deduplicating `META-INF/services/` provider files.
  */
-public object CoreJarFlattener {
+internal object CoreJarFlattener {
     /**
      * Flattens [jars] and [plainFiles] into [outputJar] according to [options].
      */
-    public fun flatten(
+    fun flatten(
         jars: List<File>,
         outputJar: File,
         plainFiles: List<File> = emptyList(),

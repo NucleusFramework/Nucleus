@@ -21,15 +21,15 @@ import java.io.File
  * - **afterRemove** deletes that polkit policy on uninstall (not on an upgrade).
  */
 @Suppress("MaxLineLength") // Embedded bash script templates use long readable command lines.
-public object LinuxUpdateHelper {
-    public const val HELPER_FILE_NAME: String = "nucleus-update-helper"
-    public const val PUBLIC_KEY_RELATIVE_PATH: String = "resources/nucleus-update.pub.asc"
+internal object LinuxUpdateHelper {
+    const val HELPER_FILE_NAME: String = "nucleus-update-helper"
+    const val PUBLIC_KEY_RELATIVE_PATH: String = "resources/nucleus-update.pub.asc"
 
     /**
      * Standard electron-builder Linux `afterInstall` body (alternatives symlink, chrome-sandbox
      * permissions, mime/desktop database refresh, Ubuntu 24+ AppArmor profile installation).
      */
-    public val BASE_AFTER_INSTALL_SCRIPT: String =
+    val BASE_AFTER_INSTALL_SCRIPT: String =
         $$"""
         #!/bin/bash
 
@@ -99,7 +99,7 @@ public object LinuxUpdateHelper {
      * bundled public key, ensure the package upgrades only the app that owns this helper and is
      * not a downgrade, then `dpkg -i` / `rpm -U` the verified copy.
      */
-    public val SCRIPT: String =
+    val SCRIPT: String =
         $$"""
         #!/usr/bin/env bash
         # Installed by Nucleus as a package-owned file. Verifies a signed update against the
@@ -162,7 +162,7 @@ public object LinuxUpdateHelper {
         """.trimIndent()
 
     /** Writes the package-owned helper next to the launcher inside the app image. */
-    public fun writeHelper(appDir: File) {
+    fun writeHelper(appDir: File) {
         val helper = appDir.resolve(HELPER_FILE_NAME)
         helper.writeText(SCRIPT + "\n")
         helper.setExecutable(true)
@@ -172,7 +172,7 @@ public object LinuxUpdateHelper {
      * afterInstall fragment: harden the **already packaged** helper and install a polkit policy
      * that lets an active local session run only that path without a password.
      */
-    public fun polkitAfterInstallFragment(): String =
+    fun polkitAfterInstallFragment(): String =
         $$"""
 
         # --- Nucleus passwordless self-update (signature-verified) ---
@@ -215,7 +215,7 @@ public object LinuxUpdateHelper {
      * afterRemove fragment: drop the polkit policy installed by [polkitAfterInstallFragment].
      * Kept on an upgrade, see [LinuxPolkitActions.removeUnlessUpgrade].
      */
-    public fun polkitAfterRemoveFragment(): String =
+    fun polkitAfterRemoveFragment(): String =
         "\n# --- Nucleus passwordless self-update cleanup ---\n" +
             LinuxPolkitActions.removeUnlessUpgrade(
                 listOf(LinuxPolkitActions.policyPath($$"dev.nucleusframework.${executable}.update")),
@@ -225,7 +225,7 @@ public object LinuxUpdateHelper {
      * Concatenates [baseScript], the optional polkit helper fragment,
      * the `linux.polkitActions` policies and a user-supplied script.
      */
-    public fun composeAfterInstallScript(
+    fun composeAfterInstallScript(
         baseScript: String = BASE_AFTER_INSTALL_SCRIPT,
         silentUpdate: Boolean,
         userScript: String?,
@@ -246,7 +246,7 @@ public object LinuxUpdateHelper {
      * (silent update off, no polkit action and no user script), so electron-builder keeps
      * its default unlink behaviour.
      */
-    public fun composeAfterRemoveScript(
+    fun composeAfterRemoveScript(
         silentUpdate: Boolean,
         userScript: String?,
         polkitActions: List<PolkitActionDefinition> = emptyList(),

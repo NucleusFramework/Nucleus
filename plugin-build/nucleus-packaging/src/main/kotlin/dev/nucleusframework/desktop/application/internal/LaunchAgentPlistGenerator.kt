@@ -7,9 +7,9 @@ import java.io.File
 /**
  * Generates macOS launchd agent plist files from [LaunchAgentSpec] objects.
  */
-public object LaunchAgentPlistGenerator {
+internal object LaunchAgentPlistGenerator {
     /** Writes `{agent.label}.plist` into [destDir], defaulting `BundleProgram` to `Contents/MacOS/{packageName}`. */
-    public fun generate(
+    fun generate(
         agent: LaunchAgentSpec,
         destDir: File,
         packageName: String,
@@ -22,7 +22,7 @@ public object LaunchAgentPlistGenerator {
 
     /** Builds the XML plist payload for [agent] with [resolvedBundleProgram]. */
     @Suppress("NestedBlockDepth")
-    public fun buildPlistXml(
+    fun buildPlistXml(
         agent: LaunchAgentSpec,
         resolvedBundleProgram: String,
     ): String =

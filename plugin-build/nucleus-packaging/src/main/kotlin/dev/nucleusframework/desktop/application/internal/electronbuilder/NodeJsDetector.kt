@@ -12,11 +12,11 @@ import java.io.File
 import java.io.IOException
 
 /** Locates and validates system Node.js, npm, and npx executables. */
-public object NodeJsDetector {
+internal object NodeJsDetector {
     private const val MIN_NODE_MAJOR_VERSION = 18
 
     /** Locates the Node.js executable on the system or at [customNodePath]. */
-    public fun detectNode(
+    fun detectNode(
         customNodePath: String? = null,
         logger: NucleusLogger? = null,
     ): File? {
@@ -34,13 +34,13 @@ public object NodeJsDetector {
     }
 
     /** Locates `npx` next to [customNodePath] or on `PATH`. */
-    public fun detectNpx(
+    fun detectNpx(
         customNodePath: String? = null,
         logger: NucleusLogger? = null,
     ): File? = detectSibling(if (currentOS == OS.Windows) "npx.cmd" else "npx", customNodePath, logger)
 
     /** Locates `npm` next to [customNodePath] or on `PATH`. */
-    public fun detectNpm(
+    fun detectNpm(
         customNodePath: String? = null,
         logger: NucleusLogger? = null,
     ): File? = detectSibling(if (currentOS == OS.Windows) "npm.cmd" else "npm", customNodePath, logger)
@@ -62,7 +62,7 @@ public object NodeJsDetector {
     }
 
     /** Returns the installed Node.js version string (e.g. `"v22.14.0"`), or `null` on failure. */
-    public fun getNodeVersion(node: File): String? =
+    fun getNodeVersion(node: File): String? =
         try {
             val process =
                 ProcessBuilder(node.absolutePath, "--version")
@@ -82,7 +82,7 @@ public object NodeJsDetector {
         }
 
     /** Returns `true` when [versionString] is Node.js 18 or newer. */
-    public fun isNodeVersionSupported(versionString: String): Boolean {
+    fun isNodeVersionSupported(versionString: String): Boolean {
         val version = versionString.removePrefix("v")
         val major = version.split(".").firstOrNull()?.toIntOrNull() ?: return false
         return major >= MIN_NODE_MAJOR_VERSION

@@ -13,11 +13,11 @@ import java.util.Base64
  * Recomputes and rewrites the checksums that electron-builder auto-update manifests
  * (`latest*.yml`) record for a packaged artifact.
  */
-public object UpdateYmlChecksums {
+internal object UpdateYmlChecksums {
     private const val BUFFER_SIZE = 8192
 
     /** Base64-encoded SHA-512 of [file], matching electron-builder's manifest `sha512` field. */
-    public fun sha512Base64(file: File): String {
+    fun sha512Base64(file: File): String {
         val digest = MessageDigest.getInstance("SHA-512")
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(BUFFER_SIZE)
@@ -34,7 +34,7 @@ public object UpdateYmlChecksums {
      * Returns [yaml] with the `sha512`/`size` (and top-level `sha512`) of the entry for [fileName]
      * replaced by [newHash]/[newSize].
      */
-    public fun updateYamlEntry(
+    fun updateYamlEntry(
         yaml: String,
         fileName: String,
         newHash: String,

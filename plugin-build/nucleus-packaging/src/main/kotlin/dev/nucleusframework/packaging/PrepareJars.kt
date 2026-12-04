@@ -17,7 +17,10 @@ import dev.nucleusframework.desktop.application.internal.transforms.ComposeBytec
 import dev.nucleusframework.desktop.application.internal.transforms.ComposeBytecodePatcher.PartialRedrawOutcome
 import dev.nucleusframework.internal.utils.jvmToolPath
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Properties
+import java.util.zip.ZipFile
 
 /**
  * Inputs for [NucleusPackaging.prepareSandboxedJars], which replaces embedded native libraries in
@@ -296,6 +299,96 @@ internal object PrepareJarsStep {
             services.logger.info("Stripped $strippedTotal foreign native library entries across ${jars.size} JARs")
         }
         return out
+    }
+
+    fun extractNativeLibs(
+        jars: List<File>,
+        outputDir: File,
+        targetOs: TargetOs,
+        targetArch: TargetArch,
+        services: PackagingServices,
+    ): List<File> {
+        val outDir = cleanDir(outputDir)
+        val expectedOs = nativeOsFor(targetOs.toInternalOs())
+        val expectedArch = nativeArchFor(targetArch.toInternalArch())
+        val extractedNames = mutableSetOf<String>()
+        val extractedFiles = mutableListOf<File>()
+
+        for (jarFile in jars) {
+            if (jarFile.name.endsWith(".jar", ignoreCase = true) && jarFile.isFile) {
+                extractMatchingNativesFromJar(
+                    jarFile = jarFile,
+                    outDir = outDir,
+                    expectedOs = expectedOs,
+                    expectedArch = expectedArch,
+                    extractedNames = extractedNames,
+                    extractedFiles = extractedFiles,
+                    services = services,
+                )
+            }
+        }
+
+        if (extractedFiles.isEmpty()) {
+            services.logger.lifecycle("Sandboxing: no native libraries found to extract from dependency JARs")
+        } else {
+            services.logger.lifecycle("Sandboxing: extracted ${extractedFiles.size} native lib(s) to $outDir")
+        }
+        return extractedFiles
+    }
+
+    @Suppress("LongParameterList")
+    private fun extractMatchingNativesFromJar(
+        jarFile: File,
+        outDir: File,
+        expectedOs: NativeLibArchDetector.NativeOs,
+        expectedArch: NativeLibArchDetector.NativeArch,
+        extractedNames: MutableSet<String>,
+        extractedFiles: MutableList<File>,
+        services: PackagingServices,
+    ) {
+        ZipFile(jarFile).use { zip ->
+            val candidates =
+                zip
+                    .entries()
+                    .asSequence()
+                    .filter { !it.isDirectory && NativeLibArchDetector.isNativeLib(it.name) }
+                    .filter { entry ->
+                        val info =
+                            NativeLibArchDetector.detectEntry(entry.name) {
+                                zip.getInputStream(entry).use { NativeLibArchDetector.readHeaderBytes(it) }
+                            }
+                        val matchesOs = info.os == expectedOs || info.os == NativeLibArchDetector.NativeOs.UNKNOWN
+                        val matchesArch =
+                            info.arch == expectedArch ||
+                                info.arch == NativeLibArchDetector.NativeArch.UNIVERSAL ||
+                                info.arch == NativeLibArchDetector.NativeArch.UNKNOWN
+                        matchesOs &&
+                            matchesArch &&
+                            info.os != NativeLibArchDetector.NativeOs.OTHER &&
+                            info.arch != NativeLibArchDetector.NativeArch.OTHER &&
+                            !(
+                                info.os == NativeLibArchDetector.NativeOs.UNKNOWN &&
+                                    info.arch == NativeLibArchDetector.NativeArch.UNKNOWN
+                            )
+                    }.toList()
+            for (entry in candidates) {
+                val fileName = entry.name.substringAfterLast('/')
+                if (!extractedNames.add(fileName)) {
+                    services.logger.warn(
+                        "Sandboxing: skipping duplicate native lib '$fileName' from ${jarFile.name} " +
+                            "(already extracted from another JAR)",
+                    )
+                    continue
+                }
+                val destFile = outDir.resolve(fileName)
+                destFile.parentFile.mkdirs()
+                zip.getInputStream(entry).use { input ->
+                    Files.copy(input, destFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+                extractedFiles += destFile
+                services.logger.lifecycle("Sandboxing: extracted '$fileName' from ${jarFile.name}")
+            }
+        }
     }
 
     @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")

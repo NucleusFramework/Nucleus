@@ -15,7 +15,7 @@ import java.nio.file.StandardCopyOption
  * Liberica NIK, Mandrel). Oracle GraalVM reports `IMPLEMENTOR="Oracle Corporation"` in the
  * JDK `release` file, and is the only build shipping PGO, `-O3` and advanced obfuscation.
  */
-public fun isOracleGraalvmInstallation(javaHome: File): Boolean =
+internal fun isOracleGraalvmInstallation(javaHome: File): Boolean =
     javaHome
         .resolve("release")
         .takeIf { it.isFile }
@@ -33,7 +33,7 @@ public fun isOracleGraalvmInstallation(javaHome: File): Boolean =
  * This is not `JAVA_VERSION`: the same build reports `25.0.4.1.1` there, so the GraalVM release
  * line (25.3 vs 25.4) is only readable from this entry.
  */
-public fun graalvmVersionOf(javaHome: File): String? =
+internal fun graalvmVersionOf(javaHome: File): String? =
     javaHome
         .resolve("release")
         .takeIf { it.isFile }
@@ -53,7 +53,7 @@ public fun graalvmVersionOf(javaHome: File): String? =
  * @param macosIntelFallback use Liberica NIK on macOS x64, which neither distribution
  *   ships any more (dropped after 25.0.1).
  */
-public data class GraalvmToolchainRequest(
+internal data class GraalvmToolchainRequest(
     val distribution: GraalvmDistribution,
     val version: String,
     val os: OS,
@@ -87,7 +87,7 @@ public data class GraalvmToolchainRequest(
 // Three download sources (GraalVM CE, Oracle GraalVM, Liberica NIK) each need their own
 // resolution step on top of the shared download/verify/extract helpers.
 @Suppress("TooManyFunctions")
-public object GraalvmToolchainProvisioner {
+internal object GraalvmToolchainProvisioner {
     private const val MARKER_FILE = ".nucleus-provisioned"
     private const val BITNESS_64 = 64
     private const val BELLSOFT_NIK_API = "https://api.bell-sw.com/v1/nik/releases?os=macos&output=json"
@@ -98,7 +98,7 @@ public object GraalvmToolchainProvisioner {
     private const val GRAALVM_CE_ASSET_PREFIX = "graalvm-community-jdk-"
 
     /** Resolves or downloads the GraalVM toolchain described by [request], returning its `JAVA_HOME`. */
-    public fun provision(
+    fun provision(
         request: GraalvmToolchainRequest,
         exec: ProcessExecutor,
         logger: NucleusLogger,
@@ -116,7 +116,7 @@ public object GraalvmToolchainProvisioner {
     }
 
     /** Returns the `native-image` binary inside [home], or `null` if missing. */
-    public fun nativeImageExecutable(home: File): File? =
+    fun nativeImageExecutable(home: File): File? =
         listOf("native-image", "native-image.cmd", "native-image.exe")
             .map { home.resolve("bin/$it") }
             .firstOrNull { it.isFile }

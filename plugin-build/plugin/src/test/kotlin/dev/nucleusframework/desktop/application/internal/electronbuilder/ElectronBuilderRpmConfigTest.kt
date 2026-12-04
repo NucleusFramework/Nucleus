@@ -2,7 +2,11 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,21 +25,18 @@ class ElectronBuilderRpmConfigTest {
     private fun renderLinux(
         distributions: JvmApplicationDistributions,
         targetFormat: TargetFormat,
-    ): String {
-        val yaml = StringBuilder()
-        ElectronBuilderConfigGenerator().generateLinuxConfig(
-            yaml = yaml,
-            distributions = distributions,
-            targetFormat = targetFormat,
-            targetArch = Arch.X64,
-            startupWMClass = null,
-            linuxIconOverride = null,
-            linuxAfterInstallTemplate = null,
-            linuxAfterRemoveTemplate = null,
-            executableName = "nucleusdemo",
-        )
-        return yaml.toString()
-    }
+    ): String =
+        NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = targetFormat,
+                        fallbackPackageName = "nucleusdemo",
+                        targetArch = TargetArch.X64,
+                        executableName = "nucleusdemo",
+                    ),
+            ).configYaml
 
     /** [path] as the generator writes it inside a double-quoted YAML string (Windows backslashes escaped). */
     private fun yamlQuoted(path: String): String = "\"${path.replace("\\", "\\\\")}\""

@@ -19,7 +19,7 @@ import org.objectweb.asm.Opcodes
  * pairs that typically appear between LDC and INVOKESTATIC in compiled bytecode.
  * Also collects all string constants in the method that look like class names.
  */
-public object ClassForNameDetector {
+internal object ClassForNameDetector {
     // Method names that indicate class loading (covers common wrappers like Sentry's LoadClass)
     private val CLASS_LOADING_METHOD_NAMES =
         setOf(
@@ -33,7 +33,7 @@ public object ClassForNameDetector {
         )
 
     /** Detects `Class.forName` and related reflective class loading patterns in [classBytes]. */
-    public fun detect(classBytes: ByteArray): Set<ReflectionEntry> {
+    fun detect(classBytes: ByteArray): Set<ReflectionEntry> {
         val entries = mutableSetOf<ReflectionEntry>()
         val reader = ClassReader(classBytes)
         reader.accept(
@@ -204,7 +204,7 @@ private const val MIN_CLASS_NAME_LENGTH = 3
  * Basic validation that a string looks like a fully qualified class name.
  * Used for direct Class.forName argument tracking.
  */
-public fun isValidClassName(name: String): Boolean {
+internal fun isValidClassName(name: String): Boolean {
     if (name.isBlank() || name.length < MIN_CLASS_NAME_LENGTH) return false
     if (name.contains(' ') || name.contains('\t') || name.contains('\n')) return false
     if (!name.contains('.')) return false

@@ -13,22 +13,22 @@ import java.io.File
 import java.net.URI
 
 /** Configuration for uploading merged auto-update manifests to S3-compatible storage. */
-public data class S3UploadConfig(
-    public val bucket: String,
-    public val region: String? = null,
-    public val pathPrefix: String? = null,
-    public val acl: String? = null,
-    public val endpoint: String? = null,
+internal data class S3UploadConfig(
+    val bucket: String,
+    val region: String? = null,
+    val pathPrefix: String? = null,
+    val acl: String? = null,
+    val endpoint: String? = null,
 )
 
 /** Uploads merged auto-update YAML manifests to S3 using the lightweight JDK URLConnection client. */
-public object UpdateYmlS3Uploader {
+internal object UpdateYmlS3Uploader {
     /**
      * Uploads every file in [files] to S3 according to [config].
      *
      * Throws [IllegalStateException] with a user-facing message on configuration or AWS SDK errors.
      */
-    public fun upload(
+    fun upload(
         files: List<File>,
         config: S3UploadConfig,
         logger: NucleusLogger,

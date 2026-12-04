@@ -8,12 +8,14 @@
 package dev.nucleusframework.internal.utils
 
 import dev.nucleusframework.desktop.application.internal.files.checkExistingFile
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.File
 
 /** Minimum Java runtime feature version supported by Nucleus packaging. */
-public const val MIN_JAVA_RUNTIME_VERSION: Int = 17
+internal const val MIN_JAVA_RUNTIME_VERSION: Int = 17
 
 /** Supported desktop operating systems. */
+@InternalNucleusPackagingApi
 public enum class OS(
     public val id: String,
 ) {
@@ -23,6 +25,7 @@ public enum class OS(
 }
 
 /** Supported desktop CPU architectures. */
+@InternalNucleusPackagingApi
 public enum class Arch(
     public val id: String,
 ) {
@@ -31,6 +34,7 @@ public enum class Arch(
 }
 
 /** A desktop build/distribution target combining [os] and [arch]. */
+@InternalNucleusPackagingApi
 public data class Target(
     public val os: OS,
     public val arch: Arch,
@@ -40,11 +44,13 @@ public data class Target(
 }
 
 /** Host [Target] detected from JVM system properties. */
+@InternalNucleusPackagingApi
 public val currentTarget: Target by lazy {
     Target(currentOS, currentArch)
 }
 
 /** Host [Arch] detected from `os.arch`. */
+@InternalNucleusPackagingApi
 public val currentArch: Arch by lazy {
     parseArch(System.getProperty("os.arch"))
 }
@@ -54,6 +60,7 @@ public val currentArch: Arch by lazy {
  * by reading its `release` file (`OS_ARCH` property).
  * Falls back to [currentArch] if the release file cannot be parsed.
  */
+@InternalNucleusPackagingApi
 public fun jdkArch(javaHome: File): Arch {
     val releaseFile = javaHome.resolve("release")
     if (releaseFile.isFile) {
@@ -76,6 +83,7 @@ private fun parseArch(osArch: String): Arch =
     }
 
 /** Host [OS] detected from `os.name`. */
+@InternalNucleusPackagingApi
 public val currentOS: OS by lazy {
     val os = System.getProperty("os.name")
     when {
@@ -87,11 +95,11 @@ public val currentOS: OS by lazy {
 }
 
 /** Standard executable filename suffix for this OS (`.exe` on Windows, empty elsewhere). */
-public val OS.executableExtension: String
+internal val OS.executableExtension: String
     get() = if (this == OS.Windows) ".exe" else ""
 
 /** Standard shared library file extension for this OS (without leading dot). */
-public val OS.sharedLibExtension: String
+internal val OS.sharedLibExtension: String
     get() =
         when (this) {
             OS.Linux -> "so"
@@ -100,65 +108,68 @@ public val OS.sharedLibExtension: String
         }
 
 /** Flatpak architecture identifier (`x86_64` or `aarch64`). */
-public val Arch.flatpakArch: String
+internal val Arch.flatpakArch: String
     get() = if (this == Arch.Arm64) "aarch64" else "x86_64"
 
 /** Appends `.exe` on Windows, otherwise returns [nameWithoutExtension] unchanged. */
+@InternalNucleusPackagingApi
 public fun executableName(nameWithoutExtension: String): String =
     if (currentOS == OS.Windows) "$nameWithoutExtension.exe" else nameWithoutExtension
 
 /** Returns the absolute path to the `java` binary inside [javaHome]. */
+@InternalNucleusPackagingApi
 public fun javaExecutable(javaHome: String): String =
     File(javaHome)
         .resolve("bin/${executableName("java")}")
         .absolutePath
 
 /** Standard macOS CLI tools under `/usr/bin/`. */
-public object MacUtils {
-    public val codesign: File by lazy {
+internal object MacUtils {
+    val codesign: File by lazy {
         File("/usr/bin/codesign").checkExistingFile()
     }
 
-    public val security: File by lazy {
+    val security: File by lazy {
         File("/usr/bin/security").checkExistingFile()
     }
 
-    public val xcrun: File by lazy {
+    val xcrun: File by lazy {
         File("/usr/bin/xcrun").checkExistingFile()
     }
 
-    public val xcodeBuild: File by lazy {
+    val xcodeBuild: File by lazy {
         File("/usr/bin/xcodebuild").checkExistingFile()
     }
 
-    public val make: File by lazy {
+    val make: File by lazy {
         File("/usr/bin/make").checkExistingFile()
     }
 
-    public val open: File by lazy {
+    val open: File by lazy {
         File("/usr/bin/open").checkExistingFile()
     }
 
-    public val plutil: File by lazy {
+    val plutil: File by lazy {
         File("/usr/bin/plutil").checkExistingFile()
     }
 }
 
 /** Standard Unix CLI tools under `/usr/bin/`. */
-public object UnixUtils {
-    public val git: File by lazy {
+internal object UnixUtils {
+    val git: File by lazy {
         File("/usr/bin/git").checkExistingFile()
     }
 }
 
 /** Resolves the path to a JDK tool binary inside [javaHome] without throwing if absent. */
+@InternalNucleusPackagingApi
 public fun jvmToolPath(
     toolName: String,
     javaHome: File,
 ): File = javaHome.resolve("bin/${executableName(toolName)}")
 
 /** Resolves a JDK tool binary (`jpackage`, `jlink`, `jdeps`, `java`) inside [javaHome]. */
-public fun jvmToolFile(
+internal fun jvmToolFile(
     toolName: String,
     javaHome: File,
 ): File {
@@ -171,6 +182,7 @@ public fun jvmToolFile(
 }
 
 /** Locates an executable named [name] on the system `PATH`, or returns null if absent. */
+@InternalNucleusPackagingApi
 public fun findExecutableInPath(name: String): File? {
     val pathEnv = System.getenv("PATH").orEmpty()
     val candidates =

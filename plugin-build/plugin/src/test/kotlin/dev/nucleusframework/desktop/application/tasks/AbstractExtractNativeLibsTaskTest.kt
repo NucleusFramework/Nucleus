@@ -5,10 +5,8 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -126,10 +124,6 @@ class AbstractExtractNativeLibsTaskTest {
 
         val bytes = extracted.readBytes()
         assertArrayEquals("wrong-arch dll was extracted for an x64 target (issue #399)", winX64Dll, bytes)
-
-        val info = NativeLibArchDetector.detectFromHeader(bytes)
-        assertEquals(NativeLibArchDetector.NativeOs.WINDOWS, info.os)
-        assertEquals(NativeLibArchDetector.NativeArch.X64, info.arch)
 
         // Only the Windows dll belongs on a Windows target — no cross-OS siblings leak through.
         assertFalse(outDir.resolve("libzstd-kmp.so").exists())

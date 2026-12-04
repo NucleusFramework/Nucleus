@@ -7,9 +7,7 @@ package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.dsl.MacOSNotarizationSettings
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.desktop.application.internal.CoreNotarization
 import dev.nucleusframework.desktop.application.internal.NOTARIZATION_REQUEST_INFO_FILE_NAME
-import dev.nucleusframework.desktop.application.internal.NotarizationAuth
 import dev.nucleusframework.desktop.application.internal.NotarizationRequestInfo
 import dev.nucleusframework.desktop.application.internal.asCoreExec
 import dev.nucleusframework.desktop.application.internal.asPackagingServices
@@ -21,7 +19,6 @@ import dev.nucleusframework.internal.utils.ioFile
 import dev.nucleusframework.packaging.DistributionsConfig
 import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
 import dev.nucleusframework.packaging.MacOSConfig
-import dev.nucleusframework.packaging.MacOSNotarizationConfig
 import dev.nucleusframework.packaging.NotarizeRequest
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.PackagingConfig
@@ -69,31 +66,11 @@ abstract class AbstractNotarizationTask
         fun run() {
             val notarization = nonValidatedNotarizationSettings.validate()
             val packageFile = findOutputFileOrDir(inputDir.ioFile, targetFormat).checkExistingFile()
-            val notarizationConfig =
-                when (val auth = notarization.auth) {
-                    is NotarizationAuth.KeychainProfile ->
-                        MacOSNotarizationConfig(
-                            keychainProfile = auth.profileName,
-                            keychainPath = auth.keychainPath,
-                        )
-                    is NotarizationAuth.ApiKey ->
-                        MacOSNotarizationConfig(
-                            apiKeyFile = auth.keyPath,
-                            apiKeyId = auth.keyId,
-                            apiIssuer = auth.issuerId,
-                        )
-                    is NotarizationAuth.AppleId ->
-                        MacOSNotarizationConfig(
-                            appleID = auth.appleID,
-                            password = auth.password,
-                            teamID = auth.teamID,
-                        )
-                }
             val config =
                 PackagingConfig(
                     nativeDistributions =
                         DistributionsConfig(
-                            macOS = MacOSConfig(notarization = notarizationConfig),
+                            macOS = MacOSConfig(notarization = notarization.config),
                         ),
                 )
             val result =
@@ -110,10 +87,3 @@ abstract class AbstractNotarizationTask
             }
         }
     }
-
-internal fun notarizationFailureMessage(
-    packageFileName: String,
-    submissionId: String?,
-    exitCode: Int,
-    appleLog: String?,
-): String = CoreNotarization.failureMessage(packageFileName, submissionId, exitCode, appleLog)

@@ -3,7 +3,7 @@ package dev.nucleusframework.desktop.application.internal.analyzer
 /**
  * Classification of an Oracle repo entry relative to what the static analyzer found.
  */
-public enum class DetectionStatus {
+internal enum class DetectionStatus {
     /** Found by static analysis — no tracing agent needed. */
     DETECTED,
 
@@ -20,7 +20,7 @@ public enum class DetectionStatus {
 /**
  * A single entry in the gap analysis report.
  */
-public data class GapReportEntry(
+internal data class GapReportEntry(
     val type: String,
     val status: DetectionStatus,
     val reason: String? = null,
@@ -31,25 +31,25 @@ public data class GapReportEntry(
 /**
  * Gap analysis report comparing analyzer output against an Oracle repo baseline.
  */
-public data class AnalysisReport(
+internal data class AnalysisReport(
     val entries: List<GapReportEntry>,
 ) {
-    public val detected: List<GapReportEntry>
+    val detected: List<GapReportEntry>
         get() = entries.filter { it.status == DetectionStatus.DETECTED }
 
-    public val partiallyDetected: List<GapReportEntry>
+    val partiallyDetected: List<GapReportEntry>
         get() = entries.filter { it.status == DetectionStatus.PARTIALLY_DETECTED }
 
-    public val notDetectable: List<GapReportEntry>
+    val notDetectable: List<GapReportEntry>
         get() = entries.filter { it.status == DetectionStatus.NOT_DETECTABLE }
 
-    public val extra: List<GapReportEntry>
+    val extra: List<GapReportEntry>
         get() = entries.filter { it.status == DetectionStatus.EXTRA }
 
     /**
      * Formats the report as a human-readable string.
      */
-    public fun format(): String =
+    fun format(): String =
         buildString {
             appendLine("=== Static Bytecode Analysis Gap Report ===")
             appendLine()

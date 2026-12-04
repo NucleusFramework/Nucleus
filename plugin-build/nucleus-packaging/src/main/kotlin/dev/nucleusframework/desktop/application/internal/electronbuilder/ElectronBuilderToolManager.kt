@@ -11,7 +11,7 @@ import dev.nucleusframework.packaging.ProcessResult
 import java.io.File
 
 /** Parameters for invoking `electron-builder` via [ElectronBuilderToolManager]. */
-public data class ElectronBuilderInvocation(
+internal data class ElectronBuilderInvocation(
     val configFile: File,
     val prepackagedDir: File,
     val outputDir: File,
@@ -28,30 +28,30 @@ public data class ElectronBuilderInvocation(
  * Provisions the pinned `electron-builder` toolchain via `npm ci --ignore-scripts` from the
  * embedded `package.json` / `package-lock.json` and invokes it with `--prepackaged`.
  */
-public class ElectronBuilderToolManager(
+internal class ElectronBuilderToolManager(
     private val exec: ProcessExecutor,
     private val logger: NucleusLogger,
 ) {
     /** Pinned toolchain version constants and embedded resource reader. */
-    public companion object {
+    companion object {
         /** Pinned electron-builder version matching the embedded `package-lock.json`. */
-        public const val ELECTRON_BUILDER_VERSION: String = "26.18.1"
+        const val ELECTRON_BUILDER_VERSION: String = "26.18.1"
 
         /** Classpath directory holding the pinned toolchain manifest and lock file. */
-        public const val TOOLCHAIN_RESOURCE_DIR: String = "/nucleus/electron-builder"
+        const val TOOLCHAIN_RESOURCE_DIR: String = "/nucleus/electron-builder"
 
         /** Toolchain `package.json` filename. */
-        public const val PACKAGE_JSON: String = "package.json"
+        const val PACKAGE_JSON: String = "package.json"
 
         /** Toolchain `package-lock.json` filename. */
-        public const val PACKAGE_LOCK_JSON: String = "package-lock.json"
+        const val PACKAGE_LOCK_JSON: String = "package-lock.json"
 
         private const val CLI_RELATIVE_PATH = "node_modules/electron-builder/cli.js"
         private const val PREPACKAGED_ELECTRON_VERSION = "33.0.0"
         private const val MAX_INSTALL_ATTEMPTS = 3
 
         /** Reads one of the embedded toolchain files from the classpath. */
-        public fun readToolchainResource(name: String): String {
+        fun readToolchainResource(name: String): String {
             val path = "$TOOLCHAIN_RESOURCE_DIR/$name"
             val stream =
                 ElectronBuilderToolManager::class.java.getResourceAsStream(path)
@@ -64,7 +64,7 @@ public class ElectronBuilderToolManager(
      * Provisions the pinned toolchain into [ElectronBuilderInvocation.toolDir] if needed and
      * runs `electron-builder` for [invocation].
      */
-    public fun invoke(invocation: ElectronBuilderInvocation) {
+    fun invoke(invocation: ElectronBuilderInvocation) {
         require(invocation.configFile.exists()) {
             "electron-builder config not found: ${invocation.configFile.absolutePath}"
         }
@@ -116,7 +116,7 @@ public class ElectronBuilderToolManager(
      * Installs the pinned toolchain into [ElectronBuilderInvocation.toolDir] if needed and returns
      * `electron-builder`'s CLI entry point (`cli.js`).
      */
-    public fun provisionCli(invocation: ElectronBuilderInvocation): File {
+    fun provisionCli(invocation: ElectronBuilderInvocation): File {
         val toolDir = invocation.toolDir
         val cli = File(toolDir, CLI_RELATIVE_PATH)
 

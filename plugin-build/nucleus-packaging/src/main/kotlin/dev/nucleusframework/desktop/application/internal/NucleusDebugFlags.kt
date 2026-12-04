@@ -2,6 +2,7 @@ package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.packaging.DebugConfig
 import dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import dev.nucleusframework.packaging.NucleusLogger
 
 /**
@@ -9,6 +10,7 @@ import dev.nucleusframework.packaging.NucleusLogger
  * recomposition overlay) used by both `NucleusPackaging.runJvmArgs` and the Gradle plugin.
  */
 @OptIn(ExperimentalNucleusPackagingApi::class)
+@InternalNucleusPackagingApi
 public object NucleusDebugFlags {
     /** Runtime switch enabling partial-redraw tint visualization. */
     public const val PARTIAL_REDRAW_TINT_PROPERTY: String = "nucleus.tao.partialRedraw.tint"

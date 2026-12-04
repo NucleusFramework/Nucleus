@@ -8,24 +8,24 @@ import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 
 /** Deterministic COM CLSID for Windows 11 widgets derived from the package [identity]. */
-public fun windowsWidgetsClsid(identity: String): UUID =
+internal fun windowsWidgetsClsid(identity: String): UUID =
     UUID.nameUUIDFromBytes("nucleus-windows-widgets:$identity".toByteArray())
 
 /** Structured inputs for generating `nucleus/nucleus-app.properties`. */
-public data class NucleusAppPropertiesSpec(
-    public val appId: String,
-    public val appVersion: String? = null,
-    public val appVendor: String? = null,
-    public val appDescription: String? = null,
-    public val appName: String? = null,
-    public val appAumid: String? = null,
-    public val startupWmClass: String? = null,
-    public val linuxDesktopEntryId: String? = null,
-    public val startupTaskId: String? = null,
-    public val windowsWidgetsClsid: String? = null,
-    public val idleGc: Boolean = false,
-    public val partialRedraw: Boolean = false,
-    public val mallocArenas: Boolean = false,
+internal data class NucleusAppPropertiesSpec(
+    val appId: String,
+    val appVersion: String? = null,
+    val appVendor: String? = null,
+    val appDescription: String? = null,
+    val appName: String? = null,
+    val appAumid: String? = null,
+    val startupWmClass: String? = null,
+    val linuxDesktopEntryId: String? = null,
+    val startupTaskId: String? = null,
+    val windowsWidgetsClsid: String? = null,
+    val idleGc: Boolean = false,
+    val partialRedraw: Boolean = false,
+    val mallocArenas: Boolean = false,
 )
 
 /**
@@ -33,12 +33,12 @@ public data class NucleusAppPropertiesSpec(
  * encoding so non-Latin1 characters escape as `\uXXXX` and round-trip through `Properties.load`)
  * and optional metadata JAR packaging for standalone CLI builds.
  */
-public object NucleusAppPropertiesWriter {
-    public const val RESOURCE_ENTRY: String = "nucleus/nucleus-app.properties"
-    public const val METADATA_JAR_NAME: String = "nucleus-app-metadata.jar"
+internal object NucleusAppPropertiesWriter {
+    const val RESOURCE_ENTRY: String = "nucleus/nucleus-app.properties"
+    const val METADATA_JAR_NAME: String = "nucleus-app-metadata.jar"
 
     /** Renders the encoded `.properties` bytes for [spec]. */
-    public fun toPropertiesBytes(spec: NucleusAppPropertiesSpec): ByteArray {
+    fun toPropertiesBytes(spec: NucleusAppPropertiesSpec): ByteArray {
         val props = Properties()
         props["app.id"] = spec.appId
         spec.appVersion?.let { props["app.version"] = it }
@@ -61,7 +61,7 @@ public object NucleusAppPropertiesWriter {
     }
 
     /** Writes `nucleus/nucleus-app.properties` into [outputDir] and returns the written file. */
-    public fun writeToDir(
+    fun writeToDir(
         spec: NucleusAppPropertiesSpec,
         outputDir: File,
     ): File {
@@ -73,7 +73,7 @@ public object NucleusAppPropertiesWriter {
     }
 
     /** Writes both `nucleus/nucleus-app.properties` and `nucleus-app-metadata.jar` into [outputDir]. */
-    public fun writeToDirAndJar(
+    fun writeToDirAndJar(
         spec: NucleusAppPropertiesSpec,
         outputDir: File,
     ): File {

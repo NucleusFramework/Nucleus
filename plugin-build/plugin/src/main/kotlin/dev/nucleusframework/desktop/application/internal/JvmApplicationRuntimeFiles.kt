@@ -134,7 +134,7 @@ private fun Configuration.artifactCoordinates(): Provider<Map<String, String>> =
     incoming.artifacts.resolvedArtifacts.map { artifacts ->
         artifacts
             .mapNotNull { artifact ->
-                ConsumerProguardRules.coordinateOf(artifact.id.componentIdentifier)?.let { coordinate ->
+                coordinateOf(artifact.id.componentIdentifier)?.let { coordinate ->
                     artifact.file.absoluteFile.normalize().path to coordinate
                 }
             }.toMap()

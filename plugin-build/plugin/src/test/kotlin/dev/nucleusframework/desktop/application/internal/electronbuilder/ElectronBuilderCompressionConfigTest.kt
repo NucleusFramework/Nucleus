@@ -3,7 +3,11 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 import dev.nucleusframework.desktop.application.dsl.CompressionLevel
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,18 +35,18 @@ class ElectronBuilderCompressionConfigTest {
     private fun render(
         distributions: JvmApplicationDistributions,
         targetFormat: TargetFormat,
-    ): String {
-        // generateConfig branches on currentOS for platform blocks, but top-level `compression`
-        // is always written. Use formats that match the host when possible; AppImage/Portable
-        // still get the shared compression line either way.
-        return ElectronBuilderConfigGenerator().generateConfig(
-            distributions = distributions,
-            targetFormat = targetFormat,
-            appImageDir = java.io.File("."),
-            targetArch = Arch.X64,
-            executableName = "compressiondemo",
-        )
-    }
+    ): String =
+        NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = targetFormat,
+                        fallbackPackageName = "CompressionDemo",
+                        targetArch = TargetArch.X64,
+                        executableName = "compressiondemo",
+                    ),
+            ).configYaml
 
     @Test
     fun `appImage yaml uses format override not global Ultra`() {

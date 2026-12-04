@@ -7,6 +7,7 @@ package dev.nucleusframework.desktop.application.dsl
 
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 
 /** The tool that produces a [TargetFormat]. */
 public enum class PackagingBackend {
@@ -20,6 +21,7 @@ public enum class PackagingBackend {
 /** A package format the application can be distributed as, the OS it is built on and the [backend] building it. */
 public enum class TargetFormat(
     public val id: String,
+    @property:InternalNucleusPackagingApi
     public val targetOS: OS,
     public val backend: PackagingBackend,
 ) {
@@ -114,6 +116,7 @@ public enum class TargetFormat(
     }
 
     /** Returns true when this format targets [os]. */
+    @InternalNucleusPackagingApi
     public fun isCompatibleWith(os: OS): Boolean = os == targetOS
 
     public val outputDirName: String

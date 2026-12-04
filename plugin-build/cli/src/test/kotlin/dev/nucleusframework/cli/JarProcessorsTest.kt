@@ -2,8 +2,6 @@ package dev.nucleusframework.cli
 
 import dev.nucleusframework.cli.config.ConfigLoader
 import dev.nucleusframework.cli.core.CliLogger
-import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
-import dev.nucleusframework.desktop.application.internal.NucleusAppPropertiesWriter
 import dev.nucleusframework.desktop.application.internal.SandboxMarkers
 import dev.nucleusframework.packaging.AppPropertiesRequest
 import dev.nucleusframework.packaging.FlattenJarsRequest
@@ -13,7 +11,6 @@ import dev.nucleusframework.packaging.SandboxJarsRequest
 import dev.nucleusframework.packaging.TargetArch
 import dev.nucleusframework.packaging.TargetOs
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -170,39 +167,6 @@ class JarProcessorsTest {
     }
 
     @Test
-    fun proguardConsumerRulesAllowlistsAndExtractsServices() {
-        val jarA = tempFolder.newFile("lib-a-1.0.jar")
-        writeJar(
-            jarA,
-            mapOf(
-                "META-INF/proguard/safe.pro" to "-keep class com.lib.KeepMe { *; }\n-dontwarn com.lib.**\n".toByteArray(),
-                "META-INF/proguard/hostile.pro" to "-keep class com.lib.Bad { *; }\n-obfuscate\n".toByteArray(),
-                "META-INF/services/com.lib.Spi" to "# comment\ncom.lib.SpiImpl\n".toByteArray(),
-            ),
-        )
-        val jarB = tempFolder.newFile("excluded-1.0.jar")
-        writeJar(
-            jarB,
-            mapOf("META-INF/proguard/ignored.pro" to "-keep class com.ignored.Foo\n".toByteArray()),
-        )
-
-        val outDir = tempFolder.newFolder("consumer-pro")
-        val result =
-            ConsumerProguardRules.extract(
-                jars = listOf(jarA, jarB),
-                destinationDir = outDir,
-                isExcluded = { jar -> ConsumerProguardRules.isExcluded(jar.name, listOf("excluded*")) },
-            )
-        val combined = result.files.joinToString("\n") { it.readText() }
-        assertTrue(combined.contains("-keep class com.lib.KeepMe"))
-        assertTrue(combined.contains("-dontwarn com.lib.**"))
-        assertFalse(combined.contains("-obfuscate"))
-        assertEquals(1, result.skipped.size)
-        assertFalse(combined.contains("com.ignored.Foo"))
-        assertTrue(combined.contains("com.lib.SpiImpl"))
-    }
-
-    @Test
     fun appPropertiesGeneratorAndJarFlattenerProduceValidArtifacts() {
         val cfg =
             ConfigLoader.parseString(
@@ -237,7 +201,7 @@ class JarProcessorsTest {
         val metaJar = requireNotNull(appPropsResult.metadataJar)
         val props = Properties()
         JarFile(metaJar).use { jf ->
-            jf.getInputStream(jf.getJarEntry(NucleusAppPropertiesWriter.RESOURCE_ENTRY)).use(props::load)
+            jf.getInputStream(jf.getJarEntry("nucleus/nucleus-app.properties")).use(props::load)
         }
         assertEquals("2.1.0", props["app.version"])
         assertEquals("My App", props["app.name"])
@@ -258,7 +222,7 @@ class JarProcessorsTest {
             val svcLines =
                 jf.getInputStream(jf.getJarEntry("META-INF/services/com.example.Svc")).bufferedReader().readLines()
             assertEquals(listOf("com.example.ImplA", "com.example.ImplB"), svcLines)
-            assertNotNull(jf.getJarEntry(NucleusAppPropertiesWriter.RESOURCE_ENTRY))
+            assertNotNull(jf.getJarEntry("nucleus/nucleus-app.properties"))
         }
     }
 

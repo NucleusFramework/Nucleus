@@ -37,4 +37,40 @@ class CoreGraalvmPackagingTest {
         CoreGraalvmPackaging.extractSkikoAndIcuForGraalvm(uberJar, distDir, os = OS.Linux, arch = Arch.X64)
         assertEquals("skiko", distDir.resolve("lib/libskiko-linux-x64.so").readText())
     }
+
+    @Test
+    fun `bundleWindowsCRuntime copies DLLs from sourceDir override`() {
+        val crtDir = tempFolder.newFolder("msvc-crt")
+        crtDir.resolve("vcruntime140.dll").writeText("vc140")
+        crtDir.resolve("msvcp140.dll").writeText("msvcp")
+        val graalHome = tempFolder.newFolder("graal-win")
+        val outDir = tempFolder.newFolder("win-dist")
+
+        val warnings = mutableListOf<String>()
+        val logger =
+            object : dev.nucleusframework.packaging.NucleusLogger {
+                override fun lifecycle(message: String) = Unit
+
+                override fun info(message: String) = Unit
+
+                override fun debug(message: String) = Unit
+
+                override fun warn(message: String) {
+                    warnings += message
+                }
+
+                override fun error(message: String) = Unit
+            }
+
+        CoreGraalvmPackaging.bundleWindowsCRuntime(
+            dlls = listOf("vcruntime140.dll", "missing.dll"),
+            sourceDir = crtDir,
+            graalHome = graalHome,
+            outputDir = outDir,
+            archId = "x64",
+            logger = logger,
+        )
+        assertEquals("vc140", outDir.resolve("vcruntime140.dll").readText())
+        assertTrue(warnings.any { it.contains("missing.dll") })
+    }
 }

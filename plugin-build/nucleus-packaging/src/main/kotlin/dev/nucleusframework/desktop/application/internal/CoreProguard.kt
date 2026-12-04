@@ -8,7 +8,7 @@ import dev.nucleusframework.internal.utils.jvmToolPath
 import java.io.File
 
 /** Mapping of input JARs to ProGuard output JARs alongside non-JAR entries to copy verbatim. */
-public data class ProguardJarPlan(
+internal data class ProguardJarPlan(
     val inputToOutputJars: Map<File, File>,
     val outputJars: List<File>,
 )
@@ -18,12 +18,12 @@ public data class ProguardJarPlan(
  * `jimage extract` fallback for JDK 25+ distributions without `jmods/`) for the Gradle plugin
  * and standalone CLI.
  */
-public object CoreProguard {
+internal object CoreProguard {
     /**
      * Maps every JAR in [inputFiles] (plus [mainJar] mapped to [destinationMainJar]) to a unique
      * mangled output path in [destinationDir], copying any non-JAR files directly into [destinationDir].
      */
-    public fun planJarMappings(
+    fun planJarMappings(
         inputFiles: Iterable<File>,
         mainJar: File,
         destinationMainJar: File,
@@ -62,7 +62,7 @@ public object CoreProguard {
      * Resolves `-libraryjars` lines covering [javaHome]'s JDK classes (`jmods/` or JEP 493
      * `lib/modules` extracted via `jimage extract`).
      */
-    public fun resolveLibraryJarsConfig(
+    fun resolveLibraryJarsConfig(
         javaHome: File,
         modulesExtractDir: File,
         exec: ProcessExecutor,
@@ -109,7 +109,7 @@ public object CoreProguard {
     }
 
     /** Writes `jars-config.pro` with `-injars`, `-outjars`, and `-libraryjars` entries. */
-    public fun writeJarsConfig(
+    fun writeJarsConfig(
         file: File,
         plan: ProguardJarPlan,
         destinationMainJar: File,
@@ -134,7 +134,7 @@ public object CoreProguard {
     }
 
     /** Writes `root-config.pro` keeping [mainClass]`#main` and including [includeFiles]. */
-    public fun writeRootConfig(
+    fun writeRootConfig(
         file: File,
         mainClass: String,
         dontObfuscate: Boolean,
@@ -163,7 +163,7 @@ public object CoreProguard {
     }
 
     /** Builds the JVM command arguments to invoke `proguard.ProGuard`. */
-    public fun buildJvmArgs(
+    fun buildJvmArgs(
         maxHeapSize: String?,
         proguardClasspath: List<File>,
         rootConfigFile: File,

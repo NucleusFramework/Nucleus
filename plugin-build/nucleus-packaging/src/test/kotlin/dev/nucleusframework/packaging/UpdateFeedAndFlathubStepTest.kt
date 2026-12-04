@@ -79,6 +79,7 @@ class UpdateFeedAndFlathubStepTest {
                                         appId = "org.example.Demo",
                                         summary = "Compact desktop demo",
                                         projectLicense = "MIT",
+                                        categories = listOf("Utility"),
                                         arches = listOf(FlathubArch.X86_64),
                                         screenshots = listOf(FlathubScreenshotConfig("https://example.org/shot.png", "Main")),
                                     ),

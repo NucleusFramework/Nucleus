@@ -24,13 +24,13 @@ import org.objectweb.asm.Opcodes
  * `System.loadLibrary` / `Runtime.loadLibrary` are intentionally **not** rewritten —
  * `loadLibrary`-first loaders already work via `java.library.path` in the sandboxed pipeline.
  */
-public object SandboxBytecodeRewriter {
+internal object SandboxBytecodeRewriter {
     /**
      * Rewrites `System.load(String)` and `Runtime.load(String)` call sites in [input].
      *
      * @return rewritten class bytes, or the original bytes if no `load` call site was found.
      */
-    public fun rewriteSystemLoadCalls(input: ByteArray): ByteArray {
+    fun rewriteSystemLoadCalls(input: ByteArray): ByteArray {
         val reader = ClassReader(input)
         val writer = ClassWriter(reader, ClassWriter.COMPUTE_MAXS)
         var changed = false
@@ -56,7 +56,7 @@ public object SandboxBytecodeRewriter {
      * Returns true if the class references `System.load(String)` or `Runtime.load(String)`.
      * Used to skip the (rare) ASM pass on classes that have nothing to rewrite.
      */
-    public fun hasLoadCallSite(input: ByteArray): Boolean {
+    fun hasLoadCallSite(input: ByteArray): Boolean {
         val reader = ClassReader(input)
         var found = false
         reader.accept(

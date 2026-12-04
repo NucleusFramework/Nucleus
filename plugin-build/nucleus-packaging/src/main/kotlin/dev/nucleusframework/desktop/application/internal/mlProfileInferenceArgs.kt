@@ -10,7 +10,7 @@ package dev.nucleusframework.desktop.application.internal
  * is dropped on a community toolchain — in which case [warning] explains why. Community builds
  * have no ML profile inference in the first place, so the configuration is already a no-op there.
  */
-public data class MlProfileInferenceResolution(
+internal data class MlProfileInferenceResolution(
     val args: List<String>,
     val warning: String?,
 )
@@ -19,7 +19,7 @@ public data class MlProfileInferenceResolution(
  * Resolves the `-H:-MLProfileInference` flag. The option is Oracle GraalVM-only; community
  * toolchains (GraalVM CE, Liberica NIK, Mandrel) reject it as unknown and fail the build.
  */
-public fun resolveMlProfileInferenceArgs(
+internal fun resolveMlProfileInferenceArgs(
     mlProfileInference: Boolean,
     isOracleGraalvm: Boolean,
     graalvmHome: String,

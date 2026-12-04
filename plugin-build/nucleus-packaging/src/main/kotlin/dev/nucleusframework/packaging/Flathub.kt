@@ -23,6 +23,10 @@ public data class FlathubRepositoryRequest(
     val archiveUrlOverride: String? = null,
     /** Target host CPU architecture for [localArchive] (defaults to current host architecture). */
     val targetArch: TargetArch = TargetArch.current(),
+    /** Optional override for `nativeDistributions.linux.flathub.version`. */
+    val releaseVersionOverride: String? = null,
+    /** Optional override for `nativeDistributions.linux.flathub.releaseDate`. */
+    val releaseDateOverride: String? = null,
 )
 
 @OptIn(ExperimentalNucleusPackagingApi::class)
@@ -34,8 +38,12 @@ internal object FlathubStep {
     ): File {
         val dist = config.nativeDistributions
         val spec =
-            FlathubSpecResolver.resolveSpec(dist, request.fallbackExecutableName)
-                ?: error("linux.flathub.enabled must be true to generate a Flathub repository")
+            FlathubSpecResolver.resolveSpec(
+                dist = dist,
+                executableName = request.fallbackExecutableName,
+                releaseVersionOverride = request.releaseVersionOverride,
+                releaseDateOverride = request.releaseDateOverride,
+            ) ?: error("linux.flathub.enabled must be true to generate a Flathub repository")
         val hostArch =
             when (request.targetArch) {
                 TargetArch.Arm64 -> FlathubArch.AARCH64

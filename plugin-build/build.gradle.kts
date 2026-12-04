@@ -16,14 +16,8 @@ plugins {
 apiValidation {
     // :plugin and :cli are build-tool adapters; only :nucleus-packaging publishes the packaging API.
     ignoredProjects.addAll(listOf("plugin", "cli"))
-    // Internal implementation packages shared across :plugin and :cli during the incremental
-    // migration; they are not part of the supported public API surface of nucleus-packaging.
-    ignoredPackages.addAll(
-        listOf(
-            "dev.nucleusframework.desktop.application.internal",
-            "dev.nucleusframework.internal",
-        ),
-    )
+    // Adapter-shared helpers inside internal packages are hidden behind @InternalNucleusPackagingApi.
+    nonPublicMarkers.add("dev.nucleusframework.packaging.InternalNucleusPackagingApi")
 }
 
 val resolvedVersion =

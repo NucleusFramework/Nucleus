@@ -5,13 +5,16 @@
 
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.File
 
 /**
  * Pure helpers for merging and publishing per-format electron-builder auto-update manifests.
  */
+@InternalNucleusPackagingApi
 public object UpdateYmlPublish {
     /** Environment variable that overrides the publish mode (matches electron-builder's `--publish`). */
+    @InternalNucleusPackagingApi
     public const val PUBLISH_MODE_ENV: String = "NUCLEUS_PUBLISH_MODE"
 
     private val CI_TAG_ENV_VARS =
@@ -25,15 +28,16 @@ public object UpdateYmlPublish {
         )
 
     /** A merged manifest plus the filename it should be written/uploaded under. */
-    public data class MergedManifest(
-        public val fileName: String,
-        public val content: String,
+    internal data class MergedManifest(
+        val fileName: String,
+        val content: String,
     )
 
     /**
      * Resolves the electron-builder publish mode: `never` when no provider is enabled,
      * otherwise env var > property/flag > DSL/config value.
      */
+    @InternalNucleusPackagingApi
     public fun resolvePublishFlag(
         anyProviderEnabled: Boolean,
         envValue: String?,
@@ -49,6 +53,7 @@ public object UpdateYmlPublish {
     /**
      * Whether Nucleus should upload the merged manifest given [publishFlag] and [ciEnv].
      */
+    @InternalNucleusPackagingApi
     public fun shouldPublish(
         publishFlag: String,
         ciEnv: Map<String, String?>,
@@ -60,14 +65,14 @@ public object UpdateYmlPublish {
         }
 
     /** Detects whether [ciEnv] indicates the build was triggered by a git tag. */
-    public fun hasCiTag(ciEnv: Map<String, String?>): Boolean {
+    internal fun hasCiTag(ciEnv: Map<String, String?>): Boolean {
         if (CI_TAG_ENV_VARS.any { !ciEnv[it].isNullOrBlank() }) return true
         val githubRef = ciEnv["GITHUB_REF"]
         return githubRef != null && githubRef.startsWith("refs/tags/")
     }
 
     /** Builds the S3 object key for [fileName] under the optional [pathPrefix]. */
-    public fun s3Key(
+    internal fun s3Key(
         pathPrefix: String?,
         fileName: String,
     ): String {
@@ -76,7 +81,7 @@ public object UpdateYmlPublish {
     }
 
     /** Deletes the update manifests in [outputDir], so a new packaging run cannot inherit stale ones. */
-    public fun deleteManifests(outputDir: File) {
+    internal fun deleteManifests(outputDir: File) {
         outputDir.listFiles()?.filter { it.isFile && UPDATE_YML_NAME.matches(it.name) }?.forEach(File::delete)
     }
 
@@ -84,7 +89,7 @@ public object UpdateYmlPublish {
      * Discovers per-format `<channel><osSuffix>.yml` manifests across [outputDirs] and merges
      * those sharing a filename into a single manifest each.
      */
-    public fun discoverAndMerge(outputDirs: List<File>): List<MergedManifest> {
+    internal fun discoverAndMerge(outputDirs: List<File>): List<MergedManifest> {
         val byName = LinkedHashMap<String, MutableList<String>>()
         for (dir in outputDirs) {
             val ymls = dir.listFiles()?.filter { it.isFile && UPDATE_YML_NAME.matches(it.name) }.orEmpty()

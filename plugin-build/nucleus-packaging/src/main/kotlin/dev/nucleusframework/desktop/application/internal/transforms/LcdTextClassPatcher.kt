@@ -20,7 +20,7 @@ import java.util.zip.ZipEntry
  * Windows, returns `SubpixelAntiAlias` settings unless the app opts out with
  * `-Dnucleus.text.lcd=false`; every other OS delegates to the original.
  */
-public object LcdTextClassPatcher {
+internal object LcdTextClassPatcher {
     private const val FRS = "androidx/compose/ui/text/FontRasterizationSettings"
     private const val COMPANION = "$FRS\$Companion"
     private const val COMPANION_ENTRY = "$COMPANION.class"
@@ -35,7 +35,7 @@ public object LcdTextClassPatcher {
     private const val OPT_OUT_PROPERTY = "nucleus.text.lcd"
 
     /** Whether [jar] contains `FontRasterizationSettings$Companion`. */
-    public fun hasCompanionClass(jar: File): Boolean =
+    fun hasCompanionClass(jar: File): Boolean =
         JarFile(jar).use { it.getJarEntry(COMPANION_ENTRY) != null }
 
     /**
@@ -43,7 +43,7 @@ public object LcdTextClassPatcher {
      * member the generated wrapper references (constructor, enum fields) still exists in
      * the artifact.
      */
-    public fun patchJar(
+    fun patchJar(
         input: File,
         output: File,
     ) {
@@ -141,7 +141,7 @@ public object LcdTextClassPatcher {
     }
 
     /** Patches the Companion class bytes; fails loudly if the getter is missing. */
-    public fun patchCompanion(classBytes: ByteArray): ByteArray {
+    fun patchCompanion(classBytes: ByteArray): ByteArray {
         val reader = ClassReader(classBytes)
         val writer =
             object : ClassWriter(reader, COMPUTE_FRAMES) {

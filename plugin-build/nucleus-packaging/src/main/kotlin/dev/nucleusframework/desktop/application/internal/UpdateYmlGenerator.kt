@@ -17,7 +17,7 @@ import java.util.Locale
  * for target formats where electron-builder does not produce them natively
  * (e.g. MSI, Portable, AppImage, DEB, RPM, DMG).
  */
-public object UpdateYmlGenerator {
+internal object UpdateYmlGenerator {
     private val SKIP_EXTENSIONS = setOf("yml", "yaml", "blockmap", "json", "sig", "asc", "nsh", "tpl")
 
     /**
@@ -25,7 +25,7 @@ public object UpdateYmlGenerator {
      *
      * @param artifactExtension when set, only files with this extension are listed.
      */
-    public fun generateIfMissing(
+    fun generateIfMissing(
         outputDir: File,
         ymlFilename: String,
         version: String,
@@ -94,7 +94,7 @@ public object UpdateYmlGenerator {
      * Selects the artifacts belonging to [version] among [candidates], or the newest candidate
      * when filenames carry no version token.
      */
-    public fun currentArtifacts(
+    fun currentArtifacts(
         candidates: List<File>,
         version: String,
     ): List<File> {

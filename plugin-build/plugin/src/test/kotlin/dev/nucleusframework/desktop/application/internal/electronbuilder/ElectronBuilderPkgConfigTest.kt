@@ -2,7 +2,11 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,16 +27,17 @@ class ElectronBuilderPkgConfigTest {
     private fun renderMac(
         targetFormat: TargetFormat,
         distributions: JvmApplicationDistributions = newDistributions(),
-    ): String {
-        val yaml = StringBuilder()
-        ElectronBuilderConfigGenerator().generateMacConfig(
-            yaml = yaml,
-            distributions = distributions,
-            targetFormat = targetFormat,
-            targetArch = Arch.Arm64,
-        )
-        return yaml.toString()
-    }
+    ): String =
+        NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = targetFormat,
+                        fallbackPackageName = "Demo",
+                        targetArch = TargetArch.Arm64,
+                    ),
+            ).configYaml
 
     private fun signedDistributions(appStore: Boolean): JvmApplicationDistributions =
         newDistributions().apply {

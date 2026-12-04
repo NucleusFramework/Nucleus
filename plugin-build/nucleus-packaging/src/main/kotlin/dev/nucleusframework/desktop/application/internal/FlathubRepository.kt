@@ -14,88 +14,88 @@ import java.util.zip.GZIPInputStream
 import javax.imageio.ImageIO
 
 /** A file type the app opens, from `fileAssociation`. */
-public data class FlathubMimeType(
-    public val type: String,
-    public val extension: String,
-    public val description: String,
+internal data class FlathubMimeType(
+    val type: String,
+    val extension: String,
+    val description: String,
 ) : Serializable {
     /** Serialization constants. */
-    public companion object {
+    companion object {
         private const val serialVersionUID: Long = 1L
     }
 }
 
 /** Every value the Flathub repository is written from, resolved from DSL or CLI config. */
-public data class FlathubSpec(
-    public val appId: String,
-    public val name: String,
+internal data class FlathubSpec(
+    val appId: String,
+    val name: String,
     /** The release the store shows (metainfo); Flathub's stable remote refuses pre-release words in it. */
-    public val version: String,
+    val version: String,
     /** The package version, the `{version}` of the archive URL. */
-    public val archiveVersion: String,
-    public val releaseDate: String,
-    public val runtime: String,
-    public val runtimeVersion: String,
-    public val sdk: String,
-    public val finishArgs: List<String>,
+    val archiveVersion: String,
+    val releaseDate: String,
+    val runtime: String,
+    val runtimeVersion: String,
+    val sdk: String,
+    val finishArgs: List<String>,
     /** Path of the executable inside the archive. */
-    public val executable: String,
-    public val summary: String,
-    public val description: String,
-    public val projectLicense: String,
-    public val developerId: String,
-    public val developerName: String,
-    public val homepage: String?,
-    public val bugtrackerUrl: String?,
-    public val vcsBrowserUrl: String?,
-    public val categories: List<String>,
-    public val keywords: List<String>,
-    public val brandingLight: String?,
-    public val brandingDark: String?,
-    public val screenshots: List<FlathubScreenshot>,
-    public val mimeTypes: List<FlathubMimeType>,
-    public val urlSchemes: List<String>,
-    public val arches: List<FlathubArch>,
+    val executable: String,
+    val summary: String,
+    val description: String,
+    val projectLicense: String,
+    val developerId: String,
+    val developerName: String,
+    val homepage: String?,
+    val bugtrackerUrl: String?,
+    val vcsBrowserUrl: String?,
+    val categories: List<String>,
+    val keywords: List<String>,
+    val brandingLight: String?,
+    val brandingDark: String?,
+    val screenshots: List<FlathubScreenshot>,
+    val mimeTypes: List<FlathubMimeType>,
+    val urlSchemes: List<String>,
+    val arches: List<FlathubArch>,
 ) : Serializable {
     /** The command, `/app/bin/<command>`, and the directory under `/app/lib` holding the archive. */
-    public val command: String get() = executable.substringAfterLast('/')
+    val command: String get() = executable.substringAfterLast('/')
 
     /** The manifest, the only file of the Flathub repository besides `flathub.json`. */
-    public val manifestFile: String get() = "$appId.yml"
+    val manifestFile: String get() = "$appId.yml"
 
     /** Paths of the metadata inside the archive, under its top directory: named after [appId] as Flathub expects. */
-    public val metainfoPath: String get() = "share/metainfo/$appId.metainfo.xml"
-    public val desktopPath: String get() = "share/applications/$appId.desktop"
-    public val iconPath: String
+    val metainfoPath: String get() = "share/metainfo/$appId.metainfo.xml"
+    val desktopPath: String get() = "share/applications/$appId.desktop"
+    val iconPath: String
         get() = "share/icons/hicolor/${FlathubRepository.ICON_SIZE}x${FlathubRepository.ICON_SIZE}/apps/$appId.png"
-    public val mimePath: String get() = "share/mime/packages/$appId.xml"
+    val mimePath: String get() = "share/mime/packages/$appId.xml"
 
     /** Serialization constants. */
-    public companion object {
+    companion object {
         private const val serialVersionUID: Long = 1L
     }
 }
 
 /** One architecture's archive: a URL to download, or a file next to the manifest. */
-public data class FlathubSource(
-    public val arch: FlathubArch,
-    public val location: String,
-    public val isUrl: Boolean,
-    public val sha256: String,
+internal data class FlathubSource(
+    val arch: FlathubArch,
+    val location: String,
+    val isUrl: Boolean,
+    val sha256: String,
 )
 
 /**
  * The content of a Flathub repository (`github.com/flathub/<appId>`) for an app Flathub repackages
  * from its released `tar.gz`. Pure functions, shared by Gradle plugin and CLI.
  */
-public object FlathubRepository {
+internal object FlathubRepository {
     /** The installed icon's size: the largest raster icon `flatpak build-export` accepts. */
-    public const val ICON_SIZE: Int = 512
+    const val ICON_SIZE: Int = 512
 
     private val PLAIN_YAML = Regex("[A-Za-z0-9_./:=+@-]+")
 
     /** The installed icon: [png] as is, or scaled down to [ICON_SIZE] when larger. */
-    public fun icon(png: ByteArray): ByteArray {
+    fun icon(png: ByteArray): ByteArray {
         val image = ImageIO.read(ByteArrayInputStream(png))
         if (image.width <= ICON_SIZE) return png
         val scaled =
@@ -108,7 +108,7 @@ public object FlathubRepository {
     }
 
     /** The metadata a `tar.gz` carries for Flathub, by path under its top directory. */
-    public fun archiveFiles(
+    fun archiveFiles(
         spec: FlathubSpec,
         iconPng: ByteArray,
     ): Map<String, ByteArray> =
@@ -120,14 +120,14 @@ public object FlathubRepository {
         }
 
     /** `{version}` and `{arch}` of [template] replaced. */
-    public fun archiveUrl(
+    fun archiveUrl(
         template: String,
         version: String,
         arch: FlathubArch,
     ): String = template.replace("{version}", version).replace("{arch}", arch.archiveArch)
 
     /** Generates the Flathub YAML manifest (`<appId>.yml`) for [spec] and [sources]. */
-    public fun manifest(
+    fun manifest(
         spec: FlathubSpec,
         sources: List<FlathubSource>,
     ): String =
@@ -163,7 +163,7 @@ public object FlathubRepository {
         }
 
     /** Generates the `.desktop` entry for [spec]. */
-    public fun desktopEntry(spec: FlathubSpec): String =
+    fun desktopEntry(spec: FlathubSpec): String =
         buildString {
             appendLine("[Desktop Entry]")
             appendLine("Type=Application")
@@ -180,7 +180,7 @@ public object FlathubRepository {
         }
 
     /** Generates shared-mime-info XML for [spec], or null when [spec] has no MIME types. */
-    public fun mimeInfo(spec: FlathubSpec): String? {
+    fun mimeInfo(spec: FlathubSpec): String? {
         if (spec.mimeTypes.isEmpty()) return null
         return buildString {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
@@ -196,7 +196,7 @@ public object FlathubRepository {
     }
 
     /** `flathub.json`, only when the app is not built for every architecture Flathub builds. */
-    public fun flathubJson(spec: FlathubSpec): String? {
+    fun flathubJson(spec: FlathubSpec): String? {
         if (spec.arches.toSet() == FlathubArch.entries.toSet()) return null
         val arches = spec.arches.joinToString(", ") { "\"${it.flatpakArch}\"" }
         return "{\n  \"only-arches\": [$arches]\n}\n"
@@ -204,7 +204,7 @@ public object FlathubRepository {
 
     /** Generates the AppStream `<component>` metainfo XML for [spec]. */
     @Suppress("LongMethod")
-    public fun metainfo(spec: FlathubSpec): String =
+    fun metainfo(spec: FlathubSpec): String =
         buildString {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
             appendLine("""<component type="desktop-application">""")
@@ -282,7 +282,7 @@ public object FlathubRepository {
         }
 
     /** Paragraphs separated by blank lines become `<p>`; a block of `- ` lines becomes a `<ul>`. */
-    public fun descriptionXml(description: String): List<String> =
+    fun descriptionXml(description: String): List<String> =
         description
             .trim()
             .split(Regex("\\n\\s*\\n"))
@@ -312,7 +312,7 @@ public object FlathubRepository {
 }
 
 /** What Flathub's review or linter would reject in a [FlathubSpec] and its icon, checked before writing. */
-public object FlathubChecks {
+internal object FlathubChecks {
     private const val MAX_SUMMARY = 35
     private const val MIN_ICON_SIZE = 256
     private const val IHDR_WIDTH = 16
@@ -324,7 +324,7 @@ public object FlathubChecks {
     private val PRERELEASE = Regex("(alpha|beta|rc|pre(?:view)?|dev(?:el)?)", RegexOption.IGNORE_CASE)
 
     /** What Flathub's review or linter would reject, as messages; empty when the spec is fine. */
-    public fun problems(spec: FlathubSpec): List<String> =
+    fun problems(spec: FlathubSpec): List<String> =
         buildList {
             if (!APP_ID.matches(spec.appId)) {
                 add("appId '${spec.appId}' must be reverse DNS with at least three components (com.example.App)")
@@ -354,7 +354,7 @@ public object FlathubChecks {
         }
 
     /** Width and height of a PNG, read from its IHDR chunk, or `null` when [bytes] is not one. */
-    public fun pngSize(bytes: ByteArray): Pair<Int, Int>? {
+    fun pngSize(bytes: ByteArray): Pair<Int, Int>? {
         if (bytes.size < IHDR_END || !bytes.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)) {
             return null
         }
@@ -363,7 +363,7 @@ public object FlathubChecks {
     }
 
     /** The icon problem, if any: Flathub wants a square PNG of at least 256 px. */
-    public fun iconProblem(bytes: ByteArray): String? {
+    fun iconProblem(bytes: ByteArray): String? {
         val (width, height) = pngSize(bytes) ?: return "the icon must be a PNG"
         return when {
             width != height -> "the icon must be square (it is ${width}x$height)"
@@ -377,7 +377,7 @@ public object FlathubChecks {
  * Reads the entry names of a `tar.gz`, enough to check that a released archive carries the
  * metadata of [FlathubRepository.archiveFiles].
  */
-public object FlathubArchive {
+internal object FlathubArchive {
     private const val BLOCK = 512
     private const val NAME_LENGTH = 100
     private const val SIZE_OFFSET = 124
@@ -392,7 +392,7 @@ public object FlathubArchive {
     private const val READ_BLOCKS = 64
 
     /** The paths of every entry of the gzipped tar [input], under the archive's top directory. */
-    public fun entries(input: InputStream): List<String> {
+    fun entries(input: InputStream): List<String> {
         val tar = GZIPInputStream(input, BLOCK * READ_BLOCKS)
         val names = mutableListOf<String>()
         val header = ByteArray(BLOCK)

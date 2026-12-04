@@ -10,12 +10,12 @@ import java.io.File
  * The Oracle repo uses individual config files per type (reflect-config.json, jni-config.json)
  * which are JSON arrays, unlike the newer reachability-metadata.json format.
  */
-public object OracleRepoParser {
+internal object OracleRepoParser {
 
     /**
      * Parses all config files in a metadata directory.
      */
-    public fun parseMetadataDir(dir: File): AnalysisResult {
+    fun parseMetadataDir(dir: File): AnalysisResult {
         val reflectConfig = File(dir, "reflect-config.json")
         val jniConfig = File(dir, "jni-config.json")
         val resourceConfig = File(dir, "resource-config.json")
@@ -42,20 +42,20 @@ public object OracleRepoParser {
     /**
      * Parses a reflect-config.json (old format: JSON array of type entries).
      */
-    public fun parseReflectConfig(file: File): Set<ReflectionEntry> =
+    fun parseReflectConfig(file: File): Set<ReflectionEntry> =
         parseTypeArray(file).map { it.toReflectionEntry() }.toSet()
 
     /**
      * Parses a jni-config.json (old format: JSON array of type entries).
      */
-    public fun parseJniConfig(file: File): Set<JniEntry> = parseTypeArray(file).map { it.toJniEntry() }.toSet()
+    fun parseJniConfig(file: File): Set<JniEntry> = parseTypeArray(file).map { it.toJniEntry() }.toSet()
 
     /**
      * Parses a resource-config.json.
      * Old format: `{ "resources": { "includes": [...] }, "bundles": [...] }`
      * New format: `{ "resources": [...], "bundles": [...] }`
      */
-    public fun parseResourceConfig(file: File): Set<ResourcePattern> {
+    fun parseResourceConfig(file: File): Set<ResourcePattern> {
         val patterns = mutableSetOf<ResourcePattern>()
 
         @Suppress("UNCHECKED_CAST")
@@ -104,7 +104,7 @@ public object OracleRepoParser {
     /**
      * Parses a new-format reachability-metadata.json (wrapped in object with sections).
      */
-    public fun parseReachabilityMetadata(file: File): AnalysisResult {
+    fun parseReachabilityMetadata(file: File): AnalysisResult {
         @Suppress("UNCHECKED_CAST")
         val root = CoreJson.parse(file.readText()) as? Map<String, Any?> ?: return AnalysisResult()
 

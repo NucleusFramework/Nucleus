@@ -24,9 +24,9 @@ import java.util.zip.ZipOutputStream
  * Returns the `sha256(marker) -> bundledLibName` and `sha256(original lib) -> bundledLibName`
  * pairs to merge into the manifest.
  */
-public object SandboxJarRewriter {
+internal object SandboxJarRewriter {
     /** Result of rewriting a single JAR. */
-    public data class RewriteResult(
+    data class RewriteResult(
         /** `sha256(marker or original lib) -> bundledLibName` entries to merge into the manifest. */
         val manifest: Map<String, String>,
         /** Number of native-lib entries replaced with markers. */
@@ -47,7 +47,7 @@ public object SandboxJarRewriter {
      * @param stripSignatures if true, drops JAR signature files (SF/DSA/RSA under META-INF) from rewritten JARs
      */
     @Suppress("LongParameterList")
-    public fun rewriteJar(
+    fun rewriteJar(
         inputJar: File,
         outputFile: File,
         jarMangledName: String,
@@ -148,7 +148,7 @@ public object SandboxJarRewriter {
     }
 
     /** Copies the embedded shim JAR resource into [outDir] under its fixed name. */
-    public fun injectShimJar(outDir: File): File {
+    fun injectShimJar(outDir: File): File {
         val resource =
             javaClass.getResourceAsStream(SandboxMarkers.SHIM_RESOURCE_PATH)
                 ?: error(
@@ -165,7 +165,7 @@ public object SandboxJarRewriter {
     }
 
     /** True if [file] (a JAR) contains any native-lib entries. */
-    public fun hasNativeLibs(file: File): Boolean {
+    fun hasNativeLibs(file: File): Boolean {
         ZipInputStream(BufferedInputStream(file.inputStream())).use { zis ->
             var entry = zis.nextEntry
             while (entry != null) {
@@ -177,7 +177,7 @@ public object SandboxJarRewriter {
     }
 
     /** Number of native-lib entries in [file] (a JAR). */
-    public fun countNativeLibs(file: File): Int {
+    fun countNativeLibs(file: File): Int {
         var count = 0
         ZipInputStream(BufferedInputStream(file.inputStream())).use { zis ->
             var entry = zis.nextEntry

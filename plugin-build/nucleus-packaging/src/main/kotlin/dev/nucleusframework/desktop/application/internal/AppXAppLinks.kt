@@ -3,7 +3,7 @@ package dev.nucleusframework.desktop.application.internal
 /**
  * Validates and normalizes `appLinks` host names shared by AppX and macOS packaging.
  */
-public object AppLinkHostValidator {
+internal object AppLinkHostValidator {
     private val HOST = Regex("""^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$""")
 
     /**
@@ -11,7 +11,7 @@ public object AppLinkHostValidator {
      *
      * @throws IllegalArgumentException if any entry is not a bare DNS host name (or `*.domain`).
      */
-    public fun normalize(declared: List<String>): List<String> =
+    fun normalize(declared: List<String>): List<String> =
         declared
             .map { it.trim().lowercase() }
             .onEach { host ->
@@ -25,14 +25,14 @@ public object AppLinkHostValidator {
 /**
  * Turns `appLinks` hosts into the AppX `windows.appUriHandler` extension XML.
  */
-public object AppXAppLinks {
+internal object AppXAppLinks {
     private const val UAP3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
     private const val UAP5 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
 
     /**
      * Generates the `<uap3:Extension>` block declaring `windows.appUriHandler` entries for [hosts].
      */
-    public fun extensionsXml(hosts: List<String>): String =
+    fun extensionsXml(hosts: List<String>): String =
         buildString {
             appendLine()
             appendLine(

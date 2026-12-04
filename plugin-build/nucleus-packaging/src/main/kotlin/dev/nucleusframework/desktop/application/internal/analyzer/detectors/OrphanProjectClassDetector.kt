@@ -29,14 +29,14 @@ import org.objectweb.asm.Opcodes
  *
  * @see <a href="https://github.com/NucleusFramework/Nucleus/issues/441">#441</a>
  */
-public object OrphanProjectClassDetector {
+internal object OrphanProjectClassDetector {
     private val NO_ARG_INIT = MethodSignature(name = "<init>", parameterTypes = emptyList())
 
     /**
      * One-pass header inspection of a project class file.
      * Returns null when the class file cannot be parsed.
      */
-    public fun inspect(classBytes: ByteArray): ProjectClassFact? {
+    fun inspect(classBytes: ByteArray): ProjectClassFact? {
         var access = 0
         var internalName = ""
         var superName: String? = null
@@ -106,7 +106,7 @@ public object OrphanProjectClassDetector {
      *   [addExternalReferences])
      * @param appReferencedTypes FQCNs referenced by project class files only
      */
-    public fun detect(
+    fun detect(
         projectFacts: Collection<ProjectClassFact>,
         classpathReferencedTypes: Set<String>,
         appReferencedTypes: Set<String>,
@@ -127,7 +127,7 @@ public object OrphanProjectClassDetector {
      * use-site-reference the outer `_Impl`. Those edges must not disqualify the outer
      * class as an orphan — it is still only reached via `Class.forName(… + "_Impl")`.
      */
-    public fun isNestMemberOf(
+    fun isNestMemberOf(
         source: String,
         outer: String,
     ): Boolean = source == outer || source.startsWith("$outer$")
@@ -137,7 +137,7 @@ public object OrphanProjectClassDetector {
      * nest member to its outer type(s). Self-references are already stripped by
      * [ClassReferenceCollector].
      */
-    public fun addExternalReferences(
+    fun addExternalReferences(
         sourceFqcn: String,
         refs: Set<String>,
         into: MutableSet<String>,
@@ -153,7 +153,7 @@ public object OrphanProjectClassDetector {
      * Blanket registration of every project class that has a public no-arg constructor.
      * Opt-in sledgehammer (`graalvm { reflectionForProjectClasses = true }`).
      */
-    public fun detectAll(projectFacts: Collection<ProjectClassFact>): Set<ReflectionEntry> {
+    fun detectAll(projectFacts: Collection<ProjectClassFact>): Set<ReflectionEntry> {
         if (projectFacts.isEmpty()) return emptySet()
         return projectFacts
             .filter { it.concretePublicNoArg }
@@ -180,7 +180,7 @@ public object OrphanProjectClassDetector {
  * Compact header facts for one project class — produced once per class during the
  * single classpath walk, then consumed by [OrphanProjectClassDetector].
  */
-public data class ProjectClassFact(
+internal data class ProjectClassFact(
     val type: String,
     val concretePublicNoArg: Boolean,
     val superName: String?,

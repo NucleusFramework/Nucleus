@@ -7,20 +7,23 @@ package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.internal.utils.OS
 import dev.nucleusframework.internal.utils.currentOS
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 
 /** System property pointing at the packaged application's resources directory. */
-public const val APP_RESOURCES_DIR: String = "compose.application.resources.dir"
+internal const val APP_RESOURCES_DIR: String = "compose.application.resources.dir"
 
 /** System property pointing at Skiko's native library directory. */
-public const val SKIKO_LIBRARY_PATH: String = "skiko.library.path"
+internal const val SKIKO_LIBRARY_PATH: String = "skiko.library.path"
 
 /** System property toggling Compose Swing global configuration. */
-public const val CONFIGURE_SWING_GLOBALS: String = "compose.application.configure.swing.globals"
+internal const val CONFIGURE_SWING_GLOBALS: String = "compose.application.configure.swing.globals"
 
 /** System property reporting the packaged executable format to `nucleus.core-runtime`. */
+@InternalNucleusPackagingApi
 public const val APP_EXECUTABLE_TYPE: String = "nucleus.executable.type"
 
 /** System property reporting the application id to `nucleus.core-runtime`. */
+@InternalNucleusPackagingApi
 public const val APP_ID: String = "nucleus.app.id"
 
 /**
@@ -28,6 +31,7 @@ public const val APP_ID: String = "nucleus.app.id"
  * `--enable-native-access=ALL-UNNAMED` when not already specified in [existingArgs], and macOS
  * `sun.awt`/`sun.lwawt` module opens required by decorated windows).
  */
+@InternalNucleusPackagingApi
 public fun defaultDesktopJvmArgs(
     includeNativeAccess: Boolean = true,
     existingArgs: Collection<String> = emptyList(),

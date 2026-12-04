@@ -44,7 +44,6 @@ dependencies {
     testImplementation(project(":nucleus-packaging"))
 }
 
-apply(from = "test-analysis-libraries.gradle.kts")
 apply(from = "build-config.gradle.kts")
 
 lighthouse {
@@ -95,6 +94,7 @@ kotlin {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.add("-opt-in=dev.nucleusframework.ExperimentalNucleusLibrary")
         freeCompilerArgs.add("-opt-in=dev.nucleusframework.packaging.ExperimentalNucleusPackagingApi")
+        freeCompilerArgs.add("-opt-in=dev.nucleusframework.packaging.InternalNucleusPackagingApi")
     }
 }
 

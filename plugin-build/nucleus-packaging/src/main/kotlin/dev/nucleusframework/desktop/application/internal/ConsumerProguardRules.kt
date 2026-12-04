@@ -13,9 +13,9 @@ import java.util.zip.ZipFile
  * Every embedded rule file is validated by [ConsumerRuleGuard] before extraction so a third-party
  * dependency cannot inject arbitrary ProGuard options.
  */
-public object ConsumerProguardRules {
+internal object ConsumerProguardRules {
     /** Legacy ProGuard consumer rules directory inside JARs. */
-    public const val DIRECTORY: String = "META-INF/proguard/"
+    const val DIRECTORY: String = "META-INF/proguard/"
 
     private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
     private val UNSAFE_NAME_CHARS = Regex("[^A-Za-z0-9._-]")
@@ -23,14 +23,14 @@ public object ConsumerProguardRules {
     private const val MAX_NAME_LENGTH = 80
 
     /** A rule file left out of the pass, and why. */
-    public data class Skipped(
+    data class Skipped(
         val jar: File,
         val entry: String,
         val reason: String,
     )
 
     /** What [extract] wrote ([files], in classpath order, the service rules last) and what it left out. */
-    public data class Result(
+    data class Result(
         val files: List<File>,
         val skipped: List<Skipped>,
     )
@@ -40,7 +40,7 @@ public object ConsumerProguardRules {
      * [isExcluded] answers `true` contribute no rule file — their `META-INF/services` providers are
      * still kept. Deduplicates identical rule payloads across JARs.
      */
-    public fun extract(
+    fun extract(
         jars: List<File>,
         destinationDir: File,
         isExcluded: (File) -> Boolean = { false },
@@ -84,7 +84,7 @@ public object ConsumerProguardRules {
     }
 
     /** Whether [coordinate] matches one of [exclusions] ([matchingExclusions]). */
-    public fun isExcluded(
+    fun isExcluded(
         coordinate: String?,
         exclusions: Collection<String>,
     ): Boolean = matchingExclusions(coordinate, exclusions).isNotEmpty()
@@ -93,7 +93,7 @@ public object ConsumerProguardRules {
      * The [exclusions] matching [coordinate]: `group:module`, a project path, or a JAR name,
      * with `*` matching any run of characters.
      */
-    public fun matchingExclusions(
+    fun matchingExclusions(
         coordinate: String?,
         exclusions: Collection<String>,
     ): List<String> {

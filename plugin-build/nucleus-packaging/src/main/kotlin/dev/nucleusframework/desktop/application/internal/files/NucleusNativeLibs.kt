@@ -2,6 +2,7 @@ package dev.nucleusframework.desktop.application.internal.files
 
 import dev.nucleusframework.internal.utils.Arch
 import dev.nucleusframework.internal.utils.OS
+import dev.nucleusframework.packaging.InternalNucleusPackagingApi
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -13,12 +14,13 @@ private const val NUCLEUS_PACKAGING_ONLY_DIR = "META-INF/nucleus/packaging-only/
  * [NUCLEUS_NATIVE_LIBRARY_PATH]. An older runtime can only extract its libraries from the JARs,
  * so without this marker on the classpath they must stay there.
  */
-public const val NUCLEUS_BUNDLED_NATIVES_MARKER: String = "META-INF/nucleus/bundled-native-libraries"
+internal const val NUCLEUS_BUNDLED_NATIVES_MARKER: String = "META-INF/nucleus/bundled-native-libraries"
 
 /** System property naming the directory the packaged application's Nucleus libraries sit in. */
-public const val NUCLEUS_NATIVE_LIBRARY_PATH: String = "nucleus.native.libraryPath"
+internal const val NUCLEUS_NATIVE_LIBRARY_PATH: String = "nucleus.native.libraryPath"
 
 /** The `nucleus/native/<dir>/` a runtime module stores [os]/[arch]'s libraries in. */
+@InternalNucleusPackagingApi
 public fun nucleusNativeDir(
     os: OS,
     arch: Arch,
@@ -38,7 +40,7 @@ public fun nucleusNativeDir(
 }
 
 /** Skiko's native library for [os]/[arch], as packed at the root of its runtime JAR. */
-public fun skikoLibraryFileName(
+internal fun skikoLibraryFileName(
     os: OS,
     arch: Arch,
 ): String {
@@ -54,36 +56,37 @@ public fun skikoLibraryFileName(
  * Skiko's native libraries for every architecture of [os]. Only the current one is ever loaded, and
  * a runtime JAR may pack several.
  */
-public fun skikoLibraryFileNames(os: OS): Set<String> =
+internal fun skikoLibraryFileNames(os: OS): Set<String> =
     Arch.entries.mapTo(mutableSetOf()) { skikoLibraryFileName(os, it) }
 
 /**
  * Whether the GraalVM packaging copies Skiko's library next to the executable — and therefore
  * compiles the image without it: macOS always, elsewhere unless headless.
  */
-public fun shipsSkikoBesideExecutable(
+internal fun shipsSkikoBesideExecutable(
     os: OS,
     headless: Boolean,
 ): Boolean = os == OS.MacOS || !headless
 
 /** The entries left out of the JAR a GraalVM image of [os] is compiled from (#821). */
+@InternalNucleusPackagingApi
 public fun skikoEntriesDroppedFromImage(
     os: OS,
     headless: Boolean,
 ): Set<String> = if (shipsSkikoBesideExecutable(os, headless)) skikoLibraryFileNames(os) else emptySet()
 
 /** Reads the central directory only, so scanning every runtime JAR stays cheap. */
-public fun File.hasZipEntry(predicate: (String) -> Boolean): Boolean =
+internal fun File.hasZipEntry(predicate: (String) -> Boolean): Boolean =
     ZipFile(this).use { zip -> zip.entries().asSequence().any { predicate(it.name) } }
 
 /** The JAR entries the Nucleus modules packed into this JAR declare as their JNI libraries. */
-public fun File.nucleusNativeEntries(): Set<String> = manifestLines(NUCLEUS_NATIVE_LIBRARIES_DIR)
+internal fun File.nucleusNativeEntries(): Set<String> = manifestLines(NUCLEUS_NATIVE_LIBRARIES_DIR)
 
 /** The JAR entries (or `/`-ended prefixes) the Nucleus modules packed into this JAR need at packaging only. */
-public fun File.nucleusPackagingOnlyEntries(): Set<String> = manifestLines(NUCLEUS_PACKAGING_ONLY_DIR)
+internal fun File.nucleusPackagingOnlyEntries(): Set<String> = manifestLines(NUCLEUS_PACKAGING_ONLY_DIR)
 
 /** Whether [name] is one of [packagingOnly], or below one of its `/`-ended prefixes. */
-public fun isPackagingOnly(
+internal fun isPackagingOnly(
     name: String,
     packagingOnly: Set<String>,
 ): Boolean = packagingOnly.any { if (it.endsWith('/')) name.startsWith(it) else name == it }
@@ -108,7 +111,7 @@ private fun File.manifestLines(dir: String): Set<String> =
  * @return [targetJar] followed by the extracted libraries
  */
 @Suppress("LongParameterList")
-public fun unpackNucleusNativeLibs(
+internal fun unpackNucleusNativeLibs(
     sourceJar: File,
     targetJar: File,
     libsDir: File,

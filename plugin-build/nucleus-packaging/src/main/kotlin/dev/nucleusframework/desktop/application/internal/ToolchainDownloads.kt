@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Each provisioner keeps its own resolution logic (where an archive lives, how its checksum is
  * published) — only the transport is shared.
  */
-public object ToolchainDownloads {
+internal object ToolchainDownloads {
     private const val CONNECT_TIMEOUT_MS = 30_000
     private const val READ_TIMEOUT_MS = 60_000
     private const val MAX_REDIRECTS = 5
@@ -36,7 +36,7 @@ public object ToolchainDownloads {
      * enough: parallel tasks in one daemon share the JVM, and a second `FileChannel.lock()` there
      * throws `OverlappingFileLockException` instead of waiting.
      */
-    public fun <T> withInstallLock(
+    fun <T> withInstallLock(
         installBaseDir: File,
         id: String,
         action: () -> T,
@@ -52,7 +52,7 @@ public object ToolchainDownloads {
     }
 
     /** Downloads [url] into [dest]. Throws [IOException] with the URL in the message. */
-    public fun download(
+    fun download(
         url: String,
         dest: File,
         headers: Map<String, String> = emptyMap(),
@@ -67,7 +67,7 @@ public object ToolchainDownloads {
      * Downloads [url] into a temporary `.part` file next to [dest], optionally verifies
      * [expectedSha256], and atomically moves it into place at [dest].
      */
-    public fun downloadAtomically(
+    fun downloadAtomically(
         url: String,
         dest: File,
         expectedSha256: String? = null,
@@ -92,13 +92,13 @@ public object ToolchainDownloads {
     }
 
     /** Fetches [url] as text — checksum side-files, JSON indexes, discovery APIs. */
-    public fun fetchText(
+    fun fetchText(
         url: String,
         headers: Map<String, String> = emptyMap(),
     ): String = openConnection(url, headers).inputStream.use { it.readBytes().decodeToString() }
 
     /** Hex digest of this file under [algorithm] ("SHA-256", "SHA-1"). */
-    public fun File.digest(algorithm: String): String {
+    fun File.digest(algorithm: String): String {
         val digest = MessageDigest.getInstance(algorithm)
         inputStream().use { input ->
             val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE)
@@ -112,7 +112,7 @@ public object ToolchainDownloads {
     }
 
     /** Fails unless [archive] hashes to [expected] under [algorithm]. */
-    public fun verifyChecksum(
+    fun verifyChecksum(
         archive: File,
         source: String,
         algorithm: String,
@@ -129,7 +129,7 @@ public object ToolchainDownloads {
      * fetched — some networks filter the side-file while allowing the archive itself, and an
      * integrity failure would still surface when `tar` chokes on the payload.
      */
-    public fun fetchOptionalChecksum(
+    fun fetchOptionalChecksum(
         url: String,
         logTag: String,
         logger: NucleusLogger,
@@ -144,7 +144,7 @@ public object ToolchainDownloads {
     /** Opens a connection following redirects across hosts (`HttpURLConnection` won't by itself). */
     // Redirect handling has three distinct failure modes worth reporting separately.
     @Suppress("ThrowsCount")
-    public fun openConnection(
+    fun openConnection(
         url: String,
         headers: Map<String, String> = emptyMap(),
     ): HttpURLConnection {
@@ -175,7 +175,7 @@ public object ToolchainDownloads {
      * Extracts with the system `tar`, which preserves permissions and symlinks and is available
      * on Linux, macOS and Windows 10+ (bsdtar, which also handles zip).
      */
-    public fun extract(
+    fun extract(
         archive: File,
         destDir: File,
         exec: ProcessExecutor,

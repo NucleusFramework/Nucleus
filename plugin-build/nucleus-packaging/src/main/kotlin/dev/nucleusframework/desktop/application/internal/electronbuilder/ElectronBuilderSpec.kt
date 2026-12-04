@@ -7,10 +7,10 @@ import dev.nucleusframework.internal.utils.Arch
  * electron-builder `toolsets.appimage` version: `"1.0.3"` is the static type2-runtime
  * (build 20251108) patched for electron-builder#9598.
  */
-public const val APPIMAGE_TOOLSET_VERSION: String = "1.0.3"
+internal const val APPIMAGE_TOOLSET_VERSION: String = "1.0.3"
 
 /** Pure file association descriptor for `electron-builder.yml`. */
-public data class EbFileAssociationSpec(
+internal data class EbFileAssociationSpec(
     val extension: String,
     val description: String? = null,
     val mimeType: String? = null,
@@ -18,13 +18,13 @@ public data class EbFileAssociationSpec(
 )
 
 /** Pure URL protocol descriptor for `electron-builder.yml`. */
-public data class EbProtocolSpec(
+internal data class EbProtocolSpec(
     val name: String,
     val schemes: List<String>,
 )
 
 /** Pure macOS DMG window coordinates/size descriptor. */
-public data class EbDmgWindowSpec(
+internal data class EbDmgWindowSpec(
     val x: Int? = null,
     val y: Int? = null,
     val width: Int? = null,
@@ -32,7 +32,7 @@ public data class EbDmgWindowSpec(
 )
 
 /** Pure macOS DMG icon layout item descriptor. */
-public data class EbDmgContentSpec(
+internal data class EbDmgContentSpec(
     val x: Int,
     val y: Int,
     val typeId: String? = null,
@@ -41,7 +41,7 @@ public data class EbDmgContentSpec(
 )
 
 /** Pure macOS DMG section specification. */
-public data class EbDmgSpec(
+internal data class EbDmgSpec(
     val backgroundPath: String? = null,
     val backgroundColor: String? = null,
     val badgeIconPath: String? = null,
@@ -58,7 +58,7 @@ public data class EbDmgSpec(
 )
 
 /** Pure macOS PKG section specification. */
-public data class EbPkgSpec(
+internal data class EbPkgSpec(
     val installLocation: String? = null,
     val signed: Boolean = false,
     val identity: String? = null,
@@ -69,7 +69,7 @@ public data class EbPkgSpec(
 )
 
 /** Pure macOS platform section specification. */
-public data class EbMacSpec(
+internal data class EbMacSpec(
     val category: String? = null,
     val iconPath: String? = null,
     val minimumSystemVersion: String? = null,
@@ -79,7 +79,7 @@ public data class EbMacSpec(
 )
 
 /** Pure Windows signing section specification. */
-public data class EbWindowsSigningSpec(
+internal data class EbWindowsSigningSpec(
     val enabled: Boolean = false,
     val certificateFile: String? = null,
     val certificatePassword: String? = null,
@@ -95,7 +95,7 @@ public data class EbWindowsSigningSpec(
 )
 
 /** Pure Windows NSIS / NSIS-Web section specification. */
-public data class EbNsisSpec(
+internal data class EbNsisSpec(
     val oneClick: Boolean = true,
     val allowElevation: Boolean = true,
     val perMachine: Boolean = false,
@@ -118,7 +118,7 @@ public data class EbNsisSpec(
 )
 
 /** Pure Windows MSI section specification. */
-public data class EbMsiSpec(
+internal data class EbMsiSpec(
     val upgradeCode: String? = null,
     val perMachine: Boolean = false,
     val oneClick: Boolean = true,
@@ -130,7 +130,7 @@ public data class EbMsiSpec(
 )
 
 /** Pure Windows AppX / MSIX section specification. */
-public data class EbAppXSpec(
+internal data class EbAppXSpec(
     val applicationId: String? = null,
     val displayName: String? = null,
     val identityName: String? = null,
@@ -149,14 +149,14 @@ public data class EbAppXSpec(
 )
 
 /** Pure Windows Portable section specification. */
-public data class EbPortableSpec(
+internal data class EbPortableSpec(
     val splashImage: String? = null,
     val unpackDirName: String? = null,
     val requestExecutionLevel: String? = null,
 )
 
 /** Pure Windows platform section specification. */
-public data class EbWindowsSpec(
+internal data class EbWindowsSpec(
     val executableName: String? = null,
     val iconPath: String? = null,
     val signing: EbWindowsSigningSpec = EbWindowsSigningSpec(),
@@ -167,7 +167,7 @@ public data class EbWindowsSpec(
 )
 
 /** Pure Linux Snap section specification. */
-public data class EbSnapSpec(
+internal data class EbSnapSpec(
     val confinementId: String = "strict",
     val title: String? = null,
     val gradeId: String = "stable",
@@ -180,7 +180,7 @@ public data class EbSnapSpec(
 )
 
 /** Pure Linux Flatpak section specification. */
-public data class EbFlatpakSpec(
+internal data class EbFlatpakSpec(
     val runtime: String = "org.freedesktop.Platform",
     val runtimeVersion: String = "24.08",
     val sdk: String = "org.freedesktop.Sdk",
@@ -190,7 +190,7 @@ public data class EbFlatpakSpec(
 )
 
 /** Pure Linux platform section specification. */
-public data class EbLinuxSpec(
+internal data class EbLinuxSpec(
     val executableName: String? = null,
     val iconPath: String? = null,
     val category: String? = null,
@@ -211,7 +211,7 @@ public data class EbLinuxSpec(
 )
 
 /** Pure GitHub publish provider specification. */
-public data class EbGitHubPublishSpec(
+internal data class EbGitHubPublishSpec(
     val enabled: Boolean = false,
     val owner: String? = null,
     val repo: String? = null,
@@ -221,7 +221,7 @@ public data class EbGitHubPublishSpec(
 )
 
 /** Pure S3 publish provider specification. */
-public data class EbS3PublishSpec(
+internal data class EbS3PublishSpec(
     val enabled: Boolean = false,
     val bucket: String? = null,
     val region: String? = null,
@@ -230,7 +230,7 @@ public data class EbS3PublishSpec(
 )
 
 /** Pure generic HTTP publish provider specification. */
-public data class EbGenericPublishSpec(
+internal data class EbGenericPublishSpec(
     val enabled: Boolean = false,
     val url: String? = null,
     val channelId: String = "latest",
@@ -238,7 +238,7 @@ public data class EbGenericPublishSpec(
 )
 
 /** Combined publish providers specification. */
-public data class EbPublishSpec(
+internal data class EbPublishSpec(
     val github: EbGitHubPublishSpec = EbGitHubPublishSpec(),
     val s3: EbS3PublishSpec = EbS3PublishSpec(),
     val generic: EbGenericPublishSpec = EbGenericPublishSpec(),
@@ -248,7 +248,7 @@ public data class EbPublishSpec(
  * Complete build-system-agnostic specification used by [CoreElectronBuilderConfigGenerator]
  * to render an `electron-builder.yml` file.
  */
-public data class ElectronBuilderSpec(
+internal data class ElectronBuilderSpec(
     val targetFormat: TargetFormat,
     val targetArch: Arch,
     val productName: String,
