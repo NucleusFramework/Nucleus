@@ -47,4 +47,10 @@ class CookieTest {
         assertEquals(session.toString(), sticky.toString())
         assertFalse(session.toString().contains("Session"))
     }
+
+    @Test
+    fun getCookieExpirationDateFormatsMillisInGmt24Hour() {
+        assertEquals("Thu, 01 Jan 1970 00:00:00 GMT", getCookieExpirationDate(0L))
+        assertEquals("Tue, 14 Nov 2023 22:13:20 GMT", getCookieExpirationDate(1_700_000_000_000L))
+    }
 }

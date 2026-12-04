@@ -379,6 +379,7 @@ internal class PipelineOrchestrator(
                     projectResourceDirs = resDirs,
                     userMetadataDir = userMetadataDir,
                     oracleMetadataRepoZip = resolveOracleRepoZip(gcfg),
+                    artifactCoordinates = inferArtifactCoordinates(prepared, gcfg),
                 ),
             services = services,
         )
@@ -420,6 +421,7 @@ internal class PipelineOrchestrator(
                     quickBuild = quickBuild,
                     pgoProfile = profile,
                     sandboxedMac = sandboxedMac,
+                    artifactCoordinates = inferArtifactCoordinates(prepared, gcfg),
                 ),
             services = services,
         )
@@ -541,10 +543,25 @@ internal class PipelineOrchestrator(
                     oracleMetadataRepoZip = resolveOracleRepoZip(gcfg),
                     appResourcesDir = resolveConfiguredAppResourcesDir(loaded),
                     extraAppArgs = extraArgs,
+                    artifactCoordinates = inferArtifactCoordinates(prepared, gcfg),
                 ),
             services = services,
         )
     }
+
+    /**
+     * L2 coordinates of the runtime JARs as resolved before `prepareJars` flattens them: a flattened
+     * JAR carries no coordinates (Gradle-built libraries ship no `pom.properties`), so without this
+     * the Oracle repository matched nothing on Kotlin Toolchain's executable JAR.
+     */
+    private fun inferArtifactCoordinates(
+        prepared: PreparedJarsResult,
+        gcfg: GraalvmConfig,
+    ): List<String> =
+        NucleusPackaging.inferGraalvmArtifactCoordinates(
+            jars = prepared.inputs.runtimeJars,
+            metadataRepositoryZip = resolveOracleRepoZip(gcfg),
+        )
 
     private fun resolveGraalvmToolchain(gcfg: GraalvmConfig): GraalvmToolchainInfo =
         NucleusToolchains.resolveGraalvm(

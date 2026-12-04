@@ -28,6 +28,10 @@ struct NucleusWebView {
     guint pending_timeout;
     gboolean failed_current; /* load-failed already counted the navigation FINISHED closes */
 
+    /* Pending permission requests (GTK thread): jlong* request_id -> WebKitPermissionRequest* (+1 ref). */
+    GHashTable *pending_permissions;
+    jlong next_permission_id;
+
     /* State the GTK thread caches for the getters of any thread (under the view's lock). */
     GMutex lock;
     gchar *cached_url;
@@ -59,11 +63,16 @@ JNIEnv *webview_env(void);
 gchar *webview_utf8(JNIEnv *env, jstring s, gboolean escape_lone);
 jstring webview_jstring(JNIEnv *env, const gchar *utf8);
 void webview_json_append(GString *out, const gchar *utf8);
+#define WEBVIEW_PERMISSION_CAMERA (1 << 0)
+#define WEBVIEW_PERMISSION_MICROPHONE (1 << 1)
+#define WEBVIEW_PERMISSION_DISPLAY_CAPTURE (1 << 2)
+
 gboolean webview_call_navigate(jlong handle, const gchar *url);
 void webview_call_ipc(jlong handle, const gchar *json);
 void webview_call_js_result(jlong handle, jlong request_id, const gchar *json);
 void webview_call_cookies(jlong handle, jlong request_id, const gchar *json);
 void webview_call_screenshot(jlong handle, jlong request_id, const guint8 *png, gsize length);
 void webview_call_load_error(jlong handle, gint64 navigation, gint code, const gchar *description);
+gboolean webview_call_permission_request(jlong handle, jlong request_id, const gchar *origin, jint resources);
 
 #endif /* NUCLEUS_WEBVIEW_INTERNAL_H */

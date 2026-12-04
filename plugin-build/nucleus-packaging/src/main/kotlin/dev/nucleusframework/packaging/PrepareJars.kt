@@ -4,6 +4,8 @@ import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
 import dev.nucleusframework.desktop.application.internal.CoreProguard
 import dev.nucleusframework.desktop.application.internal.NativeLibArchDetector
 import dev.nucleusframework.desktop.application.internal.NucleusBundledResources
+import dev.nucleusframework.desktop.application.internal.PreparedProguardInputs
+import dev.nucleusframework.desktop.application.internal.ProguardMultiRelease
 import dev.nucleusframework.desktop.application.internal.SandboxJarRewriter
 import dev.nucleusframework.desktop.application.internal.SandboxMarkers
 import dev.nucleusframework.desktop.application.internal.files.CoreJarFlattenOptions
@@ -522,17 +524,21 @@ internal object PrepareJarsStep {
                 preserveMainJarCanonically = request.preserveMainJarCanonically,
             )
 
+        val prepared =
+            ProguardMultiRelease.prepare(jarPlan, request.mainJar, request.javaHome, workDir, services.logger)
+
         val libraryJarsConfig =
-            CoreProguard.resolveLibraryJarsConfig(
-                javaHome = request.javaHome,
-                modulesExtractDir = workDir.resolve("jdk-modules"),
-                exec = services.processExecutor,
-            )
+            prepared.extraLibraryJarsConfig +
+                CoreProguard.resolveLibraryJarsConfig(
+                    javaHome = request.javaHome,
+                    modulesExtractDir = workDir.resolve("jdk-modules"),
+                    exec = services.processExecutor,
+                )
 
         val jarsConfig = workDir.resolve("jars-config.pro")
         CoreProguard.writeJarsConfig(
             file = jarsConfig,
-            plan = jarPlan,
+            plan = prepared.plan,
             destinationMainJar = targetMainJar,
             joinOutputJars = join,
             libraryJarsConfig = libraryJarsConfig,
@@ -565,7 +571,7 @@ internal object PrepareJarsStep {
                 defaultRulesFile?.let(::add)
                 obfuscationSafetyFile?.let(::add)
                 if (config.consumerRules) {
-                    addAll(extractConsumerRules(jarPlan.inputToOutputJars.keys.toList(), workDir, request, services))
+                    addAll(extractConsumerRules(prepared, workDir, request, services))
                 }
                 for (userRule in config.configurationFiles) {
                     val file =
@@ -613,11 +619,13 @@ internal object PrepareJarsStep {
     }
 
     private fun extractConsumerRules(
-        jars: List<File>,
+        prepared: PreparedProguardInputs,
         workDir: File,
         request: ProguardStepRequest,
         services: PackagingServices,
     ): List<File> {
+        val jars = prepared.consumerRuleJars
+        val effectiveToOriginalJar = prepared.effectiveToOriginalJar
         val exclusions = request.config.consumerRulesExclusions
         val coordinates = request.artifactCoordinates
         val consumerDir = workDir.resolve("consumer-rules")
@@ -632,13 +640,14 @@ internal object PrepareJarsStep {
         val matched = HashSet<String>()
         val result =
             ConsumerProguardRules.extract(jars, consumerDir) { jar ->
+                val original = effectiveToOriginalJar[jar] ?: jar
                 if (coordinates.isNotEmpty()) {
-                    val coordinate = coordinates[jar.absoluteFile.normalize().path]
+                    val coordinate = coordinates[original.absoluteFile.normalize().path]
                     val hits = ConsumerProguardRules.matchingExclusions(coordinate, exclusions)
                     matched += hits
                     hits.isNotEmpty()
                 } else if (request.matchExclusionsByJarName) {
-                    ConsumerProguardRules.isExcluded(jar.name, exclusions)
+                    ConsumerProguardRules.isExcluded(original.name, exclusions)
                 } else {
                     false
                 }

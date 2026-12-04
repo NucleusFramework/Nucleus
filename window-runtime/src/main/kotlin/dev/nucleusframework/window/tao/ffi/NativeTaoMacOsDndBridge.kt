@@ -32,10 +32,15 @@ internal object NativeTaoMacOsDndBridge {
      *   - [DROP_EFFECT_COPY] — accept as a copy
      */
     interface Callback {
-        /** Updates the file preview for this drag; null clears the preview. */
-        fun onDragFiles(
+        /**
+         * Updates the hover preview for this drag (read in `draggingEntered:`,
+         * before the first `onDragEnter`); all `null` clears it.
+         */
+        fun onDragData(
             nsView: Long,
             files: Array<String>?,
+            text: String?,
+            uris: Array<String>?,
         )
 
         @Suppress("FunctionParameterNaming")
@@ -44,7 +49,7 @@ internal object NativeTaoMacOsDndBridge {
             x: Int,
             y: Int,
             modState: Int,
-            hasFiles: Boolean,
+            hasData: Boolean,
         ): Int
 
         @Suppress("FunctionParameterNaming")
@@ -53,7 +58,7 @@ internal object NativeTaoMacOsDndBridge {
             x: Int,
             y: Int,
             modState: Int,
-            hasFiles: Boolean,
+            hasData: Boolean,
         ): Int
 
         fun onDragLeave(nsView: Long)
@@ -65,6 +70,8 @@ internal object NativeTaoMacOsDndBridge {
             y: Int,
             modState: Int,
             files: Array<String>?,
+            text: String?,
+            uris: Array<String>?,
         ): Int
     }
 

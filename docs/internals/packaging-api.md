@@ -191,6 +191,21 @@ no JNI libraries beside it and fails with `nucleus_tao native library is not ava
   failure is only a warning, so the CLI silently built native images without L2. The repository ships on Maven
   Central as `org.graalvm.buildtools:graalvm-reachability-metadata:<v>:repository@zip`, the artifact the Gradle
   plugin resolves; both adapters must use it.
+- **L2 needs coordinates the flattened JAR has lost.** L2 matches libraries by Maven coordinates, read from Gradle /
+  Maven cache paths or embedded `pom.properties`. The CLI hands the metadata step one flattened JAR, and
+  Gradle-built libraries ship no `pom.properties`, so it matched nothing (0 on the Kotlin Toolchain demo, 6 once
+  fixed). Adapters pass `artifactCoordinates` (`group:artifact:version`) on the GraalVM requests; a build tool that
+  knows them passes the real ones, the CLI calls `NucleusPackaging.inferGraalvmArtifactCoordinates` on the unflattened
+  runtime JARs, which falls back to `<artifact>-<version>.jar` names whose artifact exists under a single group of the
+  repository (several groups: skipped, never guessed).
+- **`nucleus-packaging` never reached Maven Central.** `publish-maven.yaml` runs the root build's
+  `publishAndReleaseToMavenCentral`, which does not reach the included `plugin-build`, and `publish-plugin.yaml` only
+  publishes the plugin (with the API embedded) to the Plugin Portal. The root build registers a
+  `publishAndReleaseToMavenCentral` that depends on `:nucleus-packaging:publishAndReleaseToMavenCentral`.
+- **Fixes landing on `main` in a moved file.** #1019 (flatten multi-release JARs before ProGuard) landed in
+  `AbstractProguardTask` while this branch had moved ProGuard into the API: taking `main`'s task would have
+  reintroduced a second ProGuard pipeline. The fix went into the API (`ProguardMultiRelease`, used by `runProguard`),
+  the task stayed a thin adapter. When merging `main`, port plugin fixes into `nucleus-packaging`.
 - **A pinned Gradle daemon JVM breaks `checkRuntime`.** A `gradle/gradle-daemon-jvm.properties` asking for a
   JetBrains 25 JVM (written by `:updateDaemonJvm` or the IDE) runs the daemon on Android Studio's JBR, which has no
   `jpackage`. The Lab's 25 toolchain then resolves to that JBR and packaging fails with "'jpackage' is missing".

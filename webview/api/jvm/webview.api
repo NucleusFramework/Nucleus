@@ -112,6 +112,22 @@ public final class dev/nucleusframework/webview/jsbridge/WebViewJsBridgeKt {
 	public static final fun rememberWebViewJsBridge (Ldev/nucleusframework/webview/web/WebViewNavigator;Landroidx/compose/runtime/Composer;II)Ldev/nucleusframework/webview/jsbridge/WebViewJsBridge;
 }
 
+public abstract interface class dev/nucleusframework/webview/permission/WebPermissionRequest {
+	public abstract fun deny ()V
+	public abstract fun getOrigin ()Ljava/lang/String;
+	public abstract fun getResources ()Ljava/util/Set;
+	public abstract fun grant ()V
+}
+
+public final class dev/nucleusframework/webview/permission/WebPermissionResource : java/lang/Enum {
+	public static final field Camera Ldev/nucleusframework/webview/permission/WebPermissionResource;
+	public static final field DisplayCapture Ldev/nucleusframework/webview/permission/WebPermissionResource;
+	public static final field Microphone Ldev/nucleusframework/webview/permission/WebPermissionResource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/webview/permission/WebPermissionResource;
+	public static fun values ()[Ldev/nucleusframework/webview/permission/WebPermissionResource;
+}
+
 public abstract interface class dev/nucleusframework/webview/request/RequestInterceptor {
 	public abstract fun onInterceptUrlRequest (Ldev/nucleusframework/webview/request/WebRequest;Ldev/nucleusframework/webview/web/WebViewNavigator;)Ldev/nucleusframework/webview/request/WebRequestInterceptResult;
 }
@@ -610,11 +626,13 @@ public final class dev/nucleusframework/webview/web/WebViewState {
 	public final fun getErrorsForCurrentRequest ()Landroidx/compose/runtime/snapshots/SnapshotStateList;
 	public final fun getLastLoadedUrl ()Ljava/lang/String;
 	public final fun getLoadingState ()Ldev/nucleusframework/webview/web/LoadingState;
+	public final fun getOnPermissionRequest ()Lkotlin/jvm/functions/Function1;
 	public final fun getPageTitle ()Ljava/lang/String;
 	public final fun getWebSettings ()Ldev/nucleusframework/webview/setting/WebSettings;
 	public final fun getWebView ()Ldev/nucleusframework/webview/web/IWebView;
 	public final fun isLoading ()Z
 	public final fun setContent (Ldev/nucleusframework/webview/web/WebContent;)V
+	public final fun setOnPermissionRequest (Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class dev/nucleusframework/webview/web/WebViewStateKt {

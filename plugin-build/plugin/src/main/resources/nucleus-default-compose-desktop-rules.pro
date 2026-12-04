@@ -88,6 +88,13 @@
 -keepclassmembers,includecode,allowshrinking,allowobfuscation class androidx.compose.material3.ListItemKt {
     *** InteractiveListItem(...);
 }
+# Tao's cursor mapping (TaoCursorMappingKt.toTaoCursorIconCode) unwraps Compose's
+# AwtCursor reflectively via getMethod("getCursor"). Without this rule, ProGuard
+# shrinks getCursor() away (no static call site exists) and every
+# PointerIcon(java.awt.Cursor) falls back to the default arrow.
+-keepclassmembers class androidx.compose.ui.input.pointer.AwtCursor {
+    public java.awt.Cursor getCursor();
+}
 -dontnote androidx.**
 
 # Kotlinx serialization, included by androidx.navigation

@@ -11,6 +11,7 @@ static jmethodID g_on_js_result = NULL;
 static jmethodID g_on_cookies = NULL;
 static jmethodID g_on_screenshot = NULL;
 static jmethodID g_on_load_error = NULL;
+static jmethodID g_on_permission_request = NULL;
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
@@ -27,7 +28,10 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     g_on_cookies = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnCookiesResult", "(JJLjava/lang/String;)V");
     g_on_screenshot = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnScreenshotResult", "(JJ[B)V");
     g_on_load_error = (*env)->GetStaticMethodID(env, g_bridge, "nativeOnLoadError", "(JJILjava/lang/String;)V");
-    if (!g_on_navigate || !g_on_ipc || !g_on_js_result || !g_on_cookies || !g_on_screenshot || !g_on_load_error) {
+    g_on_permission_request =
+        (*env)->GetStaticMethodID(env, g_bridge, "nativeOnPermissionRequest", "(JJLjava/lang/String;I)Z");
+    if (!g_on_navigate || !g_on_ipc || !g_on_js_result || !g_on_cookies || !g_on_screenshot || !g_on_load_error ||
+        !g_on_permission_request) {
         nucleus_jni_clear_exception(env);
         return JNI_ERR;
     }
@@ -205,4 +209,19 @@ void webview_call_load_error(jlong handle, gint64 navigation, gint code, const g
     (*env)->CallStaticVoidMethod(env, g_bridge, g_on_load_error, handle, (jlong)navigation, (jint)code, jdescription);
     if (jdescription != NULL) (*env)->DeleteLocalRef(env, jdescription);
     nucleus_jni_clear_exception(env);
+}
+
+gboolean webview_call_permission_request(jlong handle, jlong request_id, const gchar *origin, jint resources) {
+    JNIEnv *env = webview_env();
+    if (env == NULL) return FALSE;
+    jstring jorigin = webview_jstring(env, origin != NULL ? origin : "");
+    if (nucleus_jni_clear_exception(env)) {
+        if (jorigin != NULL) (*env)->DeleteLocalRef(env, jorigin);
+        return FALSE;
+    }
+    jboolean handled = (*env)->CallStaticBooleanMethod(env, g_bridge, g_on_permission_request, handle, request_id,
+                                                       jorigin, resources);
+    if (jorigin != NULL) (*env)->DeleteLocalRef(env, jorigin);
+    if (nucleus_jni_clear_exception(env)) return FALSE;
+    return handled ? TRUE : FALSE;
 }
