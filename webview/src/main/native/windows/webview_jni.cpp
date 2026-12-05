@@ -34,6 +34,7 @@ static jmethodID g_onJsResult = nullptr;
 static jmethodID g_onCookies = nullptr;
 static jmethodID g_onScreenshot = nullptr;
 static jmethodID g_onCreateFailed = nullptr;
+static jmethodID g_onLoadError = nullptr;
 
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *) {
     g_jvm = vm;
@@ -54,6 +55,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *) {
     g_onCookies = env->GetStaticMethodID(g_bridge, "nativeOnCookiesResult", "(JJLjava/lang/String;)V");
     g_onScreenshot = env->GetStaticMethodID(g_bridge, "nativeOnScreenshotResult", "(JJ[B)V");
     g_onCreateFailed = env->GetStaticMethodID(g_bridge, "nativeOnCreateFailed", "(JI)V");
+    g_onLoadError = env->GetStaticMethodID(g_bridge, "nativeOnLoadError", "(JJILjava/lang/String;)V");
     nucleus_jni_clear_exception(env);
     return JNI_VERSION_1_8;
 }
@@ -145,5 +147,14 @@ void webview_on_create_failed(jlong handle, HRESULT hr) {
     JNIEnv *env = webview_env();
     if (!env || !g_onCreateFailed) return;
     env->CallStaticVoidMethod(g_bridge, g_onCreateFailed, handle, static_cast<jint>(hr));
+    nucleus_jni_clear_exception(env);
+}
+
+void webview_on_load_error(jlong handle, jlong navigation, int code, const wchar_t *description) {
+    JNIEnv *env = webview_env();
+    if (!env || !g_onLoadError) return;
+    jstring j = newStringOrNull(env, description);
+    env->CallStaticVoidMethod(g_bridge, g_onLoadError, handle, navigation, static_cast<jint>(code), j);
+    if (j) env->DeleteLocalRef(j);
     nucleus_jni_clear_exception(env);
 }

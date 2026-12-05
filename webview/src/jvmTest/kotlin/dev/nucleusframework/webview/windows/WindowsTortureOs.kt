@@ -7,6 +7,7 @@ import dev.nucleusframework.webview.torture.check
 import dev.nucleusframework.webview.torture.clickSlot
 import dev.nucleusframework.webview.torture.clicksOf
 import dev.nucleusframework.webview.torture.composeTargetCenter
+import dev.nucleusframework.webview.torture.loadError
 import dev.nucleusframework.webview.torture.onMain
 import dev.nucleusframework.webview.torture.page
 import dev.nucleusframework.webview.torture.waitFor
@@ -45,6 +46,7 @@ internal object WindowsTortureOs : TortureOs {
             "data-dir" to { h, _, _ -> dataDir(h) },
             "create-failure" to { h, _, _ -> createFailure(h) },
             "click-pending" to { h, _, _ -> clickPending(h) },
+            "load-error" to { h, _, _ -> loadError(h) },
         )
 }
 
