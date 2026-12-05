@@ -1254,7 +1254,11 @@ pub(crate) fn run_event_loop_blocking() {
                             ElementState::Released => EVENT_KEY_UP,
                             _ => return,
                         };
-                        let (vk, location) = keymap::map(ke.physical_key);
+                        let (vk, location) = keymap::map_event(
+                            ke.physical_key,
+                            &ke.logical_key,
+                            keymap::HOST_KEYPAD_NAV_CODES,
+                        );
                         // First Unicode scalar of the produced text (if any). Modifier
                         // keys, arrows, etc. emit `text = None`; printable keys emit
                         // the post-layout / post-modifiers character — exactly what
