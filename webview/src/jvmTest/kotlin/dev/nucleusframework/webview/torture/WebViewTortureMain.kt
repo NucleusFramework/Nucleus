@@ -1,7 +1,10 @@
 package dev.nucleusframework.webview.torture
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropSource
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -10,8 +13,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.DragAndDropTransferAction
+import androidx.compose.ui.draganddrop.DragAndDropTransferData
+import androidx.compose.ui.draganddrop.DragAndDropTransferable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -33,6 +43,7 @@ import dev.nucleusframework.webview.web.WebView
 import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.windows.WindowsTortureOs
 import dev.nucleusframework.window.tao.LocalTaoWindow
+import dev.nucleusframework.window.tao.taoPayload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -40,6 +51,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.UnsupportedFlavorException
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -203,6 +218,17 @@ internal class Harness(
     /** Where Compose last saw the pointer, in window pixels: lets a driver find the window (Wayland). */
     @Volatile var pointer: Pair<Int, Int>? = null
 
+    /** Files the Compose drag source offers; the source and the Compose drop target exist only while set. */
+    var dragFiles by mutableStateOf<List<File>?>(null)
+
+    /** Centres of the Compose drag source and drop target in window pixels, from layout. */
+    @Volatile var dragSource: Pair<Int, Int>? = null
+
+    @Volatile var dropTarget: Pair<Int, Int>? = null
+
+    /** Paths of every drop the Compose drop target accepted, in order. */
+    val composeDrops: MutableList<List<String>> = java.util.Collections.synchronizedList(mutableListOf())
+
     @Volatile var rootX: Int = 0
 
     @Volatile var rootY: Int = 0
@@ -329,6 +355,7 @@ fun main(args: Array<String>) {
                         .clickable { h.composeClicks.incrementAndGet() },
                 )
                 SlotsOf(h, 1)
+                h.dragFiles?.let { DragAndDropFixtures(h, it) }
             }
         }
         if (h.second) {
@@ -346,6 +373,65 @@ fun main(args: Array<String>) {
         }
     }
     exitProcess(failures.get())
+}
+
+/**
+ * A Compose drag source offering [files] (a real OS drag session once dragged) and a Compose
+ * drop target, both below the WebView slots, for the drag-and-drop scenarios.
+ */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@androidx.compose.runtime.Composable
+private fun DragAndDropFixtures(
+    h: Harness,
+    files: List<File>,
+) {
+    fun center(it: androidx.compose.ui.layout.LayoutCoordinates): Pair<Int, Int> {
+        val p = it.positionInWindow()
+        return (p.x + it.size.width / 2).toInt() to (p.y + it.size.height / 2).toInt()
+    }
+    Box(
+        Modifier
+            .offset(20.dp, 600.dp)
+            .size(140.dp, 100.dp)
+            .background(Color(0xFF2E7D32))
+            .onGloballyPositioned { h.dragSource = center(it) }
+            .dragAndDropSource(
+                transferData = {
+                    DragAndDropTransferData(
+                        transferable = DragAndDropTransferable(FileTransferable(files)),
+                        supportedActions = listOf(DragAndDropTransferAction.Copy),
+                    )
+                },
+            ),
+    )
+    val target =
+        remember(h) {
+            object : DragAndDropTarget {
+                override fun onDrop(event: DragAndDropEvent): Boolean {
+                    h.composeDrops += event.taoPayload?.files.orEmpty()
+                    return true
+                }
+            }
+        }
+    Box(
+        Modifier
+            .offset(600.dp, 600.dp)
+            .size(200.dp, 100.dp)
+            .background(Color(0xFF6A1B9A))
+            .onGloballyPositioned { h.dropTarget = center(it) }
+            .dragAndDropTarget(shouldStartDragAndDrop = { true }, target = target),
+    )
+}
+
+private class FileTransferable(
+    private val files: List<File>,
+) : Transferable {
+    override fun getTransferDataFlavors(): Array<DataFlavor> = arrayOf(DataFlavor.javaFileListFlavor)
+
+    override fun isDataFlavorSupported(flavor: DataFlavor?): Boolean = flavor == DataFlavor.javaFileListFlavor
+
+    override fun getTransferData(flavor: DataFlavor?): Any =
+        if (flavor == DataFlavor.javaFileListFlavor) files else throw UnsupportedFlavorException(flavor)
 }
 
 /** The native handle where there is one (HWND, NSView); Linux has none: any non-zero identity. */

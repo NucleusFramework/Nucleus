@@ -55,6 +55,7 @@ internal object MacTortureOs : TortureOs {
             "data-dir" to { h, _, _ -> dataDir(h) },
             "lossy-html" to { h, _, _ -> lossyHtml(h) },
             "load-error" to { h, _, _ -> loadError(h) },
+            "drop" to { h, _, _ -> drop(h) },
         )
 }
 

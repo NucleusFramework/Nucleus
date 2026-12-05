@@ -69,6 +69,8 @@ class MacWebViewTortureTest : WebViewTortureSuite(System.getProperty("os.name").
 
     @Test fun `failed loads are reported in errorsForCurrentRequest`() = scenario("load-error")
 
+    @Test fun `files dragged onto the page reach its drop zone`() = scenario("drop")
+
     @Test fun `the JS bridge survives location hash changes`() = scenario("hash-bridge")
 
     @Test fun `the JVM exits with live WebViews`() =

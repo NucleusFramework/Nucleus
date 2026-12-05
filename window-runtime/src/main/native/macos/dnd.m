@@ -96,6 +96,10 @@ static BOOL ensure_callback_methods(JNIEnv *env, jobject callback) {
 @interface NucleusDndState : NSObject
 @property(nonatomic, assign) jobject callbackRef; // GlobalRef
 @property(nonatomic, assign) BOOL    hasAcceptableData;
+// The embedded native view (a `NativeView` below the Compose surface) the
+// current drag is over, which gets the dragging calls instead of Compose
+// (#1005). Weak: a view removed mid-drag just stops receiving them.
+@property(nonatomic, weak)   NSView *nativeTarget;
 @end
 
 @implementation NucleusDndState
@@ -266,8 +270,12 @@ static void window_point_to_root_pixels(NSView *view, NSPoint windowPt, jint *ou
 // the four hook methods on the view's class via `class_replaceMethod` so all
 // callbacks come straight to us. The Tao file-drop event no longer fires for
 // that view — intentional, we now own inbound DnD end-to-end.
+//
+// The `compose_*` functions below deliver a drag to Compose; the `nucleus_*`
+// methods installed on the class first route it to an embedded native view
+// when the drag is over one (see `native_drag_destination`).
 
-static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static NSDragOperation compose_draggingEntered(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -309,7 +317,7 @@ static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingI
     return (effect == DROP_EFFECT_COPY) ? NSDragOperationCopy : NSDragOperationNone;
 }
 
-static NSDragOperation nucleus_draggingUpdated(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static NSDragOperation compose_draggingUpdated(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -334,7 +342,7 @@ static NSDragOperation nucleus_draggingUpdated(id self, SEL _cmd, id<NSDraggingI
     return (effect == DROP_EFFECT_COPY) ? NSDragOperationCopy : NSDragOperationNone;
 }
 
-static void nucleus_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static void compose_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd; (void)sender;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -351,14 +359,14 @@ static void nucleus_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender)
     detach_if_needed(attached);
 }
 
-static BOOL nucleus_prepareForDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static BOOL compose_prepareForDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd; (void)sender;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
     return st && st.callbackRef && st.hasAcceptableData;
 }
 
-static BOOL nucleus_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static BOOL compose_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -391,7 +399,196 @@ static BOOL nucleus_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> s
     return effect != DROP_EFFECT_NONE;
 }
 
-// Swaps the four NSDraggingDestination methods on the view's class. Idempotent
+// ── Embedded native views (#1005) ──────────────────────────────────────────
+//
+// A `NativeView` (a WKWebView, an AVPlayerView, …) sits *below* the Tao
+// content view, a sibling in the window's frame view, and shows through a hole
+// Compose leaves in its surface (`native_view.m`). The content view covers the
+// whole window and is registered for drags, so AppKit hands it every drag and
+// the embedded view, although registered itself, never saw one: a page's drop
+// zone got nothing. Pointer events reach such a view through the NativeView
+// replay; drags are routed here instead, natively, since AppKit expects a
+// synchronous answer and the NSDraggingInfo itself is what the view needs.
+//
+// Over an embedded view that takes the drag's types, the dragging calls go to
+// it (with the same NSDraggingInfo, whose location is window-relative) and
+// Compose sees the drag leave; back over Compose, the view sees it leave and
+// Compose sees it enter. Compose content drawn over an embedded view does not
+// take drags there (as with a browser's iframe, the view wins its rect).
+
+// Whether [view] is registered for one of the types the drag offers.
+static BOOL view_takes_drag(NSView *view, NSArray<NSPasteboardType> *offered) {
+    NSArray<NSPasteboardType> *registered = view.registeredDraggedTypes;
+    if (registered.count == 0 || offered.count == 0) return NO;
+    for (NSPasteboardType type in offered) {
+        if ([registered containsObject:type]) return YES;
+    }
+    return NO;
+}
+
+// The view under the drag inside an embedded native view below [content] that
+// takes the drag, or nil when the drag is over Compose. Like AppKit's own
+// lookup: the hit view, else its nearest ancestor (up to the embedded root)
+// registered for one of the offered types. Siblings below the content view
+// are tried topmost first; one that takes nothing (a glass backdrop) is
+// passed over.
+static NSView *native_drag_destination(NSView *content, id<NSDraggingInfo> info) {
+    NSView *frameView = content.superview;
+    if (frameView == nil || content.window == nil) return nil;
+    NSArray<NSView *> *siblings = frameView.subviews;
+    NSUInteger index = [siblings indexOfObjectIdenticalTo:content];
+    if (index == NSNotFound || index == 0) return nil;
+
+    NSArray<NSPasteboardType> *offered = info.draggingPasteboard.types;
+    NSPoint inFrame = [frameView convertPoint:info.draggingLocation fromView:nil];
+    for (NSInteger i = (NSInteger)index - 1; i >= 0; --i) {
+        NSView *child = siblings[(NSUInteger)i];
+        if (child.hidden) continue;
+        NSView *hit = [child hitTest:inFrame];
+        for (NSView *v = hit; v != nil; v = v.superview) {
+            if (view_takes_drag(v, offered)) return v;
+            if (v == child) break;
+        }
+    }
+    return nil;
+}
+
+// The drag left [target] (or [target] stopped wanting it).
+static void native_exited(NSView *target, id<NSDraggingInfo> sender) {
+    if ([target respondsToSelector:@selector(draggingExited:)]) [target draggingExited:sender];
+}
+
+static NSDragOperation native_entered(NSView *target, id<NSDraggingInfo> sender) {
+    if ([target respondsToSelector:@selector(draggingEntered:)]) return [target draggingEntered:sender];
+    return NSDragOperationNone;
+}
+
+// Hands the drag to whichever destination is under it now, telling the
+// previous one it left. Returns YES when the destination changed, with the
+// new one's entered answer in [outOperation].
+static BOOL retarget(NSView *view, NucleusDndState *st, id<NSDraggingInfo> sender,
+                     NSDragOperation *outOperation) {
+    NSView *target = native_drag_destination(view, sender);
+    NSView *previous = st.nativeTarget;
+    if (target == previous) return NO;
+
+    if (previous != nil) {
+        st.nativeTarget = nil;
+        native_exited(previous, sender);
+    } else if (st.hasAcceptableData) {
+        compose_draggingExited(view, NULL, sender);
+    }
+
+    if (target != nil) {
+        st.nativeTarget = target;
+        *outOperation = native_entered(target, sender);
+    } else {
+        *outOperation = compose_draggingEntered(view, NULL, sender);
+    }
+    return YES;
+}
+
+static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NSView *view = (NSView *)self;
+    NucleusDndState *st = state_for_view(view);
+    if (!st || !st.callbackRef) return NSDragOperationNone;
+    // A new drag: nothing from a previous one is current.
+    NSView *target = native_drag_destination(view, sender);
+    st.nativeTarget = target;
+    if (target != nil) {
+        st.hasAcceptableData = NO;
+        return native_entered(target, sender);
+    }
+    return compose_draggingEntered(view, NULL, sender);
+}
+
+static NSDragOperation nucleus_draggingUpdated(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NSView *view = (NSView *)self;
+    NucleusDndState *st = state_for_view(view);
+    if (!st || !st.callbackRef) return NSDragOperationNone;
+    NSDragOperation operation = NSDragOperationNone;
+    if (retarget(view, st, sender, &operation)) return operation;
+    NSView *target = st.nativeTarget;
+    if (target != nil) {
+        if ([target respondsToSelector:@selector(draggingUpdated:)]) return [target draggingUpdated:sender];
+        return native_entered(target, sender);
+    }
+    return compose_draggingUpdated(view, NULL, sender);
+}
+
+static void nucleus_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NSView *view = (NSView *)self;
+    NucleusDndState *st = state_for_view(view);
+    if (!st) return;
+    NSView *target = st.nativeTarget;
+    st.nativeTarget = nil;
+    if (target != nil) {
+        native_exited(target, sender);
+        return;
+    }
+    compose_draggingExited(self, _cmd, sender);
+}
+
+static BOOL nucleus_prepareForDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil) {
+        if ([target respondsToSelector:@selector(prepareForDragOperation:)]) {
+            return [target prepareForDragOperation:sender];
+        }
+        return YES;
+    }
+    return compose_prepareForDragOperation(self, _cmd, sender);
+}
+
+static BOOL nucleus_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil) {
+        // Kept until concludeDragOperation: / draggingEnded:, which go to it too.
+        if ([target respondsToSelector:@selector(performDragOperation:)]) {
+            return [target performDragOperation:sender];
+        }
+        return NO;
+    }
+    return compose_performDragOperation(self, _cmd, sender);
+}
+
+// Compose needs neither; an embedded view may (WebKit ends the page's drag in
+// concludeDragOperation:).
+static void nucleus_concludeDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil && [target respondsToSelector:@selector(concludeDragOperation:)]) {
+        [target concludeDragOperation:sender];
+    }
+}
+
+static void nucleus_draggingEnded(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NucleusDndState *st = state_for_view((NSView *)self);
+    if (!st) return;
+    NSView *target = st.nativeTarget;
+    st.nativeTarget = nil;
+    if (target != nil && [target respondsToSelector:@selector(draggingEnded:)]) {
+        [target draggingEnded:sender];
+    }
+}
+
+static void nucleus_updateDraggingItemsForDrag(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil && [target respondsToSelector:@selector(updateDraggingItemsForDrag:)]) {
+        [target updateDraggingItemsForDrag:sender];
+    }
+}
+
+// Swaps the NSDraggingDestination methods on the view's class. Idempotent
 // per class via an associated marker — repeated `class_replaceMethod` calls are
 // safe but we avoid the redundant work.
 static void install_dragging_destination_overrides(NSView *view) {
@@ -409,6 +606,12 @@ static void install_dragging_destination_overrides(NSView *view) {
                         (IMP)nucleus_prepareForDragOperation, "B@:@");
     class_replaceMethod(cls, @selector(performDragOperation:),
                         (IMP)nucleus_performDragOperation, "B@:@");
+    class_replaceMethod(cls, @selector(concludeDragOperation:),
+                        (IMP)nucleus_concludeDragOperation, "v@:@");
+    class_replaceMethod(cls, @selector(draggingEnded:),
+                        (IMP)nucleus_draggingEnded, "v@:@");
+    class_replaceMethod(cls, @selector(updateDraggingItemsForDrag:),
+                        (IMP)nucleus_updateDraggingItemsForDrag, "v@:@");
 
     objc_setAssociatedObject(cls, kInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN);
 }
