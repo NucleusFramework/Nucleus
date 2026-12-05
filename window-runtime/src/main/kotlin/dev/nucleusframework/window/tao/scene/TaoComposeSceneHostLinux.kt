@@ -1216,8 +1216,10 @@ internal class TaoComposeSceneHostLinux(
 
         // Linux keeps neither the macOS/Windows diagnostic logging nor their
         // `if (!hasData) return NONE` guard, so its overrides delegate straight
-        // to the shared helper. Folding those in via TaoSceneDnD would change
-        // Linux behaviour (rejecting non-file drags at enter).
+        // to the shared helper: `hasData` is also false for the in-process
+        // private target (satellite / tab drags), which must be accepted. A
+        // drag offering none of the registered targets never gets here —
+        // `platform/linux/dnd.rs` refuses it natively (#1027).
         override fun onDragEnter(
             handle: Long,
             x: Int,
