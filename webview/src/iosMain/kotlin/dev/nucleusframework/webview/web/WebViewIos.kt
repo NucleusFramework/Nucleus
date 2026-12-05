@@ -25,7 +25,12 @@ import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.javaScriptEnabled
 
 /**
- * iOS WebView implementation.
+ * iOS WebView implementation: the `WKWebView` made by [factory] in a `UIKitView`.
+ *
+ * The composable never destroys the `WKWebView` (ARC frees it once nothing holds it). One the app
+ * keeps, handed back by its factory to a later composition (a screen navigated back to, #1033), is
+ * shown again with its page intact: a new [state] is synced from that page, and content equal to
+ * what it last loaded is not loaded again.
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -43,96 +48,81 @@ public actual fun ActualWebView(
     val navigationDelegate = remember { WKNavigationDelegate(state, navigator) }
     val scope = rememberCoroutineScope()
 
-    if (LocalWebViewFactory.current != null) {
-        Box(modifier) {
-            val scope = rememberCoroutineScope()
-            remember(state) {
-                val config = WKWebViewConfiguration()
-                factory(WebViewFactoryParam(config)).apply {
-                    onCreated(this)
-                    val iosWebView = IOSWebView(this, scope, webViewJsBridge)
-                    state.webView = iosWebView
-                    webViewJsBridge?.webView = iosWebView
-                }
-            }
-            content()
-        }
-    } else {
-        Box(modifier) {
-            UIKitView(
-                factory = {
-                    val config =
-                        WKWebViewConfiguration().apply {
-                            defaultWebpagePreferences.allowsContentJavaScript = state.webSettings.isJavaScriptEnabled
-                            preferences.apply {
-                                setValue(
-                                    state.webSettings.allowFileAccessFromFileURLs,
-                                    forKey = "allowFileAccessFromFileURLs",
-                                )
-                                javaScriptEnabled = state.webSettings.isJavaScriptEnabled
-                            }
+    Box(modifier) {
+        UIKitView(
+            factory = {
+                val config =
+                    WKWebViewConfiguration().apply {
+                        defaultWebpagePreferences.allowsContentJavaScript = state.webSettings.isJavaScriptEnabled
+                        preferences.apply {
                             setValue(
-                                value = state.webSettings.allowUniversalAccessFromFileURLs,
-                                forKey = "allowUniversalAccessFromFileURLs",
+                                state.webSettings.allowFileAccessFromFileURLs,
+                                forKey = "allowFileAccessFromFileURLs",
                             )
+                            javaScriptEnabled = state.webSettings.isJavaScriptEnabled
                         }
-
-                    factory(WebViewFactoryParam(config))
-                        .apply {
-                            onCreated(this)
-
-                            customUserAgent = state.webSettings.customUserAgentString
-
-                            addProgressObservers(observer)
-                            this.navigationDelegate = navigationDelegate
-
-                            applyIOSSettings(this, state.webSettings)
-                        }.also { wkWebView ->
-                            val iosWebView = IOSWebView(wkWebView, scope, webViewJsBridge)
-                            state.webView = iosWebView
-                            webViewJsBridge?.webView = iosWebView
-                        }
-                },
-                modifier = Modifier.fillMaxSize(),
-                update = { wkWebView ->
-                    wkWebView.customUserAgent = state.webSettings.customUserAgentString
-
-                    wkWebView.configuration.defaultWebpagePreferences.allowsContentJavaScript =
-                        state.webSettings.isJavaScriptEnabled
-                    wkWebView.configuration.preferences.apply {
                         setValue(
-                            state.webSettings.allowFileAccessFromFileURLs,
-                            forKey = "allowFileAccessFromFileURLs",
+                            value = state.webSettings.allowUniversalAccessFromFileURLs,
+                            forKey = "allowUniversalAccessFromFileURLs",
                         )
-                        javaScriptEnabled = state.webSettings.isJavaScriptEnabled
                     }
-                    wkWebView.configuration.setValue(
-                        value = state.webSettings.allowUniversalAccessFromFileURLs,
-                        forKey = "allowUniversalAccessFromFileURLs",
+
+                factory(WebViewFactoryParam(config))
+                    .apply {
+                        onCreated(this)
+
+                        customUserAgent = state.webSettings.customUserAgentString
+
+                        addProgressObservers(observer)
+                        this.navigationDelegate = navigationDelegate
+
+                        applyIOSSettings(this, state.webSettings)
+                    }.also { wkWebView ->
+                        syncFromLoadedPage(wkWebView, state, navigator)
+                        val iosWebView = IOSWebView(wkWebView, scope, webViewJsBridge)
+                        state.webView = iosWebView
+                        webViewJsBridge?.webView = iosWebView
+                    }
+            },
+            modifier = Modifier.fillMaxSize(),
+            update = { wkWebView ->
+                wkWebView.customUserAgent = state.webSettings.customUserAgentString
+
+                wkWebView.configuration.defaultWebpagePreferences.allowsContentJavaScript =
+                    state.webSettings.isJavaScriptEnabled
+                wkWebView.configuration.preferences.apply {
+                    setValue(
+                        state.webSettings.allowFileAccessFromFileURLs,
+                        forKey = "allowFileAccessFromFileURLs",
                     )
+                    javaScriptEnabled = state.webSettings.isJavaScriptEnabled
+                }
+                wkWebView.configuration.setValue(
+                    value = state.webSettings.allowUniversalAccessFromFileURLs,
+                    forKey = "allowUniversalAccessFromFileURLs",
+                )
 
-                    applyIOSSettings(wkWebView, state.webSettings)
-                },
-                onRelease = { wkWebView ->
-                    state.webView = null
-                    webViewJsBridge?.webView = null
+                applyIOSSettings(wkWebView, state.webSettings)
+            },
+            onRelease = { wkWebView ->
+                state.webView = null
+                webViewJsBridge?.webView = null
 
-                    wkWebView.removeProgressObservers(observer)
-                    wkWebView.configuration.userContentController.removeScriptMessageHandlerForName(
-                        IOS_JS_BRIDGE_HANDLER_NAME,
-                    )
-                    wkWebView.navigationDelegate = null
+                wkWebView.removeProgressObservers(observer)
+                wkWebView.configuration.userContentController.removeScriptMessageHandlerForName(
+                    IOS_JS_BRIDGE_HANDLER_NAME,
+                )
+                wkWebView.navigationDelegate = null
 
-                    onDispose(wkWebView)
-                },
-                properties =
-                    UIKitInteropProperties(
-                        interactionMode = UIKitInteropInteractionMode.NonCooperative,
-                        isNativeAccessibilityEnabled = true,
-                    ),
-            )
-            content()
-        }
+                onDispose(wkWebView)
+            },
+            properties =
+                UIKitInteropProperties(
+                    interactionMode = UIKitInteropInteractionMode.NonCooperative,
+                    isNativeAccessibilityEnabled = true,
+                ),
+        )
+        content()
     }
 }
 
@@ -173,4 +163,22 @@ private fun applyIOSSettings(
     if (NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(minSetInspectableVersion)) {
         webView.setInspectable(iOSSettings.isInspectable)
     }
+}
+
+/**
+ * A kept `WKWebView` comes back with a page already loaded, whose events were reported to the
+ * previous composition: a new [state] would otherwise stay Initializing with no URL or title.
+ */
+private fun syncFromLoadedPage(
+    webView: WKWebView,
+    state: WebViewState,
+    navigator: WebViewNavigator,
+) {
+    val url = webView.URL?.absoluteString ?: return
+    state.lastLoadedUrl = url
+    state.pageTitle = webView.title
+    state.loadingState =
+        if (webView.loading) LoadingState.Loading(webView.estimatedProgress.toFloat()) else LoadingState.Finished
+    navigator.canGoBack = webView.canGoBack
+    navigator.canGoForward = webView.canGoForward
 }
