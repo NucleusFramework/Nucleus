@@ -13,5 +13,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- An app-held WebView kept across navigation (#1000). -->
+        <activity
+            android:name=".KeepAliveActivity"
+            android:exported="true" />
     </application>
 </manifest>

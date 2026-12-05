@@ -16,8 +16,24 @@ internal class AndroidWebView(
     override val scope: CoroutineScope,
     override val webViewJsBridge: WebViewJsBridge?,
 ) : IWebView {
+    private var hasLoaded = false
+
     init {
         initWebView()
+    }
+
+    /**
+     * A kept WebView coming back to a new composition (#1000) gets the state's content again as
+     * its first load: skipped when it is what this WebView last loaded, so the page the user left
+     * (navigated, scrolled, typed into) is the one they come back to.
+     */
+    override suspend fun loadContent(content: WebContent) {
+        val isFirst = !hasLoaded
+        hasLoaded = true
+        if (content is WebContent.NavigatorOnly) return
+        if (isFirst && AndroidWebViewHosts.loadedContent(nativeWebView) == content) return
+        AndroidWebViewHosts.setLoadedContent(nativeWebView, content)
+        super.loadContent(content)
     }
 
     override fun canGoBack(): Boolean = nativeWebView.canGoBack()
