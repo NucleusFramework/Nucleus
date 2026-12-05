@@ -23,6 +23,22 @@ internal class DesktopWebView(
         initWebView()
     }
 
+    private var hasLoaded = false
+
+    /**
+     * A backend kept by the app coming back to a new composition (#1033) gets the state's content
+     * again as its first load: skipped when it is what this backend last loaded, so the page the
+     * user left is the one they come back to.
+     */
+    override suspend fun loadContent(content: WebContent) {
+        val isFirst = !hasLoaded
+        hasLoaded = true
+        if (content is WebContent.NavigatorOnly) return
+        if (isFirst && nativeWebView.lastLoadedContent == content) return
+        nativeWebView.lastLoadedContent = content
+        super.loadContent(content)
+    }
+
     override fun canGoBack(): Boolean = nativeWebView.canGoBack()
 
     override fun canGoForward(): Boolean = nativeWebView.canGoForward()

@@ -68,10 +68,6 @@ public actual data class WebViewFactoryParam(
 /** Creates a plain `android.webkit.WebView`. */
 public actual fun defaultWebViewFactory(param: WebViewFactoryParam): NativeWebView = WebView(param.context)
 
-/** Whether [factory] is [defaultWebViewFactory], whose WebViews this module creates and destroys. */
-internal fun isDefaultWebViewFactory(factory: (WebViewFactoryParam) -> NativeWebView): Boolean =
-    factory == ::defaultWebViewFactory
-
 @Composable
 private fun AndroidWebViewContainer(
     state: WebViewState,

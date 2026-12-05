@@ -98,6 +98,11 @@ public fun createWebViewWithSettings(
 
 /**
  * Implementation of the WebView composable for the WebAssembly/JavaScript platform.
+ *
+ * The iframe is created by [HtmlView] and handed to [factory] as
+ * [WebViewFactoryParam.existingElement]: the WebView the factory returns must wrap it, or what the
+ * page shows is not that WebView. A WebView cannot be kept across compositions here: the browser
+ * reloads an iframe that leaves the page and comes back.
  */
 @Composable
 public actual fun ActualWebView(
@@ -225,18 +230,24 @@ public actual fun ActualWebView(
         }
     }
 
-    if (LocalWebViewFactory.current != null) {
-        Box(modifier) {
-            val scope = rememberCoroutineScope()
-            remember(state) {
-                // Create a dummy iframe for testing
-                val element = document.createElement("iframe") as HTMLIFrameElement
+    Box(modifier) {
+        HtmlView(
+            state = htmlViewState,
+            modifier = Modifier.fillMaxSize(),
+            navigator = htmlNavigator,
+            onCreated = { element ->
+                val param = WebViewFactoryParam().apply { existingElement = element }
+                val customized =
+                    state.webSettings.wasmJSWebSettings.let {
+                        it.backgroundColor != null ||
+                            it.showBorder ||
+                            it.enableSandbox ||
+                            it.customContainerStyle != null
+                    }
+                // The settings style the iframe; a factory of the app's still makes the WebView.
+                val styled = if (customized) createWebViewWithSettings(param, state.webSettings) else null
                 val nativeWebView =
-                    factory(
-                        WebViewFactoryParam().apply {
-                            existingElement = element
-                        },
-                    )
+                    if (styled != null && isDefaultWebViewFactory(factory)) styled else factory(param)
 
                 val webViewWrapper =
                     WasmJsWebView(
@@ -248,76 +259,31 @@ public actual fun ActualWebView(
                     )
 
                 state.webView = webViewWrapper
+
+                if (webViewJsBridge != null) {
+                    bridgeCleanup.value = setupJsBridgeForWasm(element, webViewJsBridge, webViewWrapper)
+                }
+
+                if (state.content is WebContent.File) {
+                    val fileName = (state.content as WebContent.File).fileName
+                    val readType = (state.content as WebContent.File).readType
+                    scope.launch {
+                        webViewWrapper.loadHtmlFile(fileName, readType)
+                    }
+                }
+
                 onCreated(nativeWebView)
-            }
-            content()
-        }
-    } else {
-        Box(modifier) {
-            HtmlView(
-                state = htmlViewState,
-                modifier = Modifier.fillMaxSize(),
-                navigator = htmlNavigator,
-                onCreated = { element ->
-                    val nativeWebView =
-                        if (
-                            state.webSettings.wasmJSWebSettings.let {
-                                it.backgroundColor != null ||
-                                    it.showBorder ||
-                                    it.enableSandbox ||
-                                    it.customContainerStyle != null
-                            }
-                        ) {
-                            createWebViewWithSettings(
-                                WebViewFactoryParam().apply {
-                                    existingElement = element
-                                },
-                                state.webSettings,
-                            )
-                        } else {
-                            factory(
-                                WebViewFactoryParam().apply {
-                                    existingElement = element
-                                },
-                            )
-                        }
-
-                    val webViewWrapper =
-                        WasmJsWebView(
-                            element = element,
-                            nativeWebView = nativeWebView,
-                            scope = scope,
-                            webViewJsBridge = webViewJsBridge,
-                            onLoadStarted = { htmlViewState.loadingState = HtmlLoadingState.Loading },
-                        )
-
-                    state.webView = webViewWrapper
-
-                    if (webViewJsBridge != null) {
-                        bridgeCleanup.value = setupJsBridgeForWasm(element, webViewJsBridge, webViewWrapper)
-                    }
-
-                    if (state.content is WebContent.File) {
-                        val fileName = (state.content as WebContent.File).fileName
-                        val readType = (state.content as WebContent.File).readType
-                        scope.launch {
-                            webViewWrapper.loadHtmlFile(fileName, readType)
-                        }
-                    }
-
-                    onCreated(nativeWebView)
-                },
-                onDispose = { element ->
-                    bridgeCleanup.value?.invoke()
-                    bridgeCleanup.value = null
-                    state.webView?.let {
-                        onDispose(NativeWebView(element))
-                        state.webView = null
-                    }
-                },
-            )
-            content()
-        }
+            },
+            onDispose = { element ->
+                bridgeCleanup.value?.invoke()
+                bridgeCleanup.value = null
+                state.webView?.let {
+                    onDispose(NativeWebView(element))
+                    state.webView = null
+                }
+            },
+        )
+        content()
     }
 }
 
