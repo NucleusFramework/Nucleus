@@ -94,6 +94,28 @@ internal object AppKit {
         ) as NSPoint
     }
 
+    /**
+     * Main thread: [hostView]'s point at [xPx], [yPx] (window pixels) on screen, in the AWT
+     * Robot's space (points, top-left of the primary display).
+     */
+    fun screenPoint(
+        hostView: Long,
+        xPx: Int,
+        yPx: Int,
+        scale: Double,
+    ): Pair<Int, Int> {
+        val window = send(Pointer(hostView), "window")
+        val p = windowPoint(hostView, xPx / scale, yPx / scale)
+        val onScreen =
+            msgSend.invoke(
+                NSPoint.ByValue::class.java,
+                arrayOf(window, sel("convertPointToScreen:"), NSPoint.ByValue(p.x, p.y)),
+            ) as NSPoint
+        val primary = send(send(cls("NSScreen"), "screens"), "objectAtIndex:", 0L)
+        val frame = msgSendRect.invoke(NSRect.ByValue::class.java, arrayOf(primary, sel("frame"))) as NSRect
+        return Math.round(onScreen.x).toInt() to Math.round(frame.height - onScreen.y).toInt()
+    }
+
     private fun postMouse(
         type: Long,
         window: Pointer?,
