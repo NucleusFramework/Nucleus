@@ -22,9 +22,8 @@ public actual fun createMediaPlaybackState(
 
 private object NoContextEngine : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
     ): PlaybackSession {
         listener.onError(
             SessionErrorKind.Unknown,

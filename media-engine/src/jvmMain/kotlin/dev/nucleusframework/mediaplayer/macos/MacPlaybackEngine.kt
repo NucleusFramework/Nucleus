@@ -1,7 +1,9 @@
 package dev.nucleusframework.mediaplayer.macos
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
@@ -21,9 +23,8 @@ internal class MacPlaybackEngine(
     private val videoSink: (() -> DesktopVideoSink)?,
 ) : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
     ): PlaybackSession {
         if (!MacMediaBridge.isLoaded) {
             return FailedSession.also {
@@ -31,12 +32,23 @@ internal class MacPlaybackEngine(
             }
         }
         val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener, videoSink) }
-        MacMediaBridge.nOpen(
-            session.id,
-            toEngineUri(MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers)),
-            // An audio player: no video output, the picture never decoded.
-            videoSink == null,
-        )
+        val uri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
+        val mimeType =
+            when (item.format) {
+                AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
+                AdaptiveFormat.DASH -> "application/dash+xml"
+                null -> null
+            }
+        if (mimeType == null) {
+            MacMediaBridge.nOpen(session.id, uri, videoSink == null)
+        } else {
+            try {
+                MacMediaBridge.nOpenWithMimeType(session.id, uri, videoSink == null, mimeType)
+            } catch (_: UnsatisfiedLinkError) {
+                // An older native library can still try the URL through its usual format detection.
+                MacMediaBridge.nOpen(session.id, uri, videoSink == null)
+            }
+        }
         return session
     }
 }

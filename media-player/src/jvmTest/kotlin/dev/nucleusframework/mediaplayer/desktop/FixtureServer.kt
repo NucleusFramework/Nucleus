@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer
 import dev.nucleusframework.mediaplayer.conformance.AUTH_HEADER
 import dev.nucleusframework.mediaplayer.conformance.AUTH_PREFIX
 import dev.nucleusframework.mediaplayer.conformance.AUTH_TOKEN
+import dev.nucleusframework.mediaplayer.conformance.fixtureFileFor
 import dev.nucleusframework.mediaplayer.conformance.fixtureMimeType
 import java.io.File
 import java.net.InetAddress
@@ -39,7 +40,13 @@ internal class FixtureServer(
                         return@use
                     }
                     val name = path.removePrefix(AUTH_PREFIX)
-                    val file = File(root, name).takeIf { name.isNotEmpty() && !name.contains("..") && it.isFile }
+                    val target = ex.requestURI.rawQuery?.let { "$name?$it" } ?: name
+                    val file =
+                        File(root, fixtureFileFor(target)).takeIf {
+                            name.isNotEmpty() &&
+                                !name.contains("..") &&
+                                it.isFile
+                        }
                     if (file == null) {
                         ex.sendResponseHeaders(404, -1)
                         return@use

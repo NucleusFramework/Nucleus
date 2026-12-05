@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TimedMetadata
@@ -14,6 +15,9 @@ import org.w3c.dom.HTMLVideoElement
  */
 @InternalMediaPlayerApi
 public interface WebStreamingPlayer {
+    /** The explicit streaming format this module handles, or null for URI-based selection only. */
+    public val format: AdaptiveFormat? get() = null
+
     /** Whether [uri] is this format (an `.m3u8`, an `.mpd`, …). */
     public fun handles(uri: String): Boolean
 
@@ -106,5 +110,11 @@ public object WebStreaming {
         if (player !in players) players += player
     }
 
-    internal fun playerFor(uri: String): WebStreamingPlayer? = players.firstOrNull { it.handles(uri) }
+    internal fun playerFor(
+        uri: String,
+        format: AdaptiveFormat?,
+    ): WebStreamingPlayer? {
+        if (format == null) return players.firstOrNull { it.handles(uri) }
+        return players.firstOrNull { it.format == format }
+    }
 }

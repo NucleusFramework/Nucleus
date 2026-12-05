@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
@@ -49,6 +50,37 @@ class PlaylistContractTest {
         advanceTimeBy(POSITION_TICK_MS + 1)
         runCurrent()
     }
+
+    @Test
+    fun openUriKeepsTheFormatAndHeadersOnTheSignedUrl() =
+        contract { player, engine, _ ->
+            val uri = "https://example.org/media?sig=a%2Fb"
+            val headers = mapOf("Authorization" to "Bearer token")
+            player.openUri(uri, format = AdaptiveFormat.DASH, headers = headers)
+            runCurrent()
+            assertEquals(MediaItem(uri, headers = headers, format = AdaptiveFormat.DASH), engine.last.item)
+            player.openUri(uri)
+            runCurrent()
+            assertEquals(MediaItem(uri), engine.last.item)
+        }
+
+    @Test
+    fun preparedAndGaplessItemsCarryTheirOwnFormat() =
+        contract { player, engine, _ ->
+            val hls = MediaItem("https://example.org/watch?sig=1", format = AdaptiveFormat.HLS)
+            val dash = hls.copy(uri = "https://example.org/watch?sig=2", format = AdaptiveFormat.DASH)
+            for (gapless in listOf(false, true)) {
+                player.setPlaylist(listOf(hls, dash))
+                runCurrent()
+                val first = engine.last
+                assertEquals(hls, first.item)
+                first.queuesNext = gapless
+                first.ready()
+                runCurrent()
+                nearEnd(first)
+                assertEquals(dash, if (gapless) first.queuedItem else engine.last.item)
+            }
+        }
 
     @Test
     fun theNextItemIsPreparedAheadAndSwappedInWithoutLoading() =

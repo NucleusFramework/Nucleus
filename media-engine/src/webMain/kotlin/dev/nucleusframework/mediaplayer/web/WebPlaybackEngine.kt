@@ -1,7 +1,9 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
@@ -20,6 +22,7 @@ import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.w3c.dom.HTMLSourceElement
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
 import kotlin.js.JsAny
@@ -32,10 +35,9 @@ internal class WebPlaybackEngine private constructor(
     private val audioOnly: Boolean,
 ) : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
-    ): PlaybackSession = WebPlaybackSession(uri, listener, headers, audioOnly)
+    ): PlaybackSession = WebPlaybackSession(item, listener, audioOnly)
 
     companion object {
         /** A `<video>` element: the picture and the sound. */
@@ -47,11 +49,11 @@ internal class WebPlaybackEngine private constructor(
 }
 
 internal class WebPlaybackSession(
-    uri: String,
+    item: MediaItem,
     private val listener: SessionListener,
-    headers: Map<String, String> = emptyMap(),
     private val audioOnly: Boolean = false,
 ) : PlaybackSession {
+    private val format = item.format
     private val storedScope = CoroutineScope(Dispatchers.Default)
 
     // The object URLs of a stored media's copy, revoked with the session.
@@ -74,6 +76,7 @@ internal class WebPlaybackSession(
 
     /** The streaming player's stream (HLS, DASH through MSE), or null (native playback). */
     private var stream: WebStream? = null
+    private var nativeSource: HTMLSourceElement? = null
     private var ownSeeks = 0
     private var ready = false
     private var buffering = false
@@ -81,6 +84,8 @@ internal class WebPlaybackSession(
     private val listeners = mutableListOf<Pair<String, (Event) -> Unit>>()
 
     init {
+        val uri = item.uri
+        val headers = item.headers
         on("loadeddata") { reportReady() }
         on("canplay") {
             reportReady()
@@ -160,7 +165,7 @@ internal class WebPlaybackSession(
         formatUri: String,
         headers: Map<String, String>,
     ) {
-        val streaming = WebStreaming.playerFor(formatUri)
+        val streaming = WebStreaming.playerFor(formatUri, format)
         if (streaming != null) {
             // A format played through MSE by its own module (media-hls, ...), the same in every
             // browser; the element itself only when the browser cannot run it.
@@ -216,7 +221,22 @@ internal class WebPlaybackSession(
     private var blobUrl: String? = null
 
     private fun attachNatively(uri: String) {
-        videoOutput.src = uri
+        if (format == null) {
+            videoOutput.src = uri
+        } else {
+            val source = document.createElement("source").unsafeCast<HTMLSourceElement>()
+            source.type =
+                when (format) {
+                    AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
+                    AdaptiveFormat.DASH -> "application/dash+xml"
+                }
+            source.src = uri
+            source.addEventListener("error", {
+                if (!released) listener.onError(SessionErrorKind.Source, "Cannot play $format")
+            })
+            nativeSource = source
+            videoOutput.appendChild(source)
+        }
         videoOutput.load()
     }
 
@@ -375,6 +395,7 @@ internal class WebPlaybackSession(
         releaseObjectUrls()
         // Detaching the source is what makes the browser drop the connection and the decoder.
         videoOutput.removeAttribute("src")
+        nativeSource?.let { videoOutput.removeChild(it) }
         videoOutput.load()
     }
 

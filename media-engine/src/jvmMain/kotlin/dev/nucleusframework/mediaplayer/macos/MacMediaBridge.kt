@@ -40,6 +40,13 @@ internal object MacMediaBridge {
         audioOnly: Boolean,
     ): Boolean
 
+    @JvmStatic external fun nOpenWithMimeType(
+        id: Long,
+        uri: String,
+        audioOnly: Boolean,
+        mimeType: String,
+    ): Boolean
+
     @JvmStatic external fun nPlay(id: Long)
 
     @JvmStatic external fun nPause(id: Long)

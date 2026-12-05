@@ -5,6 +5,7 @@ package dev.nucleusframework.mediaplayer.ios
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.EqualizerBand
@@ -13,6 +14,7 @@ import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.IosVideoCache
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TimedMetadata
@@ -76,6 +78,7 @@ import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
 import platform.AVFoundation.AVSampleCursor
 import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVURLAssetOverrideMIMETypeKey
 import platform.AVFoundation.AVURLAssetPreferPreciseDurationAndTimingKey
 import platform.AVFoundation.CMTimeRangeValue
 import platform.AVFoundation.accessLog
@@ -175,15 +178,13 @@ internal class IosPlaybackEngine(
     }
 
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
-    ): PlaybackSession =
-        MediaDownloads
-            .storedUri(
-                uri,
-            )?.let { IosPlaybackSession(it, audioMode, listener, onItem, audioOnly = audioOnly) }
-            ?: IosPlaybackSession(uri, audioMode, listener, onItem, headers, audioOnly)
+    ): PlaybackSession {
+        val stored = MediaDownloads.storedUri(item.uri)
+        val source = if (stored == null) item else MediaItem(stored)
+        return IosPlaybackSession(source, audioMode, listener, onItem, audioOnly)
+    }
 
     override fun assetUri(fileName: String): String? {
         val name = fileName.substringBeforeLast(".")
@@ -208,11 +209,10 @@ public class IosVideoOutput internal constructor() {
 
 @Suppress("TooManyFunctions") // the engine SPI, one override per capability
 internal class IosPlaybackSession(
-    uri: String,
+    source: MediaItem,
     private val audioMode: AudioMode,
     private val listener: SessionListener,
     private val onItem: ((AVPlayerItem) -> Unit)? = null,
-    private val headers: Map<String, String> = emptyMap(),
     private val audioOnly: Boolean = false,
 ) : PlaybackSession {
     override val videoOutput: IosVideoOutput = IosVideoOutput()
@@ -262,10 +262,11 @@ internal class IosPlaybackSession(
     private var frameDurationS = 0.0
 
     init {
-        onMain { open(uri) }
+        onMain { open(source) }
     }
 
-    private fun open(uri: String) {
+    private fun open(source: MediaItem) {
+        val uri = source.uri
         val url = toUrl(uri)
         if (url == null) {
             fail(SessionErrorKind.Source, "Not a URL or a path: $uri")
@@ -280,15 +281,18 @@ internal class IosPlaybackSession(
         // Precise timing: exact durations and frame-exact seeks on every container.
         // AVURLAssetHTTPHeaderFieldsKey: AVFoundation's key for the request headers (every request
         // of the asset, HLS playlists and segments included).
-        val options =
-            if (headers.isEmpty()) {
-                mapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to true)
-            } else {
-                mapOf<Any?, Any?>(
-                    AVURLAssetPreferPreciseDurationAndTimingKey to true,
-                    "AVURLAssetHTTPHeaderFieldsKey" to headers,
-                )
-            }
+        val options = mutableMapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to true)
+        if (source.headers.isNotEmpty()) options["AVURLAssetHTTPHeaderFieldsKey"] = source.headers
+        val format = source.format
+        if (format != null &&
+            NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(cValue { majorVersion = MIME_OVERRIDE_IOS })
+        ) {
+            options[AVURLAssetOverrideMIMETypeKey] =
+                when (format) {
+                    AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
+                    AdaptiveFormat.DASH -> "application/dash+xml"
+                }
+        }
         val asset = AVURLAsset.URLAssetWithURL(url, options)
         val newItem = AVPlayerItem(asset = asset)
         newItem.audioTimePitchAlgorithm = pitchAlgorithm(preservesPitch)
@@ -1012,6 +1016,8 @@ private fun shapeOf(
         rotated = video.preferredTransform.useContents { b != 0.0 || c != 0.0 },
     )
 }
+
+private const val MIME_OVERRIDE_IOS = 17L
 
 /** The first iOS with `AVSampleCursor`. */
 private const val SAMPLE_CURSOR_IOS = 16L

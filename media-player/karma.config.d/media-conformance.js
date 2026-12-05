@@ -31,12 +31,19 @@ config.plugins = (config.plugins || ['karma-*']).concat([{
                 return res.end();
             }
             const prefix = '/fixtures/auth/';
-            if (!req.url.startsWith(prefix)) return next();
-            if (req.headers['x-nucleus-token'] !== 'conformance') {
-                res.statusCode = 403;
-                return res.end();
+            if (req.url.startsWith(prefix)) {
+                if (req.headers['x-nucleus-token'] !== 'conformance') {
+                    res.statusCode = 403;
+                    return res.end();
+                }
+                req.url = '/fixtures/' + req.url.substring(prefix.length);
             }
-            req.url = '/fixtures/' + req.url.substring(prefix.length);
+            const signed = { '/fixtures/manifest?sig=hls%2Ftest': 'hls.m3u8', '/fixtures/manifest?sig=dash%2Ftest': 'dash.mpd' };
+            const manifest = signed[req.url];
+            if (manifest) {
+                res.setHeader('Content-Type', 'application/octet-stream');
+                return res.end(require('fs').readFileSync(path.join(fixtures, manifest)));
+            }
             next();
         };
     }],

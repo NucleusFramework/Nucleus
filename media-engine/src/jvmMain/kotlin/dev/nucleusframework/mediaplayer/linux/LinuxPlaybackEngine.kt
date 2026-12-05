@@ -1,7 +1,9 @@
 package dev.nucleusframework.mediaplayer.linux
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
@@ -33,20 +35,23 @@ internal class LinuxPlaybackEngine(
     private val videoSink: (() -> DesktopVideoSink)?,
 ) : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
     ): PlaybackSession {
         if (!LinuxMediaBridge.isLoaded) {
             return FailedSession.also {
                 listener.onError(SessionErrorKind.Unknown, "nucleus_mediaplayer is not available (GStreamer 1.20+)")
             }
         }
-        val engineUri = toEngineUri(MediaDownloads.storedUri(uri) ?: HeaderProxy.uriFor(uri, headers))
+        val engineUri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
         val session = LinuxMediaBridge.register { id -> LinuxPlaybackSession(id, listener, videoSink, engineUri) }
         // An audio player: no video branch, the picture never decoded.
         LinuxMediaBridge.nOpen(session.id, engineUri, videoSink == null)
-        AdaptiveVariants.read(engineUri, video = videoSink != null) { manifest -> session.setManifest(manifest) }
+        AdaptiveVariants.read(
+            engineUri,
+            item.format,
+            video = videoSink != null,
+        ) { manifest -> session.setManifest(manifest) }
         return session
     }
 }
@@ -207,12 +212,18 @@ internal object AdaptiveVariants {
 
     fun read(
         uri: String,
+        format: AdaptiveFormat?,
         video: Boolean,
         onManifest: (Manifest) -> Unit,
     ) {
         val path = uri.substringBefore('?').substringBefore('#').lowercase()
-        val hls = path.endsWith(".m3u8")
-        if (!hls && !path.endsWith(".mpd")) return
+        val hls =
+            when {
+                format != null -> format == AdaptiveFormat.HLS
+                path.endsWith(".m3u8") -> true
+                path.endsWith(".mpd") -> false
+                else -> return
+            }
         executor.execute {
             val text = runCatching { fetch(uri) }.getOrNull() ?: return@execute
             val variants =

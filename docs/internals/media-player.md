@@ -216,13 +216,27 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - HLS through `media3-exoplayer-hls`; a live item reports duration 0 (ExoPlayer gives the live window's).
 - Loops with `REPEAT_MODE_ONE`; a wrap is the `AUTO_TRANSITION` discontinuity.
 
+## Adaptive streaming format
+
+For a signed URL without a manifest extension, pass the format when opening it or adding it to a playlist.
+
+```kotlin
+player.openUri(signedHlsUrl, format = AdaptiveFormat.HLS)
+player.setPlaylist(listOf(MediaItem(signedDashUrl, format = AdaptiveFormat.DASH)))
+```
+
+An explicit format takes precedence over the URI extension and follows the item when it is queued
+or prepared ahead. The URL and its query are sent intact. Omit `format` for automatic detection.
+Android and web apps include `media-hls` or `media-dash` for the corresponding format.
+AVFoundation supports HLS and accepts an override on iOS 17+ and macOS 14+.
+
 ## HLS
 
 - Fixture: `hls.m3u8`, `colors-6s.mp4`'s numbered frames and tone as three 2 s fMP4 segments (`hls-0.m4s`… with `hls-init.mp4`), plus `hls-live.m3u8` (the same segments, no end) and `hls-broken.m3u8` (its second segment missing). Each is a master playlist over a media playlist, as streams are published: browsers want its `CODECS`, and `FRAME-RATE` is how ExoPlayer learns the frame rate of fMP4 segments (their init segment has no sample table), without which a seek cannot be aligned to the frame. The Android engine also learns the frame rate from the frames it shows, for streams without the attribute (a paused seek before any playback is then not frame-aligned).
 - The generator encodes each segment on its own, so each starts on a key frame: Media Foundation's H.264 encoder ignores a GOP size and a forced key frame lands on whatever frame it is still encoding. Its fragmented MP4 (fragments of a third of a second, absolute data offsets, no `tfdt`) is re-muxed by hand into one `moof` (with `tfdt`) and one `mdat` per segment.
 - The init segment carries an identity edit list (`edts` / `elst`: the whole media from its time 0) in each track, as packagers write it; Media Foundation's `moov` has none, the generator adds it. Without one, AVFoundation's HLS never presents the stream's last video frame (not at the end, not after a seek into it), while every other engine does.
 - Served over HTTP by every runner (`ConformanceHost.httpFixtureUri`): the desktop and Android fixture servers, Karma on the web, the iOS script's server on the Mac.
-- **A module of its own**, `media-hls`, as Media3 ships `media3-exoplayer-hls`: an app that plays no HLS carries none of it. On Android it brings `media3-exoplayer-hls`, which `DefaultMediaSourceFactory` finds on the classpath by itself; on the web, hls.js (npm, `hlsjs` in the version catalog), whose player registers with the web engine (`WebStreaming`, `@InternalMediaPlayerApi`) when the module loads (`@EagerInitialization`, one file per web target) and imports hls.js on the first `.m3u8` only. Media Foundation, AVFoundation and GStreamer play HLS natively: those targets carry nothing. Without `media-hls`, an `.m3u8` fails with `SourceError` on Android and plays through the browser's own HLS, where it has one, on the web.
+- **A module of its own**, `media-hls`, as Media3 ships `media3-exoplayer-hls`: an app that plays no HLS carries none of it. On Android it brings `media3-exoplayer-hls`, which `DefaultMediaSourceFactory` finds on the classpath by itself; on the web, hls.js (npm, `hlsjs` in the version catalog), whose player registers with the web engine (`WebStreaming`, `@InternalMediaPlayerApi`) when the module loads (`@EagerInitialization`, one file per web target) and imports hls.js on the first HLS stream. Media Foundation, AVFoundation and GStreamer play HLS natively: those targets carry nothing. Without `media-hls`, an `.m3u8` fails with `SourceError` on Android and plays through the browser's own HLS, where it has one, on the web.
 - Engines: Media Foundation's own HLS source; ExoPlayer with `media3-exoplayer-hls` (`isCurrentMediaItemLive` → duration 0); AVPlayer natively (on macOS and iOS: tracks and duration from the item, a refused segment found in the item's error log, see each platform); on the web hls.js over MSE wherever the browser has MSE (the same in every browser: Chrome's native HLS has no usable live support, Firefox has none), native HLS elsewhere.
 
 ## Web
