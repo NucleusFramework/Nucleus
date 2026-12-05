@@ -210,9 +210,27 @@ class LinuxTrayTortureTest : LinuxTrayTestBase() {
                     (s.args.getOrNull(1) as? Map<String, *>)?.containsKey("ItemIsMenu") == true
                 }
             }
+            // Plasma caches ItemIsMenu and re-reads it only on NewTitle (#989).
+            awaitTrue("NewTitle when the primary action is removed") {
+                panel.signalsFrom(service, "NewTitle", since).isNotEmpty()
+            }
             panel.activate(service, 1, 1)
             Thread.sleep(100)
             assertEquals(1, clicks.get(), "Activate without a primary action does nothing")
+
+            val readded = System.nanoTime()
+            LinuxTrayInitializer.update(
+                "primary",
+                LinuxFixtures.png(),
+                "primary",
+                { clicks.incrementAndGet() },
+                { Item("x") {} },
+                null,
+            )
+            awaitTrue("ItemIsMenu false once the primary action is back") { panel.sni(service, "ItemIsMenu") == false }
+            awaitTrue("NewTitle when the primary action is added") {
+                panel.signalsFrom(service, "NewTitle", readded).isNotEmpty()
+            }
         }
 
     @Test
