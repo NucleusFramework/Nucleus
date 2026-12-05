@@ -239,6 +239,12 @@ JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_windows_WebView
     return v && v->isLoading.load() ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCompletedNavigations(
+    JNIEnv *, jclass, jlong handle) {
+    WebView *v = webview_lookup(handle);
+    return v ? v->completedNavigations.load() : -1;
+}
+
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCurrentUrl(
     JNIEnv *env, jclass, jlong handle) {
     WebView *v = webview_lookup(handle);

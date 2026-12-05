@@ -20,6 +20,7 @@ import java.io.File
  * Must be created on the parent window's thread (composition is); every other call may come
  * from any thread. Creation is asynchronous: calls made before WebView2 is up are queued.
  */
+@Suppress("TooManyFunctions") // One override per NativeWebView member, plus the Windows-only calls.
 internal class WindowsWebView2NativeWebView(
     parentHwnd: Long,
     customUserAgent: String? = null,
@@ -158,6 +159,12 @@ internal class WindowsWebView2NativeWebView(
         // A release racing the call above answered every waiter of the view; this one too.
         if (released) WebView2WindowsBridge.clearHandle(handle)
     }
+
+    override fun completedNavigations(): Long =
+        if (live()) WebView2WindowsBridge.nativeCompletedNavigations(handle) else -1
+
+    override fun drainLoadErrors(): List<Pair<Long, WebViewError>> =
+        if (live()) WebView2WindowsBridge.drainLoadErrors(handle) else emptyList()
 
     override fun drainIpcMessages(): List<String> =
         if (live()) WebView2WindowsBridge.drainIpcMessages(handle) else emptyList()
