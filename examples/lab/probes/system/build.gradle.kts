@@ -1,4 +1,4 @@
-// System probes: appearance, system info, energy, filesystem watcher, share sheet, authentication, location, Store purchases (Microsoft Store, Mac App Store), Flatpak updates, native library extraction.
+// System probes: appearance, system info, energy, filesystem watcher, share sheet, authentication, secure storage, location, Store purchases (Microsoft Store, Mac App Store), Flatpak updates, native library extraction.
 plugins {
     alias(libs.plugins.kotlin)
     alias(libs.plugins.kotlinComposePlugin)
@@ -10,6 +10,7 @@ kotlin {
     jvmToolchain(25)
     compilerOptions {
         optIn.add("dev.nucleusframework.window.ExperimentalNucleusApi")
+        optIn.add("dev.nucleusframework.securestorage.ExperimentalNucleusSecureStorageApi")
     }
 }
 
@@ -22,6 +23,7 @@ dependencies {
     implementation(project(":fs-watcher"))
     implementation(project(":share"))
     implementation(project(":authentication"))
+    implementation(project(":secure-storage"))
     implementation(project(":location"))
     implementation(project(":microsoft-store"))
     implementation(project(":flatpak"))
