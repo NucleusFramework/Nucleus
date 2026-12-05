@@ -8,9 +8,16 @@ package dev.nucleusframework.graalvm
  * its fields keep the build-time values; on the JVM they simply read the current properties.
  */
 internal object BuildTimeProperties {
-    /** `-Djava.awt.headless=true` at build time, which `graalvm { headless = true }` passes. */
+    /**
+     * `-Dnucleus.graalvm.headless=true` at build time, which `graalvm { headless = true }` passes.
+     *
+     * Never `java.awt.headless`: the `native-image` builder JVM always runs with it set to `true`,
+     * whatever the app asked for (#1025).
+     */
     @JvmField
-    val headless: Boolean = System.getProperty(HEADLESS_PROPERTY).toBoolean()
+    val headless: Boolean = System.getProperty(BUILD_HEADLESS_PROPERTY).toBoolean()
+
+    const val BUILD_HEADLESS_PROPERTY: String = "nucleus.graalvm.headless"
 
     const val HEADLESS_PROPERTY: String = "java.awt.headless"
 }

@@ -1139,8 +1139,12 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                         // in as a launcher default so the produced binary never prints the warning
                         // and stays forward-compatible. Placed before user buildArgs (last wins).
                         add("--enable-native-access=ALL-UNNAMED")
+                        // graalvm-runtime's BuildTimeProperties reads this one at build time to set
+                        // java.awt.headless at run time. The builder JVM always runs with
+                        // java.awt.headless=true, so that property cannot carry the choice (#1025).
                         if (resolvedHeadless) {
                             add("-Djava.awt.headless=true")
+                            add("-Dnucleus.graalvm.headless=true")
                         }
 
                         // Garbage collector + default runtime max heap. Serial GC otherwise defaults
