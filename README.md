@@ -26,7 +26,7 @@ vanilla Compose Desktop, Electron, and Tauri.
 
 ## Project status
 
-Published releases are `2.5.x` (latest tag `v2.5.0`). Nucleus is under active development
+Published releases are `3.0.x` (latest tag `v3.0.2`). Nucleus is under active development
 and moves fast. All published runtime modules run in Kotlin `explicitApi()` mode with
 their public surface locked by a binary-compatibility dump (`api/*.api`, checked by
 `apiCheck` via kotlinx binary-compatibility-validator). Breaking changes to a public FQN
@@ -36,7 +36,7 @@ version 69.
 
 Windowing runs on a single backend: the no-AWT Tao one. The legacy AWT-based backends
 (`decorated-window-jni`, `decorated-window-jbr`, and the shared `decorated-window-awt`
-chrome) are removed in 2.6. To migrate: depend on `nucleus.window-runtime` (named `nucleus.decorated-window-tao` up to 2.5), drop the
+chrome) were removed in 3.0. To migrate from 2.5: depend on `nucleus.window-runtime` (named `nucleus.decorated-window-tao` up to 2.5), drop the
 `backend = NucleusBackend.…` argument (`NucleusBackend` and `LocalNucleusBackend` are gone),
 and replace AWT-typed window access (`window.unsafe.awtWindow`, Compose Desktop's `Window` /
 `Dialog` / `Tray`) with `nucleusWindow`, `HostedWindow` / `HostedDialog`, and an AWT-free
