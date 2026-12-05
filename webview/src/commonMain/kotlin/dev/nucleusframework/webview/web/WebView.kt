@@ -12,6 +12,14 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.merge
 
+/**
+ * Factory of the platform WebView a [WebView] shows, instead of [defaultWebViewFactory]. A WebView
+ * it returns belongs to the app: it is shown like any other but not destroyed when the composable
+ * leaves, so the factory can hand the same one back later (a screen navigated back to) with its
+ * page intact. The app destroys it once it drops it. Not on the web, where the browser reloads an
+ * iframe that leaves the page: the factory gets the iframe to wrap in
+ * `WebViewFactoryParam.existingElement`.
+ */
 public val LocalWebViewFactory: ProvidableCompositionLocal<((WebViewFactoryParam) -> NativeWebView)?> =
     staticCompositionLocalOf<
         (
@@ -92,6 +100,14 @@ public expect class WebViewFactoryParam
 
 /** Creates the platform's default [NativeWebView]. */
 public expect fun defaultWebViewFactory(param: WebViewFactoryParam): NativeWebView
+
+/**
+ * Whether [factory] is [defaultWebViewFactory], whose WebViews this module creates and destroys. A
+ * WebView from any other factory belongs to the app (#1000, #1033): it is left alive when its
+ * composable leaves, for the factory to hand it back later.
+ */
+internal fun isDefaultWebViewFactory(factory: (WebViewFactoryParam) -> NativeWebView): Boolean =
+    factory == ::defaultWebViewFactory
 
 /**
  * Platform host of the native WebView, created through [factory], with [content] drawn over it.

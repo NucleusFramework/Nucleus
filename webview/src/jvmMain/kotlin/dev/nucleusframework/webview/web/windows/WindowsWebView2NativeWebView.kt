@@ -59,9 +59,19 @@ internal class WindowsWebView2NativeWebView(
     /** False when WebView2 could not be set up here (no runtime, no window): the view stays empty. */
     val isCreated: Boolean get() = handle != 0L
 
-    fun asPlatformView(): NucleusPlatformView.HWnd =
+    /**
+     * The view for `NativeView`. With [keepAlive] (a backend the app keeps, #1033) its disposal
+     * takes it out of sight: WebView2 draws in a DComp visual of the window, which `NativeView`
+     * leaving does not remove. It is moved off the window at its size, so the page is not laid out
+     * again; the next `NativeView` places it.
+     */
+    fun asPlatformView(keepAlive: Boolean): NucleusPlatformView.HWnd =
         object : NucleusPlatformView.HWnd {
             override val hwndHandle: Long = 0L
+
+            @Volatile private var widthPxShown = 1
+
+            @Volatile private var heightPxShown = 1
 
             override fun setBounds(
                 xPx: Int,
@@ -69,6 +79,8 @@ internal class WindowsWebView2NativeWebView(
                 widthPx: Int,
                 heightPx: Int,
             ) {
+                widthPxShown = widthPx
+                heightPxShown = heightPx
                 if (live()) WebView2WindowsBridge.nativeSetBounds(handle, xPx, yPx, widthPx, heightPx)
             }
 
@@ -77,7 +89,11 @@ internal class WindowsWebView2NativeWebView(
             }
 
             // The lifecycle is NativeWebView.destroy()'s; NativeView calls this too.
-            override fun dispose() = Unit
+            override fun dispose() {
+                val w = widthPxShown
+                val h = heightPxShown
+                if (keepAlive && live()) WebView2WindowsBridge.nativeSetBounds(handle, -w, -h, w, h)
+            }
         }
 
     private fun live(): Boolean = handle != 0L && !released

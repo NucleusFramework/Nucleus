@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Who destroys the Android WebView when its composable leaves (Nucleus#1000). */
+/** Who destroys the WebView when its composable leaves (Nucleus#1000, #1033). */
 class WebViewFactoryOwnershipTest {
     @Test
     fun theDefaultFactoryIsRecognisedSoItsWebViewsAreDestroyed() {

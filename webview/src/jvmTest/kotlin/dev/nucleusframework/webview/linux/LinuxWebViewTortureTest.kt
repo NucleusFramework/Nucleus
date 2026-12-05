@@ -61,6 +61,8 @@ class LinuxWebViewTortureTest :
 
     @Test fun `a WebView moved to another parent is recreated alive`() = scenario("rehost")
 
+    @Test fun `a WebView from LocalWebViewFactory is shown and kept alive`() = scenario("factory-keep-alive")
+
     @Test fun `typed keys and edit shortcuts reach the page`() = scenario("keyboard")
 
     @Test fun `the page background is not overridden`() = scenario("page-background")

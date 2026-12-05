@@ -11,6 +11,9 @@ import dev.nucleusframework.webview.permission.WebPermissionRequest
  *  - [dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView] on Windows
  */
 public actual open class NativeWebView {
+    /** The content a [WebView] last loaded here: a backend the app keeps outlives that composition. */
+    internal var lastLoadedContent: WebContent? = null
+
     /**
      * Whether the native engine exists and is not destroyed; until then the other calls do nothing or return their
      * defaults.

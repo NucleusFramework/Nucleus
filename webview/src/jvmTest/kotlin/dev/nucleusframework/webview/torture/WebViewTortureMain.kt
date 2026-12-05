@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -37,10 +38,13 @@ import dev.nucleusframework.webview.jsbridge.WebViewJsBridge
 import dev.nucleusframework.webview.linux.LinuxTortureOs
 import dev.nucleusframework.webview.macos.MacTortureOs
 import dev.nucleusframework.webview.web.LoadingState
+import dev.nucleusframework.webview.web.LocalWebViewFactory
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebContent
 import dev.nucleusframework.webview.web.WebView
+import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewState
+import dev.nucleusframework.webview.web.defaultWebViewFactory
 import dev.nucleusframework.webview.windows.WindowsTortureOs
 import dev.nucleusframework.window.tao.LocalTaoWindow
 import dev.nucleusframework.window.tao.taoPayload
@@ -180,6 +184,8 @@ internal class Slot(
     settings: (dev.nucleusframework.webview.setting.WebSettings) -> Unit = {},
     /** A 60 dp Compose button drawn over the WebView's top-left corner (its `content`). */
     val overlay: Boolean = false,
+    /** Provided as [dev.nucleusframework.webview.web.LocalWebViewFactory] around the WebView. */
+    val factory: ((WebViewFactoryParam) -> NativeWebView)? = null,
 ) {
     val overlayClicks = AtomicInteger()
 
@@ -191,6 +197,9 @@ internal class Slot(
 
     /** Flipping it moves the WebView under another parent, recreating its composition group. */
     var alt by mutableStateOf(false)
+
+    /** False takes the WebView out of the composition, as navigating away from its screen would. */
+    var shown by mutableStateOf(true)
 
     /** Top-left of the slot in window pixels (Tao client area), from layout. */
     @Volatile var windowX: Int = -1
@@ -443,7 +452,7 @@ private fun SlotsOf(
     h: Harness,
     window: Int,
 ) {
-    for (slot in h.slots.filter { it.window == window }) {
+    for (slot in h.slots.filter { it.window == window && it.shown }) {
         key(slot.id) {
             if (slot.alt) {
                 Box { SlotWebView(slot) }
@@ -456,6 +465,16 @@ private fun SlotsOf(
 
 @androidx.compose.runtime.Composable
 private fun SlotWebView(slot: Slot) {
+    val factory = slot.factory
+    if (factory != null) {
+        CompositionLocalProvider(LocalWebViewFactory provides factory) { SlotWebViewOf(slot) }
+    } else {
+        SlotWebViewOf(slot)
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun SlotWebViewOf(slot: Slot) {
     WebView(
         state = slot.state,
         webViewJsBridge = slot.bridge,
@@ -539,6 +558,7 @@ private val sharedScenarios: Map<String, (Harness, Random, Int) -> Unit> =
         "window-close" to { h, r, _ -> windowClose(h, r) },
         "interceptor" to { h, _, _ -> interceptor(h) },
         "rehost" to { h, _, _ -> rehost(h) },
+        "factory-keep-alive" to { h, _, _ -> factoryKeepAlive(h) },
     )
 
 private fun run(
@@ -1238,4 +1258,64 @@ private fun hashBridge(h: Harness) {
         slot.state.loadingState is LoadingState.Finished,
         "a hash change leaves the page Finished (${slot.state.loadingState})",
     )
+}
+
+/**
+ * A WebView the app supplies through `LocalWebViewFactory` and keeps across navigation (#1033):
+ * it is shown and takes clicks like any other, and coming back to its screen with a new state
+ * hands back the same live WebView, on the same page (not reloaded), still laid out and clickable.
+ */
+private fun factoryKeepAlive(h: Harness) {
+    val created = AtomicInteger()
+    val kept = AtomicReference<NativeWebView?>()
+    val factory: (WebViewFactoryParam) -> NativeWebView = { param ->
+        kept.get() ?: defaultWebViewFactory(param).also {
+            kept.set(it)
+            created.incrementAndGet()
+        }
+    }
+    val html = page(1, "#fafafa", "<script>window.__id = String(Math.random());</script>")
+    val slot = h.add(Slot(1, html, 10, 10, 400, 300, factory = factory))
+    check(h.ready(slot), "the supplied WebView finished loading")
+    check(
+        waitFor(3000) { h.js(slot, "window.innerWidth") == "400" },
+        "the supplied WebView is laid out in its slot (${h.js(slot, "window.innerWidth")})",
+    )
+    Thread.sleep(500)
+    clickSlot(h, slot)
+    check(waitFor(3000) { clicksOf(h, slot) == 1 }, "the supplied WebView takes clicks (${clicksOf(h, slot)})")
+    val id = h.jsString(slot, "window.__id")
+    check(!id.isNullOrEmpty(), "the page has its id ($id)")
+
+    repeat(3) { round ->
+        onMain { slot.shown = false }
+        check(waitFor(5000) { slot.state.webView == null }, "round $round: the WebView left the composition")
+        Thread.sleep(300)
+        check(kept.get()?.isReady() == true, "round $round: the app's WebView is not destroyed")
+        // A new state per visit, as a navigation destination would have.
+        onMain {
+            slot.state = WebViewState(WebContent.Data(html))
+            slot.shown = true
+        }
+        check(waitFor(10_000) { slot.backend === kept.get() }, "round $round: the factory's WebView is back")
+        check(h.ready(slot), "round $round: the new state is Finished")
+        check(h.jsString(slot, "window.__id") == id, "round $round: same page, not reloaded")
+        check(slot.state.pageTitle == "T1", "round $round: the new state has the page title (${slot.state.pageTitle})")
+        check(
+            waitFor(3000) { h.js(slot, "window.innerWidth") == "400" },
+            "round $round: laid out in its slot (${h.js(slot, "window.innerWidth")})",
+        )
+        Thread.sleep(500)
+        clickSlot(h, slot)
+        check(
+            waitFor(3000) { clicksOf(h, slot) == round + 2 },
+            "round $round: takes clicks (${clicksOf(h, slot)})",
+        )
+    }
+    check(created.get() == 1, "one WebView created (${created.get()})")
+    onMain { slot.shown = false }
+    check(waitFor(5000) { slot.state.webView == null }, "the WebView left the composition")
+    // The app owns the WebView it supplied: it destroys it when it drops it.
+    onMain { kept.get()?.destroy() }
+    check(kept.get()?.isReady() == false, "the app destroyed its WebView")
 }
