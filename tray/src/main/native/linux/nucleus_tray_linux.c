@@ -931,10 +931,9 @@ static void apply_state(nt_tray *t, nt_state *now) {
     t->menu_path = path;
 
     if (icon_changed) sd_bus_emit_signal(t->bus, SNI_PATH, SNI_IFACE, "NewIcon", "");
-    if (tooltip_changed) {
-        sd_bus_emit_signal(t->bus, SNI_PATH, SNI_IFACE, "NewTitle", "");
-        sd_bus_emit_signal(t->bus, SNI_PATH, SNI_IFACE, "NewToolTip", "");
-    }
+    /* Plasma caches ItemIsMenu and ignores its PropertiesChanged: it re-reads it on NewTitle (#989). */
+    if (tooltip_changed || item_is_menu_changed) sd_bus_emit_signal(t->bus, SNI_PATH, SNI_IFACE, "NewTitle", "");
+    if (tooltip_changed) sd_bus_emit_signal(t->bus, SNI_PATH, SNI_IFACE, "NewToolTip", "");
     char *changed[6];
     int n_changed = 0;
     if (icon_changed) changed[n_changed++] = "IconPixmap";
