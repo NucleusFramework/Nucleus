@@ -89,6 +89,30 @@ internal object NativeSecureStorageBridge {
         return PortalAnswer(secret, outToken[0])
     }
 
+    /**
+     * The package family name of this process (Windows only).
+     *
+     * @throws SecureStorageException [SecureStorageError.AccessDenied] without package identity
+     */
+    fun packageFamilyName(): String {
+        val out = arrayOfNulls<String>(1)
+        val message = arrayOfNulls<String>(1)
+        check(nativePackageFamilyName(out, message), message)
+        return out[0] ?: throw SecureStorageException(SecureStorageError.Platform, "No package family name returned")
+    }
+
+    /** Seals ([seal]) or opens [data] with the user's DPAPI key, bound to [entropy] (Windows only). */
+    fun dpapi(
+        seal: Boolean,
+        data: ByteArray,
+        entropy: ByteArray,
+    ): ByteArray {
+        val out = arrayOfNulls<ByteArray>(1)
+        val message = arrayOfNulls<String>(1)
+        check(nativeDpapi(seal, data, entropy, out, message), message)
+        return out[0] ?: throw SecureStorageException(SecureStorageError.Platform, "No DPAPI result returned")
+    }
+
     /** Drops the cached store connection: the next call opens a new one. */
     fun reset() {
         nativeReset()
@@ -156,6 +180,21 @@ internal object NativeSecureStorageBridge {
 
     @JvmStatic
     private external fun nativeReset()
+
+    @JvmStatic
+    private external fun nativePackageFamilyName(
+        out: Array<String?>,
+        message: Array<String?>,
+    ): Int
+
+    @JvmStatic
+    private external fun nativeDpapi(
+        seal: Boolean,
+        data: ByteArray,
+        entropy: ByteArray,
+        out: Array<ByteArray?>,
+        message: Array<String?>,
+    ): Int
 
     @JvmStatic
     private external fun nativePortalSecret(

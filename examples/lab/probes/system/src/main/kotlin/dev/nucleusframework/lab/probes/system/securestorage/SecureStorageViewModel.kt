@@ -34,14 +34,19 @@ class SecureStorageViewModel(
 
     init {
         launch { refresh() }
-        // nucleus-lab://probe/system.secureStorage?action=selftest
+        // nucleus-lab://probe/system.secureStorage?action=selftest (packageStore=true on Windows)
         onParams(commands) { params ->
+            params.bool("packageStore")?.let { onIntent(StorageIntent.SetPackageStore(it)) }
             params.enum<StorageAction>("action")?.let { onIntent(StorageIntent.Run(it)) }
         }
     }
 
     private val options: SecretStoreOptions
-        get() = SecretStoreOptions(macOsDataProtectionKeychain = state.value.dataProtection)
+        get() =
+            SecretStoreOptions(
+                macOsDataProtectionKeychain = state.value.dataProtection,
+                windowsPackageStore = state.value.packageStore,
+            )
 
     override suspend fun handle(intent: StorageIntent) {
         when (intent) {
@@ -50,6 +55,10 @@ class SecureStorageViewModel(
             is StorageIntent.SetValue -> reduceSilently(StorageEvent.ValueChanged(intent.value))
             is StorageIntent.SetDataProtection -> {
                 dispatch(StorageEvent.DataProtectionChanged(intent.enabled))
+                refresh()
+            }
+            is StorageIntent.SetPackageStore -> {
+                dispatch(StorageEvent.PackageStoreChanged(intent.enabled))
                 refresh()
             }
             is StorageIntent.Run -> run(intent.action)

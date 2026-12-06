@@ -16,6 +16,13 @@ public enum class SecureStorageBackend {
     /** Windows: the Credential Manager (generic credentials, local-machine persistence). */
     WindowsCredentialManager,
 
+    /**
+     * Windows, packaged apps (opt-in with [SecretStoreOptions.windowsPackageStore]): files in the
+     * package's `LocalState`, sealed with DPAPI and deleted with the app. Needs package identity
+     * (an MSIX / AppX install).
+     */
+    WindowsPackageStore,
+
     /** Linux: the freedesktop Secret Service (GNOME Keyring, KWallet, KeePassXC…) over D-Bus. */
     SecretService,
 
@@ -65,21 +72,32 @@ public enum class SecretAccessibility {
  * legacy file keychain. It needs a build signed with a Team ID whose entitlements list a
  * `keychain-access-groups` (otherwise every call fails with [SecureStorageError.AccessDenied]);
  * ad-hoc and unsigned runs (`gradlew run`) must keep the default. Ignored elsewhere.
+ * @property windowsPackageStore on Windows, keep the secrets in the app's package instead of the
+ * Credential Manager: files in the package's `LocalState`, sealed with DPAPI, deleted when the app
+ * is uninstalled, without the Credential Manager's 2560-byte limit. It needs package identity (an
+ * MSIX / AppX install; otherwise every call fails with [SecureStorageError.AccessDenied]), so
+ * unpackaged runs (`gradlew run`, NSIS, MSI) must keep the default. Like the Credential Manager it
+ * protects against other users and offline access, not against other processes of the same user:
+ * a full-trust app has no OS-enforced boundary of its own. Ignored elsewhere.
  */
 @ExperimentalNucleusSecureStorageApi
 public class SecretStoreOptions(
     public val accessibility: SecretAccessibility = SecretAccessibility.WhenUnlockedThisDeviceOnly,
     public val macOsDataProtectionKeychain: Boolean = false,
+    public val windowsPackageStore: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean =
         other is SecretStoreOptions &&
             other.accessibility == accessibility &&
-            other.macOsDataProtectionKeychain == macOsDataProtectionKeychain
+            other.macOsDataProtectionKeychain == macOsDataProtectionKeychain &&
+            other.windowsPackageStore == windowsPackageStore
 
-    override fun hashCode(): Int = accessibility.hashCode() * 31 + macOsDataProtectionKeychain.hashCode()
+    override fun hashCode(): Int =
+        (accessibility.hashCode() * 31 + macOsDataProtectionKeychain.hashCode()) * 31 + windowsPackageStore.hashCode()
 
     override fun toString(): String =
-        "SecretStoreOptions(accessibility=$accessibility, macOsDataProtectionKeychain=$macOsDataProtectionKeychain)"
+        "SecretStoreOptions(accessibility=$accessibility, macOsDataProtectionKeychain=$macOsDataProtectionKeychain, " +
+            "windowsPackageStore=$windowsPackageStore)"
 }
 
 /**

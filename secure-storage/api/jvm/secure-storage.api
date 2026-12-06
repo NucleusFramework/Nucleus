@@ -52,11 +52,12 @@ public final class dev/nucleusframework/securestorage/SecretStore {
 
 public final class dev/nucleusframework/securestorage/SecretStoreOptions {
 	public fun <init> ()V
-	public fun <init> (Ldev/nucleusframework/securestorage/SecretAccessibility;Z)V
-	public synthetic fun <init> (Ldev/nucleusframework/securestorage/SecretAccessibility;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/nucleusframework/securestorage/SecretAccessibility;ZZ)V
+	public synthetic fun <init> (Ldev/nucleusframework/securestorage/SecretAccessibility;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccessibility ()Ldev/nucleusframework/securestorage/SecretAccessibility;
 	public final fun getMacOsDataProtectionKeychain ()Z
+	public final fun getWindowsPackageStore ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -86,6 +87,7 @@ public final class dev/nucleusframework/securestorage/SecureStorageBackend : jav
 	public static final field None Ldev/nucleusframework/securestorage/SecureStorageBackend;
 	public static final field SecretService Ldev/nucleusframework/securestorage/SecureStorageBackend;
 	public static final field WindowsCredentialManager Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field WindowsPackageStore Ldev/nucleusframework/securestorage/SecureStorageBackend;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/securestorage/SecureStorageBackend;
 	public static fun values ()[Ldev/nucleusframework/securestorage/SecureStorageBackend;

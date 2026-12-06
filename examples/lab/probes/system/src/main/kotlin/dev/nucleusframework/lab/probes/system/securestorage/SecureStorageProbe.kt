@@ -93,6 +93,11 @@ class SecureStorageProbe : Probe {
                         vm.onIntent(StorageIntent.SetDataProtection(it))
                     }
                 }
+                if (Platform.Current == Platform.Windows) {
+                    SwitchRow("Package store (MSIX install)", state.packageStore) {
+                        vm.onIntent(StorageIntent.SetPackageStore(it))
+                    }
+                }
                 Actions {
                     StorageAction.entries.forEach { action ->
                         SecondaryAction(action.label) { vm.onIntent(StorageIntent.Run(action)) }

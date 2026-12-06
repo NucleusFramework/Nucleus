@@ -6,6 +6,7 @@ import dev.nucleusframework.core.runtime.Platform
 internal actual val platformSecretBackend: SecretBackend by lazy {
     when {
         Platform.Current == Platform.Linux && ExecutableRuntime.isFlatpak() -> FlatpakSecretBackend.instance
+        Platform.Current == Platform.Windows -> WindowsSecretBackend
         else -> KeyringSecretBackend
     }
 }

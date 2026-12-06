@@ -5,7 +5,8 @@
 //! the Data Protection keychain), the Windows Credential Manager and the freedesktop Secret
 //! Service. Inside a Flatpak the Secret Service is out of reach, so the Kotlin side asks the
 //! Secret portal for the app's own secret instead ([portal]) and keeps an encrypted store of
-//! its own.
+//! its own. A packaged Windows app may opt in to a store of its package instead: files in its
+//! `LocalState` sealed with DPAPI ([package]).
 //!
 //! Every call blocks (D-Bus, the Keychain's own prompts): the Kotlin side calls from its own
 //! thread, one call at a time. Validation happens on the Kotlin side; this crate only maps.
@@ -25,6 +26,8 @@
 #![allow(dead_code)]
 
 mod error;
+#[cfg(target_os = "windows")]
+mod package;
 #[cfg(target_os = "linux")]
 mod portal;
 mod store;
@@ -32,7 +35,7 @@ mod store;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use jni::objects::{JByteArray, JClass, JIntArray, JObject, JObjectArray, JString};
-use jni::sys::{jint, jlong};
+use jni::sys::{jboolean, jint, jlong, JNI_TRUE};
 use jni::JNIEnv;
 use zeroize::Zeroizing;
 
@@ -195,6 +198,72 @@ fn retrieve_portal_secret(_timeout_millis: jlong, _token: Option<String>) -> Res
 pub(crate) struct PortalSecret {
     pub(crate) secret: Vec<u8>,
     pub(crate) token: Option<String>,
+}
+
+/// Writes the package family name of the running process into `out[0]`. Returns `0`, or
+/// [Error::AccessDenied] when the process has no package identity. Windows only;
+/// [Error::Unsupported] elsewhere.
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_securestorage_NativeSecureStorageBridge_nativePackageFamilyName<
+    'local,
+>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    out: JObjectArray<'local>,
+    message: JObjectArray<'local>,
+) -> jint {
+    guarded(&mut env, &message, |env| {
+        let name = package_family_name()?;
+        let text = env.new_string(name).map_err(jni_failure)?;
+        env.set_object_array_element(&out, 0, JObject::from(text)).map_err(jni_failure)?;
+        Ok(0)
+    })
+}
+
+/// Seals (`seal` true) or opens `data` with the user's DPAPI key bound to `entropy`, into
+/// `out[0]`. Windows only; [Error::Unsupported] elsewhere.
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_securestorage_NativeSecureStorageBridge_nativeDpapi<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    seal: jboolean,
+    data: JByteArray<'local>,
+    entropy: JByteArray<'local>,
+    out: JObjectArray<'local>,
+    message: JObjectArray<'local>,
+) -> jint {
+    guarded(&mut env, &message, |env| {
+        let data = Zeroizing::new(env.convert_byte_array(&data).map_err(jni_failure)?);
+        let entropy = env.convert_byte_array(&entropy).map_err(jni_failure)?;
+        let result = dpapi(seal == JNI_TRUE, &data, &entropy)?;
+        let array = env.byte_array_from_slice(&result).map_err(jni_failure)?;
+        env.set_object_array_element(&out, 0, array).map_err(jni_failure)?;
+        Ok(0)
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn package_family_name() -> Result<String, Failure> {
+    package::family_name()
+}
+
+#[cfg(target_os = "windows")]
+fn dpapi(seal: bool, data: &[u8], entropy: &[u8]) -> Result<Zeroizing<Vec<u8>>, Failure> {
+    if seal {
+        package::protect(data, entropy)
+    } else {
+        package::unprotect(data, entropy)
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn package_family_name() -> Result<String, Failure> {
+    Err(Failure::new(Error::Unsupported, "package identity only exists on Windows"))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn dpapi(_seal: bool, _data: &[u8], _entropy: &[u8]) -> Result<Zeroizing<Vec<u8>>, Failure> {
+    Err(Failure::new(Error::Unsupported, "DPAPI only exists on Windows"))
 }
 
 /// Runs an entry point's body: its code on success, its [Failure] reported through `message`,

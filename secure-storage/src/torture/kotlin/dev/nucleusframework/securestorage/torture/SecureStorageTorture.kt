@@ -111,7 +111,8 @@ object SecureStorageTorture {
      * Seeded random operations on [services] (set, setString, get, getString, contains, delete,
      * clear, SafeStorage round trips with and without associated data, tampering, deleteKey),
      * each result checked against the model. [allowLarge] lets values reach 1 MB (stores without
-     * a size limit). [accessibilities] are the levels the run picks from.
+     * a size limit). [accessibilities] are the levels the run picks from; [baseOptions] selects
+     * the store (the macOS Data Protection keychain, the Windows package store).
      */
     suspend fun fuzz(
         seed: Long,
@@ -119,6 +120,7 @@ object SecureStorageTorture {
         services: List<String>,
         allowLarge: Boolean = true,
         accessibilities: List<SecretAccessibility> = listOf(SecretStoreOptions().accessibility),
+        baseOptions: SecretStoreOptions = SecretStoreOptions(),
     ): Outcome {
         val random = Random(seed)
         val failures = mutableListOf<Failure>()
@@ -137,7 +139,12 @@ object SecureStorageTorture {
 
         for (step in 0 until steps) {
             val service = services[random.nextInt(services.size)]
-            val options = SecretStoreOptions(accessibilities[random.nextInt(accessibilities.size)])
+            val options =
+                SecretStoreOptions(
+                    accessibilities[random.nextInt(accessibilities.size)],
+                    macOsDataProtectionKeychain = baseOptions.macOsDataProtectionKeychain,
+                    windowsPackageStore = baseOptions.windowsPackageStore,
+                )
             val store = SecretStore(service, options)
             val secrets = model.getValue(service)
             // Half the time an account the model knows, so reads and deletes hit real items.
@@ -280,10 +287,11 @@ object SecureStorageTorture {
         operations: Int,
         service: String,
         sharedAccounts: Int = 3,
+        options: SecretStoreOptions = SecretStoreOptions(),
     ): List<String> =
         coroutineScope {
-            val store = SecretStore(service)
-            val safe = SafeStorage(service, "storm-key")
+            val store = SecretStore(service, options)
+            val safe = SafeStorage(service, "storm-key", options)
             // Common Kotlin only (the iOS suite runs this engine too): a mutex, not a concurrent set.
             val written = List(sharedAccounts) { mutableSetOf<String>() }
             val writtenLock = Mutex()

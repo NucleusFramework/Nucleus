@@ -58,6 +58,7 @@ data class SecureStorageState(
     val account: String = "lab-token",
     val value: String = "correct horse battery staple",
     val dataProtection: Boolean = false,
+    val packageStore: Boolean = false,
     val operations: List<StorageOperation> = emptyList(),
 ) {
     companion object {
@@ -81,6 +82,11 @@ sealed interface StorageIntent {
         val enabled: Boolean,
     ) : StorageIntent
 
+    /** Windows: the package store of an MSIX install instead of the Credential Manager. */
+    data class SetPackageStore(
+        val enabled: Boolean,
+    ) : StorageIntent
+
     data class Run(
         val action: StorageAction,
     ) : StorageIntent
@@ -101,6 +107,10 @@ sealed interface StorageEvent {
     ) : StorageEvent
 
     data class DataProtectionChanged(
+        val enabled: Boolean,
+    ) : StorageEvent
+
+    data class PackageStoreChanged(
         val enabled: Boolean,
     ) : StorageEvent
 
@@ -137,6 +147,7 @@ object SecureStorageReducer : Reducer<SecureStorageState, StorageEvent> {
             is StorageEvent.AccountChanged -> state.copy(account = event.account)
             is StorageEvent.ValueChanged -> state.copy(value = event.value)
             is StorageEvent.DataProtectionChanged -> state.copy(dataProtection = event.enabled)
+            is StorageEvent.PackageStoreChanged -> state.copy(packageStore = event.enabled)
             is StorageEvent.Started -> state.copy(operations = state.operations.append(event.operation))
             is StorageEvent.Finished ->
                 state.copy(

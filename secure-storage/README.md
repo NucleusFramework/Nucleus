@@ -124,6 +124,7 @@ SecretStore(
     SecretStoreOptions(
         accessibility = SecretAccessibility.AfterFirstUnlockThisDeviceOnly, // iOS, macOS Data Protection, Android
         macOsDataProtectionKeychain = true, // needs a Team-ID-signed build with keychain-access-groups
+        windowsPackageStore = true, // needs an MSIX / AppX install
     ),
 )
 ```
@@ -144,6 +145,18 @@ The macOS **Data Protection keychain** fails with `AccessDenied` (`errSecMissing
 unsigned or ad-hoc build, including `gradlew run`: keep the default legacy keychain there. The
 legacy keychain works unsigned and under the App Sandbox.
 
+The Windows **package store** keeps the secrets in the app's MSIX package instead of the
+Credential Manager: one file per secret in the package's `LocalState`, sealed with DPAPI. Windows
+deletes them when the app is uninstalled, no other app shares their names, there is no 2560-byte
+limit, and nothing shows in the Credential Manager. It needs package identity, so it fails with
+`AccessDenied` in `gradlew run` and in NSIS / MSI installs: turn it on only in the MSIX build, for
+example from `ExecutableRuntime.isAppX()`. Moving between the two stores does not copy secrets.
+
+It is not an isolation boundary like the Data Protection keychain: a full-trust app runs as the
+user, and any process of that user can read its files and call DPAPI, as it can read the
+Credential Manager. Windows' own Credential Locker (`PasswordVault`) is no better there: entries a
+packaged full-trust app writes are readable by unpackaged processes and other packages.
+
 ## Platform notes
 
 - **Linux without a desktop keyring** (servers, CI, minimal window managers): no daemon owns
@@ -159,6 +172,7 @@ legacy keychain works unsigned and under the App Sandbox.
   first, for example from `Application.onCreate`.
 - **No web target**: a browser keeps nothing out of reach of the page's own scripts, and it can
   evict the site's storage at any time.
-- Desktop secrets **survive uninstalling the app**: delete them when the user signs out.
+- Desktop secrets **survive uninstalling the app**, except in the Windows package store: delete
+  them when the user signs out.
 
 Internals: [docs/internals/secure-storage.md](../docs/internals/secure-storage.md).

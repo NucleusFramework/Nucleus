@@ -107,6 +107,8 @@ The crate uses keyring-rs's crates as published, with no fork:
 | Windows | `windows-native-keyring-store` (no `search` feature, no regex) | Credential Manager, generic credentials |
 | Linux | `zbus-secret-service-keyring-store` (`rt-async-io-crypto-rust`) | Secret Service over zbus, DH session encryption in Rust |
 
+The Windows package store (opt-in) is not keyring-rs: see [Windows package store](#windows-package-store).
+
 We go through `keyring-core`'s `Entry::new_in_store_with_modifiers`, never the process-wide
 default store, so an app that uses keyring-rs's default store itself is not disturbed.
 
@@ -156,9 +158,10 @@ Secrets are zeroized in Rust after being copied to or from the JVM.
 
 ### JNI surface
 
-`NativeSecureStorageBridge` has seven `external`s, all synchronous: `nativeProbe`, `nativeSet`,
-`nativeGet`, `nativeDelete`, `nativeClear`, `nativeReset` and `nativePortalSecret`. Each one
-runs under `guarded` (`catch_unwind`, the release profile unwinds).
+`NativeSecureStorageBridge` has nine `external`s, all synchronous: `nativeProbe`, `nativeSet`,
+`nativeGet`, `nativeDelete`, `nativeClear`, `nativeReset`, `nativePortalSecret`, and for the
+Windows package store `nativePackageFamilyName` and `nativeDpapi`. Each one runs under `guarded`
+(`catch_unwind`, the release profile unwinds).
 
 - **Return codes**: an `int`, `0` for success, `-1` for not found (`get` / `delete`), otherwise
   `SecureStorageError.ordinal + 1`, with the message in `message[0]`.
@@ -200,6 +203,54 @@ fails with `KeyChanged`, and `delete` clears it.
 
 This is libsecret's scheme for sandboxed apps, but not its file format: libsecret's file keyring
 is private to each app, so reusing its format would gain no interop.
+
+## Windows package store
+
+`SecretStoreOptions(windowsPackageStore = true)` keeps a packaged app's secrets in its package
+instead of the Credential Manager, the way `macOsDataProtectionKeychain` opts in to the Data
+Protection keychain. `WindowsSecretBackend` routes each call by its options;
+`WindowsPackageSecretBackend` shares the file layer of the Flatpak store (`EncryptedFileBackend`:
+one file per secret, SHA-256 names, `service NUL account` bound to each file, atomic writes) and
+seals with DPAPI instead of `SealedBox`.
+
+- **Location**: `%LOCALAPPDATA%\Packages\<family name>\LocalState\nucleus-secure-storage`, the
+  folder WinRT's `ApplicationData.Current.LocalFolder` returns (the E2E compares them). Windows
+  deletes it when the app is uninstalled. The family name comes from
+  `GetCurrentPackageFamilyName`; `APPMODEL_ERROR_NO_PACKAGE` is `AccessDenied`, like a missing
+  keychain entitlement on macOS.
+- **Format**: `[1][DPAPI blob]`. `CryptProtectData` (user scope, `CRYPTPROTECT_UI_FORBIDDEN`) with
+  `dev.nucleusframework.secure-storage/windows-package/v1 NUL service NUL account` as the entropy:
+  a file moved to another name, an altered file, a DPAPI blob made for another purpose and another
+  user's file are all `Corrupted` (`ERROR_INVALID_DATA`).
+- **Why not the Credential Locker**: `PasswordVault` was measured first, in a loose-registered
+  full-trust package. It has no 10-credential limit (the documentation's), refuses passwords
+  between 10 000 and 100 000 characters, and isolates nothing: an unpackaged PowerShell and
+  another package both read the first package's credentials. Its isolation is the AppContainer's.
+- **What it is not**: an OS-enforced boundary. A full-trust app runs as the user; any process of
+  that user can read `LocalState` and call DPAPI, as it can call `CredRead`. What the package
+  brings is scope: secrets deleted with the app, no namespace shared with other apps, no
+  2560-byte limit, nothing in the Credential Manager's UI.
+- **Identity**: only the package's own executable has it. A process the app starts (a second
+  `java.exe`, a helper) does not: `GetCurrentPackageFamilyName` answers
+  `APPMODEL_ERROR_NO_PACKAGE` there. A jpackage or GraalVM launcher runs the JVM in its own
+  process, so the app itself has it.
+
+### Windows file writes
+
+`AtomicSecretFile` (shared with the Flatpak store and Android) assumed POSIX. On Windows:
+
+- `File.renameTo` refuses an existing target: the desktop `SecretFiles` moves with
+  `Files.move(ATOMIC_MOVE)` (`MoveFileEx` with `MOVEFILE_REPLACE_EXISTING`);
+- a `RandomAccessFile` is opened without `FILE_SHARE_DELETE`, so neither the writer's rename nor
+  the sweep's delete worked on an open file: `SecretFiles` opens java.nio channels, which share
+  delete;
+- byte-range locks are mandatory, so a reader of a file still locked by its writer fails: the
+  writer releases its lock before renaming (`SecretFiles.locksBlockReaders`, pinned to the OS by a
+  test);
+- `MoveFileEx` still refuses to replace a file another handle has open, share-delete or not (only a
+  POSIX-semantics rename would): the move is retried with a backoff for about 1.3 s.
+
+Android keeps `renameTo` and `RandomAccessFile` (java.nio.file needs API 26).
 
 ## Android
 
@@ -368,6 +419,24 @@ secure-storage calls out of the web source set.
   surrogate addressing the same secret (both encode to U+FFFD), so names must now be valid
   Unicode. On macOS it found `availability()` reporting the Data Protection keychain
   available on a build without the entitlement (above).
+- **Windows E2E**: `NUCLEUS_SECURE_STORAGE_E2E=1 ./gradlew :secure-storage:jvmTest --rerun` on
+  Windows round-trips `SecureStorageE2eTest` through the Credential Manager and, with Developer
+  Mode on, runs `WindowsPackageE2eTest` in real packages registered loose for the run and removed
+  after (`WindowsTestPackage`). Each package holds the test JDK (hard links, executables copied:
+  an executable hard-linked into two registered packages belongs to the last one) and a copy of
+  PowerShell, each reached through an execution alias, which is what gives a process the identity.
+  The oracles are outside the library: WinRT's `LocalFolder`, .NET's `ProtectedData.Unprotect` from
+  an unpackaged PowerShell, `cmdkey`. It covers:
+  - identity, availability and the location;
+  - round trips across processes, nothing in the Credential Manager, another package's empty
+    store, `AccessDenied` without identity;
+  - 4 processes racing to create a `SafeStorage` key, 3 rounds;
+  - the seeded fuzz (same seed and scale properties) checked by the DPAPI oracle, and the storm;
+  - 3 reader processes during a writer's rewrites (no error over ~900 rewrites);
+  - a writer killed mid-write (whole value, temporaries swept);
+  - a thread leak check, and uninstalling deleting the secrets.
+
+  `WindowsPackageSecretBackendTest` covers the format with real DPAPI and a stand-in identity.
 - **Headless Linux CI**: there is no Secret Service. Start one with
   `dbus-run-session -- sh -c 'echo -n pw | gnome-keyring-daemon --unlock --components=secrets; …'`,
   or reuse `PrivateSessionBus` from the tests.
