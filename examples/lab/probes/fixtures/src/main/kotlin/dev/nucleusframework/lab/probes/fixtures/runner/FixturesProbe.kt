@@ -36,14 +36,6 @@ class FixturesProbe : Probe {
                         "rect-stress [default] runs 60 s without exit 55; [timed 60 s] ends with exit 0 — pass",
                     ),
                     Check(
-                        "swing-tao-edt",
-                        "swing-tao: the Swing frame's EDT tick keeps counting while the native Tao window opens and closes from its buttons",
-                    ),
-                    Check(
-                        "swing-tao-quit",
-                        "swing-tao: Quit and the frame's close button both end the run with exit 0",
-                    ),
-                    Check(
                         "partial-tint",
                         "partial-redraw [blink + tint]: once the window is static only the 8×8 box is tinted",
                     ),
@@ -61,7 +53,7 @@ class FixturesProbe : Probe {
                         "Output streams while the fixture runs, and the exit code shows with its meaning when it ends",
                     ),
                 ),
-            keywords = listOf("fixture", "process", "rect-stress", "swing", "partial redraw", "torture", "exit code"),
+            keywords = listOf("fixture", "process", "rect-stress", "partial redraw", "torture", "exit code"),
         )
 
     @Composable

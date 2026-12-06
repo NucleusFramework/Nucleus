@@ -33,8 +33,9 @@ non-test runtime classpaths, like the LCD and layer-damage ones (`requestPatched
 
 - The attribute is `dev.nucleusframework.awt-toolkit-free`.
 - It is on by default. Opt out with `-Pnucleus.compose.awtToolkitFree.patch=false`.
-- It dispatches on the jar name: `skiko-awt-*` (not `skiko-awt-runtime`) and `foundation-desktop-*`.
-  Every other jar passes through.
+- It dispatches on the jar name: `skiko-awt-*` (not `skiko-awt-runtime`), `foundation-desktop-*`
+  and `filekit-dialogs-jvm.jar` (FileKit publishes it without a version). Every other jar passes
+  through.
 - It checks every member it needs first. If one is missing (a Compose / Skiko refactor), it logs a
   warning and copies the jar unchanged. The build never fails, and the app only loses the fix.
 - It writes stack map frames by hand (`EXPAND_FRAMES`, `F_NEW`), not with `COMPUTE_FRAMES`, which
@@ -49,6 +50,9 @@ once, and wheel events go through the AWT event again, starting the toolkit as b
 - **Windows / macOS clipboard.** Compose's AWT clipboard starts the toolkit on the first copy or
   paste. Linux uses GTK. The fix is a native clipboard per OS, still to do.
 - **App code** that uses `java.awt.Desktop`, `Toolkit`, Swing dialogs, or `java.awt.Robot`.
+- **Nothing in FileKit any more** (Linux). Its AWT `FileDialog` and Swing `JFileChooser` fallbacks
+  for a missing XDG portal are replaced by the portal picker itself (see below): without a portal, a
+  pick fails instead of starting the toolkit.
 - **Not the toolkit:** `java.awt.Font.createFont` / `BufferedImage.createGraphics` (Jewel measures
   Inter with them) start the `Java2D Disposer` thread and, on Linux, an X11 `GraphicsEnvironment`
   connection. That is the font manager, not the toolkit: no EDT, no `AWT-XAWT`. The E2E reports it
@@ -110,6 +114,59 @@ For reference, a fully headless image of the same app (`graalvm { headless = tru
 all) has a 13.5 MiB code area. The transform alone changes no size (+6 reachable methods): the
 toolkit is still statically reachable, and the size comes from the metadata.
 
+### A real app: the Lab, and the four ways back into Swing
+
+The same metadata change gained little on the Lab (−3 500 methods, −2.7 MB executable): Swing was
+still compiled in. Four independent roots each kept all of it, and removing any one of them alone
+changed almost nothing (−80 methods, then −2 700):
+
+| Root | Why it keeps Swing | Fix |
+| --- | --- | --- |
+| `window-runtime`'s own metadata registered `javax.swing.JPanel` constructors | A stale entry: the synthetic event sources became a bare `java.awt.Component` long ago (see `TaoSyntheticKey`). A `JPanel` constructor runs `updateUI()`, which pulls in the whole look-and-feel | Entry removed |
+| `kotlinx-coroutines-swing` on the classpath | Its Oracle metadata (L2) registers about a dozen `…UI.createUI` methods (`BasicPopupMenuUI`, `MetalButtonUI`, …), reached as soon as `kotlinx.coroutines.swing.Swing` is | Lab dependency removed (unused: nothing used `Dispatchers.Swing`) |
+| FileKit's Linux picker builds an `AwtFilePicker` and a `SwingFilePicker` as fallbacks for a missing XDG portal | Creating them is enough: every FileKit call ends in `PlatformFilePicker.openFilePicker(...)` on a receiver read through a `Lazy`, which the analysis cannot narrow, so every instantiated implementation is compiled. Removing only the directory-picker call does not help, and the AWT one is no way out: the X11 `FileDialog` peer builds a Swing `JTextField` (`XTextFieldPeer$XAWTTextField`) | `AwtToolkitFreeTransform` hands the portal picker in both places in `PlatformFilePicker.Companion.createPlatformFilePicker()`. Without a portal a pick now fails instead of opening AWT or Swing on top of a Tao window. With the portal, and on macOS and Windows, nothing changes |
+| The Lab's `swing-tao` fixture | A Swing frame on the Tao loop, on purpose | Fixture removed |
+
+One path stays in every app and costs little: Skiko's `Library.load` → `Setup.init` →
+`setSystemLookAndFeel` → `UIManager.setLookAndFeel` (Metal defaults). With no Swing component ever
+instantiated, the UI delegates stay out.
+
+**How to find them.** The call-tree CSV (`-H:+PrintAnalysisCallTree`) attributes too much: virtual
+calls are over-approximated, so a type like `HardwareLayer` or a megamorphic `Runnable.run` looks
+like the cause when it is not. What settles it is the type that gets *instantiated*:
+
+```kotlin
+graalvm {
+    buildArgs.addAll(
+        "-H:+UnlockExperimentalVMOptions",
+        "-H:ReportAnalysisForbiddenType=javax.swing.JComponent:Instantiated",
+    )
+}
+```
+
+The build fails at the first allocation of a forbidden type (subtypes included) with the exact
+parsing context, e.g. `JFileChooser` ← `SwingFilePicker.callSwingFilePicker` ←
+`FileKit_jvmKt$platformOpenFilePicker$2`. Remove that root, rebuild, repeat until the build passes.
+`-H:AbortOnTypeReachable` is less useful: it also fires on a mere signature reference.
+
+Measured on the Lab (Linux x64, GraalVM CE 25.6.5.1, with #1037's JDK shims). "Metadata only" is
+the pruned metadata alone; "No Swing" adds the four fixes above. FileKit is still in the image and
+`-H:ReportAnalysisForbiddenType=javax.swing.JComponent:Instantiated` passes:
+
+| | `main` | Metadata only | No Swing |
+| --- | --- | --- | --- |
+| Reachable methods | 202 175 | 198 641 | 184 975 |
+| Code area | 65.33 MiB | 64.23 MiB | 58.26 MiB |
+| Image heap | 99.06 MiB | 97.69 MiB | 94.69 MiB |
+| Executable | 173 161 960 B | 170 540 520 B | 161 168 872 B |
+| App directory | 235 380 456 B | 203 011 720 B | 193 640 072 B |
+| `.deb` | 60 055 184 B | 52 624 452 B | 49 673 228 B |
+| `.rpm` | 60 171 977 B | 52 719 601 B | 49 771 813 B |
+| `.AppImage` | 83 818 004 B | 74 520 970 B | 70 577 434 B |
+
+The app-directory drop from `main` to "Metadata only" is mostly #1037 (a 9 KB `libjvm.so` stub
+instead of 29.6 MB).
+
 ## E2E
 
 `scripts/awt-toolkit-free-e2e.py` boots a nested `gnome-shell --headless` (its own D-Bus session and
@@ -128,6 +185,8 @@ scripts/awt-toolkit-free-e2e.py --x11 --scroll-at 0.1,0.6 --type-at 0.5,0.022 --
 - A native image has neither: threads come from `/proc/<pid>/task/*/comm`, which Substrate sets
   from the Java name and cuts to its last 15 characters (`AWT-EventQueue-0` reads `WT-EventQueue-0`).
 - `--keep` keeps before/after screenshots of a wheel scroll.
+- `--memory` logs RSS, PSS, private and anonymous memory from `/proc/<pid>/smaps_rollup` once the
+  window is up.
 
 Verified on Linux (Wayland and X11, JVM and native image) for cmp-demo and the Lab: no toolkit
 thread, toolkit never instantiated, scrolling and typing work, and the Lab renders Jewel's fonts and
@@ -154,3 +213,15 @@ icons from the pruned native image. Windows and macOS are not covered by this E2
   has the pointer. The E2E clicks first and sends several rounds.
 - **Metadata entries that look like Swing but are JNI fields of `initIDs` cannot go.** Removing them
   compiles fine and fails at run time with `NoSuchFieldError`.
+- **Swing has several roots, and each one keeps all of it.** Removing them one at a time and
+  measuring shows no gain until the last one goes. Find them all with
+  `-H:ReportAnalysisForbiddenType` first, then measure.
+- **The call-tree CSV is not a culprit list.** Its virtual-call edges are over-approximated; trust the
+  instantiation context of `ReportAnalysisForbiddenType`.
+- **AWT is not a Swing-free fallback on Linux.** `FileDialog`'s X11 peer is built from Swing
+  components, so swapping FileKit's Swing picker for its AWT one kept Swing.
+- **FileKit's jar has no version in its name** (`filekit-dialogs-jvm.jar` in the Gradle cache). A
+  `startsWith("filekit-dialogs-jvm-")` filter never matched it.
+- **ASM keeps the old class name in the constant pool** when a `ClassWriter` is built from the
+  `ClassReader`. Check the instructions (`NEW` operands), not the bytes, to prove a type is no
+  longer built.

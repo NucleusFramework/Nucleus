@@ -274,6 +274,21 @@ def thread_names(pid):
     return sorted(set(names))
 
 
+def memory_kb(pid):
+    """Rss, Pss and private (clean + dirty) memory of pid, in KiB, from smaps_rollup."""
+    fields = {}
+    for line in open(f"/proc/{pid}/smaps_rollup"):
+        parts = line.split()
+        if len(parts) == 3 and parts[2] == "kB":
+            fields[parts[0].rstrip(":")] = int(parts[1])
+    return {
+        "rss_kb": fields.get("Rss", 0),
+        "pss_kb": fields.get("Pss", 0),
+        "private_kb": fields.get("Private_Clean", 0) + fields.get("Private_Dirty", 0),
+        "anon_kb": fields.get("Anonymous", 0),
+    }
+
+
 def is_named(thread, names):
     """Whether a thread carries one of names; a 15-character OS name is the tail of the
     Java one (`AWT-EventQueue-0` reads `WT-EventQueue-0`), so match on the name's tail."""
@@ -303,6 +318,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--x11", action="store_true", help="run the app with GDK_BACKEND=x11 on Xwayland")
     ap.add_argument("--keep", action="store_true", help="keep the work directory")
+    ap.add_argument("--memory", action="store_true",
+                    help="print the app's RSS / PSS / private memory (smaps_rollup) after the input")
     ap.add_argument("--settle", type=float, default=4.0)
     ap.add_argument("--scroll-at", default="0.5,0.5", help="where to scroll, as window fractions x,y")
     ap.add_argument("--type-at", default="0.5,0.5", help="where to click before typing, as window fractions x,y")
@@ -392,6 +409,9 @@ def main():
         time.sleep(args.settle)
 
         pid = java_pid(app.pid)
+        if args.memory:
+            # Before jcmd: its attach listener adds a thread and memory of its own.
+            log("memory " + " ".join(f"{k}={v}" for k, v in memory_kb(pid).items()))
         threads = thread_names(pid)
         maps = open(f"/proc/{pid}/maps").read()
         awt_libs = sorted(set(re.findall(r"lib[a-z_]*awt[a-z_]*\.so", maps)))

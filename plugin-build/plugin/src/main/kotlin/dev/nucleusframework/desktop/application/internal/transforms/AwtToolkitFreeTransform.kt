@@ -49,6 +49,15 @@ import java.util.zip.ZipEntry
  *    carrier, `androidx.compose.foundation.gestures.NucleusWheelEvent`, which
  *    those three readers accept first, so the Tao runtime never builds an AWT
  *    mouse event.
+ * 3. **FileKit's Linux fallbacks** (`filekit-dialogs-jvm`): next to the XDG
+ *    portal picker, FileKit builds an `AwtFilePicker` (`FileDialog`, whose
+ *    X11 peer is a Swing `JTextField`) and a `SwingFilePicker`
+ *    (`JFileChooser`) for when the portal is missing. Building them is enough
+ *    for GraalVM to keep all of Swing: every picker call goes through an
+ *    interface call whose receiver it cannot narrow.
+ *    [FileKitLinuxFallbackPatcher] hands the portal picker in their place, so
+ *    without a portal a pick fails instead of opening AWT or Swing (and the
+ *    AWT toolkit) on top of a Tao window. macOS and Windows are unchanged.
  *
  * Plain bytecode, so HotSpot, ProGuard and GraalVM native-image all see the
  * same thing. A Skiko or Compose layout these patchers do not recognise is
@@ -59,7 +68,10 @@ import java.util.zip.ZipEntry
  */
 @CacheableTransform
 internal abstract class AwtToolkitFreeTransform : TransformAction<TransformParameters.None> {
-    /** The jar being transformed; only `skiko-awt-*.jar` and `foundation-desktop-*.jar` are rewritten. */
+    /**
+     * The jar being transformed; only `skiko-awt-*`, `foundation-desktop-*`
+     * and `filekit-dialogs-jvm*` are rewritten.
+     */
     @get:Classpath
     @get:InputArtifact
     abstract val inputArtifact: Provider<FileSystemLocation>
@@ -70,6 +82,7 @@ internal abstract class AwtToolkitFreeTransform : TransformAction<TransformParam
             when {
                 MainUiDispatcherPatcher.matches(input.name) -> MainUiDispatcherPatcher::patchJar
                 WheelEventPatcher.matches(input.name) -> WheelEventPatcher::patchJar
+                FileKitLinuxFallbackPatcher.matches(input.name) -> FileKitLinuxFallbackPatcher::patchJar
                 else -> null
             }
         if (patcher == null) {
@@ -81,8 +94,8 @@ internal abstract class AwtToolkitFreeTransform : TransformAction<TransformParam
         val missing = patcher(input, output)
         if (missing != null) {
             Logging.getLogger(AwtToolkitFreeTransform::class.java).warn(
-                "Nucleus: {} has no {}; it is left as is and Compose will start the AWT toolkit. " +
-                    "Update AwtToolkitFreeTransform for this Compose / Skiko version.",
+                "Nucleus: {} has no {}; it is left as is and may start the AWT toolkit. " +
+                    "Update AwtToolkitFreeTransform for this Compose / Skiko / FileKit version.",
                 input.name,
                 missing,
             )
@@ -523,5 +536,188 @@ internal object WheelEventPatcher {
         }
         cw.visitEnd()
         return cw.toByteArray()
+    }
+}
+
+/**
+ * FileKit half of [AwtToolkitFreeTransform]: in
+ * `PlatformFilePicker.Companion.createPlatformFilePicker()`, hands the
+ * Linux picker its XDG portal picker where FileKit builds its two fallbacks,
+ * `AwtFilePicker` and `SwingFilePicker`. Each `new X(); dup; X.<init>()`
+ * becomes `aload <portal>`: one value of the same `PlatformFilePicker` type
+ * on the stack either way, and no branch in between, so no frame changes.
+ */
+internal object FileKitLinuxFallbackPatcher {
+    private const val PLATFORM = "io/github/vinceglb/filekit/dialogs/platform"
+    private const val COMPANION_ENTRY = "$PLATFORM/PlatformFilePicker\$Companion.class"
+    private const val FACTORY = "createPlatformFilePicker"
+
+    /** FileKit's XDG portal picker, kept. */
+    const val PORTAL_PICKER = "$PLATFORM/xdg/XdgFilePickerPortal"
+
+    /** FileKit's AWT `FileDialog` fallback, no longer built (its X11 peer is a Swing `JTextField`). */
+    const val AWT_PICKER = "$PLATFORM/awt/AwtFilePicker"
+
+    /** FileKit's `JFileChooser` fallback, no longer built. */
+    const val SWING_PICKER = "$PLATFORM/swing/SwingFilePicker"
+
+    private val fallbacks = setOf(AWT_PICKER, SWING_PICKER)
+
+    /** `filekit-dialogs-jvm.jar` (FileKit publishes it without a version), or a versioned copy. */
+    fun matches(name: String): Boolean =
+        (name == "filekit-dialogs-jvm.jar" || name.startsWith("filekit-dialogs-jvm-")) &&
+            name.endsWith(".jar") &&
+            !name.endsWith("-sources.jar")
+
+    /**
+     * Rewrites [input] into [output]; returns what is missing (and writes
+     * nothing) unless the factory builds both fallbacks right after storing
+     * the portal picker in a local.
+     */
+    fun patchJar(
+        input: File,
+        output: File,
+    ): String? {
+        val companion = readEntry(input, COMPANION_ENTRY) ?: return COMPANION_ENTRY
+        val patched = patchCompanion(companion) ?: return "new $AWT_PICKER() / new $SWING_PICKER() in $FACTORY"
+        rewriteJar(input, output, emptyMap()) { name, _ -> if (name == COMPANION_ENTRY) patched else null }
+        return null
+    }
+
+    /** Returns the rewritten companion, or `null` when the factory does not have the expected shape. */
+    fun patchCompanion(classBytes: ByteArray): ByteArray? {
+        var swaps = 0
+        var broken = false
+        val reader = ClassReader(classBytes)
+        val writer = ClassWriter(reader, 0)
+        reader.accept(
+            object : ClassVisitor(Opcodes.ASM9, writer) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor {
+                    val mv = super.visitMethod(access, name, descriptor, signature, exceptions)
+                    if (name != FACTORY) return mv
+                    return FallbackSwapper(mv, onSwap = { swaps++ }, onBroken = { broken = true })
+                }
+            },
+            0,
+        )
+        return if (swaps == fallbacks.size && !broken) writer.toByteArray() else null
+    }
+
+    /**
+     * Drops `new X; dup` for a fallback X and turns its `X.<init>()V` into
+     * `aload <portal>`, the local the portal picker was just stored in. Any
+     * other instruction in the middle of that triple marks it [onBroken].
+     */
+    private class FallbackSwapper(
+        mv: MethodVisitor,
+        private val onSwap: () -> Unit,
+        private val onBroken: () -> Unit,
+    ) : MethodVisitor(Opcodes.ASM9, mv) {
+        private var portalBuilt = false
+        private var portalLocal = -1
+        private var skipped: String? = null
+        private var dupSkipped = false
+
+        private fun interrupt() {
+            if (skipped != null) onBroken()
+        }
+
+        override fun visitTypeInsn(
+            opcode: Int,
+            type: String,
+        ) {
+            interrupt()
+            if (opcode == Opcodes.NEW && type in fallbacks && portalLocal >= 0) {
+                skipped = type
+                dupSkipped = false
+                return
+            }
+            super.visitTypeInsn(opcode, type)
+        }
+
+        override fun visitInsn(opcode: Int) {
+            if (skipped != null && !dupSkipped && opcode == Opcodes.DUP) {
+                dupSkipped = true
+                return
+            }
+            interrupt()
+            super.visitInsn(opcode)
+        }
+
+        override fun visitMethodInsn(
+            opcode: Int,
+            owner: String,
+            name: String,
+            descriptor: String,
+            isInterface: Boolean,
+        ) {
+            val constructsSkipped =
+                skipped == owner &&
+                    dupSkipped &&
+                    opcode == Opcodes.INVOKESPECIAL &&
+                    name == "<init>" &&
+                    descriptor == "()V"
+            if (constructsSkipped) {
+                skipped = null
+                onSwap()
+                super.visitVarInsn(Opcodes.ALOAD, portalLocal)
+                return
+            }
+            interrupt()
+            portalBuilt = opcode == Opcodes.INVOKESPECIAL && owner == PORTAL_PICKER && name == "<init>"
+            super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        }
+
+        override fun visitVarInsn(
+            opcode: Int,
+            varIndex: Int,
+        ) {
+            interrupt()
+            if (portalBuilt && opcode == Opcodes.ASTORE) portalLocal = varIndex
+            portalBuilt = false
+            super.visitVarInsn(opcode, varIndex)
+        }
+
+        override fun visitFieldInsn(
+            opcode: Int,
+            owner: String,
+            name: String,
+            descriptor: String,
+        ) {
+            interrupt()
+            super.visitFieldInsn(opcode, owner, name, descriptor)
+        }
+
+        override fun visitIntInsn(
+            opcode: Int,
+            operand: Int,
+        ) {
+            interrupt()
+            super.visitIntInsn(opcode, operand)
+        }
+
+        override fun visitLdcInsn(value: Any?) {
+            interrupt()
+            super.visitLdcInsn(value)
+        }
+
+        override fun visitJumpInsn(
+            opcode: Int,
+            label: Label,
+        ) {
+            interrupt()
+            super.visitJumpInsn(opcode, label)
+        }
+
+        override fun visitLabel(label: Label) {
+            interrupt()
+            super.visitLabel(label)
+        }
     }
 }
