@@ -3,7 +3,7 @@ package dev.nucleusframework.window.tao.clipboard
 import java.awt.datatransfer.DataFlavor
 
 // Codecs between the Win32 clipboard's raw formats and JVM values. Pure
-// functions, no JNI: `TaoWindowsClipboard` moves the bytes, these give them a
+// functions, no JNI: `TaoWindowsAwtClipboard` moves the bytes, these give them a
 // meaning. Unit-tested in `TaoWindowsClipboardFormatsTest`.
 
 /** `text/html` as a String, no `document` parameter: answered with the fragment, like the `fragment` flavor. */
@@ -104,7 +104,8 @@ internal fun decodeCfHtml(raw: ByteArray): CfHtml? {
     return CfHtml(fragment = fragment, document = document, selection = selection)
 }
 
-private fun fragmentBetweenMarkers(document: String): String? {
+/** The HTML between `<!--StartFragment-->` and `<!--EndFragment-->`, or null without both markers. */
+internal fun fragmentBetweenMarkers(document: String): String? {
     val start = document.indexOf(START_FRAGMENT_MARKER)
     val end = document.indexOf(END_FRAGMENT_MARKER)
     return if (start >= 0 && end >= start) document.substring(start + START_FRAGMENT_MARKER.length, end) else null

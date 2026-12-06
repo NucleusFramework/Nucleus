@@ -78,6 +78,7 @@ class ClipboardProbe : Probe {
                             when (Platform.Current) {
                                 Platform.Linux -> "GTK when available (Wayland-aware), AWT otherwise"
                                 Platform.Windows -> "Win32 clipboard (text, HTML, RTF, images, files), AWT otherwise"
+                                Platform.MacOS -> "NSPasteboard (text, HTML, RTF, images, files), AWT otherwise"
                                 else -> "AWT system clipboard"
                             },
                     ),

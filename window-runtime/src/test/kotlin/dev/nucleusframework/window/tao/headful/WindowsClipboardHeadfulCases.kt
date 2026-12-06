@@ -5,8 +5,8 @@ package dev.nucleusframework.window.tao.headful
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
+import dev.nucleusframework.window.tao.clipboard.TaoNativeClipboard
 import dev.nucleusframework.window.tao.clipboard.TaoWindowsAwtClipboard
-import dev.nucleusframework.window.tao.clipboard.TaoWindowsClipboard
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -279,7 +279,7 @@ internal object WindowsClipboardHeadfulCases {
             },
             driver = {
                 awaitUntil("window mapped") { bounds() != null }
-                driver(TaoWindowsClipboard(TaoWindowsAwtClipboard { 0L }, fallback = FailingClipboard))
+                driver(TaoNativeClipboard(TaoWindowsAwtClipboard { 0L }, fallback = FailingClipboard))
             },
         )
 

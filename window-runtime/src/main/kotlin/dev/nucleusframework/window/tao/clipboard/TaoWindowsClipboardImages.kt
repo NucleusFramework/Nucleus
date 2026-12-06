@@ -6,7 +6,6 @@ package dev.nucleusframework.window.tao.clipboard
 
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.imageio.ImageIO
@@ -111,13 +110,3 @@ internal fun encodeDibV5(image: BufferedImage): ByteArray {
     }
     return buffer.array()
 }
-
-/** PNG bytes of [image], or null when ImageIO has no writer for it. */
-internal fun encodePng(image: BufferedImage): ByteArray? =
-    runCatching {
-        ByteArrayOutputStream().use { out -> if (ImageIO.write(image, "png", out)) out.toByteArray() else null }
-    }.getOrNull()
-
-/** Decodes PNG (or any ImageIO format) bytes. */
-internal fun decodeImage(bytes: ByteArray): BufferedImage? =
-    runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()

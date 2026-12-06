@@ -20,14 +20,23 @@ initialiser is fine too: it opens no display.
 | Wheel scrolls fed to Compose | `TaoSyntheticMouseWheelEvent` is a `java.awt.event.MouseWheelEvent`, and `MouseEvent.<clinit>` calls `Toolkit.getDefaultToolkit()` | Plugin transform: foundation's `DesktopScrollable_desktopKt.getScrollAmount` / `getShouldScrollByPage` / `isPreciseWheelRotation` first read a generated `androidx.compose.foundation.gestures.NucleusWheelEvent` carrier (`scrollAmount`, `scrollByPage`, `preciseWheelRotation`). `window-runtime` puts that carrier in `PointerEvent.nativeEvent` (`TaoWheelEventCarrier`), and still sends the AWT event when the class is missing |
 | `LocalUriHandler` on Windows / macOS | Compose's default `PlatformUriHandler` → `Desktop.getDesktop().browse` | `TaoUriHandler` (renamed from `TaoLinuxUriHandler`) opens links with the OS opener on every OS: `open`, `rundll32 url.dll,FileProtocolHandler`, `xdg-open`. It runs on a daemon thread |
 | `NucleusUiThread.post` before the Tao loop registers its executor | `EventQueue.invokeLater` | Under `WindowBackend.Tao` the block is held, then run by `setExecutor` |
-| Copy / paste on Windows | Compose's `AwtPlatformClipboard` → `Toolkit.getSystemClipboard()`; foundation's paste enablement also reads `Clipboard.awtClipboard` synchronously | `ProvideTaoClipboard` gives Windows windows a native `TaoWindowsClipboard` over the Win32 clipboard (see below) |
+| Copy / paste on Windows and macOS | Compose's `AwtPlatformClipboard` → `Toolkit.getSystemClipboard()`; foundation's paste enablement also reads `Clipboard.awtClipboard` synchronously | `ProvideTaoClipboard` gives Windows and macOS windows a native `TaoNativeClipboard`, over the Win32 clipboard and over NSPasteboard (see below) |
 
 Checked and found fine:
 
 - `DeepLinkHandler`: only the deprecated `register` touches `Desktop`.
 - The Linux clipboard: `ProvideTaoClipboard` uses GTK.
 
-### The Windows clipboard
+### The native clipboards (Windows, macOS)
+
+The platform-agnostic part is shared (`clipboard/TaoNative*`): `TaoNativeClipboard` /
+`TaoNativeClipboardManager` (Compose's `Clipboard` and the deprecated `ClipboardManager`, with the
+AWT fallback for JVM-local flavors), `TaoNativeAwtClipboard` (the `java.awt.datatransfer.Clipboard`
+base), `TaoClipboardOwnership` (the last published entry, keyed by the OS clipboard's generation) and
+`ClipboardPayload` (what a `Transferable` carries that an OS clipboard takes). Each platform only
+reads a snapshot and publishes a payload in its own formats.
+
+#### Windows
 
 `window-runtime` reads and writes the Win32 clipboard itself (`clipboard/TaoWindows*`,
 `ffi/NativeTaoWindowsClipboardBridge`, `native/src/platform/windows/clipboard.rs`):
@@ -58,7 +67,7 @@ Checked and found fine:
   there would start the toolkit on the first right-click.
 - **`AnnotatedString` survives an in-app copy / paste** the way AWT keeps it: the last published
   `Transferable` is handed back while the sequence number is the one our write produced (shared by
-  every window). `ClipboardOwner.lostOwnership` is delivered lazily, on the next access after
+  every window; `TaoClipboardOwnership`). `ClipboardOwner.lostOwnership` is delivered lazily, on the next access after
   another process wrote.
 - **Any thread.** Win32 clipboard calls pair `OpenClipboard` / `CloseClipboard` inside one native
   call, so nothing hops to the Tao thread; Compose already reads transferables on `Dispatchers.IO`.
@@ -67,6 +76,40 @@ The headful cases (`WindowsClipboardHeadfulCases`) check every format both ways 
 process (.NET's WinForms clipboard in a Windows PowerShell child) and HTML / RTF against Word over
 COM (Word's delay-rendered copy, then Word pasting our HTML with `wdFormatHTML`), with an AWT
 fallback that fails the case if it is consulted.
+
+#### macOS
+
+`window-runtime` reads and writes the general NSPasteboard itself (`clipboard/TaoMacOs*`,
+`ffi/NativeTaoMacOsClipboardBridge`, `native/macos/clipboard.m`):
+
+- **The native side is format-agnostic too**: list the types, read one as a String (`stringForType:`,
+  which also serves the UTF-16 and legacy text types) or as raw bytes, publish an ordered list of
+  (type, bytes) on one item after one `clearContents`, and file URLs (one item each, read with
+  `readObjectsForClasses:`). It is linked into `libnucleus_tao_dnd.dylib` beside `dnd.m` (same
+  framework, JNI exports that survive, no new library for CI to verify). Strings cross as UTF-16.
+- **Any thread, one autorelease pool per call.** Compose reads on `Dispatchers.IO`; hopping to the
+  main thread would deadlock a main-thread caller blocking on an IO one, and a JVM thread has no pool
+  (every `NSData` read would leak).
+- **Types**: `public.utf8-plain-text`, `public.html`, `public.rtf`, `public.png` then `public.tiff`
+  (ImageIO's TIFF reader), `public.file-url`. Written richest first: PNG + TIFF (what AWT and older
+  Cocoa readers ask for), HTML, RTF, text. Flavors are AWT's for the same types.
+- **HTML is declared UTF-8.** macOS HTML has no CF_HTML header, and Cocoa's HTML import (WebKit:
+  TextEdit, Mail, Pages) decodes `public.html` as Latin-1 unless it declares a charset (`café` came
+  back `cafÃ©`). Like Chromium, we prefix `<meta charset='utf-8'>` when there is no declaration, and
+  the fragment flavors strip that exact prefix (or take the `<!--StartFragment-->` part when there
+  are markers); `allHtmlFlavor` is the whole HTML.
+- **File paths are normalized to NFC.** NSURL hands back the file system representation, decomposed
+  (`e` + U+0301); the JDK reports macOS paths in NFC, and a `File` compared with one of its own
+  would not be equal.
+- **The generation is `changeCount`**, bumped by every `clearContents` from any process; the same
+  `AnnotatedString` hand-back and lazy `lostOwnership` as on Windows.
+
+The headful cases (`MacOsClipboardHeadfulCases`) check every type both ways against another process
+(AppKit from `osascript -l JavaScript`), including the Cocoa text system: an `NSAttributedString`
+written the way a text view copies it (we read its RTF, bold included), and our HTML read back by
+`NSAttributedString`, bold and non-ASCII intact. Clipboard sync tools (AnyDesk, Universal
+Clipboard) may rewrite the pasteboard between the peer's write and our read; one run of the file
+list case saw a single file that way.
 
 ### The transform
 
@@ -89,10 +132,13 @@ once, and wheel events go through the AWT event again, starting the toolkit as b
 
 ### Still starting the toolkit
 
-- **macOS clipboard.** Compose's AWT clipboard starts the toolkit on the first copy or paste.
-  Linux uses GTK and Windows the Win32 clipboard; macOS still needs its native one (`NSPasteboard`).
+- **Something at launch on macOS** (not the clipboard). In the Lab on the JVM, `LWCToolkit` is
+  instantiated 0.75 s after start, before any copy or paste: `+[AWTStarter starter:headless:]` runs
+  on the AppKit main thread (inside Tao's `-[NSApplication run]`). Not tracked down yet. Note that
+  `LWCToolkit` being *class-initialised* proves nothing (`CGraphicsEnvironment.<clinit>` does it);
+  count instances (`jcmd <pid> GC.class_histogram -all | grep LWCToolkit`) instead.
 - **A clip entry with only JVM-local flavors** (a custom `DataFlavor`, nothing textual, no image,
-  no file) on Windows: the native clipboard cannot publish it and hands it to Compose's AWT one.
+  no file) on Windows and macOS: the native clipboard cannot publish it and hands it to Compose's AWT one.
 - **App code** that uses `java.awt.Desktop`, `Toolkit`, Swing dialogs, or `java.awt.Robot`.
 - **Nothing in FileKit any more** (Linux). Its AWT `FileDialog` and Swing `JFileChooser` fallbacks
   for a missing XDG portal are replaced by the portal picker itself (see below): without a portal, a
@@ -252,6 +298,13 @@ the native image (`runGraalvmNative`) no `SunAwtToolkit` window in the process. 
   there is no thread list to read. The toolkit's constructor creates its hidden `SunAwtToolkit` window;
   enumerate the process's windows (`EnumWindows` plus `FindWindowEx(HWND_MESSAGE, …)`, by pid) and look
   for that class. A two-line `Toolkit.getDefaultToolkit().getSystemClipboard()` program shows it.
+
+**macOS, by hand** (same probe, JVM, driven with CGEvent clicks and System Events keystrokes from
+outside the process): every "Copy …" button, Read, the watch poll seeing external writes, Cmd+A / C / V
+in the draft field and a right-click menu with Paste enabled. No `sun.lwawt.macosx.CClipboard` instance
+and no `AWT-EventQueue-0` thread afterwards; `TaoMacOsAwtClipboard` is the only clipboard instance.
+The `LWCToolkit` instance that does exist predates any clipboard use (see "Still starting the toolkit").
+`pbcopy` without a UTF-8 `LANG` writes MacRoman: use `LANG=en_US.UTF-8 pbcopy` when testing non-ASCII.
 
 ## Pitfalls and rejected attempts
 

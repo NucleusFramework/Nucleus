@@ -10,7 +10,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The formats of the Win32 clipboard [TaoWindowsClipboard] knows how to read,
+ * The formats of the Win32 clipboard [TaoWindowsAwtClipboard] knows how to read,
  * resolved once per process (`RegisterClipboardFormatW` ids are stable for the
  * session).
  */

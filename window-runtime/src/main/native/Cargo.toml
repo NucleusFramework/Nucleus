@@ -74,7 +74,7 @@ windows = { version = "0.62", features = [
 ] }
 # Native clipboard (no AWT toolkit on copy/paste): open / enumerate / raw
 # formats / CF_UNICODETEXT / CF_HDROP. CF_HTML is encoded and decoded in
-# Kotlin, not by the crate's `Html` format (see TaoWindowsClipboard).
+# Kotlin, not by the crate's `Html` format (see TaoWindowsClipboardFormats.kt).
 clipboard-win = "5.4"
 # `#[implement]` (the viewport's COM event handler) expands to `windows_core`
 # paths, so the crate has to be a direct dependency of ours.

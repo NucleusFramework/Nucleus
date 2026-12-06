@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalClipboardManager
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge
+import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsClipboardBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
 
 /**
@@ -20,7 +21,8 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
  *   actually runs on instead of AWT's X11-only clipboard (issue #582);
  * - **Windows**: the Win32 clipboard, opened for [windowsOwnerHwnd], so copy /
  *   paste never starts the AWT toolkit and carries HTML and RTF too;
- * - **macOS**: not yet, the AWT clipboard stays.
+ * - **macOS**: the general NSPasteboard, likewise without the toolkit, with
+ *   HTML and RTF too.
  *
  * A no-op — composition-local-wise — when the native helper is unavailable
  * (missing library, headless process, GTK never initialised): the locals are
@@ -65,8 +67,13 @@ private fun nativeClipboards(
     when {
         NativeTaoWindowsClipboardBridge.isAvailable -> {
             val native = TaoWindowsAwtClipboard(windowsOwnerHwnd)
-            TaoWindowsClipboard(native, fallback = awtClipboard) to
-                TaoWindowsClipboardManager(native, fallback = awtClipboardManager)
+            TaoNativeClipboard(native, fallback = awtClipboard) to
+                TaoNativeClipboardManager(native, fallback = awtClipboardManager)
+        }
+        NativeTaoMacOsClipboardBridge.isAvailable -> {
+            val native = TaoMacOsAwtClipboard()
+            TaoNativeClipboard(native, fallback = awtClipboard) to
+                TaoNativeClipboardManager(native, fallback = awtClipboardManager)
         }
         NativeTaoLinuxClipboardBridge.isAvailable ->
             TaoLinuxClipboard(fallback = awtClipboard) to TaoLinuxClipboardManager(fallback = awtClipboardManager)

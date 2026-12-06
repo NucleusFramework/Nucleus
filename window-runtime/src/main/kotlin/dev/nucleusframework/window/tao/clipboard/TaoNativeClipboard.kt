@@ -19,22 +19,22 @@ import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
- * Compose [Clipboard] over the Win32 clipboard for the Tao backend on Windows,
- * replacing Compose's AWT one, which starts the AWT toolkit on the first copy
- * or paste. Text, HTML, RTF, images and file lists are read and written
- * natively (see [TaoWindowsClipboardTransferable] and [WindowsClipboardPayload]).
+ * Compose [Clipboard] over the OS clipboard for the Tao backend on Windows
+ * (Win32) and macOS (NSPasteboard), replacing Compose's AWT one, which starts
+ * the AWT toolkit on the first copy or paste. Text, HTML, RTF, images and file
+ * lists are read and written natively by [clipboard].
  *
  * An entry carrying none of those (only JVM-local flavors) is handed to
  * [fallback], the inherited AWT clipboard, which may know how to serialize it.
  * That is the one path that still starts the toolkit, and only for such an
  * entry.
  *
- * Win32 clipboard calls are synchronous and legal on any thread, so unlike the
- * GTK one nothing hops to the event loop; reading a foreign [Transferable] may
- * block, so writes go through `Dispatchers.IO` like Compose's own reads do.
+ * Both OS clipboards are callable from any thread, so unlike the GTK one
+ * nothing hops to the event loop; reading a foreign [Transferable] may block,
+ * so writes go through `Dispatchers.IO` like Compose's own reads do.
  */
-internal class TaoWindowsClipboard(
-    private val clipboard: TaoWindowsAwtClipboard,
+internal class TaoNativeClipboard(
+    private val clipboard: TaoNativeAwtClipboard,
     private val fallback: Clipboard,
 ) : Clipboard {
     /** The entry we published last, handed back as the same instance while the clipboard still holds it. */
@@ -56,7 +56,7 @@ internal class TaoWindowsClipboard(
         if (transferable != null && withContext(Dispatchers.IO) { clipboard.publish(transferable) }) {
             lastWritten = clipEntry
         } else {
-            logger.log(Level.FINE, "Clip entry carries no format the Win32 clipboard takes here; handing it to AWT")
+            logger.log(Level.FINE, "Clip entry carries no format the native clipboard takes here; handing it to AWT")
             fallback.setClipEntry(clipEntry)
         }
     }
@@ -65,17 +65,17 @@ internal class TaoWindowsClipboard(
     override val nativeClipboard: Any get() = clipboard
 
     private companion object {
-        val logger: Logger = Logger.getLogger(TaoWindowsClipboard::class.java.name)
+        val logger: Logger = Logger.getLogger(TaoNativeClipboard::class.java.name)
     }
 }
 
 /**
- * Blocking counterpart of [TaoWindowsClipboard] for the deprecated
+ * Blocking counterpart of [TaoNativeClipboard] for the deprecated
  * `LocalClipboardManager`, so composables still on it share the native
  * clipboard instead of starting AWT's.
  */
-internal class TaoWindowsClipboardManager(
-    private val clipboard: TaoWindowsAwtClipboard,
+internal class TaoNativeClipboardManager(
+    private val clipboard: TaoNativeAwtClipboard,
     private val fallback: ClipboardManager,
 ) : ClipboardManager {
     override fun getText(): AnnotatedString? {

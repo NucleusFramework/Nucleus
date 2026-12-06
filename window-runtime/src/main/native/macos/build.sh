@@ -2,7 +2,7 @@
 # Compiles three macOS dylibs into per-architecture resource folders:
 #   - libnucleus_tao.dylib       (Rust crate, Tao + JNI)
 #   - libnucleus_tao_metal.dylib (Objective-C, CAMetalLayer + Metal frame helper)
-#   - libnucleus_tao_dnd.dylib   (Objective-C, NSDraggingDestination/Source bridge)
+#   - libnucleus_tao_dnd.dylib   (Objective-C, NSDraggingDestination/Source bridge + NSPasteboard clipboard)
 #
 # Outputs are placed in src/main/resources/nucleus/native/{darwin-aarch64,darwin-x64}/.
 #
@@ -93,8 +93,11 @@ strip -x "$OUT_DIR_X64/libnucleus_tao_metal.dylib"
 # ── 3) Objective-C DnD helper (libnucleus_tao_dnd.dylib) ────────────────────
 # JNI exports for NSDraggingDestination/Source. Shipped as its own dylib so
 # the JNI symbols survive the Rust crate's release-mode `strip = "symbols"`.
+# The NSPasteboard clipboard (clipboard.m, NativeTaoMacOsClipboardBridge) is
+# linked in too: same framework, same reason to stay out of the Rust dylib.
 
 DND_SRC="$SCRIPT_DIR/dnd.m"
+CLIPBOARD_SRC="$SCRIPT_DIR/clipboard.m"
 DND_FLAGS=(
     -dynamiclib
     -I"$JNI_INCLUDE" -I"$JNI_INCLUDE_DARWIN"
@@ -109,11 +112,11 @@ DND_FLAGS=(
 )
 
 clang -arch arm64 "${DND_FLAGS[@]}" \
-    -o "$OUT_DIR_ARM64/libnucleus_tao_dnd.dylib" "$DND_SRC"
+    -o "$OUT_DIR_ARM64/libnucleus_tao_dnd.dylib" "$DND_SRC" "$CLIPBOARD_SRC"
 strip -x "$OUT_DIR_ARM64/libnucleus_tao_dnd.dylib"
 
 clang -arch x86_64 "${DND_FLAGS[@]}" \
-    -o "$OUT_DIR_X64/libnucleus_tao_dnd.dylib" "$DND_SRC"
+    -o "$OUT_DIR_X64/libnucleus_tao_dnd.dylib" "$DND_SRC" "$CLIPBOARD_SRC"
 strip -x "$OUT_DIR_X64/libnucleus_tao_dnd.dylib"
 
 # ── 4) Objective-C decoration helper (libnucleus_tao_macos_deco.dylib) ──────
