@@ -1755,6 +1755,7 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             description = "Copy AWT dylibs into .app bundle"
             dependsOn(nativeImageCompile, cleanAppBundle)
             doNotTrackState("Output directory is modified by downstream strip/codesign tasks")
+            preferNativeImageJdkShims(nativeCompileDir, "libjava.dylib", "libjvm.dylib")
             from(graalvmHome.map { "$it/lib" }) {
                 include(
                     "libawt.dylib",
@@ -1848,10 +1849,12 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             taskNameObject = "graalvmDylibs",
         ) {
             description = "Strip debug symbols from dylibs"
-            dependsOn(copyAwtDylibs, copyNucleusNatives)
+            // MacOS/lib holds Skiko, which ships with its local symbol table (~2.4 MB on arm64).
+            dependsOn(copyAwtDylibs, copyNucleusNatives, copyJawtToLib, copySkikoLib)
 
             doLast {
                 stripMacOsDylibs(appBundleDir.get().dir("MacOS").asFile, logger)
+                stripMacOsDylibs(appBundleDir.get().dir("MacOS/lib").asFile, logger)
             }
         }
 
@@ -1889,7 +1892,12 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             description = "Re-sign dylibs after stripping (ad-hoc)"
             dependsOn(patchBuildVersion)
             val macosDir = appBundleDir.map { it.dir("MacOS") }
-            commandLine("bash", "-c", "codesign --force --sign - '${macosDir.get().asFile.absolutePath}'/*.dylib")
+            val macosPath = macosDir.get().asFile.absolutePath
+            commandLine(
+                "bash",
+                "-c",
+                "shopt -s nullglob; codesign --force --sign - '$macosPath'/*.dylib '$macosPath'/lib/*.dylib",
+            )
         }
 
     val fixRpath =
@@ -2345,7 +2353,7 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
             into(outputDir)
         }
 
-    val copyAwtDlls = registerCopyGraalvmAwtDlls(graalvmHome, nativeImageCompile, outputDir)
+    val copyAwtDlls = registerCopyGraalvmAwtDlls(graalvmHome, nativeImageCompile, nativeCompileDir, outputDir)
 
     val copyJvmDll =
         tasks.register<Copy>(
@@ -2354,6 +2362,7 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
         ) {
             description = "Copy jvm.dll into output directory"
             dependsOn(nativeImageCompile)
+            preferNativeImageJdkShims(nativeCompileDir, "jvm.dll")
             from(graalvmHome.map { "$it/bin/server" }) {
                 include("jvm.dll")
             }
@@ -2433,10 +2442,37 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
     }
 }
 
+/**
+ * Ships native-image's own `libjava` / `libjvm` shims instead of the JDK libraries of the same
+ * name.
+ *
+ * The JDK's AWT libraries (`libawt`, `libfontmanager`, …) link against `libjava` and `libjvm`.
+ * native-image writes a shim of each next to the executable (tens of KB, exporting exactly the
+ * JNU / JNI / `JVM_IsStaticallyLinked` entry points those libraries import and forwarding them to
+ * the image's static copies). The JDK's full `libjava` instead imports ~150 `JVM_*` symbols from
+ * `libjvm`, which forced shipping the whole HotSpot `libjvm` (15–20 MB) that a native image never
+ * runs. Routing AWT through the shims also leaves a single libjava (and a single platform
+ * encoding) in the process.
+ *
+ * Must be the first `from` of the copy: with [DuplicatesStrategy.EXCLUDE] the first file of a
+ * name wins, so a toolchain whose native-image writes no shim falls back to the JDK library the
+ * later `from` provides, exactly as before.
+ */
+private fun Copy.preferNativeImageJdkShims(
+    nativeCompileDir: Provider<Directory>,
+    vararg shimFileNames: String,
+) {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(nativeCompileDir) {
+        include(*shimFileNames)
+    }
+}
+
 /** Copies the JDK DLLs AWT needs at run time next to the Windows executable. */
 private fun JvmApplicationContext.registerCopyGraalvmAwtDlls(
     graalvmHome: Provider<String>,
     nativeImageCompile: TaskProvider<Exec>,
+    nativeCompileDir: Provider<Directory>,
     outputDir: Provider<Directory>,
 ): TaskProvider<Copy> =
     tasks.register<Copy>(
@@ -2445,6 +2481,7 @@ private fun JvmApplicationContext.registerCopyGraalvmAwtDlls(
     ) {
         description = "Copy AWT DLLs into output directory"
         dependsOn(nativeImageCompile)
+        preferNativeImageJdkShims(nativeCompileDir, "java.dll")
         from(graalvmHome.map { "$it/bin" }) {
             include(
                 "awt.dll",
@@ -2549,7 +2586,8 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
             doNotTrackState("Shared output directory is modified by strip tasks")
         }
 
-    val guiLibs = registerCopyGraalvmLinuxGuiLibs(graalvmHome, nativeImageCompile, packageUberJar, outputDir)
+    val guiLibs =
+        registerCopyGraalvmLinuxGuiLibs(graalvmHome, nativeImageCompile, nativeCompileDir, packageUberJar, outputDir)
     val copyAwtSoLibs = guiLibs.awtSoLibs
     val copyJvmSo = guiLibs.jvmSo
     val copyJawtToLib = guiLibs.jawtToLib
@@ -2645,6 +2683,7 @@ private class GraalvmLinuxGuiLibCopies(
 private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
     graalvmHome: Provider<String>,
     nativeImageCompile: TaskProvider<Exec>,
+    nativeCompileDir: Provider<Directory>,
     packageUberJar: TaskProvider<Jar>,
     outputDir: Provider<Directory>,
 ): GraalvmLinuxGuiLibCopies {
@@ -2655,6 +2694,7 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
         ) {
             description = "Copy AWT .so libs into output directory"
             dependsOn(nativeImageCompile)
+            preferNativeImageJdkShims(nativeCompileDir, "libjava.so")
             from(graalvmHome.map { "$it/lib" }) {
                 include(
                     "libawt.so",
@@ -2681,6 +2721,7 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
         ) {
             description = "Copy libjvm.so into output directory"
             dependsOn(nativeImageCompile)
+            preferNativeImageJdkShims(nativeCompileDir, "libjvm.so")
             from(graalvmHome.map { "$it/lib/server" }) {
                 include("libjvm.so")
             }

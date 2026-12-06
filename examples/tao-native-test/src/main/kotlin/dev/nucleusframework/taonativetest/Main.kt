@@ -15,7 +15,9 @@ import kotlin.system.exitProcess
  * - `battery`: the stage-1 offscreen scene battery (reflection-free registry,
  *   [TaoSceneTestBattery]) — headless;
  * - `headful`: the stage-2 real-window suite ([TaoHeadfulTestSuiteMain]) —
- *   needs a display; terminates the process with its own exit code.
+ *   needs a display; terminates the process with its own exit code;
+ * - `awt`: loads and calls every JDK library shipped next to the executable
+ *   ([runAwtNativeChecks]) — needs a display on Linux.
  *
  * The two modes are separate PROCESS runs on purpose: the offscreen battery
  * creates dozens of ComposeScenes whose global runtime state (snapshot
@@ -50,8 +52,14 @@ fun main(args: Array<String>) {
             println("── Tao headful suite (native=${GraalVmInitializer.isNativeImage}) ──")
             TaoHeadfulTestSuiteMain.main(emptyArray())
         }
+        "awt" -> {
+            println("── AWT native libraries (native=${GraalVmInitializer.isNativeImage}) ──")
+            val failures = runAwtNativeChecks()
+            println("── $failures failed ──")
+            exitProcess(if (failures > 0) 1 else 0)
+        }
         else -> {
-            System.err.println("usage: tao-native-test [battery|headful]")
+            System.err.println("usage: tao-native-test [battery|headful|awt]")
             exitProcess(2)
         }
     }
