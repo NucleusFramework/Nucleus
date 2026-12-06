@@ -18,8 +18,9 @@ internal fun runAwtNativeChecks(): Int {
     val os = System.getProperty("os.name")
     val libraries =
         when {
-            os.startsWith("Mac") -> listOf("awt", "awt_lwawt", "osxapp") + COMMON_AWT_LIBRARIES
-            os.startsWith("Windows") -> listOf("awt") + COMMON_AWT_LIBRARIES + "javaaccessbridge"
+            os.startsWith("Mac") -> listOf("awt", "awt_lwawt", "osxapp", "freetype") + COMMON_AWT_LIBRARIES
+            os.startsWith("Windows") -> listOf("awt", "freetype") + COMMON_AWT_LIBRARIES + "javaaccessbridge"
+            // The Linux JDK ships no libfreetype: libfontmanager links the system libfreetype.so.6.
             else -> listOf("awt", "awt_xawt") + COMMON_AWT_LIBRARIES
         }
     val checks =
@@ -44,7 +45,7 @@ internal fun runAwtNativeChecks(): Int {
 }
 
 private val COMMON_AWT_LIBRARIES =
-    listOf("freetype", "fontmanager", "javajpeg", "lcms", "mlib_image", "jsound", "splashscreen", "jawt")
+    listOf("fontmanager", "javajpeg", "lcms", "mlib_image", "jsound", "splashscreen", "jawt")
 
 private fun checkTextRendering() {
     val image = BufferedImage(200, 40, BufferedImage.TYPE_INT_ARGB)
