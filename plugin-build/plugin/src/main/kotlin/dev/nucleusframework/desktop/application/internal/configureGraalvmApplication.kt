@@ -1769,7 +1769,6 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
                     "liblcms.dylib",
                     "libmlib_image.dylib",
                     "libosxapp.dylib",
-                    "libsplashscreen.dylib",
                 )
             }
             from(graalvmHome.map { "$it/lib/server" }) {
@@ -1778,19 +1777,6 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             into(appBundleDir.map { it.dir("MacOS") })
         }
 
-    val copyJawtToLib =
-        tasks.register<Copy>(
-            taskNameAction = "copy",
-            taskNameObject = "graalvmJawtToLib",
-        ) {
-            description = "Copy libjawt.dylib to lib/ subdir for Skiko"
-            dependsOn(nativeImageCompile, cleanAppBundle)
-            doNotTrackState("Output directory is modified by downstream strip/codesign tasks")
-            from(graalvmHome.map { "$it/lib" }) {
-                include("libjawt.dylib")
-            }
-            into(appBundleDir.map { it.dir("MacOS/lib") })
-        }
 
     // fontconfig: SunFontManager/FontConfiguration needs it at startup, otherwise
     // FontConfiguration.getVersion() throws "Fontconfig head is null" the first time AWT font code
@@ -1850,7 +1836,7 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
         ) {
             description = "Strip debug symbols from dylibs"
             // MacOS/lib holds Skiko, which ships with its local symbol table (~2.4 MB on arm64).
-            dependsOn(copyAwtDylibs, copyNucleusNatives, copyJawtToLib, copySkikoLib)
+            dependsOn(copyAwtDylibs, copyNucleusNatives, copySkikoLib)
 
             doLast {
                 stripMacOsDylibs(appBundleDir.get().dir("MacOS").asFile, logger)
@@ -1869,7 +1855,7 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             taskNameObject = "graalvmBuildVersion",
         ) {
             description = "Patch LC_BUILD_VERSION on native binary and dylibs via vtool"
-            dependsOn(copyBinary, stripDylibs, copyJawtToLib, copySkikoLib)
+            dependsOn(copyBinary, stripDylibs, copySkikoLib)
 
             inputs.property("minVersion", patchMinVersion)
             inputs.property("sdkVersion", patchSdkVersion)
@@ -2102,7 +2088,6 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
                 fixRpath,
                 stripBinary,
                 copyInfoPlist,
-                copyJawtToLib,
                 copyGraalvmFontConfig,
                 copySkikoLib,
                 copyIcon,
@@ -2133,7 +2118,6 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             copyBinary,
             copyAppResources,
             copyAwtDylibs,
-            copyJawtToLib,
             copyGraalvmFontConfig,
             copySkikoLib,
             stripDylibs,
@@ -2375,19 +2359,6 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
             into(outputDir)
         }
 
-    val copyJawtToBin =
-        tasks.register<Copy>(
-            taskNameAction = "copy",
-            taskNameObject = "graalvmJawtToBin",
-        ) {
-            description = "Copy jawt.dll to bin/ subdir for Skiko"
-            dependsOn(nativeImageCompile)
-            from(graalvmHome.map { "$it/bin" }) {
-                include("jawt.dll")
-            }
-            into(outputDir.map { it.dir("bin") })
-        }
-
     // On Windows, Skiko looks for skiko-windows-*.dll in java.home/bin/ (GraalVmInitializer
     // sets java.home = execDir). Also include icudtl.dat which Skiko uses for ICU text data.
     val skikoLibName = skikoLibraryFileName(currentOS, currentArch)
@@ -2407,7 +2378,7 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
     // fontconfig.bfc: SunFontManager/FontConfiguration reads it from <java.home>/lib at startup;
     // java.home is the executable dir under native image, so without it FontConfiguration.getVersion()
     // throws "Fontconfig head is null" the first time AWT font code runs (e.g. Font.createFont).
-    // macOS does the same in copyJawtToLib.
+    // macOS does the same in copyGraalvmFontConfig.
     val copyFontConfig =
         tasks.register<Copy>(
             taskNameAction = "copy",
@@ -2441,7 +2412,7 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
         dependsOn(copyBinary, copyAppResources, copyNucleusNatives)
         val headless = graalvm.headless.get()
         if (!headless) {
-            dependsOn(copyAwtDlls, copyJvmDll, copyJawtToBin, copyFontConfig)
+            dependsOn(copyAwtDlls, copyJvmDll, copyFontConfig)
         }
         if (shipsSkikoBesideExecutable(currentOS, headless)) dependsOn(copySkikoLib)
         copyCRuntime?.let { dependsOn(it) }
@@ -2498,7 +2469,6 @@ private fun JvmApplicationContext.registerCopyGraalvmAwtDlls(
                 "freetype.dll",
                 "lcms.dll",
                 "mlib_image.dll",
-                "splashscreen.dll",
                 "javaaccessbridge.dll",
                 // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the
                 // executable's directory, not bin/: without this copy, AWT dies at startup
@@ -2596,7 +2566,6 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
         registerCopyGraalvmLinuxGuiLibs(graalvmHome, nativeImageCompile, nativeCompileDir, packageUberJar, outputDir)
     val copyAwtSoLibs = guiLibs.awtSoLibs
     val copyJvmSo = guiLibs.jvmSo
-    val copyJawtToLib = guiLibs.jawtToLib
     val copySkikoLib = guiLibs.skikoLib
 
     val fixRpath =
@@ -2668,7 +2637,6 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
             dependsOn(
                 copyAwtSoLibs,
                 copyJvmSo,
-                copyJawtToLib,
                 fixSoRpath,
                 stripSoLibs,
             )
@@ -2681,11 +2649,10 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
 private class GraalvmLinuxGuiLibCopies(
     val awtSoLibs: TaskProvider<Copy>,
     val jvmSo: TaskProvider<Copy>,
-    val jawtToLib: TaskProvider<Copy>,
     val skikoLib: TaskProvider<Copy>,
 )
 
-/** Registers the copies of the AWT, libjvm, libjawt and Skiko libraries next to the Linux executable. */
+/** Registers the copies of the AWT, libjvm and Skiko libraries next to the Linux executable. */
 private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
     graalvmHome: Provider<String>,
     nativeImageCompile: TaskProvider<Exec>,
@@ -2714,7 +2681,6 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
                     "libjsound.so",
                     "liblcms.so",
                     "libmlib_image.so",
-                    "libsplashscreen.so",
                 )
             }
             into(outputDir)
@@ -2734,18 +2700,6 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
             into(outputDir)
         }
 
-    val copyJawtToLib =
-        tasks.register<Copy>(
-            taskNameAction = "copy",
-            taskNameObject = "graalvmJawtToLib",
-        ) {
-            description = "Copy libjawt.so to lib/ subdir for Skiko"
-            dependsOn(nativeImageCompile)
-            from(graalvmHome.map { "$it/lib" }) {
-                include("libjawt.so")
-            }
-            into(outputDir.map { it.dir("lib") })
-        }
 
     // Skiko's Library.findAndLoad() looks for libskiko-linux-*.so in java.home/lib/.
     // GraalVmInitializer sets java.home to the executable directory, so the library
@@ -2767,7 +2721,7 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
             into(outputDir.map { it.dir("lib") })
         }
 
-    return GraalvmLinuxGuiLibCopies(copyAwtSoLibs, copyJvmSo, copyJawtToLib, copySkikoLib)
+    return GraalvmLinuxGuiLibCopies(copyAwtSoLibs, copyJvmSo, copySkikoLib)
 }
 
 // ═══════════════════════════════════════════════════════════════════
