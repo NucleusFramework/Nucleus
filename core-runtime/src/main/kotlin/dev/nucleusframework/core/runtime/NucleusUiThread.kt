@@ -14,7 +14,11 @@ import java.util.concurrent.Executor
  * That thread depends on the window backend ([WindowBackend]):
  *
  *  - on [WindowBackend.Tao] it is the native Tao main thread, which Nucleus
- *    registers here via [setExecutor] when the event loop starts;
+ *    registers here via [setExecutor] when the event loop starts. A block
+ *    posted before that (the backend is already [WindowBackend.Tao], the loop
+ *    not yet running) is held and handed to the executor once registered:
+ *    posting it to the AWT EDT would start the AWT toolkit in an app that has
+ *    no AWT window, and run it on a thread that is not Compose's;
  *  - in a plain AWT / Compose Desktop / Swing host that does not go through
  *    `nucleusApplication`, nothing registers an executor and [post] falls back
  *    to the AWT event dispatch thread.
@@ -30,6 +34,10 @@ public object NucleusUiThread {
     @Volatile
     private var executor: Executor? = null
 
+    /** Blocks posted under [WindowBackend.Tao] before its executor was registered. */
+    private val held = ArrayList<Runnable>()
+    private val lock = Any()
+
     /**
      * Registers the executor that marshals to the host's UI thread, or `null`
      * to restore the AWT EDT fallback.
@@ -39,7 +47,16 @@ public object NucleusUiThread {
      */
     @JvmStatic
     public fun setExecutor(executor: Executor?) {
-        this.executor = executor
+        if (executor == null) {
+            synchronized(lock) { this.executor = null }
+            return
+        }
+        val early =
+            synchronized(lock) {
+                this.executor = executor
+                held.toList().also { held.clear() }
+            }
+        early.forEach(executor::execute)
     }
 
     /**
@@ -54,7 +71,16 @@ public object NucleusUiThread {
     @JvmStatic
     public fun post(block: () -> Unit) {
         val runnable = Runnable { block() }
-        val target = executor
+        val target =
+            executor ?: synchronized(lock) {
+                executor ?: run {
+                    if (WindowBackend.Current == WindowBackend.Tao) {
+                        held += runnable
+                        return
+                    }
+                    null
+                }
+            }
         if (target != null) {
             target.execute(runnable)
         } else {

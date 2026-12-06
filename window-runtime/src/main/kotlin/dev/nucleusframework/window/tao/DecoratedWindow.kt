@@ -819,8 +819,8 @@ private fun ApplicationScope.openDecoratedWindowLinux(
                     provides host.overlayController(),
                 // Override the default Skiko `URIManager` (calls
                 // `Desktop.browse` → initialises XAWT → deadlocks our GLX
-                // loop). See [TaoLinuxUriHandler].
-                LocalUriHandler provides TaoLinuxUriHandler,
+                // loop). See [TaoUriHandler].
+                LocalUriHandler provides TaoUriHandler,
             ) {
                 // Default: CSD outline (vanilla-style frame for custom chrome).
                 // `undecorated` = fully borderless overlay — no Compose stroke.

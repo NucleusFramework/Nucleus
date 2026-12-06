@@ -190,6 +190,56 @@ static void publishHistory(WebView *v) {
     if (SUCCEEDED(v->webview->get_CanGoForward(&b))) v->canGoForward.store(b == TRUE);
 }
 
+/* WebView2 gives a status, no message: the text of each COREWEBVIEW2_WEB_ERROR_STATUS. */
+static const wchar_t *webErrorDescription(COREWEBVIEW2_WEB_ERROR_STATUS status) {
+    switch (status) {
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT:
+        return L"The certificate's common name does not match the host name";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED: return L"The certificate has expired";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS:
+        return L"The client certificate contains errors";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED: return L"The certificate has been revoked";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID: return L"The certificate is invalid";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE: return L"The server is unreachable";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT: return L"The connection timed out";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE:
+        return L"The server returned an invalid or unrecognized response";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED: return L"The connection was aborted";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET: return L"The connection was reset";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED: return L"The Internet connection has been lost";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT: return L"Cannot connect to the destination";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED: return L"The host name could not be resolved";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED: return L"The operation was canceled";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED: return L"The request redirect failed";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR: return L"An unexpected error occurred";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_VALID_AUTHENTICATION_CREDENTIALS_REQUIRED:
+        return L"Valid authentication credentials are required";
+    case COREWEBVIEW2_WEB_ERROR_STATUS_VALID_PROXY_AUTHENTICATION_REQUIRED:
+        return L"Valid proxy authentication credentials are required";
+    default: return L"The navigation failed";
+    }
+}
+
+/*
+ * A main-frame load that failed, for errorsForCurrentRequest (#999), tagged with the count of the
+ * navigation it ends (counted first, as on macOS and Linux). A load cancelled by the one replacing
+ * it or refused by a navigation listener (OPERATION_CANCELED) is no error, nor is an HTTP error
+ * status: the server answered with a page, which WebKit and Android do not report either.
+ */
+static void reportCompletion(WebView *w, ICoreWebView2NavigationCompletedEventArgs *args) {
+    jlong navigation = w->completedNavigations.fetch_add(1) + 1;
+    BOOL success = TRUE;
+    if (!args || FAILED(args->get_IsSuccess(&success)) || success) return;
+    COREWEBVIEW2_WEB_ERROR_STATUS status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+    args->get_WebErrorStatus(&status);
+    if (status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED) return;
+    ComPtr<ICoreWebView2NavigationCompletedEventArgs2> args2;
+    int httpStatus = 0;
+    if (SUCCEEDED(args->QueryInterface(IID_PPV_ARGS(&args2))) && args2) args2->get_HttpStatusCode(&httpStatus);
+    if (httpStatus != 0) return;
+    webview_on_load_error(w->handle, navigation, static_cast<int>(status), webErrorDescription(status));
+}
+
 static void hookEvents(WebView *v) {
     jlong h = v->handle;
     v->webview->add_NavigationStarting(
@@ -222,9 +272,10 @@ static void hookEvents(WebView *v) {
         &v->navigationStarting);
     v->webview->add_NavigationCompleted(
         Callback<ICoreWebView2NavigationCompletedEventHandler>(
-            [h](ICoreWebView2 *, ICoreWebView2NavigationCompletedEventArgs *) -> HRESULT {
+            [h](ICoreWebView2 *, ICoreWebView2NavigationCompletedEventArgs *args) -> HRESULT {
                 WebView *w = webview_lookup(h);
                 if (!w) return S_OK;
+                reportCompletion(w, args);
                 publishSource(w);
                 publishTitle(w);
                 publishHistory(w);

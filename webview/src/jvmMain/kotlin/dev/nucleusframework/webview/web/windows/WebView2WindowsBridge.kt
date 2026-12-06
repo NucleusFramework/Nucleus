@@ -2,6 +2,7 @@ package dev.nucleusframework.webview.web.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.webview.util.KLogger
+import dev.nucleusframework.webview.web.WebViewError
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.ConcurrentHashMap
@@ -34,6 +35,7 @@ internal object WebView2WindowsBridge {
     private val pending = ConcurrentHashMap<Long, Pending>()
     private val navigateListeners = ConcurrentHashMap<Long, CopyOnWriteArrayList<(String) -> Boolean>>()
     private val ipcQueues = ConcurrentHashMap<Long, ConcurrentLinkedQueue<String>>()
+    private val loadErrors = ConcurrentHashMap<Long, ConcurrentLinkedQueue<Pair<Long, WebViewError>>>()
     private val failed = ConcurrentHashMap<Long, Int>()
 
     /** Registers a waiter and returns its request id; [complete] runs once, with null on failure. */
@@ -82,10 +84,18 @@ internal object WebView2WindowsBridge {
         }
     }
 
+    fun drainLoadErrors(handle: Long): List<Pair<Long, WebViewError>> {
+        val queue = loadErrors[handle] ?: return emptyList()
+        return buildList {
+            while (true) add(queue.poll() ?: break)
+        }
+    }
+
     /** Forgets [handle] and answers every request still waiting on it. */
     fun clearHandle(handle: Long) {
         navigateListeners.remove(handle)
         ipcQueues.remove(handle)
+        loadErrors.remove(handle)
         failed.remove(handle)
         pending.entries
             .filter { it.value.handle == handle }
@@ -117,6 +127,21 @@ internal object WebView2WindowsBridge {
         val element = runCatching { Json.parseToJsonElement(json) }.getOrNull()
         val message = (element as? JsonPrimitive)?.takeIf { it.isString }?.content ?: json
         ipcQueues.getOrPut(handle) { ConcurrentLinkedQueue() }.add(message)
+    }
+
+    /**
+     * A main-frame load failed; [navigation] is the count of finished navigations it made, [code]
+     * its `COREWEBVIEW2_WEB_ERROR_STATUS`.
+     */
+    @JvmStatic
+    fun nativeOnLoadError(
+        handle: Long,
+        navigation: Long,
+        code: Int,
+        description: String,
+    ) {
+        val error = WebViewError(code = code, description = description, isFromMainFrame = true)
+        loadErrors.getOrPut(handle) { ConcurrentLinkedQueue() }.add(navigation to error)
     }
 
     // `handle` is part of the JNI signature; the request id identifies the waiter.
@@ -209,6 +234,9 @@ internal object WebView2WindowsBridge {
     @JvmStatic external fun nativeGetTitle(handle: Long): String?
 
     @JvmStatic external fun nativeIsLoading(handle: Long): Boolean
+
+    /** Main-frame navigations that ended, or -1 for a released view. */
+    @JvmStatic external fun nativeCompletedNavigations(handle: Long): Long
 
     @JvmStatic external fun nativeSetZoomLevel(
         handle: Long,

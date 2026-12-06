@@ -228,7 +228,7 @@ internal class TaoAwtKeyEvent(
  * native-image with the Metal L&F, the `Toolkit`/fontmanager init — re-entering
  * GTK/AWT on the loop thread and DEADLOCKING the whole app on the first keystroke.
  * A bare `Component` has no UI delegate and touches neither the L&F nor the
- * toolkit. See [dev.nucleusframework.window.tao.TaoLinuxUriHandler] for the same
+ * toolkit. See [dev.nucleusframework.window.tao.TaoUriHandler] for the same
  * "AWT init deadlocks the Tao loop" hazard.
  */
 internal val SyntheticAwtKeyEventSource: Component = object : Component() {}
