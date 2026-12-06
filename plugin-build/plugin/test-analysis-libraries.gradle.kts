@@ -162,7 +162,7 @@ dependencies {
 
 // Real foundation-desktop + skiko-awt jars (with their dependencies) for
 // AwtToolkitFreeTransformTest, at the Compose version the consumers resolve,
-// plus kotlinx-coroutines-swing (aligned on the same coroutines version), which
+// FileKit's dialogs jar, plus kotlinx-coroutines-swing (aligned on the same coroutines version), which
 // the test leaves out to check the no-Dispatchers.Main fallback.
 val testAwtToolkitFreeLibraries: Configuration = configurations.create("testAwtToolkitFreeLibraries") {
     isCanBeResolved = true
@@ -172,6 +172,8 @@ val testAwtToolkitFreeLibraries: Configuration = configurations.create("testAwtT
 dependencies {
     testAwtToolkitFreeLibraries("org.jetbrains.compose.foundation:foundation-desktop:$lcdConsumerComposeVersion")
     testAwtToolkitFreeLibraries("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    // FileKit's Swing fallback patch, at the version of the root catalog (gradle/libs.versions.toml).
+    testAwtToolkitFreeLibraries("io.github.vinceglb:filekit-dialogs-jvm:0.17.1")
 }
 
 val testOracleRepo: Configuration = configurations.create("testOracleRepo") {

@@ -49,7 +49,6 @@ dependencies {
     // widgets { } in main (the Windows 11 widgets board and WidgetKit hosts come with them).
     implementation(project(":widget-windows"))
     implementation(project(":widget-macos"))
-    implementation(libs.coroutines.swing)
     // The shell's pane layout, saved across launches.
     implementation(libs.kotlinx.serialization.json)
 

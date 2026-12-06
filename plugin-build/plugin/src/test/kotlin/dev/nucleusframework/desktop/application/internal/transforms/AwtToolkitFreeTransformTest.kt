@@ -6,6 +6,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 import java.io.File
 import java.net.URLClassLoader
 import java.nio.file.Files
@@ -14,8 +18,8 @@ import java.util.concurrent.TimeUnit
 import java.util.jar.JarFile
 
 /**
- * Regression canary for [AwtToolkitFreeTransform]: runs both patchers against
- * the *real* `skiko-awt` and `foundation-desktop` artifacts the consumers
+ * Regression canary for [AwtToolkitFreeTransform]: runs the patchers against
+ * the *real* `skiko-awt`, `foundation-desktop` and `filekit-dialogs-jvm` artifacts the consumers
  * resolve, loads the patched classes with their real dependencies (so the JVM
  * verifier checks the rewritten methods) and calls them.
  */
@@ -94,11 +98,48 @@ class AwtToolkitFreeTransformTest {
     }
 
     @Test
+    fun `filekit's Linux picker falls back to its portal picker, not AWT or Swing`() {
+        val patched = Files.createTempFile("filekit-patched", ".jar").toFile().apply { deleteOnExit() }
+        assertNull(FileKitLinuxFallbackPatcher.patchJar(fileKit, patched))
+        val companion = "io/github/vinceglb/filekit/dialogs/platform/PlatformFilePicker\$Companion.class"
+        val bytes = JarFile(patched).use { jar -> jar.getInputStream(jar.getJarEntry(companion)).readBytes() }
+        val built = allocationsIn(bytes, "createPlatformFilePicker")
+        assertFalse("SwingFilePicker is still built: $built", FileKitLinuxFallbackPatcher.SWING_PICKER in built)
+        assertFalse("AwtFilePicker is still built: $built", FileKitLinuxFallbackPatcher.AWT_PICKER in built)
+        assertTrue("no portal picker built: $built", FileKitLinuxFallbackPatcher.PORTAL_PICKER in built)
+        // Already patched: nothing left to swap, reported and not written again.
+        val again = Files.createTempFile("filekit-again", ".jar").toFile().apply { deleteOnExit() }
+        assertNotNull(FileKitLinuxFallbackPatcher.patchJar(patched, again))
+
+        val urls = classpath.map { if (it == fileKit) patched else it }.map { it.toURI().toURL() }
+        URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader()).use { loader ->
+            // Initialising the companion runs the verifier on the rewritten factory.
+            val companionClass =
+                Class.forName("io.github.vinceglb.filekit.dialogs.platform.PlatformFilePicker\$Companion", true, loader)
+            val factory = companionClass.getDeclaredMethod("createPlatformFilePicker").apply { isAccessible = true }
+            val instance = companionClass.getDeclaredField("\$\$INSTANCE").apply { isAccessible = true }.get(null)
+            val picker = factory.invoke(instance)
+            if (System.getProperty("os.name").startsWith("Linux")) {
+                fun field(name: String) =
+                    picker.javaClass
+                        .getDeclaredField(name)
+                        .apply { isAccessible = true }
+                        .get(picker)
+                val portal = field("xdgFilePickerPortal")
+                assertEquals(FileKitLinuxFallbackPatcher.PORTAL_PICKER.replace('/', '.'), portal.javaClass.name)
+                assertTrue("AWT fallback is not the portal picker", field("awtFilePicker") === portal)
+                assertTrue("Swing fallback is not the portal picker", field("swingFilePicker") === portal)
+            }
+        }
+    }
+
+    @Test
     fun `jars without the patched members are reported and not written`() {
         val unrelated = classpath.first { it.name.startsWith("ui-text-desktop-") }
         val output = Files.createTempFile("awt-free", ".jar").toFile().apply { deleteOnExit() }
         assertNotNull(MainUiDispatcherPatcher.patchJar(unrelated, output))
         assertNotNull(WheelEventPatcher.patchJar(unrelated, output))
+        assertNotNull(FileKitLinuxFallbackPatcher.patchJar(unrelated, output))
     }
 
     @Test
@@ -107,6 +148,10 @@ class AwtToolkitFreeTransformTest {
         assertFalse(MainUiDispatcherPatcher.matches("skiko-awt-runtime-linux-x64-0.156.1.jar"))
         assertTrue(WheelEventPatcher.matches("foundation-desktop-1.13.0.jar"))
         assertFalse(WheelEventPatcher.matches("foundation-layout-desktop-1.13.0.jar"))
+        assertTrue(FileKitLinuxFallbackPatcher.matches("filekit-dialogs-jvm.jar"))
+        assertTrue(FileKitLinuxFallbackPatcher.matches("filekit-dialogs-jvm-0.17.1.jar"))
+        assertFalse(FileKitLinuxFallbackPatcher.matches("filekit-dialogs-jvm-sources.jar"))
+        assertFalse(FileKitLinuxFallbackPatcher.matches("filekit-dialogs-compose-jvm-0.17.1.jar"))
     }
 
     @Test
@@ -152,6 +197,39 @@ class AwtToolkitFreeTransformTest {
         URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader()).use(block)
     }
 
+    /** The types [method] of [classBytes] allocates with `new`, in order. */
+    private fun allocationsIn(
+        classBytes: ByteArray,
+        method: String,
+    ): List<String> {
+        val types = mutableListOf<String>()
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? =
+                    if (name != method) {
+                        null
+                    } else {
+                        object : MethodVisitor(Opcodes.ASM9) {
+                            override fun visitTypeInsn(
+                                opcode: Int,
+                                type: String,
+                            ) {
+                                if (opcode == Opcodes.NEW) types += type
+                            }
+                        }
+                    }
+            },
+            0,
+        )
+        return types
+    }
+
     private fun entryNames(jar: File): List<String> =
         JarFile(jar).use { file -> file.entries().toList().map { it.name } }
 
@@ -163,5 +241,6 @@ class AwtToolkitFreeTransformTest {
         }
         val skiko: File by lazy { classpath.first { MainUiDispatcherPatcher.matches(it.name) } }
         val foundation: File by lazy { classpath.first { WheelEventPatcher.matches(it.name) } }
+        val fileKit: File by lazy { classpath.first { FileKitLinuxFallbackPatcher.matches(it.name) } }
     }
 }
