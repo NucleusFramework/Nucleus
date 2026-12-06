@@ -9,7 +9,7 @@ name = "nucleus_tao"
 crate-type = ["cdylib"]
 
 [dependencies]
-tao = "0.37"
+tao = "0.38"
 jni = "0.21"
 once_cell = "1.20"
 
@@ -28,18 +28,18 @@ accesskit = "0.24"
 # transitively, this entry just makes the trait import compile.
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = "0.6"
-gtk = "0.18"
+gtk = "0.19"
 # `gdkx11-sys` is already a transitive dep of tao; declaring it explicitly
 # lets us call `gdk_x11_display_get_xdisplay` to grab GDK's actual X11 Display*
 # (rather than tao's `XOpenDisplay(NULL)` second connection). GLX requires
 # the context, drawable and display to all come from the same X connection,
 # so reusing GDK's is the only way the GLX bridge can render into the GTK XID.
-gdkx11-sys = "0.18"
+gdkx11-sys = "0.19"
 # Same for Wayland: `gdk_wayland_window_export_handle` / `unexport_handle` so
 # we can mint an xdg_foreign token for XDG Desktop Portal dialog parenting
 # (FileKit, etc.). Transitive via tao; explicit for the FFI symbols.
-gdkwayland-sys = "0.18"
-glib = "0.18"
+gdkwayland-sys = "0.19"
+glib = "0.22"
 # dlopen / dlsym of the libwayland-client GDK already loaded (server-decoration
 # watcher); the crate is already in the tree through tao.
 libc = "0.2"

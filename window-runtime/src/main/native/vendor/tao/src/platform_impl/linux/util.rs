@@ -10,8 +10,7 @@ use gtk::{
     Display,
   },
   glib::{self},
-  prelude::BinExt,
-  traits::{GtkWindowExt, WidgetExt},
+  prelude::{BinExt, GtkWindowExt, WidgetExt},
 };
 use std::{cell::RefCell, rc::Rc};
 
