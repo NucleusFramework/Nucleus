@@ -2,7 +2,6 @@ package dev.nucleusframework.securestorage
 
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.OverlappingFileLockException
 
@@ -17,6 +16,10 @@ import java.nio.channels.OverlappingFileLockException
  * write sweeps the directory: a temporary whose lock can be taken belongs to a dead process (the
  * kernel releases a dead process's locks) and goes. A grace period keeps a temporary that was
  * just created, before its writer took the lock.
+ *
+ * Opening and replacing go through [SecretFiles], which each JVM provides: Windows needs a
+ * channel that allows a rename while open, a move that replaces the target, and the lock released
+ * before the rename (a byte-range lock there blocks every other reader of the renamed file).
  */
 internal object AtomicSecretFile {
     private const val PREFIX = ".secret-"
@@ -37,12 +40,13 @@ internal object AtomicSecretFile {
         val temporary = File.createTempFile(PREFIX, SUFFIX, directory)
         try {
             if (ownerOnly) restrictToOwner(temporary)
-            RandomAccessFile(temporary, "rw").channel.use { channel ->
-                channel.lock().use {
+            SecretFiles.openChannel(temporary).use { channel ->
+                channel.lock().use { lock ->
                     val buffer = ByteBuffer.wrap(content)
                     while (buffer.hasRemaining()) channel.write(buffer)
                     channel.force(true)
-                    if (!temporary.renameTo(target)) throw IOException("Cannot replace ${target.name}")
+                    if (SecretFiles.locksBlockReaders) lock.release()
+                    SecretFiles.replace(temporary, target)
                 }
             }
         } finally {
@@ -72,7 +76,7 @@ internal object AtomicSecretFile {
     /** Deletes [file] if no writer holds its lock; false when it could not be opened. */
     private fun sweepOne(file: File): Boolean =
         try {
-            RandomAccessFile(file, "rw").channel.use { channel ->
+            SecretFiles.openChannel(file).use { channel ->
                 // Taken: its writer is gone. Not taken (null): a writer still holds it.
                 channel.tryLock()?.use { file.delete() }
             }

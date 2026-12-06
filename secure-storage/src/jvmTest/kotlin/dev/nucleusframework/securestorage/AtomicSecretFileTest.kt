@@ -3,6 +3,7 @@ package dev.nucleusframework.securestorage
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
+import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -66,6 +67,47 @@ class AtomicSecretFileTest {
                 assertTrue(held.exists())
             }
         }
+    }
+
+    /**
+     * Pins [SecretFiles.locksBlockReaders] to what this OS does: Windows byte-range locks make
+     * another handle's read fail (so the writer must release before renaming the file into
+     * place), POSIX locks are advisory.
+     */
+    @Test
+    fun locksBlockReadersMatchesTheOs() {
+        val file = File(directory, "locked").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val blocked =
+            SecretFiles.openChannel(file).use { channel ->
+                channel.lock().use {
+                    try {
+                        Files.readAllBytes(file.toPath())
+                        false
+                    } catch (_: java.io.IOException) {
+                        true
+                    }
+                }
+            }
+        assertEquals(blocked, SecretFiles.locksBlockReaders)
+    }
+
+    /**
+     * A reader holding the target for a while (Windows refuses to replace an open file): the
+     * write waits for it instead of failing, and the reader keeps reading the old content.
+     */
+    @Test
+    fun aReaderHoldingTheTargetDelaysTheReplaceWithoutFailingIt() {
+        val target = File(directory, "secret")
+        AtomicSecretFile.write(target, byteArrayOf(1), ownerOnly = true)
+        val reader = Files.newInputStream(target.toPath())
+        val closer =
+            thread {
+                Thread.sleep(200)
+                reader.close()
+            }
+        AtomicSecretFile.write(target, byteArrayOf(2), ownerOnly = true)
+        closer.join()
+        assertContentEquals(byteArrayOf(2), target.readBytes())
     }
 
     private fun staleTemporary(): File =

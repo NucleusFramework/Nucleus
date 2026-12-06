@@ -48,8 +48,11 @@ class FlatpakSecretBackendTest {
                 .filter { Files.isRegularFile(it) }
                 .findFirst()
                 .get()
-        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
-        assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.parent)))
+        // The store runs on Linux; the file logic is also checked where there are no POSIX modes.
+        if ("posix" in root.fileSystem.supportedFileAttributeViews()) {
+            assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
+            assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.parent)))
+        }
         assertFalse(String(Files.readAllBytes(file), Charsets.ISO_8859_1).contains("plaintext-marker"))
     }
 

@@ -26,14 +26,18 @@ import kotlin.test.fail
  * Opt-in with `NUCLEUS_SECURE_STORAGE_TORTURE=1` on macOS.
  */
 class MacKeychainTortureTest {
+    private val enabled =
+        System.getProperty("os.name").startsWith("Mac") && System.getenv("NUCLEUS_SECURE_STORAGE_TORTURE") == "1"
+
     @BeforeTest
     fun requireOptIn() {
-        assumeTrue(System.getProperty("os.name").startsWith("Mac"))
-        assumeTrue(System.getenv("NUCLEUS_SECURE_STORAGE_TORTURE") == "1")
+        assumeTrue("macOS with NUCLEUS_SECURE_STORAGE_TORTURE=1 only", enabled)
     }
 
     @AfterTest
     fun sweep() {
+        // Runs even when the test was skipped: `security` exists on macOS only.
+        if (!enabled) return
         // Every service this suite used, whatever the scenario left behind.
         val leftovers = dumpKeychain().map { it.first }.filter { it.contains(PREFIX) }.distinct()
         for (service in leftovers) ChildJvm.run(emptyMap(), "clear", service, timeoutSeconds = 60)
