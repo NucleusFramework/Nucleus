@@ -5,49 +5,70 @@ package dev.nucleusframework.window.tao.clipboard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalClipboardManager
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge
+import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
 
 /**
- * Routes Compose's clipboard through GTK for the duration of [content], so
- * copy/paste follows the GDK backend the Tao window actually runs on instead
- * of AWT's X11-only clipboard (issue #582).
+ * Routes Compose's clipboard through the platform's own clipboard for the
+ * duration of [content], instead of Compose's AWT one:
+ *
+ * - **Linux**: GTK, so copy/paste follows the GDK backend the Tao window
+ *   actually runs on instead of AWT's X11-only clipboard (issue #582);
+ * - **Windows**: the Win32 clipboard, opened for [windowsOwnerHwnd], so copy /
+ *   paste never starts the AWT toolkit and carries HTML and RTF too;
+ * - **macOS**: not yet, the AWT clipboard stays.
  *
  * A no-op — composition-local-wise — when the native helper is unavailable
- * (non-Linux, missing library, headless process, GTK never initialised): the
- * locals are left on their AWT-backed defaults, which is exactly the fallback
- * we want.
+ * (missing library, headless process, GTK never initialised): the locals are
+ * left on their AWT-backed defaults, which is exactly the fallback we want.
  *
  * The inherited values are read *outside* the provider and become the
  * implementations' fallback, so nothing has to reconstruct Compose's AWT
  * clipboard (its classes are internal) and a parent that provided its own
- * clipboard still wins for everything GTK cannot serve.
+ * clipboard still wins for everything the native one cannot serve.
  *
  * `LocalClipboardManager` is deprecated upstream but still provided: legacy
- * call sites would otherwise keep reading the X11 selection while everything
- * else reads the Wayland one.
+ * call sites would otherwise keep using AWT's clipboard while everything else
+ * uses the native one.
  */
 @Composable
-internal fun ProvideTaoClipboard(content: @Composable () -> Unit) {
+internal fun ProvideTaoClipboard(
+    windowsOwnerHwnd: () -> Long = { 0L },
+    content: @Composable () -> Unit,
+) {
     val awtClipboard = LocalClipboard.current
     val awtClipboardManager = LocalClipboardManager.current
-    val clipboard =
-        remember(awtClipboard) {
-            if (NativeTaoLinuxClipboardBridge.isAvailable) {
-                TaoLinuxClipboard(fallback = awtClipboard)
-            } else {
-                null
-            }
+    val clipboards =
+        remember(awtClipboard, awtClipboardManager) {
+            nativeClipboards(awtClipboard, awtClipboardManager, windowsOwnerHwnd)
         }
-    if (clipboard == null) {
+    if (clipboards == null) {
         content()
         return
     }
-    val manager = remember(awtClipboardManager) { TaoLinuxClipboardManager(fallback = awtClipboardManager) }
     CompositionLocalProvider(
-        LocalClipboard provides clipboard,
-        LocalClipboardManager provides manager,
+        LocalClipboard provides clipboards.first,
+        LocalClipboardManager provides clipboards.second,
         content = content,
     )
 }
+
+private fun nativeClipboards(
+    awtClipboard: Clipboard,
+    awtClipboardManager: ClipboardManager,
+    windowsOwnerHwnd: () -> Long,
+): Pair<Clipboard, ClipboardManager>? =
+    when {
+        NativeTaoWindowsClipboardBridge.isAvailable -> {
+            val native = TaoWindowsAwtClipboard(windowsOwnerHwnd)
+            TaoWindowsClipboard(native, fallback = awtClipboard) to
+                TaoWindowsClipboardManager(native, fallback = awtClipboardManager)
+        }
+        NativeTaoLinuxClipboardBridge.isAvailable ->
+            TaoLinuxClipboard(fallback = awtClipboard) to TaoLinuxClipboardManager(fallback = awtClipboardManager)
+        else -> null
+    }

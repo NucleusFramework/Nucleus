@@ -75,10 +75,10 @@ class ClipboardProbe : Probe {
                         "Clipboard backend",
                         if (state.bound) Availability.Available else Availability.Unknown,
                         detail =
-                            if (Platform.Current == Platform.Linux) {
-                                "GTK when available (Wayland-aware), AWT otherwise"
-                            } else {
-                                "AWT system clipboard"
+                            when (Platform.Current) {
+                                Platform.Linux -> "GTK when available (Wayland-aware), AWT otherwise"
+                                Platform.Windows -> "Win32 clipboard (text, HTML, RTF, images, files), AWT otherwise"
+                                else -> "AWT system clipboard"
                             },
                     ),
                 ),

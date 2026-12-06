@@ -58,7 +58,7 @@ internal object ClipboardHeadfulCases {
             gtkClipboardReadsForeignImage(),
             gtkClipboardPublishesAnImage(),
             gtkClipboardRoundTripsAFileList(),
-        )
+        ) + WindowsClipboardHeadfulCases.all()
 
     /** Text with a non-BMP character: modified UTF-8 would corrupt it. */
     private const val PROBE_SUFFIX = " ✅ 🍕 café"

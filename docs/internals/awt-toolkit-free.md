@@ -20,11 +20,53 @@ initialiser is fine too: it opens no display.
 | Wheel scrolls fed to Compose | `TaoSyntheticMouseWheelEvent` is a `java.awt.event.MouseWheelEvent`, and `MouseEvent.<clinit>` calls `Toolkit.getDefaultToolkit()` | Plugin transform: foundation's `DesktopScrollable_desktopKt.getScrollAmount` / `getShouldScrollByPage` / `isPreciseWheelRotation` first read a generated `androidx.compose.foundation.gestures.NucleusWheelEvent` carrier (`scrollAmount`, `scrollByPage`, `preciseWheelRotation`). `window-runtime` puts that carrier in `PointerEvent.nativeEvent` (`TaoWheelEventCarrier`), and still sends the AWT event when the class is missing |
 | `LocalUriHandler` on Windows / macOS | Compose's default `PlatformUriHandler` → `Desktop.getDesktop().browse` | `TaoUriHandler` (renamed from `TaoLinuxUriHandler`) opens links with the OS opener on every OS: `open`, `rundll32 url.dll,FileProtocolHandler`, `xdg-open`. It runs on a daemon thread |
 | `NucleusUiThread.post` before the Tao loop registers its executor | `EventQueue.invokeLater` | Under `WindowBackend.Tao` the block is held, then run by `setExecutor` |
+| Copy / paste on Windows | Compose's `AwtPlatformClipboard` → `Toolkit.getSystemClipboard()`; foundation's paste enablement also reads `Clipboard.awtClipboard` synchronously | `ProvideTaoClipboard` gives Windows windows a native `TaoWindowsClipboard` over the Win32 clipboard (see below) |
 
 Checked and found fine:
 
 - `DeepLinkHandler`: only the deprecated `register` touches `Desktop`.
 - The Linux clipboard: `ProvideTaoClipboard` uses GTK.
+
+### The Windows clipboard
+
+`window-runtime` reads and writes the Win32 clipboard itself (`clipboard/TaoWindows*`,
+`ffi/NativeTaoWindowsClipboardBridge`, `native/src/platform/windows/clipboard.rs`):
+
+- **The Rust side is format-agnostic**, a thin layer over `clipboard-win` (BSL-1.0): open the
+  clipboard for the window's HWND (10 attempts 5 ms apart, Chromium's value), list its formats, read
+  one as raw bytes, publish a set of formats after one `EmptyClipboard`, and CF_HDROP (typed,
+  because `DragQueryFileW` already handles wide and ANSI `DROPFILES`). Every entry point runs under
+  `catch_unwind` and returns null / false. The release profile is `panic = "abort"`, so that guard
+  only helps in dev builds; the bodies avoid every panicking path instead.
+- **Every codec is Kotlin** (`TaoWindowsClipboardFormats.kt`, `TaoWindowsClipboardImages.kt`, unit-tested): CF_UNICODETEXT as
+  UTF-16LE (exact, lone surrogates included), CF_HTML, RTF (bytes, NUL-terminated), "PNG" written
+  next to a 32-bit straight-alpha CF_DIBV5, and CF_DIB / CF_DIBV5 read by prepending a
+  `BITMAPFILEHEADER` and handing the BMP to ImageIO.
+- **CF_HTML is our own.** `clipboard-win`'s writer is spec-correct but its reader parses
+  `trim_start_matches('0')` (so `0000000000` and `-1` fail) and takes no context, so both
+  directions are Kotlin: UTF-8 byte offsets, `-1` and zero-padded values accepted, the
+  `<!--StartFragment-->` markers as a fallback when the offsets are wrong, and padding past
+  `EndHTML` ignored. `fragmentHtmlFlavor` (and a bare `text/html` String) is the fragment,
+  `allHtmlFlavor` the whole context. A written document gets its markers inside its `<body>`; a
+  fragment is wrapped.
+- **Flavors** are AWT's for the same formats (string, `text/html` ×4, `text/rtf` as stream and
+  String, image + `image/png` stream, file list + `text/uri-list`). Text is read up front, the rest on
+  first use, behind a `GetClipboardSequenceNumber` check (a stale snapshot reads as `IOException`).
+- **`nativeClipboard` is a `java.awt.datatransfer.Clipboard` subclass** (`TaoWindowsAwtClipboard`),
+  not AWT's system clipboard: foundation's context menu and text toolbar call
+  `Clipboard.awtClipboard?.isDataFlavorAvailable(...)` synchronously, and returning AWT's object
+  there would start the toolkit on the first right-click.
+- **`AnnotatedString` survives an in-app copy / paste** the way AWT keeps it: the last published
+  `Transferable` is handed back while the sequence number is the one our write produced (shared by
+  every window). `ClipboardOwner.lostOwnership` is delivered lazily, on the next access after
+  another process wrote.
+- **Any thread.** Win32 clipboard calls pair `OpenClipboard` / `CloseClipboard` inside one native
+  call, so nothing hops to the Tao thread; Compose already reads transferables on `Dispatchers.IO`.
+
+The headful cases (`WindowsClipboardHeadfulCases`) check every format both ways against another
+process (.NET's WinForms clipboard in a Windows PowerShell child) and HTML / RTF against Word over
+COM (Word's delay-rendered copy, then Word pasting our HTML with `wdFormatHTML`), with an AWT
+fallback that fails the case if it is consulted.
 
 ### The transform
 
@@ -47,8 +89,10 @@ once, and wheel events go through the AWT event again, starting the toolkit as b
 
 ### Still starting the toolkit
 
-- **Windows / macOS clipboard.** Compose's AWT clipboard starts the toolkit on the first copy or
-  paste. Linux uses GTK. The fix is a native clipboard per OS, still to do.
+- **macOS clipboard.** Compose's AWT clipboard starts the toolkit on the first copy or paste.
+  Linux uses GTK and Windows the Win32 clipboard; macOS still needs its native one (`NSPasteboard`).
+- **A clip entry with only JVM-local flavors** (a custom `DataFlavor`, nothing textual, no image,
+  no file) on Windows: the native clipboard cannot publish it and hands it to Compose's AWT one.
 - **App code** that uses `java.awt.Desktop`, `Toolkit`, Swing dialogs, or `java.awt.Robot`.
 - **Nothing in FileKit any more** (Linux). Its AWT `FileDialog` and Swing `JFileChooser` fallbacks
   for a missing XDG portal are replaced by the portal picker itself (see below): without a portal, a
@@ -86,9 +130,11 @@ Kept on purpose:
   still load them.
 - **`XDesktopPeer.supportedActions`.** `java.awt.Desktop` reads it from native code, so an app calling
   `Desktop.browse` would crash without it.
-- **`AccessBridge` / `AccessibleRole` and the accessibility bundles.** On Windows the clipboard still
-  starts the toolkit. A JAWS user's `assistive_technologies` setting then loads the bridge, and a
-  missing class is an `AWTError`.
+- **`AccessBridge` / `AccessibleRole` and the accessibility bundles.** The Windows clipboard no longer
+  starts the toolkit, but `Toolkit.getDefaultToolkit()` stays reachable (app code, the clipboard's
+  fallback for JVM-local flavors, `Desktop`), and it loads assistive technologies itself: a JAWS
+  user's `assistive_technologies` setting then loads the bridge, and a missing class is an
+  `AWTError`. Removing it needs the toolkit to be unreachable, not merely unstarted.
 - **`XToolkit`, `SunToolkit` and the font-manager entries.** The toolkit is still statically
   reachable through the paths above.
 
@@ -192,6 +238,21 @@ Verified on Linux (Wayland and X11, JVM and native image) for cmp-demo and the L
 thread, toolkit never instantiated, scrolling and typing work, and the Lab renders Jewel's fonts and
 icons from the pruned native image. Windows and macOS are not covered by this E2E.
 
+**Windows, by hand** (the Lab's `input.clipboard` probe, `LAB_PROBE=input.clipboard`, driven from
+outside the process: `java.awt.Robot` would start the toolkit being checked). Ctrl+A / C / V in a text
+field, a right-click context menu (Paste enabled, i.e. the synchronous `awtClipboard` read), every
+"Copy …" button, reads, the watch poll, and text / HTML / files copied by another process: on the
+JVM (`:examples:lab:app:run`) no `AWT-Windows` / `AWT-EventQueue-0` thread in `jcmd Thread.print`; in
+the native image (`runGraalvmNative`) no `SunAwtToolkit` window in the process. Signals to use:
+
+- **Not `WToolkit` being loaded.** `Win32GraphicsEnvironment.<clinit>` calls `WToolkit.loadLibraries()`,
+  so `jcmd VM.classes` lists `sun.awt.windows.WToolkit` as initialised in every Tao app, toolkit or not
+  (the Windows twin of the `XToolkit` / `XWM` pitfall below).
+- **A native image names no Windows thread** (Substrate does not call `SetThreadDescription`), so
+  there is no thread list to read. The toolkit's constructor creates its hidden `SunAwtToolkit` window;
+  enumerate the process's windows (`EnumWindows` plus `FindWindowEx(HWND_MESSAGE, …)`, by pid) and look
+  for that class. A two-line `Toolkit.getDefaultToolkit().getSystemClipboard()` program shows it.
+
 ## Pitfalls and rejected attempts
 
 - **Only the last `-XX:LogClassLoadingCauseFor` counts.** It takes one class name, as a prefix
@@ -222,6 +283,9 @@ icons from the pruned native image. Windows and macOS are not covered by this E2
   components, so swapping FileKit's Swing picker for its AWT one kept Swing.
 - **FileKit's jar has no version in its name** (`filekit-dialogs-jvm.jar` in the Gradle cache). A
   `startsWith("filekit-dialogs-jvm-")` filter never matched it.
+- **.NET Framework reads CF_HTML as ANSI.** `Clipboard.GetText(TextDataFormat.Html)` decodes the
+  payload with the system code page, so a correct UTF-8 payload comes back as mojibake there. Word and
+  Chromium read it as UTF-8; the headful case undoes .NET's decoding before comparing.
 - **ASM keeps the old class name in the constant pool** when a `ClassWriter` is built from the
   `ClassReader`. Check the instructions (`NEW` operands), not the bytes, to prove a type is no
   longer built.
