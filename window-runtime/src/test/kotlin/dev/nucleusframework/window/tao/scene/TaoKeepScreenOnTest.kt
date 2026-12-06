@@ -6,12 +6,13 @@ import androidx.compose.ui.keepScreenOn
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.energymanager.AwakeMode
 import dev.nucleusframework.energymanager.EnergyManager
-import dev.nucleusframework.window.tao.TaoLinuxUriHandler
+import dev.nucleusframework.window.tao.TaoUriHandler
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TaoKeepScreenOnTest {
@@ -73,9 +74,15 @@ class TaoKeepScreenOnTest {
     }
 
     @Test
-    fun `xdg-open uri handler is only used on Linux`() {
-        val isTaoLinux = TestContext().uriHandler === TaoLinuxUriHandler
-        assertEquals(Platform.Current == Platform.Linux, isTaoLinux)
+    fun `scenes open links with the OS opener, never AWT's Desktop`() {
+        assertSame(TaoUriHandler, TestContext().uriHandler)
+        val uri = "https://example.com/a b?q=1&r=2"
+        assertEquals(listOf("xdg-open", uri), TaoUriHandler.openerCommand(Platform.Linux, uri))
+        assertEquals(listOf("open", uri), TaoUriHandler.openerCommand(Platform.MacOS, uri))
+        assertEquals(
+            listOf("rundll32", "url.dll,FileProtocolHandler", uri),
+            TaoUriHandler.openerCommand(Platform.Windows, uri),
+        )
     }
 
     private fun assumeAvailable() {

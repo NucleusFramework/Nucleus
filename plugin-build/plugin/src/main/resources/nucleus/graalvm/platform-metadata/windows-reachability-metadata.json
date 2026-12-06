@@ -940,29 +940,6 @@
             ]
         },
         {
-            "type": "com.sun.java.swing.plaf.windows.WindowsLookAndFeel",
-            "methods": [
-                {
-                    "name": "<init>",
-                    "parameterTypes": []
-                }
-            ]
-        },
-        {
-            "type": "com.sun.java.swing.plaf.windows.WindowsRootPaneUI",
-            "methods": [
-                {
-                    "name": "createUI",
-                    "parameterTypes": [
-                        "javax.swing.JComponent"
-                    ]
-                }
-            ]
-        },
-        {
-            "type": "com.sun.java.swing.plaf.windows.resources.windows"
-        },
-        {
             "type": "java.awt.AWTEvent",
             "jniAccessible": true,
             "fields": [
@@ -1870,37 +1847,6 @@
             ]
         },
         {
-            "type": "javax.swing.JLayeredPane"
-        },
-        {
-            "type": "javax.swing.JPanel"
-        },
-        {
-            "type": "javax.swing.JRootPane"
-        },
-        {
-            "type": "javax.swing.plaf.basic.BasicPanelUI",
-            "methods": [
-                {
-                    "name": "createUI",
-                    "parameterTypes": [
-                        "javax.swing.JComponent"
-                    ]
-                }
-            ]
-        },
-        {
-            "type": "org.jetbrains.skiko.SkiaLayer",
-            "methods": [
-                {
-                    "name": "setTransparency",
-                    "parameterTypes": [
-                        "boolean"
-                    ]
-                }
-            ]
-        },
-        {
             "type": "sun.awt.AWTAccessor",
             "jniAccessible": true,
             "methods": [
@@ -2736,9 +2682,6 @@
     "resources": [
         {
             "bundle": "com.sun.accessibility.internal.resources.accessibility"
-        },
-        {
-            "bundle": "com.sun.java.swing.plaf.windows.resources.windows"
         },
         {
             "glob": "META-INF/services/java.awt.im.spi.InputMethodDescriptor"
