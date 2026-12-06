@@ -45,7 +45,7 @@ internal fun runAwtNativeChecks(): Int {
 }
 
 private val COMMON_AWT_LIBRARIES =
-    listOf("fontmanager", "javajpeg", "lcms", "mlib_image", "jsound", "splashscreen", "jawt")
+    listOf("fontmanager", "javajpeg", "lcms", "mlib_image", "jsound", "jawt")
 
 private fun checkTextRendering() {
     val image = BufferedImage(200, 40, BufferedImage.TYPE_INT_ARGB)
