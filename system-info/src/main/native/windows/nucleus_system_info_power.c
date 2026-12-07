@@ -73,28 +73,29 @@
 #define DEFAULT_LOW_BATTERY_PERCENT 10
 
 // Copies of the winnt.h GUIDs, so the build does not depend on the SDK's version
-// (GUID_ENERGY_SAVER_STATUS is missing before the 26100 SDK).
-static const GUID ACDC_POWER_SOURCE =
+// (GUID_ENERGY_SAVER_STATUS is missing before the 26100 SDK). Prefixed: the 26100 SDK
+// declares a type named ENERGY_SAVER_STATUS, and other bare names may follow.
+static const GUID NUCLEUS_GUID_ACDC_POWER_SOURCE =
     { 0x5d3e9a59, 0xe9d5, 0x4b00, { 0xa6, 0xbd, 0xff, 0x34, 0xff, 0x51, 0x65, 0x48 } };
-static const GUID CONSOLE_DISPLAY_STATE =
+static const GUID NUCLEUS_GUID_CONSOLE_DISPLAY_STATE =
     { 0x6fe69556, 0x704a, 0x47a0, { 0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47 } };
-static const GUID BATTERY_PERCENTAGE_REMAINING =
+static const GUID NUCLEUS_GUID_BATTERY_PERCENTAGE_REMAINING =
     { 0xa7ad8041, 0xb45a, 0x4cae, { 0x87, 0xa3, 0xee, 0xcb, 0xb4, 0x68, 0xa9, 0xe1 } };
-static const GUID POWER_SAVING_STATUS =
+static const GUID NUCLEUS_GUID_POWER_SAVING_STATUS =
     { 0xe00958c0, 0xc213, 0x4ace, { 0xac, 0x77, 0xfe, 0xcc, 0xed, 0x2e, 0xee, 0xa5 } };
-static const GUID ENERGY_SAVER_STATUS =
+static const GUID NUCLEUS_GUID_ENERGY_SAVER_STATUS =
     { 0x550e8400, 0xe29b, 0x41d4, { 0xa7, 0x16, 0x44, 0x66, 0x55, 0x44, 0x00, 0x00 } };
 // SUB_BATTERY / BATLEVELLOW of powercfg: the level at which Windows warns about the battery.
-static const GUID BATTERY_SUBGROUP =
+static const GUID NUCLEUS_GUID_BATTERY_SUBGROUP =
     { 0xe73a048d, 0xbf27, 0x4f12, { 0x97, 0x31, 0x8b, 0x20, 0x76, 0xe8, 0x89, 0x1f } };
-static const GUID BATTERY_LEVEL_LOW =
+static const GUID NUCLEUS_GUID_BATTERY_LEVEL_LOW =
     { 0x8183ba9a, 0xe910, 0x48da, { 0x87, 0x69, 0x14, 0xae, 0x6d, 0xc1, 0x17, 0x0a } };
 
 enum { SETTING_SOURCE, SETTING_DISPLAY, SETTING_BATTERY, SETTING_SAVER, SETTING_ENERGY_SAVER, SETTING_COUNT };
 
 static const GUID *const SETTINGS[SETTING_COUNT] = {
-    &ACDC_POWER_SOURCE, &CONSOLE_DISPLAY_STATE, &BATTERY_PERCENTAGE_REMAINING,
-    &POWER_SAVING_STATUS, &ENERGY_SAVER_STATUS,
+    &NUCLEUS_GUID_ACDC_POWER_SOURCE, &NUCLEUS_GUID_CONSOLE_DISPLAY_STATE, &NUCLEUS_GUID_BATTERY_PERCENTAGE_REMAINING,
+    &NUCLEUS_GUID_POWER_SAVING_STATUS, &NUCLEUS_GUID_ENERGY_SAVER_STATUS,
 };
 
 // Raw values as the OS reports them; -1 is unknown.
@@ -120,7 +121,7 @@ static int low_battery_percent(void) {
     DWORD level = DEFAULT_LOW_BATTERY_PERCENT;
     if (PowerGetActiveScheme(NULL, &scheme) == ERROR_SUCCESS && scheme) {
         DWORD value = 0;
-        if (PowerReadDCValueIndex(NULL, scheme, &BATTERY_SUBGROUP, &BATTERY_LEVEL_LOW, &value) == ERROR_SUCCESS)
+        if (PowerReadDCValueIndex(NULL, scheme, &NUCLEUS_GUID_BATTERY_SUBGROUP, &NUCLEUS_GUID_BATTERY_LEVEL_LOW, &value) == ERROR_SUCCESS)
             level = value;
         LocalFree(scheme);
     }
@@ -304,21 +305,21 @@ static ULONGLONG sleep_bias(void) {
 }
 
 static void apply_setting(const GUID *setting, DWORD value) {
-    if (IsEqualGUID(setting, &ACDC_POWER_SOURCE)) {
+    if (IsEqualGUID(setting, &NUCLEUS_GUID_ACDC_POWER_SOURCE)) {
         // PoAc, PoDc, PoHot (a UPS): the last two run on a battery.
         values.source = value == 0 ? SOURCE_AC : SOURCE_BATTERY;
         delivered |= 1 << SETTING_SOURCE;
-    } else if (IsEqualGUID(setting, &CONSOLE_DISPLAY_STATE)) {
+    } else if (IsEqualGUID(setting, &NUCLEUS_GUID_CONSOLE_DISPLAY_STATE)) {
         // 0 off, 1 on, 2 dimmed (still on).
         values.display = value == 0 ? 0 : 1;
         delivered |= 1 << SETTING_DISPLAY;
-    } else if (IsEqualGUID(setting, &BATTERY_PERCENTAGE_REMAINING)) {
+    } else if (IsEqualGUID(setting, &NUCLEUS_GUID_BATTERY_PERCENTAGE_REMAINING)) {
         values.percent = value <= 100 ? (int)value : -1;
         delivered |= 1 << SETTING_BATTERY;
-    } else if (IsEqualGUID(setting, &POWER_SAVING_STATUS)) {
+    } else if (IsEqualGUID(setting, &NUCLEUS_GUID_POWER_SAVING_STATUS)) {
         values.saver = value ? 1 : 0;
         delivered |= 1 << SETTING_SAVER;
-    } else if (IsEqualGUID(setting, &ENERGY_SAVER_STATUS)) {
+    } else if (IsEqualGUID(setting, &NUCLEUS_GUID_ENERGY_SAVER_STATUS)) {
         values.energy_saver = (int)value;
         delivered |= 1 << SETTING_ENERGY_SAVER;
     }
