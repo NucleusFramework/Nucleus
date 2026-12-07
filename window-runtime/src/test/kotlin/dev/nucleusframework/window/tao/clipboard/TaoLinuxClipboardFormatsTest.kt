@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao.clipboard
 
+import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +55,9 @@ class TaoLinuxClipboardFormatsTest {
 
     @Test
     fun `file lists use file triple-slash URIs, CRLF for uri-list and a copy header for GNOME`() {
+        // These formats only exist on Linux: Unix paths are what UnixPath.toUri() percent-encodes
+        // byte by byte; on Windows the path gains a drive and keeps non-ASCII characters as is.
+        assumeTrue("Unix paths only", File.separatorChar == '/')
         val files = listOf(File("/tmp/a b.txt"), File("/tmp/é.txt"))
         assertEquals(
             "file:///tmp/a%20b.txt\r\nfile:///tmp/%C3%A9.txt\r\n",
