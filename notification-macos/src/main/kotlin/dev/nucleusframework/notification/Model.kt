@@ -11,20 +11,54 @@ public data class DateComponents(
     val weekday: Int? = null,
 )
 
+/**
+ * The alert sounds macOS ships in `/System/Library/Sounds`, the ones listed under System Settings >
+ * Sound > Alert sound. Pass one to [NotificationSound.Named] (or [NotificationSound.CriticalNamed]);
+ * a sound bundled with the app (its `Contents/Resources` or `Library/Sounds`) is still named by
+ * file with `NotificationSound.Named("chime.caf")`.
+ *
+ * @property fileName File name of the sound in `/System/Library/Sounds`, as given to
+ *   `+[UNNotificationSound soundNamed:]`.
+ */
+public enum class SystemSound(
+    public val fileName: String,
+) {
+    BASSO("Basso.aiff"),
+    BLOW("Blow.aiff"),
+    BOTTLE("Bottle.aiff"),
+    FROG("Frog.aiff"),
+    FUNK("Funk.aiff"),
+    GLASS("Glass.aiff"),
+    HERO("Hero.aiff"),
+    MORSE("Morse.aiff"),
+    PING("Ping.aiff"),
+    POP("Pop.aiff"),
+    PURR("Purr.aiff"),
+    SOSUMI("Sosumi.aiff"),
+    SUBMARINE("Submarine.aiff"),
+    TINK("Tink.aiff"),
+}
+
 /** Maps UNNotificationSound */
 public sealed class NotificationSound {
     public data object Default : NotificationSound()
 
     public data class Named(
         val name: String,
-    ) : NotificationSound()
+    ) : NotificationSound() {
+        /** Plays one of the built-in macOS [SystemSound]s. */
+        public constructor(sound: SystemSound) : this(sound.fileName)
+    }
 
     public data object DefaultCritical : NotificationSound()
 
     public data class CriticalNamed(
         val name: String,
         val volume: Float,
-    ) : NotificationSound()
+    ) : NotificationSound() {
+        /** Plays one of the built-in macOS [SystemSound]s as a critical alert at [volume]. */
+        public constructor(sound: SystemSound, volume: Float) : this(sound.fileName, volume)
+    }
 
     public data class DefaultCriticalWithVolume(
         val volume: Float,

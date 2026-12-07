@@ -116,6 +116,14 @@ internal class WindowsDispatcher private constructor() : PlatformDispatcher {
             toast {
                 opts?.scenario?.let { scenario = it }
                 opts?.duration?.let { duration = it }
+                windowsAudioFor(notification)?.let { audio ->
+                    audio(
+                        source = audio.source,
+                        customSource = audio.customSource,
+                        loop = audio.loop,
+                        silent = audio.silent,
+                    )
+                }
 
                 visual {
                     text(notification.title)
