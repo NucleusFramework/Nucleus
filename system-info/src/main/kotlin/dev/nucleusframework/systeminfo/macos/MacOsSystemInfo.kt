@@ -4,6 +4,8 @@ import dev.nucleusframework.systeminfo.ConnectivityMonitor
 import dev.nucleusframework.systeminfo.DiskMonitor
 import dev.nucleusframework.systeminfo.EjectArbiter
 import dev.nucleusframework.systeminfo.PlatformSystemInfo
+import dev.nucleusframework.systeminfo.PowerMonitor
+import dev.nucleusframework.systeminfo.PowerNative
 import dev.nucleusframework.systeminfo.connectivityInfoOf
 import dev.nucleusframework.systeminfo.diskScanLock
 import dev.nucleusframework.systeminfo.model.BatteryInfo
@@ -19,10 +21,13 @@ import dev.nucleusframework.systeminfo.model.MemoryInfo
 import dev.nucleusframework.systeminfo.model.MotherboardInfo
 import dev.nucleusframework.systeminfo.model.NetworkInterfaceInfo
 import dev.nucleusframework.systeminfo.model.OsInfo
+import dev.nucleusframework.systeminfo.model.PowerEvent
+import dev.nucleusframework.systeminfo.model.PowerState
 import dev.nucleusframework.systeminfo.model.ProcessInfo
 import dev.nucleusframework.systeminfo.model.ProductInfo
 import dev.nucleusframework.systeminfo.model.RenderTier
 import dev.nucleusframework.systeminfo.model.UserInfo
+import dev.nucleusframework.systeminfo.powerStateOf
 import dev.nucleusframework.systeminfo.splitCommandLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -392,6 +397,38 @@ internal object MacOsSystemInfo : PlatformSystemInfo {
             start = bridge::nativeStartConnectivityMonitor,
             stop = bridge::nativeStopConnectivityMonitor,
             fallback = ::connectivityInfo,
+        )
+
+    override fun powerState(): PowerState? {
+        if (!bridge.isLoaded) return null
+        return powerMonitor.current() ?: powerStateOf(bridge.nativeQueryPower())
+    }
+
+    override fun powerStateChanges(): Flow<PowerState> =
+        if (bridge.isLoaded) powerMonitor.stateChanges() else emptyFlow()
+
+    override fun powerEvents(): Flow<PowerEvent> = if (bridge.isLoaded) powerMonitor.eventChanges() else emptyFlow()
+
+    override fun beforeSuspend(handler: () -> Unit): AutoCloseable =
+        if (bridge.isLoaded) powerMonitor.onBeforeSuspend(handler) else AutoCloseable { }
+
+    override fun beforeShutdown(handler: () -> Unit): AutoCloseable =
+        if (bridge.isLoaded) powerMonitor.onBeforeShutdown(handler) else AutoCloseable { }
+
+    val powerMonitor =
+        PowerMonitor(
+            native =
+                object : PowerNative {
+                    override fun start(generation: Long): Boolean = bridge.nativeStartPowerMonitor(generation)
+
+                    override fun stop() = bridge.nativeStopPowerMonitor()
+
+                    override fun setInhibitors(
+                        suspend: Boolean,
+                        shutdown: Boolean,
+                    ) = bridge.nativeSetPowerInhibitors(suspend, shutdown)
+                },
+            fallback = { powerStateOf(bridge.nativeQueryPower()) },
         )
 
     override fun diskChanges(): Flow<List<DiskInfo>> = if (bridge.isLoaded) diskMonitor.changes() else emptyFlow()

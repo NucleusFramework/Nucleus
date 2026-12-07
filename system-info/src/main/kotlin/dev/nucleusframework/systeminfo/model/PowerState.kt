@@ -21,12 +21,18 @@ public data class PowerState(
     val isLowPowerMode: Boolean?,
     /**
      * The session's screen is locked (Linux: logind's `LockedHint`, or the screensaver inside a Flatpak;
-     * Windows: the session's lock state).
+     * Windows: the session's lock state; macOS: the screen lock notifications).
      */
     val isScreenLocked: Boolean?,
-    /** The display is on (Windows: the console display, dimmed counting as on). Not reported on Linux. */
+    /**
+     * The display is on (Windows: the console display, dimmed counting as on; macOS: needs a running
+     * `NSApp`). Not reported on Linux.
+     */
     val isDisplayOn: Boolean?,
-    /** How hot the machine runs, as the OS rates it. Not reported on Linux and Windows. */
+    /**
+     * How hot the machine runs, as the OS rates it (macOS: `NSProcessInfo.thermalState`). Not reported on
+     * Linux and Windows.
+     */
     val thermalState: ThermalState?,
     /** What this OS and session can report: anything else stays `null` and never arrives as an event. */
     val capabilities: Set<PowerCapability>,

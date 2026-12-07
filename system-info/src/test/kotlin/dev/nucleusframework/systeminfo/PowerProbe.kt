@@ -81,6 +81,11 @@ object PowerProbe {
             "start" -> collectors = startCollectors()
             "state" -> println("ONESHOT " + format(SystemInfo.powerState() ?: error("no power state")))
             "threads" -> println("THREADS ${monitorThreads()}")
+            // The fields the Linux tests never see, kept out of [format] so its lines stay stable.
+            "detail" -> {
+                val state = SystemInfo.powerState() ?: error("no power state")
+                println("DETAIL display=${state.isDisplayOn} thermal=${state.thermalState}")
+            }
         }
     }
 

@@ -162,6 +162,8 @@ class PowerProbe : Probe {
             Capability("Battery low", available(shown, caps, PowerCapability.BATTERY_LOW)),
             Capability("Power saver", available(shown, caps, PowerCapability.LOW_POWER_MODE)),
             Capability("Screen lock", available(shown, caps, PowerCapability.SCREEN_LOCK)),
+            Capability("Display state", available(shown, caps, PowerCapability.DISPLAY_STATE)),
+            Capability("Thermal state", available(shown, caps, PowerCapability.THERMAL_STATE)),
         )
 
     private fun available(

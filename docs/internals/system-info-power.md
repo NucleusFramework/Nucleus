@@ -2,8 +2,7 @@
 
 `SystemInfo.powerState()` / `powerStateFlow()`, `SystemInfo.powerEventsFlow()` and
 `SystemInfo.onBeforeSuspend { }` / `onBeforeShutdown { }`. Implemented on **Linux** (host and
-Flatpak) and **Windows**; macOS returns `null`, empty flows and no-op registrations until its
-native side lands (see "Porting to macOS").
+Flatpak), **Windows** and **macOS**.
 
 Prior art surveyed before writing it: Chromium `base/power_monitor`, Electron `powerMonitor`, .NET
 `SystemEvents`, wxWidgets' 2025 logind support, `choreo-power-events`, `rightkit-power`. No Rust
@@ -152,6 +151,41 @@ library, no CI list change).
   end belongs to `window-runtime`'s session-end path, and a second answerer would break the veto.
   No thermal state either (no public API).
 
+## macOS
+
+`nucleus_system_info_power.m` (Objective-C, ARC), in `libnucleus_system_info` (no new library, no
+CI list change). Links Foundation and CoreGraphics only: AppKit is reached through the runtime
+(`dlsym("NSApp")`, `NSClassFromString(@"NSWorkspace")`), so a headless process never loads it.
+
+- **One thread per generation** (`nucleus-power-monitor`), detached, attached to the JVM as a
+  daemon for its life, with its own `CFRunLoop` (a dummy version-0 source keeps it from finishing).
+  `nativeStart` waits only for the setup; `nativeStop` posts a `CFRunLoopStop` block, wakes the loop
+  and sets `stopped` **last** (the thread frees the monitor once it sees it). The loop runs in 1 s
+  slices, so a lost wake-up costs at most a second.
+- Sleep: `IORegisterForSystemPower`. `kIOMessageCanSystemSleep` is allowed at once (never vetoed).
+  `kIOMessageSystemWillSleep` calls `onPowerSuspending`, then `IOAllowPowerChange`: that handshake
+  is the delay lock, so `setInhibitors` holds nothing and only picks the budget (20 s with a suspend
+  handler, `0` without, so an app without handlers never delays sleep; an unanswered message costs
+  30 s). `kIOMessageSystemHasPoweredOn` emits `Resumed`; slept time = the change of
+  `mach_continuous_time - mach_absolute_time`. A stopped generation still answers its messages, and
+  teardown drains the loop before `IODeregisterForSystemPower` for the same reason.
+- State: `IOPSGetProvidingPowerSourceType` (UPS counts as battery) and
+  `IOPSGetBatteryWarningLevel` on an `IOPSNotificationCreateRunLoopSource`; the lock from the
+  distributed `com.apple.screenIsLocked` / `screenIsUnlocked` notifications, seeded with
+  `CGSessionCopyCurrentDictionary`'s `CGSSessionScreenIsLocked` (absent = unlocked); Low Power Mode
+  (macOS 12+) and `thermalState` from `NSProcessInfo` and its notifications. Notifications arriving
+  on other threads only post a refresh block to the monitor's run loop, which re-reads and publishes
+  on change.
+- AppKit-only, when `NSApp` exists at start (Tao): `NSWorkspaceWillPowerOffNotification` runs the
+  shutdown handlers **on the main thread**, holding it (and the logout) up to 5 s; a handler must
+  not need the main thread. `ScreensDidSleep` / `DidWake` give the display state, seeded with
+  `CGDisplayIsAsleep`. Headless, `SHUTDOWN_*` and `DISPLAY_STATE` are left out. macOS has no
+  "logout cancelled" notification: `ShutdownCancelled` never comes.
+- Tests: `MacOsPowerE2ETest` (child JVM): one-shot vs monitor, headless capabilities, handlers and
+  thread cleanup, 300 generations; `-Dnucleus.systeminfo.powerMacNotifications=true` also posts the
+  lock notifications system-wide (other apps see them). Real sleep, logout and Low Power Mode are
+  checked by hand with the Lab probe (`pmset sleepnow`, `pmset -a lowpowermode 1` needs sudo).
+
 ## Tests (`system-info/src/test`)
 
 | Test | What | How to run |
@@ -193,7 +227,7 @@ waiting for it.
 - Each generation gets new bus connections when the last one dropped the shared ones (new unique
   name, new portal paths). Never cache a portal path across generations.
 
-## Porting to macOS
+## Adding a platform
 
 Implement `PowerNative` (start / stop / setInhibitors, same generation and non-blocking rules),
 a one-shot `IntArray` read for `fallback`, and the four callbacks (`onPowerState(gen, IntArray)`,
@@ -201,23 +235,3 @@ a one-shot `IntArray` read for `fallback`, and the four callbacks (`onPowerState
 `onPowerShuttingDown(gen, budgetMs)`). Then override the five `PlatformSystemInfo` power methods
 as `LinuxSystemInfo` does, declare the callbacks in `reachability-metadata.json`, and add the
 capability bits your platform really reports.
-
-**macOS**
-- A monitor thread with its own `CFRunLoop` (like `location`'s Core Location thread), registered
-  with `IORegisterForSystemPower`:
-  - `kIOMessageCanSystemSleep`: answer `IOAllowPowerChange` at once, and never veto.
-  - `kIOMessageSystemWillSleep`: `onPowerSuspending`, then `IOAllowPowerChange`. Keep the budget
-    well under the 30 s that an unanswered message costs.
-  - `kIOMessageSystemHasPoweredOn`: `Resumed` (not `WillPowerOn`, which comes before the devices
-    are up).
-  - Slept time: `mach_continuous_time` against `mach_absolute_time`.
-- State:
-  - Power source: `IOPSNotificationCreateRunLoopSource`.
-  - Battery low: `IOPSGetBatteryWarningLevel`.
-  - Lock: the distributed `com.apple.screenIsLocked` / `com.apple.screenIsUnlocked` notifications.
-  - Low power mode (macOS 12+) and thermal state: the `NSProcessInfo` notifications.
-- `setInhibitors`: the IOKit handshake is the delay, so there is nothing to hold.
-- Shutdown (`NSWorkspaceWillPowerOffNotification`) and display sleep (`ScreensDidSleep`) need
-  AppKit's main run loop. They are there under Tao and missing in a headless image: leave those
-  capabilities out when `NSApp` is not running.
-- E2E: `pmset schedule wake` + `pmset sleepnow`, and `pmset -a lowpowermode 1`.

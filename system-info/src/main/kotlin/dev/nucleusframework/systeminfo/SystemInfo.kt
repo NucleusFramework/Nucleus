@@ -145,7 +145,11 @@ public object SystemInfo {
      *
      * Windows reads the power status (power source, battery level against the power plan's low
      * battery level, battery saver / Energy Saver) and the session's lock state; the display state
-     * is only known while [powerStateFlow] is collected. macOS reports nothing yet.
+     * is only known while [powerStateFlow] is collected.
+     *
+     * macOS reads IOKit's power sources (power source, the low-battery warning), the screen lock,
+     * Low Power Mode (macOS 12+) and the thermal state; the display state needs a running `NSApp`
+     * (a window app) and is only known while [powerStateFlow] is collected.
      */
     public fun powerState(): PowerState? = delegate?.powerState()
 
@@ -167,7 +171,10 @@ public object SystemInfo {
      * be done first belongs in [onBeforeSuspend]. Linux reads logind's `PrepareForSleep` /
      * `PrepareForShutdown` and, for logouts, the Inhibit portal's session state. Windows reports
      * sleep only (`PBT_APMSUSPEND` / `PBT_APMRESUMEAUTOMATIC`): the end of the session belongs to
-     * the window's `onCloseRequest`. The flow is empty on unsupported platforms.
+     * the window's `onCloseRequest`. macOS reports sleep through IOKit's root power domain and,
+     * when an `NSApp` runs, logout / shutdown through `NSWorkspaceWillPowerOffNotification` (no
+     * [PowerEvent.ShutdownCancelled]: macOS does not say when a logout is cancelled). The flow is
+     * empty on unsupported platforms.
      */
     public fun powerEventsFlow(): Flow<PowerEvent> = delegate?.powerEvents() ?: emptyFlow()
 
@@ -183,7 +190,8 @@ public object SystemInfo {
      * Check [dev.nucleusframework.systeminfo.model.PowerCapability.SUSPEND_HANDLERS].
      *
      * Windows holds nothing: the system waits for its own suspend notification to return, which
-     * gives the handlers about 1.5 s.
+     * gives the handlers about 1.5 s. macOS delays the sleep until the handlers are done, up to
+     * 20 s, through IOKit's sleep handshake.
      *
      * Close the returned registration to remove the handler.
      */
@@ -198,7 +206,9 @@ public object SystemInfo {
      * Linux holds a logind `delay` inhibitor for shutdowns while a handler is registered, and
      * answers the Inhibit portal's logout query once the handlers are done. Never called on
      * Windows, where the session end goes through the window's `onCloseRequest` (a second answer
-     * to the session-end query would break its veto).
+     * to the session-end query would break its veto). On macOS the handlers run on the main thread
+     * when the logout or shutdown is announced, within about 5 s, and only when an `NSApp` runs: a
+     * handler must not wait for the main thread.
      *
      * Close the returned registration to remove the handler.
      */
