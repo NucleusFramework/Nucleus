@@ -310,8 +310,7 @@ internal object TabWorkspaceLifecycleHeadfulCases {
                 // to pick a *window*, not just a strip slot.
                 val second = requireNotNull(workspace.tearOff(beta, tearOffRectPx(first), first.scaleFactor))
                 awaitMappedStrip(fixture, second)
-                first.focus()
-                awaitUntil("the first window is focused again") { first.isFocused }
+                focusForRobot(first, "the first window is focused again")
 
                 workspace.close(beta)
                 fixture.titles -= "Beta"
@@ -512,8 +511,7 @@ internal object TabWorkspaceLifecycleHeadfulCases {
 
                 val second = requireNotNull(workspace.tearOff(beta, tearOffRectPx(first), first.scaleFactor))
                 val secondWindow = awaitMappedStrip(fixture, second)
-                secondWindow.focus()
-                awaitUntil("the torn-off window is the focused one") { secondWindow.isFocused }
+                focusForRobot(secondWindow, "the torn-off window is the focused one")
                 awaitUntil("and the workspace agrees it is active") { workspace.activeGroup === second }
 
                 // The active window goes; a new tab must not follow it into
