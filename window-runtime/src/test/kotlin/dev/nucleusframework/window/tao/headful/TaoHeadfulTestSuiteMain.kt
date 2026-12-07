@@ -388,6 +388,7 @@ public object TaoHeadfulTestSuiteMain {
             MacOsTrackpadGestureMonkeyHeadfulCases.all() +
             WindowsDragWindowHeadfulCases.all() +
             ChromeReviewHeadfulCases.all() +
+            WindowsBackdropThemeHeadfulCases.all() +
             ChromeCoverageHeadfulCases.all() +
             SystemDecorationsHeadfulCases.all() +
             DisplayScaleHeadfulCases.all() +

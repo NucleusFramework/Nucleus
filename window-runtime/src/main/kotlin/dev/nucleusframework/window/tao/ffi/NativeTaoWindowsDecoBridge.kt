@@ -1,5 +1,8 @@
 package dev.nucleusframework.window.tao.ffi
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 
 private const val LIBRARY_NAME = "nucleus_tao_windows_deco"
@@ -70,8 +73,9 @@ internal object NativeTaoWindowsDecoBridge {
      * Applies the whole window theme atomically: `WM_ERASEBKGND` fill, DWM
      * caption/border colors, `DWMWA_USE_IMMERSIVE_DARK_MODE`, and the
      * Windows 10 acrylic tint when that fallback is live. [isDark] arrives
-     * resolved (background luminance unless `WindowAppearance` overrides) so
-     * there is exactly one resolution point for the entire chrome.
+     * resolved (background luminance over the OS theme unless
+     * `WindowAppearance` overrides) so there is exactly one resolution point
+     * for the entire chrome.
      */
     @JvmStatic
     external fun nativeSetBackgroundColor(
@@ -152,6 +156,13 @@ internal object NativeTaoWindowsDecoBridge {
      */
     @JvmStatic
     external fun nativeIsBackdropActive(hwnd: Long): Boolean
+
+    /**
+     * E2E probe: `DWMWA_USE_IMMERSIVE_DARK_MODE` as DWM holds it for [hwnd] —
+     * the flag that themes the backdrop material (#1054).
+     */
+    @JvmStatic
+    external fun nativeIsImmersiveDarkMode(hwnd: Long): Boolean
 
     @JvmStatic
     external fun nativeSetStartupBackgroundEraseEnabled(
@@ -293,6 +304,30 @@ internal object NativeTaoWindowsDecoBridge {
     @JvmStatic
     fun onDisplayOn(hwnd: Long) {
         displayOnHooks[hwnd]?.invoke()
+    }
+
+    // ── OS app theme (Windows, #1054) ───────────────────────────────────────
+    //
+    // The light/dark the OS gives apps (`AppsUseLightTheme`). The chrome
+    // resolves against it wherever the window background is (partly)
+    // transparent: an invisible colour's RGB says nothing about the theme.
+    // Read once, then kept current by the deco WndProc, which forwards every
+    // `WM_SETTINGCHANGE("ImmersiveColorSet")` to [onSystemThemeChanged].
+
+    private val systemDarkModeState: MutableState<Boolean> by lazy {
+        mutableStateOf(loaded && nativeIsSystemDarkMode())
+    }
+
+    /** Whether the OS app theme is dark, as snapshot state. */
+    val systemDarkMode: State<Boolean> get() = systemDarkModeState
+
+    @JvmStatic
+    external fun nativeIsSystemDarkMode(): Boolean
+
+    /** Called from native on the Tao main thread, from `WM_SETTINGCHANGE`. */
+    @JvmStatic
+    fun onSystemThemeChanged(dark: Boolean) {
+        systemDarkModeState.value = dark
     }
 
     @JvmStatic
