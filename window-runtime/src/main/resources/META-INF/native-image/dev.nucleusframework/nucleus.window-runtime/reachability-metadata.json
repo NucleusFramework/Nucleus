@@ -557,7 +557,7 @@
             ]
         },
         {
-            "type": "dev.nucleusframework.window.tao.clipboard.TaoLinuxClipboard$ResumeOnBytes",
+            "type": "dev.nucleusframework.window.tao.clipboard.TaoLinuxAwtClipboard$ResumeOnBytes",
             "jniAccessible": true,
             "methods": [
                 { "name": "onBytes", "parameterTypes": ["byte[]"] }

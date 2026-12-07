@@ -20,14 +20,13 @@ initialiser is fine too: it opens no display.
 | Wheel scrolls fed to Compose | `TaoSyntheticMouseWheelEvent` is a `java.awt.event.MouseWheelEvent`, and `MouseEvent.<clinit>` calls `Toolkit.getDefaultToolkit()` | Plugin transform: foundation's `DesktopScrollable_desktopKt.getScrollAmount` / `getShouldScrollByPage` / `isPreciseWheelRotation` first read a generated `androidx.compose.foundation.gestures.NucleusWheelEvent` carrier (`scrollAmount`, `scrollByPage`, `preciseWheelRotation`). `window-runtime` puts that carrier in `PointerEvent.nativeEvent` (`TaoWheelEventCarrier`), and still sends the AWT event when the class is missing |
 | `LocalUriHandler` on Windows / macOS | Compose's default `PlatformUriHandler` → `Desktop.getDesktop().browse` | `TaoUriHandler` (renamed from `TaoLinuxUriHandler`) opens links with the OS opener on every OS: `open`, `rundll32 url.dll,FileProtocolHandler`, `xdg-open`. It runs on a daemon thread |
 | `NucleusUiThread.post` before the Tao loop registers its executor | `EventQueue.invokeLater` | Under `WindowBackend.Tao` the block is held, then run by `setExecutor` |
-| Copy / paste on Windows and macOS | Compose's `AwtPlatformClipboard` → `Toolkit.getSystemClipboard()`; foundation's paste enablement also reads `Clipboard.awtClipboard` synchronously | `ProvideTaoClipboard` gives Windows and macOS windows a native `TaoNativeClipboard`, over the Win32 clipboard and over NSPasteboard (see below) |
+| Copy / paste | Compose's `AwtPlatformClipboard` → `Toolkit.getSystemClipboard()`; foundation's paste enablement also reads `Clipboard.awtClipboard` synchronously. On Linux the copy / paste itself already went through GTK (#582), but `Clipboard.nativeClipboard` was still AWT's, so the first right-click in a text field started `XToolkit` | `ProvideTaoClipboard` gives every window a native `TaoNativeClipboard`, over the Win32 clipboard, NSPasteboard and the GTK selection (see below) |
 
 Checked and found fine:
 
 - `DeepLinkHandler`: only the deprecated `register` touches `Desktop`.
-- The Linux clipboard: `ProvideTaoClipboard` uses GTK.
 
-### The native clipboards (Windows, macOS)
+### The native clipboards (Windows, macOS, Linux)
 
 The platform-agnostic part is shared (`clipboard/TaoNative*`): `TaoNativeClipboard` /
 `TaoNativeClipboardManager` (Compose's `Clipboard` and the deprecated `ClipboardManager`, with the
@@ -111,6 +110,56 @@ written the way a text view copies it (we read its RTF, bold included), and our 
 Clipboard) may rewrite the pasteboard between the peer's write and our read; one run of the file
 list case saw a single file that way.
 
+#### Linux
+
+`window-runtime` reads and writes the GTK `CLIPBOARD` selection of the default display, i.e. the
+clipboard of whichever GDK backend the window runs on, Wayland or X11 (`clipboard/TaoLinux*`,
+`ffi/NativeTaoLinuxClipboardBridge`, `native/linux/nucleus_tao_linux_clipboard.c`, GTK `dlopen`-ed):
+
+- **One selection carries every format.** The C side is format-agnostic like the other two: one
+  `gtk_clipboard_set_with_data` with GTK's text targets (`gtk_target_list_add_text_targets`, served
+  with `gtk_selection_data_set_text`, so GTK converts to `STRING` / `COMPOUND_TEXT` itself) plus any
+  number of raw (MIME target, bytes) pairs; reads are the target list, the text, the raw bytes of one
+  target, any image re-encoded to PNG by GdkPixbuf, and `text/uri-list`. Before this, each format
+  was its own `gtk_clipboard_set_*` call, so a copy carried only one of them (text won).
+- **Targets**, as Chromium, Firefox, LibreOffice and the GTK file managers write and read them:
+  `image/png`; `text/html`; `text/rtf` + `application/rtf` (`text/richtext` read too); `text/uri-list`
+  (CRLF, `file:///` URIs) + `x-special/gnome-copied-files` (`copy`, then one URI per line), which
+  Nautilus, Nemo and Caja paste from. An image offered without `image/png` (BMP, TIFF, JPEG) is read
+  through GdkPixbuf.
+- **HTML is declared UTF-8 with Chromium's prefix** (`<meta http-equiv="content-type"
+  content="text/html; charset=utf-8">`), which Chromium strips again on paste; on read a leading
+  charset `<meta>` is stripped from the fragment flavors, the `<!--StartFragment-->` markers win
+  when present, and a UTF-16 BOM (what Firefox wrote for years) is honoured.
+- **Threading is GTK's.** GTK is only touched on its thread, the Tao loop (`Dispatchers.Main`). The
+  suspending path Compose uses (`TaoNativeAwtClipboard.readContents` / `write` / `clearContents`)
+  hops there and waits on GTK's asynchronous requests; the blocking `java.awt.datatransfer.Clipboard`
+  methods (paste enablement, the deprecated `ClipboardManager`) use `gtk_clipboard_wait_for_*` on that
+  thread, which spin a nested main loop until the owner answers, and the asynchronous requests from
+  any other thread. Nothing is `@Synchronized` here, unlike Win32 / NSPasteboard: a caller holding the
+  monitor while it waits on the GTK thread would deadlock with that thread entering it.
+- **The generation is our write's serial while it owns the selection**, 0 once GTK called its clear
+  function (another client took the selection, or we cleared it): the C side keeps it, readable from
+  any thread. Same `AnnotatedString` hand-back and lazy `lostOwnership` as elsewhere. X11 and Wayland
+  report a change between two *foreign* owners only through the event loop, so a lazy read from such
+  a snapshot returns the new owner's data for that target (or `IOException` when it has none).
+- **Clipboard managers** keep every target after we exit (`gtk_clipboard_set_can_store`), as
+  `gtk_clipboard_set_text` did.
+
+The headful cases (`LinuxClipboardHeadfulCases`) check every format both ways against another
+process, a GTK 3 client in a Python child (PyGObject) that owns the selection with
+`gtk_selection_owner_set` + `selection-get` and reads it with `gtk_clipboard_wait_for_*`, plus UTF-16
+HTML, a BMP-only image, the ownership hand-back and the blocking reads on the Tao thread. They run on
+X11 only (an X11 selection needs no focus, a Wayland client's does), so run them under Xvfb with the
+app forced onto X11 (GDK falls back to `wayland-0` when `WAYLAND_DISPLAY` is unset):
+
+```bash
+env -u WAYLAND_DISPLAY GDK_BACKEND=x11 NUCLEUS_TAO_LINUX_RENDERER=x11 xvfb-run -a \
+  ./gradlew :window-runtime:taoHeadfulTest -Dnucleus.tao.headful.filter="GTK clipboard"
+```
+
+The #582 cases in `ClipboardHeadfulCases` cover Wayland with `wl-copy` / `wl-paste`.
+
 ### The transform
 
 `AwtToolkitFreeTransform` (`plugin-build/.../internal/transforms/`) is an artifact transform on the
@@ -138,7 +187,7 @@ once, and wheel events go through the AWT event again, starting the toolkit as b
   `LWCToolkit` being *class-initialised* proves nothing (`CGraphicsEnvironment.<clinit>` does it);
   count instances (`jcmd <pid> GC.class_histogram -all | grep LWCToolkit`) instead.
 - **A clip entry with only JVM-local flavors** (a custom `DataFlavor`, nothing textual, no image,
-  no file) on Windows and macOS: the native clipboard cannot publish it and hands it to Compose's AWT one.
+  no file), on every OS: the native clipboard cannot publish it and hands it to Compose's AWT one.
 - **App code** that uses `java.awt.Desktop`, `Toolkit`, Swing dialogs, or `java.awt.Robot`.
 - **Nothing in FileKit any more** (Linux). Its AWT `FileDialog` and Swing `JFileChooser` fallbacks
   for a missing XDG portal are replaced by the portal picker itself (see below): without a portal, a
@@ -276,13 +325,18 @@ scripts/awt-toolkit-free-e2e.py --x11 --scroll-at 0.1,0.6 --type-at 0.5,0.022 --
   stack through `-XX:LogClassLoadingCauseFor` (on a launcher, through `JAVA_TOOL_OPTIONS`).
 - A native image has neither: threads come from `/proc/<pid>/task/*/comm`, which Substrate sets
   from the Java name and cuts to its last 15 characters (`AWT-EventQueue-0` reads `WT-EventQueue-0`).
-- `--keep` keeps before/after screenshots of a wheel scroll.
+- `--keep` keeps before/after screenshots of a wheel scroll, and one of the context menu.
 - `--memory` logs RSS, PSS, private and anonymous memory from `/proc/<pid>/smaps_rollup` once the
   window is up.
 
 Verified on Linux (Wayland and X11, JVM and native image) for cmp-demo and the Lab: no toolkit
 thread, toolkit never instantiated, scrolling and typing work, and the Lab renders Jewel's fonts and
 icons from the pruned native image. Windows and macOS are not covered by this E2E.
+
+The run ends with a right click where it typed, which opens the text context menu (Paste enablement
+reads `Clipboard.awtClipboard` synchronously). Aim it at a text field, or it checks nothing: on the
+Lab's clipboard probe, `LAB_PROBE=input.clipboard … --keep --type-at 0.45,0.264` puts it on the
+Draft field, and `--keep` saves `context-menu.png` to confirm the menu opened.
 
 **Windows, by hand** (the Lab's `input.clipboard` probe, `LAB_PROBE=input.clipboard`, driven from
 outside the process: `java.awt.Robot` would start the toolkit being checked). Ctrl+A / C / V in a text

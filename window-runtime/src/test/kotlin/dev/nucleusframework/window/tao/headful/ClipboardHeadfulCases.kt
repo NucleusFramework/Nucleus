@@ -8,7 +8,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalWindowInfo
-import dev.nucleusframework.window.tao.clipboard.TaoLinuxClipboard
+import dev.nucleusframework.window.tao.clipboard.TaoLinuxAwtClipboard
+import dev.nucleusframework.window.tao.clipboard.TaoNativeClipboard
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -58,7 +59,7 @@ internal object ClipboardHeadfulCases {
             gtkClipboardReadsForeignImage(),
             gtkClipboardPublishesAnImage(),
             gtkClipboardRoundTripsAFileList(),
-        ) + WindowsClipboardHeadfulCases.all() + MacOsClipboardHeadfulCases.all()
+        ) + WindowsClipboardHeadfulCases.all() + MacOsClipboardHeadfulCases.all() + LinuxClipboardHeadfulCases.all()
 
     /** Text with a non-BMP character: modified UTF-8 would corrupt it. */
     private const val PROBE_SUFFIX = " ✅ 🍕 café"
@@ -74,7 +75,7 @@ internal object ClipboardHeadfulCases {
             publishExternally(text.toByteArray(), "text/plain;charset=utf-8")
             focusWindow()
 
-            val clipboard = TaoLinuxClipboard(fallback = FailingClipboard)
+            val clipboard = TaoNativeClipboard(TaoLinuxAwtClipboard(), fallback = FailingClipboard)
             awaitClipboard("GTK to report wl-copy's selection ($text)") {
                 clipboard.getClipEntry()?.read(DataFlavor.stringFlavor) == text
             }
@@ -87,7 +88,7 @@ internal object ClipboardHeadfulCases {
         ) { focusWindow ->
             focusWindow()
 
-            val clipboard = TaoLinuxClipboard(fallback = FailingClipboard)
+            val clipboard = TaoNativeClipboard(TaoLinuxAwtClipboard(), fallback = FailingClipboard)
             val text = "nucleus-582-app$PROBE_SUFFIX"
             val written = ClipEntry(StringSelection(text))
             clipboard.setClipEntry(written)
@@ -116,7 +117,7 @@ internal object ClipboardHeadfulCases {
             publishExternally(probePng(), "image/png")
             focusWindow()
 
-            val clipboard = TaoLinuxClipboard(fallback = FailingClipboard)
+            val clipboard = TaoNativeClipboard(TaoLinuxAwtClipboard(), fallback = FailingClipboard)
             awaitClipboard("the clip entry to expose the image") {
                 val image = clipboard.getClipEntry()?.read(DataFlavor.imageFlavor) as? Image
                 image?.getWidth(null) == PROBE_IMAGE_WIDTH && image.getHeight(null) == PROBE_IMAGE_HEIGHT
@@ -130,7 +131,7 @@ internal object ClipboardHeadfulCases {
         ) { focusWindow ->
             focusWindow()
 
-            val clipboard = TaoLinuxClipboard(fallback = FailingClipboard)
+            val clipboard = TaoNativeClipboard(TaoLinuxAwtClipboard(), fallback = FailingClipboard)
             clipboard.setClipEntry(ClipEntry(ImageTransferable(probeImage())))
 
             awaitClipboard("wl-paste to offer image/png") { desktopOffers("image/png") }
@@ -156,7 +157,7 @@ internal object ClipboardHeadfulCases {
             publishExternally("${file.toURI()}\n".toByteArray(), "text/uri-list")
             focusWindow()
 
-            val clipboard = TaoLinuxClipboard(fallback = FailingClipboard)
+            val clipboard = TaoNativeClipboard(TaoLinuxAwtClipboard(), fallback = FailingClipboard)
             awaitClipboard("the clip entry to expose ${file.name}") {
                 val files = clipboard.getClipEntry()?.read(DataFlavor.javaFileListFlavor) as? List<*>
                 files?.filterIsInstance<File>()?.map { it.canonicalPath } == listOf(file.canonicalPath)

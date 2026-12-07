@@ -1,5 +1,7 @@
 package dev.nucleusframework.window.tao.clipboard
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.ClipboardOwner
 import java.awt.datatransfer.DataFlavor
@@ -15,6 +17,12 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import javax.imageio.ImageIO
 
+/** `image/png` as a stream — one of the two flavors AWT itself exposes for a clipboard image. */
+internal val PngStreamFlavor: DataFlavor = DataFlavor("image/png; class=java.io.InputStream", "PNG image")
+
+/** Freedesktop file list as raw text, next to [DataFlavor.javaFileListFlavor]. */
+internal val UriListFlavor: DataFlavor = DataFlavor("text/uri-list; class=java.lang.String", "File list")
+
 /**
  * An OS clipboard as a `java.awt.datatransfer.Clipboard`, without the AWT
  * toolkit: `Toolkit.getSystemClipboard()` starts it (`WToolkit` /
@@ -26,8 +34,14 @@ import javax.imageio.ImageIO
  * context menu and the text toolbar): handing them this object keeps those
  * reads native too. The class itself is a plain data type, it starts nothing.
  *
- * Implemented by [TaoWindowsAwtClipboard] (Win32) and [TaoMacOsAwtClipboard]
- * (NSPasteboard); both are served by [TaoNativeClipboard].
+ * Implemented by [TaoWindowsAwtClipboard] (Win32), [TaoMacOsAwtClipboard]
+ * (NSPasteboard) and [TaoLinuxAwtClipboard] (GTK); all are served by
+ * [TaoNativeClipboard].
+ *
+ * The suspending [readContents] / [write] / [clearContents] are what
+ * [TaoNativeClipboard] calls. By default they run the blocking methods (the
+ * Win32 clipboard and NSPasteboard answer from any thread); GTK overrides them
+ * with asynchronous requests on its own thread, which spin no nested main loop.
  */
 internal abstract class TaoNativeAwtClipboard : Clipboard("System") {
     /** A snapshot of the clipboard, or null when it holds nothing this class can serve. */
@@ -45,6 +59,17 @@ internal abstract class TaoNativeAwtClipboard : Clipboard("System") {
 
     /** Empties the clipboard. */
     abstract fun clear()
+
+    /** [getContents] for a coroutine. */
+    open suspend fun readContents(): Transferable? = getContents(null)
+
+    /** [publish] for a coroutine; reading a foreign [Transferable] may block, hence IO. */
+    open suspend fun write(contents: Transferable): Boolean = withContext(Dispatchers.IO) { publish(contents) }
+
+    /** [clear] for a coroutine. */
+    open suspend fun clearContents() {
+        withContext(Dispatchers.IO) { clear() }
+    }
 
     @Synchronized
     override fun setContents(
@@ -74,7 +99,8 @@ internal abstract class TaoNativeAwtClipboard : Clipboard("System") {
 /**
  * Process-wide memory of the last entry this process published to one OS
  * clipboard, keyed by the generation its write produced (the Win32 sequence
- * number, the NSPasteboard `changeCount`; 0 means unknown and never matches).
+ * number, the NSPasteboard `changeCount`, the serial of our GTK write while it
+ * owns the selection; 0 means unknown and never matches).
  *
  * Compose's `AnnotatedString` flavor is JVM-local and cannot be put on an OS
  * clipboard (AWT cannot either; it keeps the Java object while it owns the
@@ -134,7 +160,7 @@ internal class TaoClipboardOwnership {
 /**
  * Everything of a [Transferable] an OS clipboard is written with here, read
  * once from its flavors; each platform publishes it in its own formats
- * (`WindowsClipboardPayload`, `MacOsClipboardPayload`).
+ * (`WindowsClipboardPayload`, `MacOsClipboardPayload`, `LinuxClipboardPayload`).
  */
 internal class ClipboardPayload private constructor(
     val text: String?,

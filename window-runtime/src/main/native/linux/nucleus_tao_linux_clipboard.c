@@ -16,18 +16,28 @@
  * not fork a helper process to serve paste requests, and serves the data from
  * this process — the same path every other GTK app takes.
  *
- * Formats carried here match what AWT's clipboard exposes, so nothing is lost
- * by taking this path instead:
+ * The C side is format-agnostic, like the Win32 and NSPasteboard bridges:
+ * Kotlin decides which targets a write carries and decodes what a read
+ * returns (`TaoLinuxClipboardFormats.kt`). One write publishes every target at
+ * once with `gtk_clipboard_set_with_data`, so a copy offers text, HTML, RTF,
+ * an image and a file list together, the way browsers and office suites do:
  *
- *   - text     `gtk_clipboard_set_text` / `request_text`; GTK registers every
- *              text alias (UTF8_STRING, STRING, TEXT, text/plain…) itself.
- *   - images   `gtk_clipboard_set_image` / `request_image` through GdkPixbuf,
- *              which is what makes GTK advertise image/png, image/bmp,
- *              image/jpeg and image/tiff and convert between them on demand.
- *              PNG is the exchange format across JNI.
- *   - files    `text/uri-list` (plus `x-special/gnome-copied-files`, which is
- *              what file managers actually paste), served from a payload this
- *              file owns until the selection changes hands.
+ *   - text     `gtk_target_list_add_text_targets` + `gtk_selection_data_set_text`,
+ *              so GTK serves every text alias (UTF8_STRING, STRING, TEXT,
+ *              COMPOUND_TEXT, text/plain…) and converts the charset itself.
+ *   - others   raw bytes per MIME target (text/html, text/rtf, image/png,
+ *              text/uri-list, x-special/gnome-copied-files…), copied into a
+ *              payload this file owns until the selection changes hands.
+ *
+ * Reads: the target list, text (GTK picks the best text target and converts
+ * it to UTF-8), the raw bytes of one target, any image re-encoded to PNG by
+ * GdkPixbuf (for image targets other than image/png), and `text/uri-list`.
+ *
+ * Ownership: every write gets a serial, readable from any thread through
+ * `nativeOwnedGeneration` while that write still owns the selection and 0 once
+ * GTK called its clear function (another client took the selection, or we
+ * cleared it). That is the Linux counterpart of the Win32 sequence number and
+ * of NSPasteboard's changeCount for `TaoClipboardOwnership`.
  *
  * Reads come in two shapes: an asynchronous one that hands the bytes to a
  * callback (used by the suspending Kotlin API) and a `wait_*` one that spins a
@@ -67,6 +77,7 @@ typedef void          GdkPixbuf;        /* opaque */
 typedef void          GdkPixbufLoader;  /* opaque */
 typedef void          GtkSelectionData; /* opaque */
 typedef void          GError;           /* opaque */
+typedef void          GtkTargetList;    /* opaque */
 typedef void         *GdkAtom;          /* GdkAtom is a pointer-sized handle in GTK 3 */
 
 /** GtkTargetEntry, GTK 3 ABI. */
@@ -80,17 +91,21 @@ typedef void (*TextReceivedFunc)(GtkClipboard *clipboard, const gchar *text, voi
 typedef void (*ImageReceivedFunc)(GtkClipboard *clipboard, GdkPixbuf *pixbuf, void *data);
 typedef void (*UrisReceivedFunc)(GtkClipboard *clipboard, gchar **uris, void *data);
 typedef void (*TargetsReceivedFunc)(GtkClipboard *clipboard, GdkAtom *atoms, gint n_atoms, void *data);
+typedef void (*ContentsReceivedFunc)(GtkClipboard *clipboard, GtkSelectionData *selection_data, void *data);
 typedef void (*ClipboardGetFunc)(
     GtkClipboard *clipboard, GtkSelectionData *selection_data, guint info, void *user_data);
 typedef void (*ClipboardClearFunc)(GtkClipboard *clipboard, void *user_data);
 
 typedef GtkClipboard *(*PFN_gtk_clipboard_get)(GdkAtom selection);
-typedef void          (*PFN_gtk_clipboard_set_text)(GtkClipboard *c, const gchar *text, gint len);
-typedef void          (*PFN_gtk_clipboard_set_image)(GtkClipboard *c, GdkPixbuf *pixbuf);
 typedef gboolean      (*PFN_gtk_clipboard_set_with_data)(
     GtkClipboard *c, const GtkTargetEntry *targets, guint n_targets,
     ClipboardGetFunc get_func, ClipboardClearFunc clear_func, void *user_data);
 typedef void          (*PFN_gtk_clipboard_clear)(GtkClipboard *c);
+typedef void          (*PFN_gtk_clipboard_set_can_store)(GtkClipboard *c, const GtkTargetEntry *targets, gint n);
+typedef void          (*PFN_gtk_clipboard_request_contents)(
+    GtkClipboard *c, GdkAtom target, ContentsReceivedFunc cb, void *data);
+typedef GtkSelectionData *(*PFN_gtk_clipboard_wait_for_contents)(GtkClipboard *c, GdkAtom target);
+typedef gboolean      (*PFN_gtk_clipboard_wait_for_targets)(GtkClipboard *c, GdkAtom **targets, gint *n_targets);
 typedef void          (*PFN_gtk_clipboard_request_text)(GtkClipboard *c, TextReceivedFunc cb, void *data);
 typedef void          (*PFN_gtk_clipboard_request_image)(GtkClipboard *c, ImageReceivedFunc cb, void *data);
 typedef void          (*PFN_gtk_clipboard_request_uris)(GtkClipboard *c, UrisReceivedFunc cb, void *data);
@@ -98,18 +113,22 @@ typedef void          (*PFN_gtk_clipboard_request_targets)(GtkClipboard *c, Targ
 typedef gchar        *(*PFN_gtk_clipboard_wait_for_text)(GtkClipboard *c);
 typedef GdkPixbuf    *(*PFN_gtk_clipboard_wait_for_image)(GtkClipboard *c);
 typedef gchar       **(*PFN_gtk_clipboard_wait_for_uris)(GtkClipboard *c);
-typedef gboolean      (*PFN_gtk_clipboard_wait_is_text_available)(GtkClipboard *c);
 typedef void          (*PFN_gtk_selection_data_set)(
     GtkSelectionData *sel, GdkAtom type, gint format, const guchar *data, gint length);
 typedef GdkAtom       (*PFN_gtk_selection_data_get_target)(GtkSelectionData *sel);
+typedef gboolean      (*PFN_gtk_selection_data_set_text)(GtkSelectionData *sel, const gchar *str, gint len);
+typedef const guchar *(*PFN_gtk_selection_data_get_data)(const GtkSelectionData *sel);
+typedef gint          (*PFN_gtk_selection_data_get_length)(const GtkSelectionData *sel);
+typedef void          (*PFN_gtk_selection_data_free)(GtkSelectionData *sel);
+typedef GtkTargetList *(*PFN_gtk_target_list_new)(const GtkTargetEntry *targets, guint ntargets);
+typedef void          (*PFN_gtk_target_list_add)(GtkTargetList *list, GdkAtom target, guint flags, guint info);
+typedef void          (*PFN_gtk_target_list_add_text_targets)(GtkTargetList *list, guint info);
+typedef void          (*PFN_gtk_target_list_unref)(GtkTargetList *list);
+typedef GtkTargetEntry *(*PFN_gtk_target_table_new_from_list)(GtkTargetList *list, gint *n_targets);
+typedef void          (*PFN_gtk_target_table_free)(GtkTargetEntry *targets, gint n_targets);
 typedef GdkAtom       (*PFN_gdk_atom_intern)(const gchar *atom_name, gboolean only_if_exists);
 typedef gchar        *(*PFN_gdk_atom_name)(GdkAtom atom);
 typedef GdkDisplay   *(*PFN_gdk_display_get_default)(void);
-typedef GdkPixbufLoader *(*PFN_gdk_pixbuf_loader_new)(void);
-typedef gboolean      (*PFN_gdk_pixbuf_loader_write)(
-    GdkPixbufLoader *loader, const guchar *buf, gsize count, GError **error);
-typedef gboolean      (*PFN_gdk_pixbuf_loader_close)(GdkPixbufLoader *loader, GError **error);
-typedef GdkPixbuf    *(*PFN_gdk_pixbuf_loader_get_pixbuf)(GdkPixbufLoader *loader);
 typedef gboolean      (*PFN_gdk_pixbuf_save_to_buffer)(
     GdkPixbuf *pixbuf, gchar **buffer, gsize *size, const char *type, GError **error, ...);
 typedef void          (*PFN_g_free)(void *mem);
@@ -119,27 +138,34 @@ typedef void          (*PFN_g_object_unref)(void *object);
 static struct {
     int initialized;
     PFN_gtk_clipboard_get                    gtk_clipboard_get;
-    PFN_gtk_clipboard_set_text               gtk_clipboard_set_text;
-    PFN_gtk_clipboard_set_image              gtk_clipboard_set_image;
     PFN_gtk_clipboard_set_with_data          gtk_clipboard_set_with_data;
+    PFN_gtk_clipboard_set_can_store          gtk_clipboard_set_can_store; /* optional */
     PFN_gtk_clipboard_clear                  gtk_clipboard_clear;
+    PFN_gtk_clipboard_request_contents       gtk_clipboard_request_contents;
     PFN_gtk_clipboard_request_text           gtk_clipboard_request_text;
     PFN_gtk_clipboard_request_image          gtk_clipboard_request_image;
     PFN_gtk_clipboard_request_uris           gtk_clipboard_request_uris;
     PFN_gtk_clipboard_request_targets        gtk_clipboard_request_targets;
+    PFN_gtk_clipboard_wait_for_contents      gtk_clipboard_wait_for_contents;
+    PFN_gtk_clipboard_wait_for_targets       gtk_clipboard_wait_for_targets;
     PFN_gtk_clipboard_wait_for_text          gtk_clipboard_wait_for_text;
     PFN_gtk_clipboard_wait_for_image         gtk_clipboard_wait_for_image;
     PFN_gtk_clipboard_wait_for_uris          gtk_clipboard_wait_for_uris;
-    PFN_gtk_clipboard_wait_is_text_available gtk_clipboard_wait_is_text_available;
     PFN_gtk_selection_data_set               gtk_selection_data_set;
     PFN_gtk_selection_data_get_target        gtk_selection_data_get_target;
+    PFN_gtk_selection_data_set_text          gtk_selection_data_set_text;
+    PFN_gtk_selection_data_get_data          gtk_selection_data_get_data;
+    PFN_gtk_selection_data_get_length        gtk_selection_data_get_length;
+    PFN_gtk_selection_data_free              gtk_selection_data_free;
+    PFN_gtk_target_list_new                  gtk_target_list_new;
+    PFN_gtk_target_list_add                  gtk_target_list_add;
+    PFN_gtk_target_list_add_text_targets     gtk_target_list_add_text_targets;
+    PFN_gtk_target_list_unref                gtk_target_list_unref;
+    PFN_gtk_target_table_new_from_list       gtk_target_table_new_from_list;
+    PFN_gtk_target_table_free                gtk_target_table_free;
     PFN_gdk_atom_intern                      gdk_atom_intern;
     PFN_gdk_atom_name                        gdk_atom_name;
     PFN_gdk_display_get_default              gdk_display_get_default;
-    PFN_gdk_pixbuf_loader_new                gdk_pixbuf_loader_new;
-    PFN_gdk_pixbuf_loader_write              gdk_pixbuf_loader_write;
-    PFN_gdk_pixbuf_loader_close              gdk_pixbuf_loader_close;
-    PFN_gdk_pixbuf_loader_get_pixbuf         gdk_pixbuf_loader_get_pixbuf;
     PFN_gdk_pixbuf_save_to_buffer            gdk_pixbuf_save_to_buffer;
     PFN_g_free                               g_free;
     PFN_g_strfreev                           g_strfreev;
@@ -169,57 +195,59 @@ static int ensure_gtk_loaded(void) {
     void *libpixbuf  = load_first(pixbuf_libs);
     if (libgtk == NULL || libglib == NULL || libgobject == NULL || libpixbuf == NULL) return 0;
 
-    g.gtk_clipboard_get          = (PFN_gtk_clipboard_get)          dlsym(libgtk, "gtk_clipboard_get");
-    g.gtk_clipboard_set_text     = (PFN_gtk_clipboard_set_text)     dlsym(libgtk, "gtk_clipboard_set_text");
-    g.gtk_clipboard_set_image    = (PFN_gtk_clipboard_set_image)    dlsym(libgtk, "gtk_clipboard_set_image");
-    g.gtk_clipboard_set_with_data =
-        (PFN_gtk_clipboard_set_with_data) dlsym(libgtk, "gtk_clipboard_set_with_data");
-    g.gtk_clipboard_clear        = (PFN_gtk_clipboard_clear)        dlsym(libgtk, "gtk_clipboard_clear");
-    g.gtk_clipboard_request_text = (PFN_gtk_clipboard_request_text) dlsym(libgtk, "gtk_clipboard_request_text");
-    g.gtk_clipboard_request_image =
-        (PFN_gtk_clipboard_request_image) dlsym(libgtk, "gtk_clipboard_request_image");
-    g.gtk_clipboard_request_uris = (PFN_gtk_clipboard_request_uris) dlsym(libgtk, "gtk_clipboard_request_uris");
-    g.gtk_clipboard_request_targets =
-        (PFN_gtk_clipboard_request_targets) dlsym(libgtk, "gtk_clipboard_request_targets");
-    g.gtk_clipboard_wait_for_text =
-        (PFN_gtk_clipboard_wait_for_text) dlsym(libgtk, "gtk_clipboard_wait_for_text");
-    g.gtk_clipboard_wait_for_image =
-        (PFN_gtk_clipboard_wait_for_image) dlsym(libgtk, "gtk_clipboard_wait_for_image");
-    g.gtk_clipboard_wait_for_uris =
-        (PFN_gtk_clipboard_wait_for_uris) dlsym(libgtk, "gtk_clipboard_wait_for_uris");
-    g.gtk_clipboard_wait_is_text_available =
-        (PFN_gtk_clipboard_wait_is_text_available) dlsym(libgtk, "gtk_clipboard_wait_is_text_available");
-    g.gtk_selection_data_set     = (PFN_gtk_selection_data_set)     dlsym(libgtk, "gtk_selection_data_set");
-    g.gtk_selection_data_get_target =
-        (PFN_gtk_selection_data_get_target) dlsym(libgtk, "gtk_selection_data_get_target");
+#define LOAD(lib, name) g.name = (PFN_##name) dlsym(lib, #name)
+    LOAD(libgtk, gtk_clipboard_get);
+    LOAD(libgtk, gtk_clipboard_set_with_data);
+    LOAD(libgtk, gtk_clipboard_set_can_store);
+    LOAD(libgtk, gtk_clipboard_clear);
+    LOAD(libgtk, gtk_clipboard_request_contents);
+    LOAD(libgtk, gtk_clipboard_request_text);
+    LOAD(libgtk, gtk_clipboard_request_image);
+    LOAD(libgtk, gtk_clipboard_request_uris);
+    LOAD(libgtk, gtk_clipboard_request_targets);
+    LOAD(libgtk, gtk_clipboard_wait_for_contents);
+    LOAD(libgtk, gtk_clipboard_wait_for_targets);
+    LOAD(libgtk, gtk_clipboard_wait_for_text);
+    LOAD(libgtk, gtk_clipboard_wait_for_image);
+    LOAD(libgtk, gtk_clipboard_wait_for_uris);
+    LOAD(libgtk, gtk_selection_data_set);
+    LOAD(libgtk, gtk_selection_data_get_target);
+    LOAD(libgtk, gtk_selection_data_set_text);
+    LOAD(libgtk, gtk_selection_data_get_data);
+    LOAD(libgtk, gtk_selection_data_get_length);
+    LOAD(libgtk, gtk_selection_data_free);
+    LOAD(libgtk, gtk_target_list_new);
+    LOAD(libgtk, gtk_target_list_add);
+    LOAD(libgtk, gtk_target_list_add_text_targets);
+    LOAD(libgtk, gtk_target_list_unref);
+    LOAD(libgtk, gtk_target_table_new_from_list);
+    LOAD(libgtk, gtk_target_table_free);
     /* gdk_* live in libgdk-3.so.0, which libgtk-3 depends on — dlsym on the
      * libgtk handle searches that dependency chain. */
-    g.gdk_atom_intern            = (PFN_gdk_atom_intern)            dlsym(libgtk, "gdk_atom_intern");
-    g.gdk_atom_name              = (PFN_gdk_atom_name)              dlsym(libgtk, "gdk_atom_name");
-    g.gdk_display_get_default    = (PFN_gdk_display_get_default)    dlsym(libgtk, "gdk_display_get_default");
+    LOAD(libgtk, gdk_atom_intern);
+    LOAD(libgtk, gdk_atom_name);
+    LOAD(libgtk, gdk_display_get_default);
+    LOAD(libpixbuf, gdk_pixbuf_save_to_buffer);
+    LOAD(libglib, g_free);
+    LOAD(libglib, g_strfreev);
+    LOAD(libgobject, g_object_unref);
+#undef LOAD
 
-    g.gdk_pixbuf_loader_new      = (PFN_gdk_pixbuf_loader_new)      dlsym(libpixbuf, "gdk_pixbuf_loader_new");
-    g.gdk_pixbuf_loader_write    = (PFN_gdk_pixbuf_loader_write)    dlsym(libpixbuf, "gdk_pixbuf_loader_write");
-    g.gdk_pixbuf_loader_close    = (PFN_gdk_pixbuf_loader_close)    dlsym(libpixbuf, "gdk_pixbuf_loader_close");
-    g.gdk_pixbuf_loader_get_pixbuf =
-        (PFN_gdk_pixbuf_loader_get_pixbuf) dlsym(libpixbuf, "gdk_pixbuf_loader_get_pixbuf");
-    g.gdk_pixbuf_save_to_buffer  = (PFN_gdk_pixbuf_save_to_buffer)  dlsym(libpixbuf, "gdk_pixbuf_save_to_buffer");
-
-    g.g_free                     = (PFN_g_free)                     dlsym(libglib, "g_free");
-    g.g_strfreev                 = (PFN_g_strfreev)                 dlsym(libglib, "g_strfreev");
-    g.g_object_unref             = (PFN_g_object_unref)             dlsym(libgobject, "g_object_unref");
-
-    if (!g.gtk_clipboard_get || !g.gtk_clipboard_set_text || !g.gtk_clipboard_set_image ||
-        !g.gtk_clipboard_set_with_data || !g.gtk_clipboard_clear ||
-        !g.gtk_clipboard_request_text || !g.gtk_clipboard_request_image ||
-        !g.gtk_clipboard_request_uris || !g.gtk_clipboard_request_targets ||
-        !g.gtk_clipboard_wait_for_text || !g.gtk_clipboard_wait_for_image ||
-        !g.gtk_clipboard_wait_for_uris || !g.gtk_clipboard_wait_is_text_available ||
+    /* gtk_clipboard_set_can_store is optional: without it a clipboard manager
+     * just cannot keep our selection after we exit. */
+    if (!g.gtk_clipboard_get || !g.gtk_clipboard_set_with_data || !g.gtk_clipboard_clear ||
+        !g.gtk_clipboard_request_contents || !g.gtk_clipboard_request_text ||
+        !g.gtk_clipboard_request_image || !g.gtk_clipboard_request_uris ||
+        !g.gtk_clipboard_request_targets || !g.gtk_clipboard_wait_for_contents ||
+        !g.gtk_clipboard_wait_for_targets || !g.gtk_clipboard_wait_for_text ||
+        !g.gtk_clipboard_wait_for_image || !g.gtk_clipboard_wait_for_uris ||
         !g.gtk_selection_data_set || !g.gtk_selection_data_get_target ||
+        !g.gtk_selection_data_set_text || !g.gtk_selection_data_get_data ||
+        !g.gtk_selection_data_get_length || !g.gtk_selection_data_free ||
+        !g.gtk_target_list_new || !g.gtk_target_list_add || !g.gtk_target_list_add_text_targets ||
+        !g.gtk_target_list_unref || !g.gtk_target_table_new_from_list || !g.gtk_target_table_free ||
         !g.gdk_atom_intern || !g.gdk_atom_name || !g.gdk_display_get_default ||
-        !g.gdk_pixbuf_loader_new || !g.gdk_pixbuf_loader_write || !g.gdk_pixbuf_loader_close ||
-        !g.gdk_pixbuf_loader_get_pixbuf || !g.gdk_pixbuf_save_to_buffer ||
-        !g.g_free || !g.g_strfreev || !g.g_object_unref) {
+        !g.gdk_pixbuf_save_to_buffer || !g.g_free || !g.g_strfreev || !g.g_object_unref) {
         return 0;
     }
     g.initialized = 1;
@@ -391,7 +419,10 @@ static void on_targets_received(GtkClipboard *clipboard, GdkAtom *atoms, gint n_
     free(names);
 }
 
-/* ── Owned payload for targets GTK cannot serve on its own ──────────── */
+/* ── Owned payload ──────────────────────────────────────────────────── */
+
+/** `info` of the text targets; the others use their index in the payload. */
+#define TEXT_INFO 0xFFFFu
 
 /**
  * Backing store for `gtk_clipboard_set_with_data`: GTK asks for one target at
@@ -399,71 +430,58 @@ static void on_targets_received(GtkClipboard *clipboard, GdkAtom *atoms, gint n_
  * published them. Freed by [payload_clear] when the selection changes hands.
  */
 typedef struct {
+    gchar *text;      /* UTF-8, NUL-terminated; NULL = no text targets */
+    gsize text_len;
     int count;
     guchar **data;
     gsize *sizes;
-    GtkTargetEntry *targets;
+    long long serial;
 } payload_t;
+
+/** The payload GTK currently serves from, touched on the GTK thread only. */
+static payload_t *current_payload = NULL;
+/** Serial of [current_payload] while it owns the selection, else 0; read from any thread. */
+static long long owned_serial = 0;
+static long long next_serial = 0;
 
 static void payload_free(payload_t *payload) {
     if (payload == NULL) return;
-    for (int i = 0; i < payload->count; i++) {
-        free(payload->data[i]);
-        free(payload->targets[i].target);
-    }
+    for (int i = 0; i < payload->count; i++) free(payload->data[i]);
     free(payload->data);
     free(payload->sizes);
-    free(payload->targets);
+    free(payload->text);
     free(payload);
 }
 
 static void payload_get(GtkClipboard *clipboard, GtkSelectionData *selection, guint info, void *user_data) {
     (void) clipboard;
     payload_t *payload = (payload_t *) user_data;
-    if (payload == NULL || (int) info >= payload->count) return;
+    if (payload == NULL) return;
+    if (info == TEXT_INFO) {
+        /* Converts to whichever text target was asked for (UTF8_STRING,
+         * STRING as Latin-1, COMPOUND_TEXT, text/plain;charset=…). */
+        if (payload->text != NULL) g.gtk_selection_data_set_text(selection, payload->text, (gint) payload->text_len);
+        return;
+    }
+    if ((int) info >= payload->count) return;
     g.gtk_selection_data_set(
         selection, g.gtk_selection_data_get_target(selection), 8 /* bits per unit */,
         payload->data[info], (gint) payload->sizes[info]);
 }
 
+/**
+ * GTK's clear function: the selection went to another client, we cleared it,
+ * or a newer write of ours replaced it (GTK calls it *before* the new payload
+ * is installed, so this payload is still `current_payload` then).
+ */
 static void payload_clear(GtkClipboard *clipboard, void *user_data) {
     (void) clipboard;
-    payload_free((payload_t *) user_data);
-}
-
-/** Takes ownership of `count` (mime, bytes) pairs and publishes them. */
-static int publish_payload(
-    GtkClipboard *clipboard, const char *const *mimes, const guchar *const *blobs,
-    const gsize *sizes, int count)
-{
-    payload_t *payload = calloc(1, sizeof(payload_t));
-    if (payload == NULL) return 0;
-    payload->count = count;
-    payload->data = calloc((size_t) count, sizeof(guchar *));
-    payload->sizes = calloc((size_t) count, sizeof(gsize));
-    payload->targets = calloc((size_t) count, sizeof(GtkTargetEntry));
-    if (payload->data == NULL || payload->sizes == NULL || payload->targets == NULL) {
-        payload_free(payload);
-        return 0;
+    payload_t *payload = (payload_t *) user_data;
+    if (payload == current_payload) {
+        current_payload = NULL;
+        __atomic_store_n(&owned_serial, 0, __ATOMIC_RELEASE);
     }
-    for (int i = 0; i < count; i++) {
-        payload->data[i] = malloc(sizes[i] > 0 ? sizes[i] : 1);
-        payload->targets[i].target = strdup(mimes[i]);
-        if (payload->data[i] == NULL || payload->targets[i].target == NULL) {
-            payload_free(payload);
-            return 0;
-        }
-        memcpy(payload->data[i], blobs[i], sizes[i]);
-        payload->sizes[i] = sizes[i];
-        payload->targets[i].flags = 0;
-        payload->targets[i].info = (guint) i;
-    }
-    if (!g.gtk_clipboard_set_with_data(
-            clipboard, payload->targets, (guint) count, payload_get, payload_clear, payload)) {
-        payload_free(payload);
-        return 0;
-    }
-    return 1;
+    payload_free(payload);
 }
 
 /* ── JNI entry points ───────────────────────────────────────────────── */
@@ -478,112 +496,101 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeIsA
     return clipboard_or_null() != NULL ? JNI_TRUE : JNI_FALSE;
 }
 
-EXPORT jboolean JNICALL
-Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeSetTextUtf8(
-    JNIEnv *env, jclass clazz, jbyteArray utf8)
-{
-    (void) clazz;
-    GtkClipboard *clipboard = clipboard_or_null();
-    if (clipboard == NULL || utf8 == NULL) return JNI_FALSE;
-    jsize len = (*env)->GetArrayLength(env, utf8);
-    jbyte *bytes = (*env)->GetByteArrayElements(env, utf8, NULL);
-    if (bytes == NULL) return JNI_FALSE;
-    /* gtk_clipboard_set_text copies the text and answers paste requests from
-     * GTK's own selection handler, so nothing has to stay alive on our side. */
-    g.gtk_clipboard_set_text(clipboard, (const gchar *) bytes, (gint) len);
-    (*env)->ReleaseByteArrayElements(env, utf8, bytes, JNI_ABORT);
-    return JNI_TRUE;
-}
-
 /**
- * Publishes an image from PNG bytes. GdkPixbuf decodes it once here so that
- * `gtk_clipboard_set_image` can advertise — and convert to — every image
- * target GTK knows, which is how a paste into GIMP or LibreOffice finds a
- * format it accepts.
+ * Takes the selection with every target at once: the text targets when
+ * [textUtf8] is not null, then `targets[i]` served as the raw `blobs[i]`.
+ * Returns the write's serial (> 0), or 0 when nothing was published (no
+ * target at all, out of memory, GTK refused the selection).
  */
-EXPORT jboolean JNICALL
-Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeSetImagePng(
-    JNIEnv *env, jclass clazz, jbyteArray png)
+EXPORT jlong JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWrite(
+    JNIEnv *env, jclass clazz, jbyteArray textUtf8, jobjectArray targets, jobjectArray blobs)
 {
     (void) clazz;
     GtkClipboard *clipboard = clipboard_or_null();
-    if (clipboard == NULL || png == NULL) return JNI_FALSE;
-    jsize len = (*env)->GetArrayLength(env, png);
-    jbyte *bytes = (*env)->GetByteArrayElements(env, png, NULL);
-    if (bytes == NULL) return JNI_FALSE;
+    if (clipboard == NULL || targets == NULL || blobs == NULL) return 0;
+    jsize count = (*env)->GetArrayLength(env, targets);
+    if (count != (*env)->GetArrayLength(env, blobs)) return 0;
+    if (count == 0 && textUtf8 == NULL) return 0;
 
-    jboolean result = JNI_FALSE;
-    GdkPixbufLoader *loader = g.gdk_pixbuf_loader_new();
-    if (loader != NULL) {
-        if (g.gdk_pixbuf_loader_write(loader, (const guchar *) bytes, (gsize) len, NULL) &&
-            g.gdk_pixbuf_loader_close(loader, NULL)) {
-            GdkPixbuf *pixbuf = g.gdk_pixbuf_loader_get_pixbuf(loader);
-            if (pixbuf != NULL) {
-                /* set_image refs the pixbuf; the loader keeps the only other
-                 * reference and drops it on unref below. */
-                g.gtk_clipboard_set_image(clipboard, pixbuf);
-                result = JNI_TRUE;
-            }
+    payload_t *payload = calloc(1, sizeof(payload_t));
+    if (payload == NULL) return 0;
+    payload->data = calloc((size_t) (count > 0 ? count : 1), sizeof(guchar *));
+    payload->sizes = calloc((size_t) (count > 0 ? count : 1), sizeof(gsize));
+    if (payload->data == NULL || payload->sizes == NULL) {
+        payload_free(payload);
+        return 0;
+    }
+
+    GtkTargetList *list = g.gtk_target_list_new(NULL, 0);
+    int ok = list != NULL;
+    if (ok && textUtf8 != NULL) {
+        jsize len = (*env)->GetArrayLength(env, textUtf8);
+        payload->text = malloc((size_t) len + 1);
+        ok = payload->text != NULL;
+        if (ok) {
+            (*env)->GetByteArrayRegion(env, textUtf8, 0, len, (jbyte *) payload->text);
+            payload->text[len] = '\0';
+            payload->text_len = (gsize) len;
+            g.gtk_target_list_add_text_targets(list, TEXT_INFO);
+        }
+    }
+    for (jsize i = 0; ok && i < count; i++) {
+        jstring target = (jstring) (*env)->GetObjectArrayElement(env, targets, i);
+        jbyteArray blob = (jbyteArray) (*env)->GetObjectArrayElement(env, blobs, i);
+        if (target == NULL || blob == NULL) {
+            ok = 0;
         } else {
-            g.gdk_pixbuf_loader_close(loader, NULL);
+            jsize len = (*env)->GetArrayLength(env, blob);
+            payload->data[i] = malloc(len > 0 ? (size_t) len : 1);
+            const char *name = (*env)->GetStringUTFChars(env, target, NULL); /* MIME names are ASCII */
+            if (payload->data[i] == NULL || name == NULL) {
+                ok = 0;
+            } else {
+                (*env)->GetByteArrayRegion(env, blob, 0, len, (jbyte *) payload->data[i]);
+                payload->sizes[i] = (gsize) len;
+                payload->count = (int) i + 1;
+                g.gtk_target_list_add(list, g.gdk_atom_intern(name, 0), 0, (guint) i);
+            }
+            if (name != NULL) (*env)->ReleaseStringUTFChars(env, target, name);
         }
-        g.g_object_unref(loader);
+        if (target != NULL) (*env)->DeleteLocalRef(env, target);
+        if (blob != NULL) (*env)->DeleteLocalRef(env, blob);
     }
-    (*env)->ReleaseByteArrayElements(env, png, bytes, JNI_ABORT);
-    return result;
+    if (payload->count < (int) count) ok = 0;
+    nucleus_jni_clear_exception(env);
+
+    long long serial = 0;
+    if (ok) {
+        gint n_entries = 0;
+        GtkTargetEntry *entries = g.gtk_target_table_new_from_list(list, &n_entries);
+        payload->serial = ++next_serial;
+        /* Replacing our own selection runs the previous payload's clear
+         * function inside this call, which resets owned_serial first. */
+        if (entries != NULL && n_entries > 0 &&
+            g.gtk_clipboard_set_with_data(
+                clipboard, entries, (guint) n_entries, payload_get, payload_clear, payload)) {
+            current_payload = payload;
+            serial = payload->serial;
+            __atomic_store_n(&owned_serial, serial, __ATOMIC_RELEASE);
+            /* Lets a clipboard manager keep every target after we exit. */
+            if (g.gtk_clipboard_set_can_store != NULL) g.gtk_clipboard_set_can_store(clipboard, NULL, 0);
+            payload = NULL;
+        }
+        if (entries != NULL) g.gtk_target_table_free(entries, n_entries);
+    }
+    if (list != NULL) g.gtk_target_list_unref(list);
+    payload_free(payload);
+    return (jlong) serial;
 }
 
-/**
- * Publishes a file list from newline-separated `file://` URIs. Two targets go
- * out: `text/uri-list`, which is the freedesktop standard AWT's
- * `javaFileListFlavor` maps to, and `x-special/gnome-copied-files`, which is
- * what GTK file managers actually read on paste.
- */
-EXPORT jboolean JNICALL
-Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeSetUriListUtf8(
-    JNIEnv *env, jclass clazz, jbyteArray uriList)
+/** The serial of our write while it still owns the selection, else 0. Any thread. */
+EXPORT jlong JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeOwnedGeneration(
+    JNIEnv *env, jclass clazz)
 {
-    (void) clazz;
-    GtkClipboard *clipboard = clipboard_or_null();
-    if (clipboard == NULL || uriList == NULL) return JNI_FALSE;
-    jsize len = (*env)->GetArrayLength(env, uriList);
-    if (len <= 0) return JNI_FALSE;
-    jbyte *bytes = (*env)->GetByteArrayElements(env, uriList, NULL);
-    if (bytes == NULL) return JNI_FALSE;
-
-    /* text/uri-list is CRLF-separated per RFC 2483; the gnome target is
-     * "copy\n" followed by LF-separated URIs. */
-    size_t crlf_capacity = (size_t) len * 2 + 2;
-    char *crlf = malloc(crlf_capacity);
-    size_t gnome_capacity = (size_t) len + sizeof("copy\n");
-    char *gnome = malloc(gnome_capacity);
-    jboolean result = JNI_FALSE;
-    if (crlf != NULL && gnome != NULL) {
-        size_t crlf_len = 0;
-        for (jsize i = 0; i < len; i++) {
-            if (bytes[i] == '\n') {
-                crlf[crlf_len++] = '\r';
-                crlf[crlf_len++] = '\n';
-            } else {
-                crlf[crlf_len++] = (char) bytes[i];
-            }
-        }
-        crlf[crlf_len++] = '\r';
-        crlf[crlf_len++] = '\n';
-
-        memcpy(gnome, "copy\n", 5);
-        memcpy(gnome + 5, bytes, (size_t) len);
-        size_t gnome_len = 5 + (size_t) len;
-
-        const char *mimes[] = { "text/uri-list", "x-special/gnome-copied-files" };
-        const guchar *blobs[] = { (const guchar *) crlf, (const guchar *) gnome };
-        const gsize sizes[] = { (gsize) crlf_len, (gsize) gnome_len };
-        result = publish_payload(clipboard, mimes, blobs, sizes, 2) ? JNI_TRUE : JNI_FALSE;
-    }
-    free(crlf);
-    free(gnome);
-    (*env)->ReleaseByteArrayElements(env, uriList, bytes, JNI_ABORT);
-    return result;
+    (void) env; (void) clazz;
+    return (jlong) __atomic_load_n(&owned_serial, __ATOMIC_ACQUIRE);
 }
 
 /** Drops our ownership of the selection. No-op when another app owns it. */
@@ -593,7 +600,19 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeCle
 {
     (void) env; (void) clazz;
     GtkClipboard *clipboard = clipboard_or_null();
-    if (clipboard != NULL) g.gtk_clipboard_clear(clipboard);
+    if (clipboard != NULL && current_payload != NULL) g.gtk_clipboard_clear(clipboard);
+}
+
+/* ── Asynchronous reads ─────────────────────────────────────────────── */
+
+static void on_contents_received(GtkClipboard *clipboard, GtkSelectionData *selection, void *data) {
+    (void) clipboard;
+    jobject callback = (jobject) data;
+    gint length = selection == NULL ? -1 : g.gtk_selection_data_get_length(selection);
+    const guchar *bytes = length < 0 ? NULL : g.gtk_selection_data_get_data(selection);
+    /* A negative length is GTK's "the owner refused or has no such target". */
+    deliver(callback, length < 0 ? NULL : (bytes != NULL ? (const void *) bytes : (const void *) ""),
+            length < 0 ? 0 : (size_t) length);
 }
 
 /**
@@ -601,17 +620,22 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeCle
  * handed to GTK at all — the callback will never fire in that case and the
  * caller has to resume itself (see `NativeTaoLinuxClipboardBridge`).
  */
+static jobject callback_ref_or_null(JNIEnv *env, jobject callback) {
+    if (callback == NULL) return NULL;
+    ensure_jvm(env);
+    if (on_bytes_method(env, callback) == NULL) return NULL;
+    return (*env)->NewGlobalRef(env, callback);
+}
+
 #define DEFINE_REQUEST(name, gtk_call, receiver)                                          \
     EXPORT jboolean JNICALL                                                               \
     Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_##name(        \
         JNIEnv *env, jclass clazz, jobject callback)                                      \
     {                                                                                     \
         (void) clazz;                                                                     \
-        if (callback == NULL) return JNI_FALSE;                                           \
         GtkClipboard *clipboard = clipboard_or_null();                                    \
-        ensure_jvm(env);                                                                  \
-        if (clipboard == NULL || on_bytes_method(env, callback) == NULL) return JNI_FALSE; \
-        jobject global = (*env)->NewGlobalRef(env, callback);                             \
+        if (clipboard == NULL) return JNI_FALSE;                                          \
+        jobject global = callback_ref_or_null(env, callback);                             \
         if (global == NULL) return JNI_FALSE;                                             \
         g.gtk_call(clipboard, receiver, global);                                          \
         return JNI_TRUE;                                                                  \
@@ -622,11 +646,57 @@ DEFINE_REQUEST(nativeRequestImagePng, gtk_clipboard_request_image, on_image_rece
 DEFINE_REQUEST(nativeRequestUriListUtf8, gtk_clipboard_request_uris, on_uris_received)
 DEFINE_REQUEST(nativeRequestTargetsUtf8, gtk_clipboard_request_targets, on_targets_received)
 
-/**
- * Synchronous reads. GTK spins a nested main loop until the owner answers, so
- * these are for callers that cannot suspend — a `Transferable` read from
- * arbitrary code, and the deprecated `ClipboardManager`.
- */
+/** The raw bytes of one target, e.g. `text/html`, `text/rtf`, `image/png`. */
+EXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeRequestContents(
+    JNIEnv *env, jclass clazz, jstring target, jobject callback)
+{
+    (void) clazz;
+    GtkClipboard *clipboard = clipboard_or_null();
+    if (clipboard == NULL || target == NULL) return JNI_FALSE;
+    const char *name = (*env)->GetStringUTFChars(env, target, NULL);
+    if (name == NULL) return JNI_FALSE;
+    GdkAtom atom = g.gdk_atom_intern(name, 0);
+    (*env)->ReleaseStringUTFChars(env, target, name);
+    jobject global = callback_ref_or_null(env, callback);
+    if (global == NULL) return JNI_FALSE;
+    g.gtk_clipboard_request_contents(clipboard, atom, on_contents_received, global);
+    return JNI_TRUE;
+}
+
+/* ── Synchronous reads ──────────────────────────────────────────────── */
+/* GTK spins a nested main loop until the owner answers, so these are for
+ * callers on the GTK thread that cannot suspend — a `Transferable` read there,
+ * the deprecated `ClipboardManager`, foundation's paste enablement. */
+
+EXPORT jbyteArray JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForTargetsUtf8(
+    JNIEnv *env, jclass clazz)
+{
+    (void) clazz;
+    GtkClipboard *clipboard = clipboard_or_null();
+    if (clipboard == NULL) return NULL;
+    GdkAtom *atoms = NULL;
+    gint n_atoms = 0;
+    if (!g.gtk_clipboard_wait_for_targets(clipboard, &atoms, &n_atoms) || atoms == NULL || n_atoms <= 0) {
+        if (atoms != NULL) g.g_free(atoms);
+        return NULL;
+    }
+    gchar **names = calloc((size_t) n_atoms + 1, sizeof(gchar *));
+    jbyteArray arr = NULL;
+    if (names != NULL) {
+        for (gint i = 0; i < n_atoms; i++) names[i] = g.gdk_atom_name(atoms[i]);
+        size_t len = 0;
+        char *joined = join_lines(names, &len);
+        arr = bytes_to_array(env, joined, len);
+        free(joined);
+        for (gint i = 0; i < n_atoms; i++) g.g_free(names[i]);
+        free(names);
+    }
+    g.g_free(atoms);
+    return arr;
+}
+
 EXPORT jbyteArray JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForTextUtf8(
     JNIEnv *env, jclass clazz)
@@ -638,6 +708,26 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWai
     if (text == NULL) return NULL;
     jbyteArray arr = string_to_array(env, text);
     g.g_free(text);
+    return arr;
+}
+
+EXPORT jbyteArray JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForContents(
+    JNIEnv *env, jclass clazz, jstring target)
+{
+    (void) clazz;
+    GtkClipboard *clipboard = clipboard_or_null();
+    if (clipboard == NULL || target == NULL) return NULL;
+    const char *name = (*env)->GetStringUTFChars(env, target, NULL);
+    if (name == NULL) return NULL;
+    GdkAtom atom = g.gdk_atom_intern(name, 0);
+    (*env)->ReleaseStringUTFChars(env, target, name);
+    GtkSelectionData *selection = g.gtk_clipboard_wait_for_contents(clipboard, atom);
+    if (selection == NULL) return NULL;
+    gint length = g.gtk_selection_data_get_length(selection);
+    const guchar *bytes = g.gtk_selection_data_get_data(selection);
+    jbyteArray arr = length < 0 ? NULL : bytes_to_array(env, bytes != NULL ? (const void *) bytes : "", (size_t) length);
+    g.gtk_selection_data_free(selection);
     return arr;
 }
 
@@ -677,15 +767,4 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWai
     free(joined);
     g.g_strfreev(uris);
     return arr;
-}
-
-/** `gtk_clipboard_wait_is_text_available` — also spins a nested main loop. */
-EXPORT jboolean JNICALL
-Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeHasText(
-    JNIEnv *env, jclass clazz)
-{
-    (void) env; (void) clazz;
-    GtkClipboard *clipboard = clipboard_or_null();
-    if (clipboard == NULL) return JNI_FALSE;
-    return g.gtk_clipboard_wait_is_text_available(clipboard) ? JNI_TRUE : JNI_FALSE;
 }

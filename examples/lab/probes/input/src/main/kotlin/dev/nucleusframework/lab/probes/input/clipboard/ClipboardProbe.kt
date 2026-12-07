@@ -76,7 +76,7 @@ class ClipboardProbe : Probe {
                         if (state.bound) Availability.Available else Availability.Unknown,
                         detail =
                             when (Platform.Current) {
-                                Platform.Linux -> "GTK when available (Wayland-aware), AWT otherwise"
+                                Platform.Linux -> "GTK selection (text, HTML, RTF, images, files), AWT otherwise"
                                 Platform.Windows -> "Win32 clipboard (text, HTML, RTF, images, files), AWT otherwise"
                                 Platform.MacOS -> "NSPasteboard (text, HTML, RTF, images, files), AWT otherwise"
                                 else -> "AWT system clipboard"

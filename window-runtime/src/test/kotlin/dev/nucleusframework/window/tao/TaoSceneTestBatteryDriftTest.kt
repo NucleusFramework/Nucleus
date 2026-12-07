@@ -201,6 +201,8 @@ class TaoSceneTestBatteryDriftTest {
                 "pure Win32 clipboard codecs (CF_HTML, UTF-16, DIB); no ComposeScene",
             dev.nucleusframework.window.tao.clipboard.TaoMacOsClipboardFormatsTest::class.java to
                 "pure NSPasteboard payload mapping; no ComposeScene",
+            dev.nucleusframework.window.tao.clipboard.TaoLinuxClipboardFormatsTest::class.java to
+                "pure GTK selection codecs (text/html, URI lists); no ComposeScene",
             dev.nucleusframework.window.ChromeLogicTest::class.java to
                 "unit tests for chrome helpers; no ComposeScene",
             NucleusWindowV2BridgeTest::class.java to

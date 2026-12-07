@@ -9,7 +9,8 @@ import dev.nucleusframework.energymanager.AwakeHandle
 import dev.nucleusframework.energymanager.AwakeMode
 import dev.nucleusframework.energymanager.EnergyManager
 import dev.nucleusframework.window.tao.TaoUriHandler
-import dev.nucleusframework.window.tao.clipboard.TaoLinuxClipboard
+import dev.nucleusframework.window.tao.clipboard.TaoLinuxAwtClipboard
+import dev.nucleusframework.window.tao.clipboard.TaoNativeClipboard
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge
 import java.util.logging.Logger
 
@@ -91,7 +92,14 @@ internal abstract class TaoPlatformContextBase : PlatformContext.Empty() {
     /** The owner's `LocalClipboard`: GTK when available (#582), Compose's AWT clipboard otherwise. */
     override val clipboard: Clipboard by lazy {
         val awt = super.clipboard
-        if (NativeTaoLinuxClipboardBridge.isAvailable) TaoLinuxClipboard(fallback = awt) else awt
+        if (NativeTaoLinuxClipboardBridge.isAvailable) {
+            TaoNativeClipboard(
+                TaoLinuxAwtClipboard(),
+                fallback = awt,
+            )
+        } else {
+            awt
+        }
     }
 
     /**

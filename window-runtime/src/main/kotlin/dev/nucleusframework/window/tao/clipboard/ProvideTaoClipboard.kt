@@ -17,8 +17,9 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
  * Routes Compose's clipboard through the platform's own clipboard for the
  * duration of [content], instead of Compose's AWT one:
  *
- * - **Linux**: GTK, so copy/paste follows the GDK backend the Tao window
- *   actually runs on instead of AWT's X11-only clipboard (issue #582);
+ * - **Linux**: the GTK selection, so copy / paste follows the GDK backend the
+ *   Tao window actually runs on instead of AWT's X11-only clipboard (issue
+ *   #582), never starts the AWT toolkit, and carries HTML and RTF too;
  * - **Windows**: the Win32 clipboard, opened for [windowsOwnerHwnd], so copy /
  *   paste never starts the AWT toolkit and carries HTML and RTF too;
  * - **macOS**: the general NSPasteboard, likewise without the toolkit, with
@@ -75,7 +76,10 @@ private fun nativeClipboards(
             TaoNativeClipboard(native, fallback = awtClipboard) to
                 TaoNativeClipboardManager(native, fallback = awtClipboardManager)
         }
-        NativeTaoLinuxClipboardBridge.isAvailable ->
-            TaoLinuxClipboard(fallback = awtClipboard) to TaoLinuxClipboardManager(fallback = awtClipboardManager)
+        NativeTaoLinuxClipboardBridge.isAvailable -> {
+            val native = TaoLinuxAwtClipboard()
+            TaoNativeClipboard(native, fallback = awtClipboard) to
+                TaoNativeClipboardManager(native, fallback = awtClipboardManager)
+        }
         else -> null
     }
