@@ -34,7 +34,11 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge
  * its colour is suspended while the backdrop is active and restored when it
  * goes, which is what makes a backdrop toggleable at runtime.
  *
- * The material follows the OS light/dark setting on its own.
+ * The material is light or dark like the window background ([WindowBackground]
+ * or the window style) — so a theme that follows the OS takes the material
+ * with it. A transparent background has no lightness of its own: the material
+ * then follows the OS light/dark setting, live. [WindowAppearance] forces
+ * either.
  *
  * Older Windows versions degrade rather than no-op, because the documented
  * `DWMWA_SYSTEMBACKDROP_TYPE` only exists from Windows 11 22H2:

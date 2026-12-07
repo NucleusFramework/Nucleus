@@ -136,7 +136,7 @@ cl /LD /O1 /GS- /GR- /nologo ^
     /I"%JNI_INCLUDE%" /I"%JNI_INCLUDE_WIN32%" ^
     "%DECO_SRC%" ^
     /Fe:"%OUT_DIR_X64%\nucleus_tao_windows_deco.dll" ^
-    /link /NODEFAULTLIB /ENTRY:DllMain kernel32.lib user32.lib dwmapi.lib gdi32.lib shell32.lib ^
+    /link /NODEFAULTLIB /ENTRY:DllMain kernel32.lib user32.lib dwmapi.lib gdi32.lib shell32.lib advapi32.lib ^
     ole32.lib uuid.lib comctl32.lib
 if errorlevel 1 (
     echo ERROR: x64 deco compilation failed >&2
@@ -199,7 +199,7 @@ cl /LD /O1 /GS- /GR- /nologo ^
     /I"%JNI_INCLUDE%" /I"%JNI_INCLUDE_WIN32%" ^
     "%DECO_SRC%" ^
     /Fe:"%OUT_DIR_ARM64%\nucleus_tao_windows_deco.dll" ^
-    /link /ENTRY:DllMain kernel32.lib user32.lib dwmapi.lib gdi32.lib shell32.lib ^
+    /link /ENTRY:DllMain kernel32.lib user32.lib dwmapi.lib gdi32.lib shell32.lib advapi32.lib ^
     ole32.lib uuid.lib comctl32.lib
 if errorlevel 1 (
     echo WARNING: ARM64 deco compilation failed >&2

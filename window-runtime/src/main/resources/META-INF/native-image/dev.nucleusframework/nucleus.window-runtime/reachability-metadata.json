@@ -350,6 +350,22 @@
                     ]
                 },
                 {
+                    "name": "onSystemThemeChanged",
+                    "parameterTypes": [
+                        "boolean"
+                    ]
+                },
+                {
+                    "name": "nativeIsImmersiveDarkMode",
+                    "parameterTypes": [
+                        "long"
+                    ]
+                },
+                {
+                    "name": "nativeIsSystemDarkMode",
+                    "parameterTypes": []
+                },
+                {
                     "name": "nativeFontSmoothingPixelGeometry",
                     "parameterTypes": []
                 }

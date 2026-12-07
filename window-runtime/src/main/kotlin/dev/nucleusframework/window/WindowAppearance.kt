@@ -19,8 +19,9 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
  *
  * On macOS this drives `NSWindow.appearance` (Tao backend). On Windows it
  * drives the Compose-drawn chrome — caption-button glyphs and hover overlays —
- * which otherwise follows the window background's luminance, the same signal
- * the DWM material uses. A no-op on Linux. The window reverts to the
+ * which otherwise follows the window background's luminance (the OS setting
+ * where that background is transparent), the same signal the DWM material
+ * uses. A no-op on Linux. The window reverts to the
  * system-derived appearance when the composable leaves the composition.
  */
 @Suppress("FunctionNaming")
