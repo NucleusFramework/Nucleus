@@ -17,6 +17,8 @@ public class Notification internal constructor(
     public val onActivated: (() -> Unit)?,
     public val onDismissed: ((DismissReason) -> Unit)?,
     public val onFailed: (() -> Unit)?,
+    /** `true` if the notification plays no sound on any platform (see [NotificationBuilder.silent]). */
+    public val silent: Boolean,
     internal val linux: LinuxNotificationScope?,
     internal val macos: MacNotificationScope?,
     internal val windows: WindowsNotificationScope?,
@@ -49,6 +51,17 @@ public class NotificationBuilder internal constructor() {
     internal var linuxScope: LinuxNotificationScope? = null
     internal var macScope: MacNotificationScope? = null
     internal var windowsScope: WindowsNotificationScope? = null
+
+    /**
+     * If `true`, the notification plays no sound on any platform: a silent toast on Windows, the
+     * `suppress-sound` hint on Linux, no `UNNotificationSound` on macOS. It wins over every
+     * per-platform `sound`. Defaults to `false`, where Windows plays its default notification
+     * sound, macOS the system default sound, and on Linux the notification server decides (often
+     * silence: GNOME Shell, dunst and mako play nothing without a sound hint), unless the
+     * platform block picks a sound ([MacNotificationScope.sound], [WindowsNotificationScope.sound],
+     * [LinuxNotificationScope.sound]).
+     */
+    public var silent: Boolean = false
 
     /** Adds a button with the given [title] and [onClick] handler. Max $MAX_BUTTONS buttons. */
     public fun button(
@@ -95,11 +108,15 @@ public typealias NotificationButtonBuilder = NotificationBuilder
  * ) {
  *     button("Open") { openFile() }
  *     button("Show in Folder") { showInFolder() }
+ *     silent = false // true mutes the notification on every platform
  *
  *     // Platform-specific behavior, honored only on the matching OS:
  *     linux { urgency = Urgency.CRITICAL; transient = true; category = "device.error" }
- *     macos { interruptionLevel = InterruptionLevel.TIME_SENSITIVE }
- *     windows { scenario = ToastScenario.URGENT }
+ *     macos {
+ *         interruptionLevel = InterruptionLevel.TIME_SENSITIVE
+ *         sound = NotificationSound.Named(SystemSound.GLASS)
+ *     }
+ *     windows { scenario = ToastScenario.URGENT; sound = ToastAudioSource.REMINDER }
  * }
  * n.send()
  * ```
@@ -133,6 +150,7 @@ public fun notification(
         onActivated = onActivated,
         onDismissed = onDismissed,
         onFailed = onFailed,
+        silent = builder?.silent ?: false,
         linux = builder?.linuxScope,
         macos = builder?.macScope,
         windows = builder?.windowsScope,

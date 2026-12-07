@@ -11,20 +11,89 @@ public data class DateComponents(
     val weekday: Int? = null,
 )
 
+/**
+ * The alert sounds macOS ships in `/System/Library/Sounds`. Pass one to [NotificationSound.Named]
+ * (or [NotificationSound.CriticalNamed]); a sound bundled with the app is still named by file with
+ * `NotificationSound.Named("chime.caf")`.
+ *
+ * Apple documents only the app container's `Library/Sounds`, an app group container's
+ * `Library/Sounds` and the main bundle as places `UNNotificationSound` looks in. Resolving these
+ * names from `/System/Library/Sounds` is observed behaviour (macOS 27.2: the notification plays
+ * exactly that file), not documented by Apple; a name that does not resolve plays the default
+ * alert sound, with no error.
+ *
+ * Since macOS 11, System Settings > Sound shows other labels for the same files; each entry's
+ * KDoc gives its label.
+ *
+ * @property fileName File name of the sound in `/System/Library/Sounds`, as given to
+ *   `+[UNNotificationSound soundNamed:]`.
+ */
+public enum class SystemSound(
+    public val fileName: String,
+) {
+    /** Shown as "Mezzo" in System Settings. */
+    BASSO("Basso.aiff"),
+
+    /** Shown as "Breeze" in System Settings. */
+    BLOW("Blow.aiff"),
+
+    /** Shown as "Pebble" in System Settings. */
+    BOTTLE("Bottle.aiff"),
+
+    /** Shown as "Jump" in System Settings. */
+    FROG("Frog.aiff"),
+
+    /** Shown as "Funky" in System Settings. */
+    FUNK("Funk.aiff"),
+
+    /** Shown as "Crystal" in System Settings. */
+    GLASS("Glass.aiff"),
+
+    /** Shown as "Heroine" in System Settings. */
+    HERO("Hero.aiff"),
+
+    /** Shown as "Pong" in System Settings. */
+    MORSE("Morse.aiff"),
+
+    /** Shown as "Sonar" in System Settings. */
+    PING("Ping.aiff"),
+
+    /** Shown as "Bubble" in System Settings. */
+    POP("Pop.aiff"),
+
+    /** Shown as "Pluck" in System Settings. */
+    PURR("Purr.aiff"),
+
+    /** Shown as "Sonumi" in System Settings. */
+    SOSUMI("Sosumi.aiff"),
+
+    /** Shown as "Submerge" in System Settings. */
+    SUBMARINE("Submarine.aiff"),
+
+    /** Shown as "Boop" in System Settings. */
+    TINK("Tink.aiff"),
+}
+
 /** Maps UNNotificationSound */
 public sealed class NotificationSound {
     public data object Default : NotificationSound()
 
     public data class Named(
         val name: String,
-    ) : NotificationSound()
+    ) : NotificationSound() {
+        /** Plays one of the built-in macOS [SystemSound]s. */
+        public constructor(sound: SystemSound) : this(sound.fileName)
+    }
 
     public data object DefaultCritical : NotificationSound()
 
     public data class CriticalNamed(
         val name: String,
         val volume: Float,
-    ) : NotificationSound()
+    ) : NotificationSound() {
+        /** Plays one of the built-in macOS [SystemSound]s as a critical alert at [volume]. */
+        public constructor(sound: SystemSound, volume: Float) : this(sound.fileName, volume)
+    }
 
     public data class DefaultCriticalWithVolume(
         val volume: Float,
