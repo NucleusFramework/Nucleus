@@ -80,7 +80,10 @@ public object TaoSceneTestBattery {
             results += CaseResult(name, failure)
         }
 
-        fun runGraphicsDeviceLossTest(name: String, test: TaoGraphicsDeviceLossTest.() -> Unit) {
+        fun runGraphicsDeviceLossTest(
+            name: String,
+            test: TaoGraphicsDeviceLossTest.() -> Unit,
+        ) {
             run("TaoGraphicsDeviceLossTest: $name") {
                 val suite = TaoGraphicsDeviceLossTest()
                 suite.resetLoss()
