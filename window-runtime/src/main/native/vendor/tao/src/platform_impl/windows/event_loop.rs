@@ -562,19 +562,17 @@ impl<T: 'static> Clone for EventLoopProxy<T> {
 impl<T: 'static> EventLoopProxy<T> {
   pub fn send_event(&self, event: T) -> Result<(), EventLoopClosed<T>> {
     unsafe {
-      if PostMessageW(
+      self
+        .event_send
+        .send(event)
+        .map_err(|channel::SendError(x)| EventLoopClosed(x))?;
+      let _ = PostMessageW(
         Some(self.target_window),
         *USER_EVENT_MSG_ID,
         WPARAM(0),
         LPARAM(0),
-      )
-      .is_ok()
-      {
-        self.event_send.send(event).ok();
-        Ok(())
-      } else {
-        Err(EventLoopClosed(event))
-      }
+      );
+      Ok(())
     }
   }
 }
@@ -2493,12 +2491,11 @@ unsafe extern "system" fn thread_event_target_callback<T: 'static>(
           // This branch can be triggered when a nested win32 event loop is triggered
           // inside of the `event_handler` callback.
           let _ = RedrawWindow(Some(window), None, None, RDW_INTERNALPAINT);
-        } else {
-          // This WM_PAINT handler will never be re-entrant because `flush_paint_messages`
-          // doesn't call WM_PAINT for the thread event target (i.e. this window).
-          assert!(flush_paint_messages(None, &userdata.event_loop_runner));
+        } else if flush_paint_messages(None, &userdata.event_loop_runner) {
           userdata.event_loop_runner.redraw_events_cleared();
           process_control_flow(&userdata.event_loop_runner);
+        } else {
+          warn!("WM_PAINT re-entered while flushing redraw events");
         }
       }
 
@@ -2569,7 +2566,7 @@ unsafe extern "system" fn thread_event_target_callback<T: 'static>(
     }
 
     _ if msg == *USER_EVENT_MSG_ID => {
-      if let Ok(event) = userdata.user_event_receiver.recv() {
+      while let Ok(event) = userdata.user_event_receiver.try_recv() {
         userdata.send_event(Event::UserEvent(event));
       }
       let _ = RedrawWindow(Some(window), None, None, RDW_INTERNALPAINT);

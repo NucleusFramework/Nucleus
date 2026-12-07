@@ -70,47 +70,45 @@ pub unsafe fn set_maximized_async(
 ) {
   let window_delegate = MainThreadSafe(window_delegate);
   DispatchQueue::main().exec_async(move || {
-    unsafe {
-      let ivars = window_delegate.ivars();
-      // Save the standard frame if it is not zoomed.
-      // PATCH(nucleus): only when actually maximizing and no zoom animation
-      // is in flight — a request issued mid-animation sees `is_zoomed ==
-      // false` (frame mid-flight), and saving here would overwrite the real
-      // pre-zoom frame with a half-grown one, making the restore target wrong.
-      if !is_zoomed && maximized && !ivars.zoom_animating.get() {
-        ivars
-          .standard_frame
-          .set(Some(window_delegate.window().frame()));
-      }
-      ivars.maximized.set(maximized);
-      if ivars.fullscreen.borrow().is_some() {
-        // Apply the requested state when native fullscreen ends.
-        return;
-      }
-      // PATCH(nucleus): upstream calls `zoom(None)` on a resizable titled
-      // window and `setFrame:display:NO animate:YES` otherwise — both
-      // AppKit's blocking animator, which `TaoWindow` reroutes to
-      // `animate_frame` below (`set_frame_display_animate`, window.rs). Zoom
-      // between the frames `zoom:` uses: screen visibleFrame ⇄ saved standard
-      // frame. `is_zoomed()` is frame-based (see window_delegate.rs) so
-      // bypassing `zoom:` keeps the maximized-state tracking consistent.
-      let target = if maximized {
-        let mtm = MainThreadMarker::from(window_delegate.window());
-        match window_delegate
-          .window()
-          .screen()
-          .or_else(|| NSScreen::mainScreen(mtm))
-        {
-          Some(screen) => screen.visibleFrame(),
-          None => return,
-        }
-      } else {
-        ivars.standard_frame.get().unwrap_or(DEFAULT_STANDARD_FRAME)
-      };
-      window_delegate
-        .window()
-        .setFrame_display_animate(target, true, true);
+    let ivars = window_delegate.ivars();
+    // Save the standard frame if it is not zoomed.
+    // PATCH(nucleus): only when actually maximizing and no zoom animation
+    // is in flight — a request issued mid-animation sees `is_zoomed ==
+    // false` (frame mid-flight), and saving here would overwrite the real
+    // pre-zoom frame with a half-grown one, making the restore target wrong.
+    if !is_zoomed && maximized && !ivars.zoom_animating.get() {
+      ivars
+        .standard_frame
+        .set(Some(window_delegate.window().frame()));
     }
+    ivars.maximized.set(maximized);
+    if ivars.fullscreen.borrow().is_some() {
+      // Apply the requested state when native fullscreen ends.
+      return;
+    }
+    // PATCH(nucleus): upstream calls `zoom(None)` on a resizable titled
+    // window and `setFrame:display:NO animate:YES` otherwise — both
+    // AppKit's blocking animator, which `TaoWindow` reroutes to
+    // `animate_frame` below (`set_frame_display_animate`, window.rs). Zoom
+    // between the frames `zoom:` uses: screen visibleFrame ⇄ saved standard
+    // frame. `is_zoomed()` is frame-based (see window_delegate.rs) so
+    // bypassing `zoom:` keeps the maximized-state tracking consistent.
+    let target = if maximized {
+      let mtm = MainThreadMarker::from(window_delegate.window());
+      match window_delegate
+        .window()
+        .screen()
+        .or_else(|| NSScreen::mainScreen(mtm))
+      {
+        Some(screen) => screen.visibleFrame(),
+        None => return,
+      }
+    } else {
+      ivars.standard_frame.get().unwrap_or(DEFAULT_STANDARD_FRAME)
+    };
+    window_delegate
+      .window()
+      .setFrame_display_animate(target, true, true);
   });
 }
 

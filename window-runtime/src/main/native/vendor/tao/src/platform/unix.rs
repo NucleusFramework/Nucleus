@@ -153,7 +153,7 @@ pub trait WindowBuilderExtUnix {
   fn with_skip_taskbar(self, skip: bool) -> WindowBuilder;
   /// Set this window as a transient dialog for `parent`
   /// <https://gtk-rs.org/gtk3-rs/stable/latest/docs/gdk/struct.Window.html#method.set_transient_for>
-  fn with_transient_for(self, parent: &impl gtk::glib::IsA<gtk::Window>) -> WindowBuilder;
+  fn with_transient_for(self, parent: &impl gtk::glib::object::IsA<gtk::Window>) -> WindowBuilder;
 
   /// Nucleus patch: build this window as a `GTK_WINDOW_POPUP` transient for
   /// `parent`. On Wayland GDK maps it as a `wl_subsurface` of the parent,
@@ -161,7 +161,7 @@ pub trait WindowBuilderExtUnix {
   /// xdg-shell (`gtk_window_move` → `wl_subsurface.set_position`, not
   /// clipped to the parent). On X11 it is an override-redirect window.
   /// For cursor-following overlays such as drag ghosts.
-  fn with_popup_transient_for(self, parent: &impl gtk::glib::IsA<gtk::Window>) -> WindowBuilder;
+  fn with_popup_transient_for(self, parent: &impl gtk::glib::prelude::IsA<gtk::Window>) -> WindowBuilder;
 
   /// Whether to enable or disable the internal draw for transparent window.
   ///
@@ -218,14 +218,17 @@ impl WindowBuilderExtUnix for WindowBuilder {
     self
   }
 
-  fn with_transient_for(mut self, parent: &impl gtk::glib::IsA<gtk::Window>) -> WindowBuilder {
-    use gtk::glib::Cast;
+  fn with_transient_for(
+    mut self,
+    parent: &impl gtk::glib::object::IsA<gtk::Window>,
+  ) -> WindowBuilder {
+    use gtk::glib::object::Cast;
     self.platform_specific.parent = Parent::ChildOf(parent.clone().upcast());
     self
   }
 
-  fn with_popup_transient_for(mut self, parent: &impl gtk::glib::IsA<gtk::Window>) -> WindowBuilder {
-    use gtk::glib::Cast;
+  fn with_popup_transient_for(mut self, parent: &impl gtk::glib::prelude::IsA<gtk::Window>) -> WindowBuilder {
+    use gtk::glib::prelude::Cast;
     self.platform_specific.popup_transient_for = Some(parent.clone().upcast());
     self
   }

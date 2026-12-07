@@ -6,8 +6,8 @@ tao should take.
 
 ## Pinned upstream version
 
-- **tao**: `0.37.3` (crates.io), taken by the bumps from 0.35.0 to 0.37.2 and
-  then to 0.37.3.
+- **tao**: `0.38.0` (crates.io), taken by the bumps from 0.35.0 to 0.37.2,
+  then to 0.37.3, then to 0.38.0.
 - Pristine source: the `.crate` from crates.io, checked against the checksum in
   the crates.io index. Cargo never downloads it here, since `[patch.crates-io]`
   points tao at `../tao/`:
@@ -30,8 +30,8 @@ differs between `../tao/` and pristine tao at the pinned version. To see them,
 from `window-runtime/src/main/native`:
 
 ```bash
-W=$(mktemp -d) && fetch_tao 0.37.3 "$W/crates"
-diff -ruN --exclude=target "$W/crates/tao-0.37.3" vendor/tao
+W=$(mktemp -d) && fetch_tao 0.38.0 "$W/crates"
+diff -ruN --exclude=target "$W/crates/tao-0.38.0" vendor/tao
 ```
 
 The 0.35.0 tree kept a numbered patch series (`0001`–`0019`). It covered
@@ -52,6 +52,28 @@ macOS, main-thread window methods (#1420), redraws queued while the handler
 runs (#1386) and the maximizable fix (#1411); on Windows, logical positions
 matched to the closest monitor (#1397), `drag_window` from other threads
 (#1400, minus its early return: see the Windows table) and size constraints for undecorated windows with shadows (#1436).
+
+**0.38.0** changed no row's outcome: every Nucleus change re-applied with the
+same meaning. What it took from upstream, and what that cost Nucleus:
+
+- gtk-rs 0.19 (#1332), which is built on glib **0.22**: `../../Cargo.toml` pins
+  `gtk`, `gdkx11-sys` and `gdkwayland-sys` to 0.19 and `glib` to 0.22 (a
+  `glib = "0.19"` builds a second glib whose `ToGlibPtr` gtk's types do not
+  implement). glib 0.22 has no `MainContext::channel`, so upstream's window
+  request channel is an `async_channel` drained by a `spawn_local` task:
+  Nucleus's own requests (`PopupAnchor`, `SetImeCursorArea`, `SetImeAllowed`)
+  use `send_blocking` like upstream's (a plain `send` only builds a future and
+  sends nothing), its request handler is upstream's `handle_window_request`
+  closure, and `IsA` / `Cast` are imported from `glib::prelude`. The drain loop
+  of #814 still sees pending requests through `gtk::events_pending()`.
+- MSRV 1.92, and objc2 0.3.2 (#1418), which removed a now-redundant `unsafe`
+  block from `set_maximized_async`; Nucleus's version of that function drops it
+  too.
+- Windows: the event loop no longer blocks on a user event that is not queued
+  yet (#1394), and a re-entrant `WM_PAINT` while the IME takes focus logs a
+  warning instead of panicking (#1410). Both sit in `event_loop.rs` outside the
+  IMM32 code Nucleus replaces, so they cover Nucleus's input method too.
+- Android and iOS changes (#1311, #1444, #1376), unused by Nucleus.
 
 **Upstream**: *send* (a bug in stock tao that a small, self-contained PR would
 fix), *maybe* (useful, but needs new public API or a design discussion first),
@@ -75,7 +97,7 @@ is what was found in tao's issues, PRs and `dev` branch on 2026-11-17.
 | Drain the draw queue; never park with redraws pending (old `0004`) | 66b34a26a | kept | send | Open upstream work: #1335 / #1336. Comment there instead of a duplicate PR. |
 | Real X server timestamp for focus and restore (old `0005`) | 1b582e9e9 | kept | send | Related: tauri#6310, tauri#5974. Mutter ignores the requests without it. |
 | Native GTK CSD shadow on undecorated Wayland windows (hidden title bar) | de5e20ff9 | kept | maybe | Tauri users ask for a native shadow; needs API design. |
-| Discrete wheel scroll gives a unit delta | f81fca49e | kept | send | The bug is in stock 0.37.3 (no `SMOOTH_SCROLL_MASK` handling). |
+| Discrete wheel scroll gives a unit delta | f81fca49e | kept | send | The bug is in stock 0.38.0 (no `SMOOTH_SCROLL_MASK` handling). |
 | Empty, reversible click-through input region (old `0006`) | d1aa1d3a9 | kept | send | Open upstream work: #1409, #1204, #1425. Offer the empty-region part. |
 | Force one window onto X11 in a Wayland session | 446c3237b | kept | no | |
 | Input method: `IMMulticontext`, preedit/commit events, filter-first key path, press/release pairing, `set_ime_position` | 3d58c5279, 7bc9ea602, 105b6c9e3 | kept | split | The `IMMulticontext` switch and `set_ime_position`: send (CJK input does not work in stock tao). Preedit/commit events: maybe, needs a cross-platform `Ime` event. WebKit runs its own input context, so offer it opt-in. |
@@ -212,7 +234,7 @@ no longer exists; on the 0.37.2 bump that was `windows/minimal_ime.rs`.) From
 `window-runtime/src/main/native`:
 
 ```bash
-OLD=0.37.3 NEW=0.38.0   # the pinned version, and the one to move to
+OLD=0.38.0 NEW=0.38.1   # the pinned version, and the one to move to
 NATIVE=$PWD W=$(mktemp -d)
 fetch_tao $OLD "$W/crates" && fetch_tao $NEW "$W/crates"
 cd "$W" && git init -q -b base tree && cd tree
