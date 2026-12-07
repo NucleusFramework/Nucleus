@@ -80,6 +80,28 @@ public object TaoSceneTestBattery {
             results += CaseResult(name, failure)
         }
 
+        fun runGraphicsDeviceLossTest(name: String, test: TaoGraphicsDeviceLossTest.() -> Unit) {
+            run("TaoGraphicsDeviceLossTest: $name") {
+                val suite = TaoGraphicsDeviceLossTest()
+                suite.resetLoss()
+                try {
+                    suite.test()
+                } finally {
+                    suite.resetLoss()
+                }
+            }
+        }
+
+        runGraphicsDeviceLossTest("a loss without windows is delivered once to the current listener") {
+            `a loss without windows is delivered once to the current listener`()
+        }
+        runGraphicsDeviceLossTest("a loss reported before registration is delivered on registration") {
+            `a loss reported before registration is delivered on registration`()
+        }
+        runGraphicsDeviceLossTest("a new run clears both the listener and the deduplication state") {
+            `a new run clears both the listener and the deduplication state`()
+        }
+
         run("TaoKeyMappingTest: mac layout-aware path maps produced characters over physical position") {
             TaoKeyMappingTest().`mac layout-aware path maps produced characters over physical position`()
         }

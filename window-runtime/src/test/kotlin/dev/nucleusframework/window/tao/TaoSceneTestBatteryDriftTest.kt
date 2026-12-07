@@ -72,6 +72,7 @@ import kotlin.test.fail
 class TaoSceneTestBatteryDriftTest {
     private val batteryClasses: List<Class<*>> =
         listOf(
+            TaoGraphicsDeviceLossTest::class.java,
             TaoKeyMappingTest::class.java,
             NativePopupLayersTest::class.java,
             dev.nucleusframework.window.tao.popup.MacPopupPictureCullTest::class.java,
