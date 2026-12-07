@@ -230,8 +230,9 @@ static uint32_t find_parent_le32_property(io_service_t start, CFStringRef key) {
         io_service_t parent = 0;
         kern_return_t kr = IORegistryEntryGetParentEntry(current, kIOServicePlane, &parent);
         IOObjectRelease(current);
-        if (kr != KERN_SUCCESS) break;
-        current = parent;
+        // The root has no parent: current is released, so it must not be
+        // released again below (a second release is an EXC_GUARD, #1046)
+        current = (kr == KERN_SUCCESS) ? parent : 0;
         depth++;
     }
     if (current) IOObjectRelease(current);
