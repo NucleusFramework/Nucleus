@@ -121,6 +121,12 @@ public object TaoSceneTestBattery {
         run("TaoKeyMappingTest: linux keypad keys carry numpad location") {
             TaoKeyMappingTest().`linux keypad keys carry numpad location`()
         }
+        run("TaoKeyMappingTest: linux keypad with num lock off maps to xtoolkit navigation codes") {
+            TaoKeyMappingTest().`linux keypad with num lock off maps to xtoolkit navigation codes`()
+        }
+        run("TaoKeyMappingTest: linux keypad with num lock on maps to keypad digits") {
+            TaoKeyMappingTest().`linux keypad with num lock on maps to keypad digits`()
+        }
         run("TaoKeyMappingTest: linux navigation space caps lock and punctuation") {
             TaoKeyMappingTest().`linux navigation space caps lock and punctuation`()
         }

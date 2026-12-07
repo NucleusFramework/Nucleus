@@ -25,7 +25,9 @@
 #include <cstdio>
 #include <cmath>
 #include <condition_variable>
+#include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -185,6 +187,7 @@ struct Session : std::enable_shared_from_this<Session> {
     ComPtr<IDXGIKeyedMutex> keyedMutex;
     UINT texWidth = 0, texHeight = 0;
 
+    bool localFile = false;
     std::thread render;
     HANDLE timer = nullptr;
     std::atomic<bool> running{false};
@@ -712,6 +715,7 @@ std::shared_ptr<Session> open(jlong id, const std::wstring& uri, bool audioOnly,
     auto s = std::make_shared<Session>(id);
     s->device = device;
     s->audioOnly = audioOnly;
+    s->localFile = std::filesystem::path(uri).is_absolute();
 
     ComPtr<IMFMediaEngineClassFactory> factory;
     ComPtr<IMFAttributes> attrs;
@@ -925,6 +929,37 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMed
                                                                                                  jlong id) {
     auto s = find(id);
     return s ? static_cast<jlong>(s->seekableEnd.load()) : -1;
+}
+
+JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nBufferedRanges(
+    JNIEnv* e, jclass, jlong id) {
+    auto s = find(id);
+    if (!s) return nullptr;
+    std::vector<jdouble> pairs;
+    {
+        std::lock_guard<std::mutex> lock(s->lock);
+        if (!s->engine || !s->ready) return nullptr;
+        const double duration = s->engine->GetDuration();
+        if (s->localFile && std::isfinite(duration) && duration > 0) {
+            pairs = {0.0, duration};
+        } else {
+            ComPtr<IMFMediaTimeRange> ranges;
+            if (FAILED(s->engine->GetBuffered(&ranges)) || !ranges) return nullptr;
+            const DWORD count = ranges->GetLength();
+            if (count > INT32_MAX / 2) return nullptr;
+            for (DWORD i = 0; i < count; ++i) {
+                double start, end;
+                if (SUCCEEDED(ranges->GetStart(i, &start)) && SUCCEEDED(ranges->GetEnd(i, &end))) {
+                    pairs.push_back(start);
+                    pairs.push_back(end);
+                }
+            }
+        }
+    }
+    const auto size = static_cast<jsize>(pairs.size());
+    jdoubleArray out = e->NewDoubleArray(size);
+    if (out && size) e->SetDoubleArrayRegion(out, 0, size, pairs.data());
+    return out;
 }
 
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nStats(JNIEnv* e, jclass,

@@ -9,6 +9,8 @@ import androidx.compose.ui.text.TextStyle
 import dev.nucleusframework.mediaplayer.util.PipResult
 import io.github.vinceglb.filekit.PlatformFile
 
+private const val SLIDER_UNITS_PER_PERCENT = 10f
+
 /**
  * Represents the state and controls for a video player. This class provides properties
  * and methods to manage video playback, including play, pause, stop, seeking, and more.
@@ -58,6 +60,26 @@ public interface VideoPlayerState {
      */
     public var loop: Boolean
     public var playbackSpeed: Float
+
+    /** Whether the current source can report [bufferedRanges], even when its buffer is empty. */
+    public val isBufferedRangeSupported: Boolean get() = false
+
+    /**
+     * Buffered time spans in seconds, sorted and merged where they touch. Android reports the span
+     * from the playhead to its buffered position. Other engines can report gaps after a seek.
+     * On Linux, [isBufferedRangeSupported] is false for streams that only report a buffer-fill level.
+     */
+    public val bufferedRanges: List<BufferedRange> get() = emptyList()
+
+    /**
+     * End of the span at [currentTime], as a percentage of [duration]. A gap ends the indicator at
+     * the playhead. The result is zero without a known duration or range support.
+     */
+    public val bufferedPercentage: Float
+        get() = if (isBufferedRangeSupported) bufferedRanges.bufferedPercentageAt(currentTime, duration) else 0f
+
+    /** [bufferedPercentage] on the same 0–1000 scale as [sliderPos]. */
+    public val bufferedSliderPos: Float get() = bufferedPercentage * SLIDER_UNITS_PER_PERCENT
 
     /** Frames shown and dropped, and media buffered ahead, since the media opened (a snapshot: poll it). */
     public val stats: PlaybackStats get() = PlaybackStats()
@@ -435,6 +457,9 @@ public data class PreviewableVideoPlayerState(
     override var onPlaybackEnded: (() -> Unit)? = null,
     override var onRestart: (() -> Unit)? = null,
 ) : VideoPlayerState {
+    override var isBufferedRangeSupported: Boolean = false
+    override var bufferedRanges: List<BufferedRange> = emptyList()
+
     // A real playback, made only if something asks for it: previews never do.
     override val playback: MediaPlaybackState by lazy { createMediaPlaybackState() }
 

@@ -2,8 +2,11 @@ package dev.nucleusframework.webview.web
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -17,14 +20,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.nucleusframework.webview.jsbridge.WebViewJsBridge
 import dev.nucleusframework.webview.request.WebRequest
 import dev.nucleusframework.webview.request.WebRequestInterceptResult
 import dev.nucleusframework.webview.setting.WebSettings
+import java.util.WeakHashMap
 
-/** Hosts an `android.webkit.WebView` in an `AndroidView`, with [content] drawn over it. */
+/**
+ * Hosts an `android.webkit.WebView` in an `AndroidView`, with [content] drawn over it.
+ *
+ * A WebView made by [defaultWebViewFactory] is destroyed when this composable leaves. One made by
+ * any other [factory] (or [LocalWebViewFactory]) belongs to the app (#1000): it is detached from
+ * the layout but left alive, so the factory can hand the same WebView back later (a screen
+ * navigated back to) with its page, history and scroll intact. Coming back with content equal to
+ * what that WebView last loaded does not load it again. The app destroys it when it drops it.
+ */
 @Composable
 public actual fun ActualWebView(
     state: WebViewState,
@@ -44,6 +55,7 @@ public actual fun ActualWebView(
         onCreated = onCreated,
         onDispose = onDispose,
         factory = { ctx -> factory(WebViewFactoryParam(ctx)) },
+        ownsWebView = isDefaultWebViewFactory(factory),
         content = content,
     )
 }
@@ -65,86 +77,145 @@ private fun AndroidWebViewContainer(
     onCreated: (WebView) -> Unit,
     onDispose: (WebView) -> Unit,
     factory: (Context) -> WebView,
+    ownsWebView: Boolean,
     content: @Composable () -> Unit,
 ) {
-    if (LocalWebViewFactory.current != null) {
-        val context = LocalContext.current
-        BoxWithConstraints(modifier) {
-            val scope = rememberCoroutineScope()
-            // Still need to create the native webview to satisfy onCreated and state.webView
-            // But don't show it. Note: WebView might need a real context.
-            // In tests, the context from the factory should be fine.
-            remember(state) {
+    // A WebView from LocalWebViewFactory is shown like any other (#1000), not swapped for a
+    // hidden, test-only one.
+    BoxWithConstraints(modifier) {
+        val width =
+            if (constraints.hasFixedWidth) {
+                ViewGroup.LayoutParams.MATCH_PARENT
+            } else {
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+        val height =
+            if (constraints.hasFixedHeight) {
+                ViewGroup.LayoutParams.MATCH_PARENT
+            } else {
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+
+        val layoutParams = FrameLayout.LayoutParams(width, height)
+        val client = remember { AndroidWebViewClient(state, navigator) }
+        val fileChooser = rememberAndroidFileChooser()
+        val permissions = remember { AndroidPermissionRequests() }
+        val chromeClient = remember { AndroidWebChromeClient(state, navigator, fileChooser, permissions) }
+        val scope = rememberCoroutineScope()
+        val host = remember { Any() }
+
+        AndroidView(
+            factory = { context ->
                 factory(context).apply {
+                    // A kept WebView may still sit in the holder of the composition it is
+                    // leaving (released after this one is created, in the same frame).
+                    (parent as? ViewGroup)?.removeView(this)
+                    AndroidWebViewHosts.attach(this, host)
                     onCreated(this)
-                    val androidWebView =
-                        AndroidWebView(
-                            nativeWebView = this,
-                            scope = scope,
-                            webViewJsBridge = webViewJsBridge,
-                        )
+
+                    this.layoutParams = layoutParams
+                    this.webViewClient = client
+                    this.webChromeClient = chromeClient
+
+                    configureSettings(this, state.webSettings)
+                    setBackgroundColor(state.webSettings.backgroundColor.toArgb())
+
+                    val androidWebView = AndroidWebView(this, scope, webViewJsBridge)
+                    syncFromLoadedPage(this, state, navigator)
                     state.webView = androidWebView
                     webViewJsBridge?.webView = androidWebView
                 }
-            }
-            content()
-        }
-    } else {
-        BoxWithConstraints(modifier) {
-            val width =
-                if (constraints.hasFixedWidth) {
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                } else {
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                }
-            val height =
-                if (constraints.hasFixedHeight) {
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                } else {
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                }
-
-            val layoutParams = FrameLayout.LayoutParams(width, height)
-            val client = remember { AndroidWebViewClient(state, navigator) }
-            val chromeClient = remember { AndroidWebChromeClient(state, navigator) }
-            val scope = rememberCoroutineScope()
-
-            AndroidView(
-                factory = { context ->
-                    factory(context).apply {
-                        onCreated(this)
-
-                        this.layoutParams = layoutParams
-                        this.webViewClient = client
-                        this.webChromeClient = chromeClient
-
-                        configureSettings(this, state.webSettings)
-                        setBackgroundColor(state.webSettings.backgroundColor.toArgb())
-
-                        val androidWebView = AndroidWebView(this, scope, webViewJsBridge)
-                        state.webView = androidWebView
-                        webViewJsBridge?.webView = androidWebView
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-                update = { webView ->
-                    webView.layoutParams = layoutParams
-                    configureSettings(webView, state.webSettings)
-                    webView.setBackgroundColor(state.webSettings.backgroundColor.toArgb())
-                },
-                onRelease = { webView ->
+            },
+            modifier = Modifier.fillMaxSize(),
+            update = { webView ->
+                webView.layoutParams = layoutParams
+                configureSettings(webView, state.webSettings)
+                webView.setBackgroundColor(state.webSettings.backgroundColor.toArgb())
+            },
+            onRelease = { webView ->
+                permissions.denyAll()
+                // Another composition already took this kept WebView over: it is theirs.
+                if (AndroidWebViewHosts.detach(webView, host)) {
                     state.webView = null
                     webViewJsBridge?.webView = null
-                    webView.stopLoading()
                     webView.webChromeClient = null
-                    webView.destroy()
-                    onDispose(webView)
-                },
-            )
-            content()
-        }
+                    if (ownsWebView) {
+                        webView.stopLoading()
+                        webView.destroy()
+                    } else {
+                        // Kept by the app: alive, but no longer reporting to this
+                        // composition's state and navigator, and out of the layout.
+                        webView.webViewClient = WebViewClient()
+                        (webView.parent as? ViewGroup)?.removeView(webView)
+                    }
+                }
+                onDispose(webView)
+            },
+        )
+        content()
     }
 }
+
+/**
+ * The composition each WebView is shown by, and the content it last loaded: a kept WebView
+ * outlives the compositions that show it (#1000). Main thread only.
+ */
+internal object AndroidWebViewHosts {
+    private val hosts = WeakHashMap<WebView, Any>()
+    private val loadedContent = WeakHashMap<WebView, WebContent>()
+
+    fun attach(
+        webView: WebView,
+        host: Any,
+    ) {
+        hosts[webView] = host
+    }
+
+    /** Forgets [host] if it still shows [webView]; false when another composition took it over. */
+    fun detach(
+        webView: WebView,
+        host: Any,
+    ): Boolean {
+        if (hosts[webView] !== host) return false
+        hosts.remove(webView)
+        return true
+    }
+
+    fun loadedContent(webView: WebView): WebContent? = loadedContent[webView]
+
+    fun setLoadedContent(
+        webView: WebView,
+        content: WebContent,
+    ) {
+        loadedContent[webView] = content
+    }
+}
+
+/**
+ * A kept WebView comes back with a page already loaded, whose events were reported to the previous
+ * composition: a new [state] would otherwise stay Initializing with no URL or title.
+ */
+private fun syncFromLoadedPage(
+    webView: WebView,
+    state: WebViewState,
+    navigator: WebViewNavigator,
+) {
+    val url = webView.url ?: return
+    state.lastLoadedUrl = url
+    state.pageTitle = webView.title
+    val progress = webView.progress
+    state.loadingState =
+        if (progress >= FULL_PROGRESS) {
+            LoadingState.Finished
+        } else {
+            LoadingState.Loading(progress / FULL_PROGRESS.toFloat())
+        }
+    navigator.canGoBack = webView.canGoBack()
+    navigator.canGoForward = webView.canGoForward()
+}
+
+/** `WebView.getProgress()` of a finished page. */
+private const val FULL_PROGRESS = 100
 
 private fun configureSettings(
     webView: WebView,
@@ -275,8 +346,24 @@ private class AndroidWebViewClient(
 private class AndroidWebChromeClient(
     private val state: WebViewState,
     private val navigator: WebViewNavigator,
+    private val fileChooser: AndroidFileChooser,
+    private val permissions: AndroidPermissionRequests,
 ) : WebChromeClient() {
     private var lastUrl: String? = null
+
+    override fun onPermissionRequest(request: PermissionRequest) {
+        permissions.handle(request, state.onPermissionRequest)
+    }
+
+    override fun onPermissionRequestCanceled(request: PermissionRequest) {
+        permissions.cancel(request)
+    }
+
+    override fun onShowFileChooser(
+        webView: WebView,
+        filePathCallback: ValueCallback<Array<Uri>>,
+        fileChooserParams: FileChooserParams,
+    ): Boolean = fileChooser.show(filePathCallback, fileChooserParams)
 
     override fun onReceivedTitle(
         view: WebView,

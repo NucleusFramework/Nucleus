@@ -57,7 +57,7 @@ internal class MacPlaybackSession(
     id: Long,
     listener: SessionListener,
     videoSink: (() -> DesktopVideoSink)?,
-) : NativePlaybackSession(id, listener, videoSink) {
+) : NativePlaybackSession(id, listener, videoSink, MacMediaBridge::nBufferedRanges) {
     override fun play() = MacMediaBridge.nPlay(id)
 
     override fun pause() = MacMediaBridge.nPause(id)

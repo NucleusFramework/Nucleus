@@ -61,6 +61,8 @@ class LinuxWebViewTortureTest :
 
     @Test fun `a WebView moved to another parent is recreated alive`() = scenario("rehost")
 
+    @Test fun `a WebView from LocalWebViewFactory is shown and kept alive`() = scenario("factory-keep-alive")
+
     @Test fun `typed keys and edit shortcuts reach the page`() = scenario("keyboard")
 
     @Test fun `the page background is not overridden`() = scenario("page-background")
@@ -74,6 +76,8 @@ class LinuxWebViewTortureTest :
     @Test fun `the JS bridge survives location hash changes`() = scenario("hash-bridge")
 
     @Test fun `a right click opens the context menu without crashing`() = scenario("context-menu")
+
+    @Test fun `media streams and permission requests work on WebKitGTK`() = scenario("webrtc")
 
     @Test fun `the app exits cleanly while Compose holds the keyboard over a WebView`() =
         scenario("exit-focused", timeoutS = 60) { exitCode, _ ->

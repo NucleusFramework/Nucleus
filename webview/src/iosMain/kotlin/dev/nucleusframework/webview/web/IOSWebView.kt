@@ -29,6 +29,22 @@ internal class IOSWebView(
         initWebView()
     }
 
+    private var hasLoaded = false
+
+    /**
+     * A `WKWebView` kept by the app coming back to a new composition (#1033) gets the state's
+     * content again as its first load: skipped when it is what this view last loaded, so the page
+     * the user left is the one they come back to.
+     */
+    override suspend fun loadContent(content: WebContent) {
+        val isFirst = !hasLoaded
+        hasLoaded = true
+        if (content is WebContent.NavigatorOnly) return
+        if (isFirst && IosLoadedContent[nativeWebView] == content) return
+        IosLoadedContent[nativeWebView] = content
+        super.loadContent(content)
+    }
+
     override fun canGoBack(): Boolean = nativeWebView.canGoBack
 
     override fun canGoForward(): Boolean = nativeWebView.canGoForward
@@ -261,5 +277,27 @@ internal class IOSWebView(
             scriptMessageHandler = jsMessageHandler,
             name = IOS_JS_BRIDGE_HANDLER_NAME,
         )
+    }
+}
+
+/**
+ * The content each `WKWebView` last loaded: one the app keeps outlives the composition that
+ * loaded it (#1033). Held weakly, main thread only.
+ */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+internal object IosLoadedContent {
+    private val entries = mutableListOf<Pair<kotlin.native.ref.WeakReference<WKWebView>, WebContent>>()
+
+    operator fun get(webView: WKWebView): WebContent? {
+        entries.removeAll { it.first.get() == null }
+        return entries.firstOrNull { it.first.get() === webView }?.second
+    }
+
+    operator fun set(
+        webView: WKWebView,
+        content: WebContent,
+    ) {
+        entries.removeAll { it.first.get().let { view -> view == null || view === webView } }
+        entries += kotlin.native.ref.WeakReference(webView) to content
     }
 }

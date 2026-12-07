@@ -59,7 +59,7 @@ internal class WindowsPlaybackSession(
     id: Long,
     listener: SessionListener,
     videoSink: (() -> DesktopVideoSink)?,
-) : NativePlaybackSession(id, listener, videoSink) {
+) : NativePlaybackSession(id, listener, videoSink, WindowsMediaBridge::nBufferedRanges) {
     override fun play() = WindowsMediaBridge.nPlay(id)
 
     override fun pause() = WindowsMediaBridge.nPause(id)

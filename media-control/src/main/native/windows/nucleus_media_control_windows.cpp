@@ -519,8 +519,10 @@ Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeConfig
     }
 
     if (!g_initialized) {
-        HRESULT hr = RoInitialize(RO_INIT_MULTITHREADED);
-        if (FAILED(hr) && hr != RPC_E_CHANGED_MODE && hr != S_FALSE) return;
+        // Keep a process-wide MTA alive instead of joining the caller's thread to it: the caller may
+        // be a UI thread (Tao's event loop) whose later OleInitialize would fail with RPC_E_CHANGED_MODE.
+        CO_MTA_USAGE_COOKIE cookie = nullptr;
+        if (FAILED(CoIncrementMTAUsage(&cookie))) return;
         g_initialized = true;
     }
 

@@ -11,7 +11,8 @@
         { "name": "nativeOnJsResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnCookiesResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] },
-        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] }
+        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] },
+        { "name": "nativeOnPermissionRequest", "parameterTypes": ["long", "long", "java.lang.String", "int"] }
       ]
     },
     {
@@ -39,7 +40,8 @@
         { "name": "nativeOnJsResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnCookiesResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] },
-        { "name": "nativeOnCreateFailed", "parameterTypes": ["long", "int"] }
+        { "name": "nativeOnCreateFailed", "parameterTypes": ["long", "int"] },
+        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] }
       ]
     },
     {
@@ -117,7 +119,8 @@
         { "name": "nativeOnJsResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnCookiesResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] },
-        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] }
+        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] },
+        { "name": "nativeOnPermissionRequest", "parameterTypes": ["long", "long", "java.lang.String", "int"] }
       ]
     },
     {
@@ -139,7 +142,8 @@
         { "name": "nativeOnJsResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnCookiesResult", "parameterTypes": ["long", "long", "java.lang.String"] },
         { "name": "nativeOnScreenshotResult", "parameterTypes": ["long", "long", "byte[]"] },
-        { "name": "nativeOnCreateFailed", "parameterTypes": ["long", "int"] }
+        { "name": "nativeOnCreateFailed", "parameterTypes": ["long", "int"] },
+        { "name": "nativeOnLoadError", "parameterTypes": ["long", "long", "int", "java.lang.String"] }
       ]
     }
   ]

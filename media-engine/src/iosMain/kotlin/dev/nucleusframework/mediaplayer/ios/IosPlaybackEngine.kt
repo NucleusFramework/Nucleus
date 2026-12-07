@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.AudioMode
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
@@ -251,6 +252,12 @@ internal class IosPlaybackSession(
     private var endObserver: Any? = null
     private var failObserver: Any? = null
     private var errorLogObserver: Any? = null
+
+    @Volatile
+    override var bufferedRanges: List<BufferedRange> = emptyList()
+        private set
+
+    private var rangesObserver: NSObject? = null
     private var statusObserver: NSObject? = null
     private var controlObserver: NSObject? = null
 
@@ -334,6 +341,18 @@ internal class IosPlaybackSession(
                         AVPlayerItemStatusFailed -> fail(i.error)
                         else -> Unit
                     }
+                }
+            }
+        rangesObserver =
+            i.observe("loadedTimeRanges", initial = true) {
+                onMain {
+                    bufferedRanges =
+                        i.loadedTimeRanges.mapNotNull { value ->
+                            (value as? NSValue)?.CMTimeRangeValue?.useContents {
+                                val from = CMTimeGetSeconds(start.readValue())
+                                BufferedRange(from, from + CMTimeGetSeconds(duration.readValue()))
+                            }
+                        }
                 }
             }
         controlObserver =
@@ -788,6 +807,8 @@ internal class IosPlaybackSession(
                 metadataOutput?.setDelegate(null, null)
                 tracks.release()
                 item?.audioMix = null
+                rangesObserver?.let { item?.removeObserver(it, forKeyPath = "loadedTimeRanges") }
+                rangesObserver = null
                 statusObserver?.let { item?.removeObserver(it, forKeyPath = "status") }
                 controlObserver?.let { p?.removeObserver(it, forKeyPath = "timeControlStatus") }
                 item?.cancelPendingSeeks()

@@ -29,8 +29,8 @@ public object GraalVmInitializer {
             // On Windows/Linux SVM eliminates the call, avoiding an undefined-symbol link error.
             PlatformEncodingInitializer.initialize()
 
-            // `graalvm { headless = true }` bakes -Djava.awt.headless=true, but native-image keeps
-            // `-D` options at build time only. Restore it so AWT stays headless at run time.
+            // `graalvm { headless = true }` passes -Dnucleus.graalvm.headless=true, but native-image
+            // keeps `-D` options at build time only. Restore it so AWT stays headless at run time.
             if (BuildTimeProperties.headless) {
                 setIfAbsent(BuildTimeProperties.HEADLESS_PROPERTY, "true")
             }

@@ -42,6 +42,7 @@ kotlin {
         namespace = "dev.nucleusframework.webview"
         compileSdk = 37
         minSdk = 21
+        withHostTest {}
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
@@ -85,6 +86,11 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.coroutines.android)
+            // <input type=file>: the system picker through the Activity Result registry (#1002).
+            implementation(libs.androidx.activity.compose)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(kotlin("test-junit"))
         }
     }
 }

@@ -48,6 +48,7 @@ abstract class LinuxTrayTestBase {
     internal fun linuxOnly(block: () -> Unit) {
         if (!LinuxTestBus.isAvailable) return
         panel // set up the private bus before any tray connects
+        LinuxTestDisplay.isolated
         block()
     }
 
@@ -250,5 +251,21 @@ abstract class LinuxTrayTestBase {
             (props as Map<String, Variant>).mapValues { it.value.value },
             (children as List<Variant>).map { panelNode(it.value) },
         )
+    }
+}
+
+/**
+ * Points the trays' native `DISPLAY` at a private Xvfb, or turns the XEmbed fallback off when there
+ * is none: with no StatusNotifierItem host (several tests stop the watcher) a tray falls back to
+ * XEmbed, which must never dock into the desktop the tests run on.
+ */
+internal object LinuxTestDisplay {
+    val isolated: Boolean by lazy {
+        if (PrivateXServer.isAvailable) {
+            ProcessEnv.set("DISPLAY", PrivateXServer.display)
+        } else {
+            ProcessEnv.set("NUCLEUS_TRAY_XEMBED", "0")
+        }
+        true
     }
 }

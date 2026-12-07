@@ -161,6 +161,13 @@ private fun NativeWebView.isLiveBackend(): Boolean =
  * Outside a Tao [dev.nucleusframework.application.DecoratedWindow],
  * [NativeView] falls back to an empty box — the WebView only works with
  * the Tao backend.
+ *
+ * A backend made by [defaultWebViewFactory] is destroyed when this composable leaves. One handed
+ * out by any other [factory] (or [LocalWebViewFactory]) belongs to the app (#1033): it leaves the
+ * window but stays alive, so the factory can return it to a later composition (a screen navigated
+ * back to) with its page and history intact; content equal to what it last loaded is not loaded
+ * again. Such a backend must come back in the window it was created for (WebView2 is bound to it),
+ * and be shown by one WebView at a time. The app destroys it once it drops it.
  */
 @Composable
 public actual fun ActualWebView(
@@ -182,6 +189,8 @@ public actual fun ActualWebView(
         } else {
             0L
         }
+
+    val ownsWebView = isDefaultWebViewFactory(factory)
 
     // Keyed by name (not identity) so a remembered bridge never recreates the
     // WebView, while a late-arriving bridge still gets its document-start script.
@@ -358,10 +367,24 @@ public actual fun ActualWebView(
         }
     }
 
+    DisposableEffect(nativeWebView, state) {
+        nativeWebView.setPermissionRequestHandler { request ->
+            val handler = state.onPermissionRequest
+            if (handler != null) {
+                handler(request)
+            } else {
+                request.deny()
+            }
+        }
+        onDispose {
+            nativeWebView.setPermissionRequestHandler(null)
+        }
+    }
+
     // NativeView keeps the platform view its factory made first: a new backend for the same
     // call site needs a new NativeView, or it never gets its bounds.
     key(nativeWebView) {
-        PlatformWebView(nativeWebView, modifier, onCreated, content)
+        PlatformWebView(nativeWebView, keepAlive = !ownsWebView, modifier, onCreated, content)
     }
 
     DisposableEffect(nativeWebView) {
@@ -372,7 +395,9 @@ public actual fun ActualWebView(
             if (webViewJsBridge?.webView?.nativeWebView === nativeWebView) webViewJsBridge.webView = null
             (state.cookieManager as? DesktopCookieManager)?.detach(nativeWebView)
             currentOnDispose(nativeWebView)
-            nativeWebView.destroy()
+            // Kept by the app: alive for the composition that takes it next (NativeView took it
+            // out of the window).
+            if (ownsWebView) nativeWebView.destroy()
         }
     }
 }
@@ -380,6 +405,7 @@ public actual fun ActualWebView(
 @Composable
 private fun PlatformWebView(
     nativeWebView: NativeWebView,
+    keepAlive: Boolean,
     modifier: Modifier,
     onCreated: (NativeWebView) -> Unit,
     content: @Composable () -> Unit,
@@ -388,7 +414,7 @@ private fun PlatformWebView(
     val macosWebView = nativeWebView as? MacOsWebKitNativeWebView
     val windowsWebView = nativeWebView as? WindowsWebView2NativeWebView
     when {
-        linuxWebView != null && LocalWebViewFactory.current == null -> {
+        linuxWebView != null -> {
             NativeView(
                 factory = { linuxWebView.asPlatformView() },
                 modifier = modifier,
@@ -399,7 +425,7 @@ private fun PlatformWebView(
                 onCreated(nativeWebView)
             }
         }
-        macosWebView != null && LocalWebViewFactory.current == null -> {
+        macosWebView != null -> {
             NativeView(
                 factory = { macosWebView.asPlatformView() },
                 modifier = modifier,
@@ -410,9 +436,9 @@ private fun PlatformWebView(
                 onCreated(nativeWebView)
             }
         }
-        windowsWebView != null && LocalWebViewFactory.current == null -> {
+        windowsWebView != null -> {
             NativeView(
-                factory = { windowsWebView.asPlatformView() },
+                factory = { windowsWebView.asPlatformView(keepAlive) },
                 modifier = modifier,
                 update = { },
                 content = content,
@@ -422,7 +448,7 @@ private fun PlatformWebView(
             }
         }
         else -> {
-            // Test factory / unsupported / no-op: empty layout slot + overlay.
+            // Unsupported platform or no engine (no-op backend): empty layout slot + overlay.
             Box(modifier) {
                 LaunchedEffect(nativeWebView) {
                     onCreated(nativeWebView)

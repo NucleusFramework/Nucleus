@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.nucleusframework.webview.cookie.CookieManager
 import dev.nucleusframework.webview.cookie.WebViewCookieManager
+import dev.nucleusframework.webview.permission.WebPermissionRequest
 import dev.nucleusframework.webview.setting.WebSettings
 
 /**
@@ -44,6 +45,16 @@ public class WebViewState(
         internal set
 
     public val cookieManager: CookieManager by mutableStateOf(WebViewCookieManager())
+
+    /**
+     * Handler for web page media permission requests (camera, microphone, display capture).
+     *
+     * On Linux (WebKitGTK) and Android (`android.webkit.WebView`), requests are denied by default
+     * when `null`; when set, the handler receives each [WebPermissionRequest] and answers it with
+     * [WebPermissionRequest.grant] or [WebPermissionRequest.deny] synchronously or asynchronously.
+     * On Windows, macOS and iOS, the platform engine presents its own permission prompts.
+     */
+    public var onPermissionRequest: ((WebPermissionRequest) -> Unit)? by mutableStateOf(null)
 }
 
 /**

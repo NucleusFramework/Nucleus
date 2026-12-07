@@ -53,6 +53,10 @@ class WindowsWebViewTortureTest : WebViewTortureSuite(System.getProperty("os.nam
 
     @Test fun `a WebView moved to another parent is recreated alive`() = scenario("rehost")
 
+    @Test fun `failed loads are reported in errorsForCurrentRequest`() = scenario("load-error")
+
+    @Test fun `a WebView from LocalWebViewFactory is shown and kept alive`() = scenario("factory-keep-alive")
+
     @Test fun `the JVM exits with live WebViews and leaves no browser process`() =
         scenario("exit-live", timeoutS = 60) { exitCode, _ ->
             assertTrue(exitCode == 0, "the JVM exited with $exitCode")

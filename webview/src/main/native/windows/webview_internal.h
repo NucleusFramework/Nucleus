@@ -78,6 +78,8 @@ struct WebView {
     std::atomic<bool> isLoading{false};
     std::atomic<bool> canGoBack{false};
     std::atomic<bool> canGoForward{false};
+    /* Main-frame navigations that ended (NavigationCompleted), succeeded or not. */
+    std::atomic<jlong> completedNavigations{0};
     std::mutex mutex;
     std::wstring source;
     std::wstring title;
@@ -122,6 +124,7 @@ bool webview_on_navigate(jlong handle, const std::wstring &url);
 void webview_on_cookies(jlong handle, jlong requestId, const std::wstring *json);
 void webview_on_screenshot(jlong handle, jlong requestId, const std::vector<BYTE> *png);
 void webview_on_create_failed(jlong handle, HRESULT hr);
+void webview_on_load_error(jlong handle, jlong navigation, int code, const wchar_t *description);
 std::wstring webview_jstring(JNIEnv *env, jstring s);
 jstring webview_new_string(JNIEnv *env, const std::wstring &s);
 

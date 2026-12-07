@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.jewel
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
@@ -13,6 +14,7 @@ import dev.nucleusframework.application.NucleusWindow
 import dev.nucleusframework.window.NucleusDecoratedWindowTheme
 import dev.nucleusframework.window.styling.TitleBarStyle
 import dev.nucleusframework.application.DecoratedWindow as NucleusDecoratedWindowFn
+import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
 
 private const val LUMINANCE_THRESHOLD = 0.5f
 
@@ -111,6 +113,82 @@ public fun NucleusApplicationScope.JewelDecoratedWindow(
             nativeContextMenu = nativeContextMenu,
             hiddenFromDock = hiddenFromDock,
             minimumSize = minimumSize,
+            onPreviewKeyEvent = onPreviewKeyEvent,
+            onKeyEvent = onKeyEvent,
+        ) {
+            ProvideJewelSpellcheckMenu { content() }
+        }
+    }
+}
+
+/**
+ * [JewelDecoratedWindow] overload for the AWT-free window API v2 clone
+ * ([dev.nucleusframework.window.tao.v2.WindowState]). Parameters behave like
+ * the v1 overload; [minSize] / [maxSize] replace `minimumSize`.
+ *
+ * [state] has no default so `JewelDecoratedWindow(onCloseRequest) { }` still
+ * resolves to the v1 overload.
+ */
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun NucleusApplicationScope.JewelDecoratedWindow(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "",
+    icon: Painter? = null,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    undecorated: Boolean = false,
+    popupFor: NucleusWindow? = null,
+    nativeContextMenu: Boolean = false,
+    hiddenFromDock: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    titleBarStyle: TitleBarStyle? = null,
+    transparent: Boolean = false,
+    clickThrough: Boolean = false,
+    visibleOnAllWorkspaces: Boolean = false,
+    forceX11: Boolean = false,
+    nativePopupLayers: Boolean = false,
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    val windowStyle = rememberJewelWindowStyle()
+    val jewelTitleBarStyle = rememberJewelTitleBarStyle()
+    val resolvedTitleBarStyle = titleBarStyle ?: jewelTitleBarStyle
+    val titleBarIsDark = resolvedTitleBarStyle.colors.background.luminance() < LUMINANCE_THRESHOLD
+
+    NucleusDecoratedWindowTheme(
+        isDark = titleBarIsDark,
+        windowStyle = windowStyle,
+        titleBarStyle = resolvedTitleBarStyle,
+    ) {
+        NucleusDecoratedWindowFn(
+            onCloseRequest = onCloseRequest,
+            state = state,
+            visible = visible,
+            title = title,
+            icon = icon,
+            resizable = resizable,
+            enabled = enabled,
+            focusable = focusable,
+            alwaysOnTop = alwaysOnTop,
+            transparent = transparent,
+            clickThrough = clickThrough,
+            visibleOnAllWorkspaces = visibleOnAllWorkspaces,
+            forceX11 = forceX11,
+            undecorated = undecorated,
+            popupFor = popupFor,
+            nativePopupLayers = nativePopupLayers,
+            nativeContextMenu = nativeContextMenu,
+            hiddenFromDock = hiddenFromDock,
+            minSize = minSize,
+            maxSize = maxSize,
             onPreviewKeyEvent = onPreviewKeyEvent,
             onKeyEvent = onKeyEvent,
         ) {

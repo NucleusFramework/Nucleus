@@ -22,6 +22,27 @@ public final class dev/nucleusframework/mediaplayer/AudioMode {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/mediaplayer/BufferedRange {
+	public static final field $stable I
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun contains (D)Z
+	public final fun copy (DD)Ldev/nucleusframework/mediaplayer/BufferedRange;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/BufferedRange;DDILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/BufferedRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration ()D
+	public final fun getEnd ()D
+	public final fun getStart ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/BufferedRangeKt {
+	public static final fun bufferedEndAt (Ljava/util/List;D)D
+	public static final fun bufferedPercentageAt (Ljava/util/List;DD)F
+}
+
 public final class dev/nucleusframework/mediaplayer/CacheConfig {
 	public static final field $stable I
 	public fun <init> ()V
@@ -150,6 +171,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun clearError ()V
 	public final fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public final fun dispose ()V
+	public final fun getBufferedRanges ()Ljava/util/List;
 	public final fun getCues ()Ljava/util/List;
 	public final fun getCurrentIndex ()I
 	public final fun getCurrentTime ()D
@@ -189,6 +211,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getVideoOutput ()Ljava/lang/Object;
 	public final fun getVideoWidth ()I
 	public final fun getVolume ()F
+	public final fun isBufferedRangeSupported ()Z
 	public final fun isLive ()Z
 	public final fun isLoading ()Z
 	public final fun isPlaying ()Z

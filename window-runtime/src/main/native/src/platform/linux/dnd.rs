@@ -278,7 +278,7 @@ fn buttons_held(widget: &gtk::Window) -> Option<bool> {
 fn with_window<R, F: FnOnce(&tao::window::Window) -> R>(handle: u64, f: F) -> Option<R> {
     let guard = WINDOWS.lock().ok()?;
     let map = guard.as_ref()?;
-    map.get(&handle).map(f)
+    map.get(&handle).map(|w| f(w.as_ref()))
 }
 
 // ── JNI dispatch helpers ───────────────────────────────────────────────────
@@ -588,6 +588,23 @@ fn install_inbound(handle: u64, callback: GlobalRef) -> Result<(), &'static str>
         }
         position_motion.set((x, y, time));
 
+        // A drag offering none of our targets (a browser's custom type alone:
+        // `chromium/x-web-custom-data`, `application/x-moz-custom-clipdata`)
+        // carries nothing the scene could ever receive, and its drop could
+        // not be read. Refuse it here instead of asking Compose, which would
+        // accept an empty payload and leave the drop unreadable (#1027).
+        //
+        // Every refusal still returns TRUE: "I am a drop site, my answer is
+        // no". FALSE makes GTK forget this widget for the drag, so it sends
+        // it no `drag-leave` and the per-drag state below is never reset —
+        // and on Wayland the next drag arrives on the *same* GdkDragContext,
+        // so the context check above cannot reset it either.
+        if w.drag_dest_find_target(ctx, None).is_none() {
+            ctx.drag_status(DragAction::empty(), time);
+            acc_motion.set(false);
+            return true;
+        }
+
         let target = readable_target(w, ctx);
         let has_data = target.is_some();
 
@@ -614,12 +631,12 @@ fn install_inbound(handle: u64, callback: GlobalRef) -> Result<(), &'static str>
         if effect == DROP_EFFECT_NONE {
             ctx.drag_status(DragAction::empty(), time);
             acc_motion.set(false);
-            false
         } else {
             ctx.drag_status(action, time);
             acc_motion.set(true);
-            true
         }
+        // TRUE even for a refusal, see above.
+        true
     });
 
     // ── drag-leave ──────────────────────────────────────────────────────
@@ -666,6 +683,10 @@ fn install_inbound(handle: u64, callback: GlobalRef) -> Result<(), &'static str>
     let pending_drop = Rc::clone(&pending_leave);
     let data_drop = Rc::clone(&drag_data);
     let context_drop = Rc::clone(&active_context);
+    let cb_drop = callback.clone();
+    let acc_drop = Rc::clone(&accepting);
+    let ent_drop = Rc::clone(&entered);
+    let ready_drop = Rc::clone(&preview_ready);
     let drop_id = widget.connect_drag_drop(move |w, ctx, x, y, time| {
         if let Some(src) = pending_drop.borrow_mut().take() {
             src.remove();
@@ -674,23 +695,37 @@ fn install_inbound(handle: u64, callback: GlobalRef) -> Result<(), &'static str>
         // registered target list (the one we passed to `drag_dest_set`) and
         // returns the best-matching atom — much more robust than walking
         // `ctx.list_targets()` ourselves with name comparisons.
-        let target = w.drag_dest_find_target(ctx, None);
-        if let Some(target) = target {
-            if context_drop.borrow().as_ref() != Some(ctx) {
-                *context_drop.borrow_mut() = Some(ctx.clone());
-                *data_drop.borrow_mut() = DragDataState::default();
+        let target = w
+            .drag_dest_find_target(ctx, None)
+            .filter(|_| acc_drop.get());
+        let Some(target) = target else {
+            // Nothing readable, or refused on the last motion: the drop never
+            // reaches `onDrop`, so finish it here. Unfinished, the offer stays
+            // alive — on Wayland the source gets `dnd_drop_performed` and
+            // then nothing, and Chromium allows no further drag anywhere
+            // until this process exits (#1027). `gtk_drag_finish(FALSE)`
+            // destroys the offer, and the source is told `cancelled`.
+            ctx.drag_finish(false, false, time);
+            acc_drop.set(false);
+            context_drop.borrow_mut().take();
+            *data_drop.borrow_mut() = DragDataState::default();
+            ready_drop.set(false);
+            if ent_drop.replace(false) {
+                dispatch_leave(handle, &cb_drop);
             }
-            let request_drop = data_drop
-                .borrow_mut()
-                .request_drop(DropPosition { x, y, time });
-            if request_drop {
-                w.drag_get_data(ctx, &target, time);
-            }
-            true
-        } else {
-            ctx.drag_status(DragAction::empty(), time);
-            false
+            return true;
+        };
+        if context_drop.borrow().as_ref() != Some(ctx) {
+            *context_drop.borrow_mut() = Some(ctx.clone());
+            *data_drop.borrow_mut() = DragDataState::default();
         }
+        let request_drop = data_drop
+            .borrow_mut()
+            .request_drop(DropPosition { x, y, time });
+        if request_drop {
+            w.drag_get_data(ctx, &target, time);
+        }
+        true
     });
 
     // ── drag-data-received ──────────────────────────────────────────────
@@ -718,6 +753,7 @@ fn install_inbound(handle: u64, callback: GlobalRef) -> Result<(), &'static str>
                     acc_received.set(false);
                     context_received.borrow_mut().take();
                     *data_received.borrow_mut() = DragDataState::default();
+                    ready_received.set(false);
                     dispatch_leave(handle, &cb_received);
                 }
                 return;
@@ -760,6 +796,7 @@ fn install_inbound(handle: u64, callback: GlobalRef) -> Result<(), &'static str>
                     acc_received.set(false);
                     context_received.borrow_mut().take();
                     *data_received.borrow_mut() = DragDataState::default();
+                    ready_received.set(false);
                 }
                 ReceivedData::Ignore | ReceivedData::RequestDrop(_) => {}
             }

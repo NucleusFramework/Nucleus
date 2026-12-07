@@ -35,11 +35,11 @@ static JavaVM *g_vm = NULL;
 
 // Cached Kotlin callback class + method IDs (resolved on first register).
 static jclass    g_callback_class       = NULL; // GlobalRef
-static jmethodID g_method_on_enter      = NULL; // (JIIIZ)I  hwnd, x, y, modState, hasFiles → effect
+static jmethodID g_method_on_enter      = NULL; // (JIIIZ)I  nsView, x, y, modState, hasData → effect
 static jmethodID g_method_on_over       = NULL; // (JIIIZ)I
 static jmethodID g_method_on_leave      = NULL; // (J)V
-static jmethodID g_method_on_drop       = NULL; // (JIII[Ljava/lang/String;)I
-static jmethodID g_method_on_files      = NULL;
+static jmethodID g_method_on_drop       = NULL; // (JIII[String;String;[String;)I  … files, text, uris
+static jmethodID g_method_on_data       = NULL; // (J[String;String;[String;)V  nsView, files, text, uris
 
 #define DROP_EFFECT_NONE 0
 #define DROP_EFFECT_COPY 1
@@ -68,7 +68,7 @@ static void detach_if_needed(BOOL attachedHere) {
 
 // Resolves the Kotlin callback class & methods. Idempotent.
 static BOOL ensure_callback_methods(JNIEnv *env, jobject callback) {
-    if (g_callback_class && g_method_on_files && g_method_on_enter && g_method_on_over &&
+    if (g_callback_class && g_method_on_data && g_method_on_enter && g_method_on_over &&
         g_method_on_leave && g_method_on_drop) return YES;
 
     jclass local = (*env)->GetObjectClass(env, callback);
@@ -78,14 +78,14 @@ static BOOL ensure_callback_methods(JNIEnv *env, jobject callback) {
     if (!g_callback_class) return NO;
 
     g_method_on_enter = (*env)->GetMethodID(env, g_callback_class, "onDragEnter", "(JIIIZ)I");
-    g_method_on_files = (*env)->GetMethodID(env, g_callback_class, "onDragFiles",
-        "(J[Ljava/lang/String;)V");
+    g_method_on_data  = (*env)->GetMethodID(env, g_callback_class, "onDragData",
+        "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V");
     g_method_on_over  = (*env)->GetMethodID(env, g_callback_class, "onDragOver",  "(JIIIZ)I");
     g_method_on_leave = (*env)->GetMethodID(env, g_callback_class, "onDragLeave", "(J)V");
     g_method_on_drop  = (*env)->GetMethodID(env, g_callback_class, "onDrop",
-        "(JIII[Ljava/lang/String;)I");
+        "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I");
 
-    return g_method_on_files && g_method_on_enter && g_method_on_over &&
+    return g_method_on_data && g_method_on_enter && g_method_on_over &&
            g_method_on_leave && g_method_on_drop;
 }
 
@@ -96,6 +96,10 @@ static BOOL ensure_callback_methods(JNIEnv *env, jobject callback) {
 @interface NucleusDndState : NSObject
 @property(nonatomic, assign) jobject callbackRef; // GlobalRef
 @property(nonatomic, assign) BOOL    hasAcceptableData;
+// The embedded native view (a `NativeView` below the Compose surface) the
+// current drag is over, which gets the dragging calls instead of Compose
+// (#1005). Weak: a view removed mid-drag just stops receiving them.
+@property(nonatomic, weak)   NSView *nativeTarget;
 @end
 
 @implementation NucleusDndState
@@ -129,6 +133,70 @@ static BOOL pasteboard_has_files(NSPasteboard *pb) {
     return NO;
 }
 
+// Plain text offered by the drag source (a selection from TextEdit or a
+// browser, the title a browser attaches to a link), or nil when it offers
+// none or an empty string.
+static NSString *pasteboard_text(NSPasteboard *pb) {
+    if (!pb) return nil;
+    NSString *text = [pb stringForType:NSPasteboardTypeString];
+    return text.length > 0 ? text : nil;
+}
+
+// The non-file URLs on the pasteboard (a link, an address-bar URL), in the
+// order the source listed them. File URLs are left to `extract_files`.
+static NSArray<NSString *> *pasteboard_uris(NSPasteboard *pb) {
+    NSMutableArray<NSString *> *uris = [NSMutableArray array];
+    if (!pb) return uris;
+    NSArray<NSURL *> *urls = [pb readObjectsForClasses:@[[NSURL class]] options:nil];
+    for (NSURL *u in urls) {
+        if (u.isFileURL) continue;
+        NSString *s = u.absoluteString;
+        if (s.length > 0) [uris addObject:s];
+    }
+    return uris;
+}
+
+// Whether the drag carries anything the Kotlin side can deliver: files, text
+// or non-file URLs. Mirrors the Windows bridge's `hasData` (#930, #1022).
+static BOOL pasteboard_has_data(NSPasteboard *pb) {
+    if (!pb) return NO;
+    if (pasteboard_has_files(pb)) return YES;
+    if (pasteboard_text(pb)) return YES;
+    return pasteboard_uris(pb).count > 0;
+}
+
+// NSString → jstring through UTF-16, so non-BMP characters survive (the
+// modified UTF-8 `NewStringUTF` expects would mangle them).
+static jstring new_jstring(JNIEnv *env, NSString *s) {
+    if (!s) return NULL;
+    NSUInteger len = s.length;
+    if (len == 0) return (*env)->NewString(env, NULL, 0);
+    jchar *characters = malloc(len * sizeof(jchar));
+    if (!characters) return NULL;
+    [s getCharacters:characters range:NSMakeRange(0, len)];
+    jstring js = (*env)->NewString(env, characters, (jsize)len);
+    free(characters);
+    return js;
+}
+
+// Java String[] from an NSString array, or NULL when it is empty.
+static jobjectArray new_jstring_array(JNIEnv *env, NSArray<NSString *> *strings) {
+    if (strings.count == 0) return NULL;
+    jclass strClass = (*env)->FindClass(env, "java/lang/String");
+    if (!strClass) return NULL;
+    jobjectArray result = (*env)->NewObjectArray(env, (jsize)strings.count, strClass, NULL);
+    (*env)->DeleteLocalRef(env, strClass);
+    if (!result) return NULL;
+    for (NSUInteger i = 0; i < strings.count; ++i) {
+        jstring js = new_jstring(env, strings[i]);
+        if (js) {
+            (*env)->SetObjectArrayElement(env, result, (jsize)i, js);
+            (*env)->DeleteLocalRef(env, js);
+        }
+    }
+    return result;
+}
+
 // Materializes a Java String[] of file paths from the dragging pasteboard.
 // Returns NULL when no file is present.
 static jobjectArray extract_files(JNIEnv *env, NSPasteboard *pb) {
@@ -149,27 +217,35 @@ static jobjectArray extract_files(JNIEnv *env, NSPasteboard *pb) {
             }
         }
     }
-    if (paths.count == 0) return NULL;
+    return new_jstring_array(env, paths);
+}
 
-    jclass strClass = (*env)->FindClass(env, "java/lang/String");
-    if (!strClass) return NULL;
-    jobjectArray result = (*env)->NewObjectArray(env, (jsize)paths.count, strClass, NULL);
-    (*env)->DeleteLocalRef(env, strClass);
-    if (!result) return NULL;
+// Plain text as a Java String, or NULL.
+static jstring extract_text(JNIEnv *env, NSPasteboard *pb) {
+    return new_jstring(env, pasteboard_text(pb));
+}
 
-    for (NSUInteger i = 0; i < paths.count; ++i) {
-        NSString *p = paths[i];
-        jchar *characters = malloc(p.length * sizeof(jchar));
-        if (!characters) continue;
-        [p getCharacters:characters range:NSMakeRange(0, p.length)];
-        jstring js = (*env)->NewString(env, characters, (jsize)p.length);
-        free(characters);
-        if (js) {
-            (*env)->SetObjectArrayElement(env, result, (jsize)i, js);
-            (*env)->DeleteLocalRef(env, js);
-        }
-    }
-    return result;
+// Non-file URLs as a Java String[], or NULL.
+static jobjectArray extract_uris(JNIEnv *env, NSPasteboard *pb) {
+    return new_jstring_array(env, pasteboard_uris(pb));
+}
+
+// jstring → NSString through UTF-16. `GetStringUTFChars` hands out modified
+// UTF-8, which encodes a non-BMP character as two surrogates that
+// `stringWithUTF8String:` rejects: an emoji in a dragged text or path made
+// the whole string nil.
+static NSString *ns_string(JNIEnv *env, jstring js) {
+    if (!js) return nil;
+    const jchar *chars = (*env)->GetStringChars(env, js, NULL);
+    if (!chars) return nil;
+    NSString *s = [NSString stringWithCharacters:(const unichar *)chars
+                                          length:(NSUInteger)(*env)->GetStringLength(env, js)];
+    (*env)->ReleaseStringChars(env, js, chars);
+    return s;
+}
+
+static void delete_local(JNIEnv *env, jobject ref) {
+    if (ref) (*env)->DeleteLocalRef(env, ref);
 }
 
 // Converts a window-coordinate point (returned by `draggingLocation`) to
@@ -194,15 +270,19 @@ static void window_point_to_root_pixels(NSView *view, NSPoint windowPt, jint *ou
 // the four hook methods on the view's class via `class_replaceMethod` so all
 // callbacks come straight to us. The Tao file-drop event no longer fires for
 // that view — intentional, we now own inbound DnD end-to-end.
+//
+// The `compose_*` functions below deliver a drag to Compose; the `nucleus_*`
+// methods installed on the class first route it to an embedded native view
+// when the drag is over one (see `native_drag_destination`).
 
-static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static NSDragOperation compose_draggingEntered(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
     if (!st || !st.callbackRef) return NSDragOperationNone;
 
     NSPasteboard *pb = [sender draggingPasteboard];
-    st.hasAcceptableData = pasteboard_has_files(pb);
+    st.hasAcceptableData = pasteboard_has_data(pb);
     if (!st.hasAcceptableData) return NSDragOperationNone;
 
     BOOL attached = NO;
@@ -212,13 +292,18 @@ static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingI
     jint x, y;
     window_point_to_root_pixels(view, [sender draggingLocation], &x, &y);
 
+    // Hover preview: what the target sees in onEntered / onMoved.
     jobjectArray files = extract_files(env, pb);
-    if (g_method_on_files) {
-        (*env)->CallVoidMethod(env, st.callbackRef, g_method_on_files,
-                              (jlong)(intptr_t)view, files);
+    jstring      text  = extract_text(env, pb);
+    jobjectArray uris  = extract_uris(env, pb);
+    if (g_method_on_data) {
+        (*env)->CallVoidMethod(env, st.callbackRef, g_method_on_data,
+                              (jlong)(intptr_t)view, files, text, uris);
         nucleus_jni_clear_exception(env);
     }
-    if (files) (*env)->DeleteLocalRef(env, files);
+    delete_local(env, files);
+    delete_local(env, text);
+    delete_local(env, uris);
 
     jint effect = DROP_EFFECT_COPY;
     if (g_method_on_enter) {
@@ -232,7 +317,7 @@ static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingI
     return (effect == DROP_EFFECT_COPY) ? NSDragOperationCopy : NSDragOperationNone;
 }
 
-static NSDragOperation nucleus_draggingUpdated(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static NSDragOperation compose_draggingUpdated(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -257,7 +342,7 @@ static NSDragOperation nucleus_draggingUpdated(id self, SEL _cmd, id<NSDraggingI
     return (effect == DROP_EFFECT_COPY) ? NSDragOperationCopy : NSDragOperationNone;
 }
 
-static void nucleus_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static void compose_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd; (void)sender;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -274,14 +359,14 @@ static void nucleus_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender)
     detach_if_needed(attached);
 }
 
-static BOOL nucleus_prepareForDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static BOOL compose_prepareForDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd; (void)sender;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
     return st && st.callbackRef && st.hasAcceptableData;
 }
 
-static BOOL nucleus_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+static BOOL compose_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
     (void)_cmd;
     NSView *view = (NSView *)self;
     NucleusDndState *st = state_for_view(view);
@@ -291,25 +376,219 @@ static BOOL nucleus_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> s
     JNIEnv *env = attach_thread(&attached);
     if (!env) { st.hasAcceptableData = NO; return NO; }
 
-    jobjectArray files = extract_files(env, [sender draggingPasteboard]);
+    NSPasteboard *pb = [sender draggingPasteboard];
+    jobjectArray files = extract_files(env, pb);
+    jstring      text  = extract_text(env, pb);
+    jobjectArray uris  = extract_uris(env, pb);
     jint x, y;
     window_point_to_root_pixels(view, [sender draggingLocation], &x, &y);
 
     jint effect = DROP_EFFECT_NONE;
     if (g_method_on_drop) {
         effect = (*env)->CallIntMethod(env, st.callbackRef, g_method_on_drop,
-                                       (jlong)(intptr_t)view, x, y, (jint)0, files);
+                                       (jlong)(intptr_t)view, x, y, (jint)0, files, text, uris);
         if (nucleus_jni_clear_exception(env)) {
             effect = DROP_EFFECT_NONE;
         }
     }
-    if (files) (*env)->DeleteLocalRef(env, files);
+    delete_local(env, files);
+    delete_local(env, text);
+    delete_local(env, uris);
     detach_if_needed(attached);
     st.hasAcceptableData = NO;
     return effect != DROP_EFFECT_NONE;
 }
 
-// Swaps the four NSDraggingDestination methods on the view's class. Idempotent
+// ── Embedded native views (#1005) ──────────────────────────────────────────
+//
+// A `NativeView` (a WKWebView, an AVPlayerView, …) sits *below* the Tao
+// content view, a sibling in the window's frame view, and shows through a hole
+// Compose leaves in its surface (`native_view.m`). The content view covers the
+// whole window and is registered for drags, so AppKit hands it every drag and
+// the embedded view, although registered itself, never saw one: a page's drop
+// zone got nothing. Pointer events reach such a view through the NativeView
+// replay; drags are routed here instead, natively, since AppKit expects a
+// synchronous answer and the NSDraggingInfo itself is what the view needs.
+//
+// Over an embedded view that takes the drag's types, the dragging calls go to
+// it (with the same NSDraggingInfo, whose location is window-relative) and
+// Compose sees the drag leave; back over Compose, the view sees it leave and
+// Compose sees it enter. Compose content drawn over an embedded view does not
+// take drags there (as with a browser's iframe, the view wins its rect).
+
+// Whether [view] is registered for one of the types the drag offers.
+static BOOL view_takes_drag(NSView *view, NSArray<NSPasteboardType> *offered) {
+    NSArray<NSPasteboardType> *registered = view.registeredDraggedTypes;
+    if (registered.count == 0 || offered.count == 0) return NO;
+    for (NSPasteboardType type in offered) {
+        if ([registered containsObject:type]) return YES;
+    }
+    return NO;
+}
+
+// The view under the drag inside an embedded native view below [content] that
+// takes the drag, or nil when the drag is over Compose. Like AppKit's own
+// lookup: the hit view, else its nearest ancestor (up to the embedded root)
+// registered for one of the offered types. Siblings below the content view
+// are tried topmost first; one that takes nothing (a glass backdrop) is
+// passed over.
+static NSView *native_drag_destination(NSView *content, id<NSDraggingInfo> info) {
+    NSView *frameView = content.superview;
+    if (frameView == nil || content.window == nil) return nil;
+    NSArray<NSView *> *siblings = frameView.subviews;
+    NSUInteger index = [siblings indexOfObjectIdenticalTo:content];
+    if (index == NSNotFound || index == 0) return nil;
+
+    NSArray<NSPasteboardType> *offered = info.draggingPasteboard.types;
+    NSPoint inFrame = [frameView convertPoint:info.draggingLocation fromView:nil];
+    for (NSInteger i = (NSInteger)index - 1; i >= 0; --i) {
+        NSView *child = siblings[(NSUInteger)i];
+        if (child.hidden) continue;
+        NSView *hit = [child hitTest:inFrame];
+        for (NSView *v = hit; v != nil; v = v.superview) {
+            if (view_takes_drag(v, offered)) return v;
+            if (v == child) break;
+        }
+    }
+    return nil;
+}
+
+// The drag left [target] (or [target] stopped wanting it).
+static void native_exited(NSView *target, id<NSDraggingInfo> sender) {
+    if ([target respondsToSelector:@selector(draggingExited:)]) [target draggingExited:sender];
+}
+
+static NSDragOperation native_entered(NSView *target, id<NSDraggingInfo> sender) {
+    if ([target respondsToSelector:@selector(draggingEntered:)]) return [target draggingEntered:sender];
+    return NSDragOperationNone;
+}
+
+// Hands the drag to whichever destination is under it now, telling the
+// previous one it left. Returns YES when the destination changed, with the
+// new one's entered answer in [outOperation].
+static BOOL retarget(NSView *view, NucleusDndState *st, id<NSDraggingInfo> sender,
+                     NSDragOperation *outOperation) {
+    NSView *target = native_drag_destination(view, sender);
+    NSView *previous = st.nativeTarget;
+    if (target == previous) return NO;
+
+    if (previous != nil) {
+        st.nativeTarget = nil;
+        native_exited(previous, sender);
+    } else if (st.hasAcceptableData) {
+        compose_draggingExited(view, NULL, sender);
+    }
+
+    if (target != nil) {
+        st.nativeTarget = target;
+        *outOperation = native_entered(target, sender);
+    } else {
+        *outOperation = compose_draggingEntered(view, NULL, sender);
+    }
+    return YES;
+}
+
+static NSDragOperation nucleus_draggingEntered(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NSView *view = (NSView *)self;
+    NucleusDndState *st = state_for_view(view);
+    if (!st || !st.callbackRef) return NSDragOperationNone;
+    // A new drag: nothing from a previous one is current.
+    NSView *target = native_drag_destination(view, sender);
+    st.nativeTarget = target;
+    if (target != nil) {
+        st.hasAcceptableData = NO;
+        return native_entered(target, sender);
+    }
+    return compose_draggingEntered(view, NULL, sender);
+}
+
+static NSDragOperation nucleus_draggingUpdated(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NSView *view = (NSView *)self;
+    NucleusDndState *st = state_for_view(view);
+    if (!st || !st.callbackRef) return NSDragOperationNone;
+    NSDragOperation operation = NSDragOperationNone;
+    if (retarget(view, st, sender, &operation)) return operation;
+    NSView *target = st.nativeTarget;
+    if (target != nil) {
+        if ([target respondsToSelector:@selector(draggingUpdated:)]) return [target draggingUpdated:sender];
+        return native_entered(target, sender);
+    }
+    return compose_draggingUpdated(view, NULL, sender);
+}
+
+static void nucleus_draggingExited(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NSView *view = (NSView *)self;
+    NucleusDndState *st = state_for_view(view);
+    if (!st) return;
+    NSView *target = st.nativeTarget;
+    st.nativeTarget = nil;
+    if (target != nil) {
+        native_exited(target, sender);
+        return;
+    }
+    compose_draggingExited(self, _cmd, sender);
+}
+
+static BOOL nucleus_prepareForDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil) {
+        if ([target respondsToSelector:@selector(prepareForDragOperation:)]) {
+            return [target prepareForDragOperation:sender];
+        }
+        return YES;
+    }
+    return compose_prepareForDragOperation(self, _cmd, sender);
+}
+
+static BOOL nucleus_performDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil) {
+        // Kept until concludeDragOperation: / draggingEnded:, which go to it too.
+        if ([target respondsToSelector:@selector(performDragOperation:)]) {
+            return [target performDragOperation:sender];
+        }
+        return NO;
+    }
+    return compose_performDragOperation(self, _cmd, sender);
+}
+
+// Compose needs neither; an embedded view may (WebKit ends the page's drag in
+// concludeDragOperation:).
+static void nucleus_concludeDragOperation(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil && [target respondsToSelector:@selector(concludeDragOperation:)]) {
+        [target concludeDragOperation:sender];
+    }
+}
+
+static void nucleus_draggingEnded(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NucleusDndState *st = state_for_view((NSView *)self);
+    if (!st) return;
+    NSView *target = st.nativeTarget;
+    st.nativeTarget = nil;
+    if (target != nil && [target respondsToSelector:@selector(draggingEnded:)]) {
+        [target draggingEnded:sender];
+    }
+}
+
+static void nucleus_updateDraggingItemsForDrag(id self, SEL _cmd, id<NSDraggingInfo> sender) {
+    (void)_cmd;
+    NucleusDndState *st = state_for_view((NSView *)self);
+    NSView *target = st.nativeTarget;
+    if (target != nil && [target respondsToSelector:@selector(updateDraggingItemsForDrag:)]) {
+        [target updateDraggingItemsForDrag:sender];
+    }
+}
+
+// Swaps the NSDraggingDestination methods on the view's class. Idempotent
 // per class via an associated marker — repeated `class_replaceMethod` calls are
 // safe but we avoid the redundant work.
 static void install_dragging_destination_overrides(NSView *view) {
@@ -327,6 +606,12 @@ static void install_dragging_destination_overrides(NSView *view) {
                         (IMP)nucleus_prepareForDragOperation, "B@:@");
     class_replaceMethod(cls, @selector(performDragOperation:),
                         (IMP)nucleus_performDragOperation, "B@:@");
+    class_replaceMethod(cls, @selector(concludeDragOperation:),
+                        (IMP)nucleus_concludeDragOperation, "v@:@");
+    class_replaceMethod(cls, @selector(draggingEnded:),
+                        (IMP)nucleus_draggingEnded, "v@:@");
+    class_replaceMethod(cls, @selector(updateDraggingItemsForDrag:),
+                        (IMP)nucleus_updateDraggingItemsForDrag, "v@:@");
 
     objc_setAssociatedObject(cls, kInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN);
 }
@@ -591,46 +876,30 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag
             for (jsize i = 0; i < n; ++i) {
                 jstring js = (jstring)(*env)->GetObjectArrayElement(env, files, i);
                 if (!js) continue;
-                const char *utf8 = (*env)->GetStringUTFChars(env, js, NULL);
-                if (utf8) {
-                    NSString *path = [NSString stringWithUTF8String:utf8];
-                    (*env)->ReleaseStringUTFChars(env, js, utf8);
-                    if (path.length > 0) {
-                        NSURL *url = [NSURL fileURLWithPath:path];
-                        if (url) {
-                            NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:url];
-                            // Anchor the drag preview at the drag origin so AppKit
-                            // can render a default file icon there.
-                            NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:path];
-                            NSRect frame;
-                            if (icon) {
-                                frame = NSMakeRect(0, 0, icon.size.width, icon.size.height);
-                                [item setDraggingFrame:frame contents:icon];
-                            } else {
-                                frame = NSMakeRect(0, 0, 32, 32);
-                                [item setDraggingFrame:frame contents:nil];
-                            }
-                            [items addObject:item];
-                        }
-                    }
-                }
+                NSString *path = ns_string(env, js);
                 (*env)->DeleteLocalRef(env, js);
+                if (path.length == 0) continue;
+                NSURL *url = [NSURL fileURLWithPath:path];
+                if (!url) continue;
+                NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:url];
+                // Anchor the drag preview at the drag origin so AppKit
+                // can render a default file icon there.
+                NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:path];
+                if (icon) {
+                    [item setDraggingFrame:NSMakeRect(0, 0, icon.size.width, icon.size.height) contents:icon];
+                } else {
+                    [item setDraggingFrame:NSMakeRect(0, 0, 32, 32) contents:nil];
+                }
+                [items addObject:item];
             }
         }
 
         // ── Text → single NSDraggingItem ──────────────────────────────────
-        if (text) {
-            const char *utf8 = (*env)->GetStringUTFChars(env, text, NULL);
-            if (utf8) {
-                NSString *str = [NSString stringWithUTF8String:utf8];
-                (*env)->ReleaseStringUTFChars(env, text, utf8);
-                if (str.length > 0) {
-                    NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:str];
-                    NSRect frame = NSMakeRect(0, 0, 200, 24);
-                    [item setDraggingFrame:frame contents:nil];
-                    [items addObject:item];
-                }
-            }
+        NSString *str = ns_string(env, text);
+        if (str.length > 0) {
+            NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:str];
+            [item setDraggingFrame:NSMakeRect(0, 0, 200, 24) contents:nil];
+            [items addObject:item];
         }
 
         if (items.count == 0) return DROP_EFFECT_NONE;

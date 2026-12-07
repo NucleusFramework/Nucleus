@@ -7,9 +7,12 @@ package dev.nucleusframework.desktop.application.tasks
 
 import dev.nucleusframework.desktop.application.internal.ConsumerProguardRules
 import dev.nucleusframework.desktop.application.internal.ExternalToolRunner
+import dev.nucleusframework.desktop.application.internal.MultiReleaseFlattenResult
+import dev.nucleusframework.desktop.application.internal.MultiReleaseJarFlattener
 import dev.nucleusframework.desktop.application.internal.cliArg
 import dev.nucleusframework.desktop.application.internal.files.mangledName
 import dev.nucleusframework.desktop.application.internal.files.normalizedPath
+import dev.nucleusframework.desktop.application.internal.jdkFeatureVersion
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
 import dev.nucleusframework.internal.utils.clearDirs
 import dev.nucleusframework.internal.utils.ioFile
@@ -129,6 +132,8 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
 
     private val consumerRulesDir = workingDir.map { it.dir("consumer-rules") }
 
+    private val flattenedMrJarsDir = workingDir.map { it.dir("mr-jars") }
+
     /** Writes the ProGuard configuration and runs ProGuard into [destinationDir]. */
     @TaskAction
     fun execute() {
@@ -139,21 +144,24 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
 
         // todo: can be cached for a jdk
         val libraryJarsConfig = jdkLibraryJarsConfig(javaHome)
+        val targetJavaVersion = resolveTargetJavaVersion(javaHome)
 
-        val inputToOutputJars = LinkedHashMap<File, File>()
+        val rawInputToOutputJars = LinkedHashMap<File, File>()
         // avoid mangling mainJar
-        inputToOutputJars[mainJar.ioFile] = mainJarInDestinationDir.ioFile
+        rawInputToOutputJars[mainJar.ioFile] = mainJarInDestinationDir.ioFile
         for (inputFile in inputFiles) {
             if (inputFile.name.endsWith(".jar", ignoreCase = true)) {
-                inputToOutputJars.putIfAbsent(inputFile, destinationDir.resolve(inputFile.mangledName()))
+                rawInputToOutputJars.putIfAbsent(inputFile, destinationDir.resolve(inputFile.mangledName()))
             } else {
                 inputFile.copyTo(destinationDir.resolve(inputFile.name))
             }
         }
 
+        val prepared = prepareProguardInputs(rawInputToOutputJars, targetJavaVersion)
+
         jarsConfigurationFile.ioFile.bufferedWriter().use { writer ->
             val toSingleOutputJar = joinOutputJars.orNull == true
-            for ((input, output) in inputToOutputJars.entries) {
+            for ((input, output) in prepared.inputToOutputJars.entries) {
                 writer.writeLn("-injars '${input.normalizedPath()}'")
                 if (!toSingleOutputJar) {
                     writer.writeLn("-outjars '${output.normalizedPath()}'")
@@ -161,6 +169,10 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
             }
             if (toSingleOutputJar) {
                 writer.writeLn("-outjars '${mainJarInDestinationDir.ioFile.normalizedPath()}'")
+            }
+
+            for (libraryJar in prepared.extraLibraryJars) {
+                writer.writeLn("-libraryjars '${libraryJar.normalizedPath()}'(!**.jar;!module-info.class)")
             }
 
             for (libraryJar in libraryJarsConfig) {
@@ -189,7 +201,9 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
                 sequenceOf(
                     jarsConfigurationFile.ioFile,
                     defaultComposeRulesFile.ioFile,
-                ) + extractConsumerRules(inputToOutputJars.keys.toList()) + configurationFiles.files.asSequence()
+                ) +
+                    extractConsumerRules(prepared.consumerRuleJars, prepared.effectiveToOriginalJar) +
+                    configurationFiles.files.asSequence()
             for (configFile in includeFiles.filterNotNull()) {
                 writer.writeLn("-include '${configFile.normalizedPath()}'")
             }
@@ -217,7 +231,80 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
         ).assertNormalExitValue()
     }
 
-    private fun extractConsumerRules(jars: List<File>): Sequence<File> {
+    private data class PreparedProguardInputs(
+        val inputToOutputJars: LinkedHashMap<File, File>,
+        val extraLibraryJars: List<File>,
+        val consumerRuleJars: List<File>,
+        val effectiveToOriginalJar: Map<File, File>,
+    )
+
+    private fun prepareProguardInputs(
+        rawInputToOutputJars: Map<File, File>,
+        targetJavaVersion: Int,
+    ): PreparedProguardInputs {
+        val inputToOutputJars = LinkedHashMap<File, File>()
+        val extraLibraryJars = mutableListOf<File>()
+        val consumerRuleJars = mutableListOf<File>()
+        val effectiveToOriginalJar = HashMap<File, File>()
+        val mrJarsDir = flattenedMrJarsDir.ioFile
+        val mainJarFile = mainJar.ioFile
+
+        for ((originalInput, outputJar) in rawInputToOutputJars) {
+            val flattenedTarget = mrJarsDir.resolve(originalInput.mangledName())
+            val result =
+                MultiReleaseJarFlattener.prepareForProguard(
+                    originalInput,
+                    flattenedTarget,
+                    targetJavaVersion,
+                )
+            when (result) {
+                MultiReleaseFlattenResult.NotApplicable -> {
+                    inputToOutputJars[originalInput] = outputJar
+                    consumerRuleJars += originalInput
+                    effectiveToOriginalJar[originalInput] = originalInput
+                }
+
+                is MultiReleaseFlattenResult.Flattened -> {
+                    logger.info("Flattened multi-release JAR '${originalInput.name}' for JDK $targetJavaVersion")
+                    inputToOutputJars[result.output] = outputJar
+                    consumerRuleJars += result.output
+                    effectiveToOriginalJar[result.output] = originalInput
+                }
+
+                is MultiReleaseFlattenResult.SignedMultiRelease -> {
+                    check(originalInput != mainJarFile) {
+                        "Cannot flatten signed multi-release main JAR '${originalInput.name}' for ProGuard."
+                    }
+                    logger.warn(
+                        "w: Signed multi-release JAR '${originalInput.name}' was copied unchanged and passed " +
+                            "to ProGuard as -libraryjars to preserve its signature.",
+                    )
+                    originalInput.copyTo(outputJar, overwrite = true)
+                    extraLibraryJars += result.libraryView
+                    consumerRuleJars += result.libraryView
+                    effectiveToOriginalJar[result.libraryView] = originalInput
+                }
+            }
+        }
+        return PreparedProguardInputs(inputToOutputJars, extraLibraryJars, consumerRuleJars, effectiveToOriginalJar)
+    }
+
+    private fun resolveTargetJavaVersion(javaHome: File): Int {
+        jdkFeatureVersion(javaHome)?.let { return it }
+        val currentJavaHome = File(System.getProperty("java.home"))
+        if (javaHome.canonicalFile == currentJavaHome.canonicalFile) {
+            return Runtime.version().feature()
+        }
+        error(
+            "Cannot determine Java feature version for '$javaHome' (missing or unparsable 'release' file). " +
+                "Point the application's javaHome at a JDK.",
+        )
+    }
+
+    private fun extractConsumerRules(
+        jars: List<File>,
+        effectiveToOriginalJar: Map<File, File>,
+    ): Sequence<File> {
         if (!consumerRules.get()) return emptySequence()
         val exclusions = consumerRulesExclusions.get()
         val coordinates = artifactCoordinates.get()
@@ -230,7 +317,8 @@ abstract class AbstractProguardTask : AbstractNucleusTask() {
         val matched = HashSet<String>()
         val result =
             ConsumerProguardRules.extract(jars, consumerRulesDir.ioFile) { jar ->
-                val coordinate = coordinates[jar.absoluteFile.normalize().path]
+                val original = effectiveToOriginalJar[jar] ?: jar
+                val coordinate = coordinates[original.absoluteFile.normalize().path]
                 val hits = ConsumerProguardRules.matchingExclusions(coordinate, exclusions)
                 matched += hits
                 hits.isNotEmpty()

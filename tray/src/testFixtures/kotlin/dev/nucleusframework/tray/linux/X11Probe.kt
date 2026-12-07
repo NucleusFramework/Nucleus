@@ -1,5 +1,6 @@
 package dev.nucleusframework.tray.linux
 
+import com.sun.jna.Callback
 import com.sun.jna.Library
 import com.sun.jna.Memory
 import com.sun.jna.Native
@@ -31,7 +32,15 @@ public object X11Probe {
 
     @Suppress("FunctionName", "ktlint:standard:function-naming")
     private interface Xlib : Library {
+        fun XInitThreads(): Int
+
         fun XOpenDisplay(name: String?): Pointer?
+
+        fun XESetWireToError(
+            display: Pointer,
+            errorNumber: Int,
+            proc: XWireToError,
+        ): Pointer?
 
         fun XDefaultRootWindow(display: Pointer): Long
 
@@ -114,9 +123,16 @@ public object X11Probe {
         ): Int
     }
 
-    private val x by lazy { Native.load("X11", Xlib::class.java) }
-    private val display: Pointer by lazy { x.XOpenDisplay(null) ?: error("no X display") }
+    private val x by lazy { Native.load("X11", Xlib::class.java).also { it.XInitThreads() } }
+    private val dropError = XWireToError { _, _, _ -> 0 }
+    private val display: Pointer by lazy {
+        val dpy = x.XOpenDisplay(null) ?: error("no X display")
+        for (code in 1..MAX_ERROR_CODE) x.XESetWireToError(dpy, code, dropError)
+        dpy
+    }
     private val pid = ProcessHandle.current().pid()
+
+    private const val MAX_ERROR_CODE = 255
 
     // XWindowAttributes on x86_64: width @8, height @12, map_state @92; 136 bytes in all.
     private const val ATTRS_SIZE = 136L
@@ -214,8 +230,19 @@ public object X11Probe {
             if (ours) {
                 val rx = IntByReference()
                 val ry = IntByReference()
-                x.XTranslateCoordinates(display, child, x.XDefaultRootWindow(display), 0, 0, rx, ry, LongByReference())
-                out += Box(rx.value, ry.value, attrs.getInt(8), attrs.getInt(12))
+                if (x.XTranslateCoordinates(
+                        display,
+                        child,
+                        x.XDefaultRootWindow(display),
+                        0,
+                        0,
+                        rx,
+                        ry,
+                        LongByReference(),
+                    ) != 0
+                ) {
+                    out += Box(rx.value, ry.value, attrs.getInt(8), attrs.getInt(12))
+                }
             } else if (depth < 2) {
                 // A window manager frame: the client sits one or two levels down.
                 visit(child, depth + 1, out)
@@ -317,4 +344,13 @@ public object X11Probe {
         val base = (desktop * 4).takeIf { it + 3 < area.size } ?: 0
         return Box(area[base].toInt(), area[base + 1].toInt(), area[base + 2].toInt(), area[base + 3].toInt())
     }
+}
+
+/** Per-display `XESetWireToError` callback: returning `0` (`False`) drops the error before `_XErrorFunction`. */
+internal fun interface XWireToError : Callback {
+    fun invoke(
+        display: Pointer?,
+        event: Pointer?,
+        wire: Pointer?,
+    ): Int
 }

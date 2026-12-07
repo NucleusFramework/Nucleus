@@ -8,6 +8,7 @@ import dev.nucleusframework.window.tao.dnd.TaoSyntheticDndTest
 import dev.nucleusframework.window.tao.dnd.TaoTransferableAccessGuardTest
 import dev.nucleusframework.window.tao.event.LinuxWheelDeltaTest
 import dev.nucleusframework.window.tao.event.MacOsWheelDeltaTest
+import dev.nucleusframework.window.tao.event.TaoCursorMappingTest
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationGestureTest
 import dev.nucleusframework.window.tao.event.TaoKeyMappingTest
 import dev.nucleusframework.window.tao.event.TaoKeyRepeatTest
@@ -214,6 +215,8 @@ class TaoSceneTestBatteryDriftTest {
                 "pure finishTaoApplication / exitProcessOnExit mapping (#667); no ComposeScene",
             TaoSessionEndMonkeyTest::class.java to
                 "seeded model of the Windows session-end state machine (#751); no ComposeScene",
+            TaoCursorMappingTest::class.java to
+                "exercises java.awt.Cursor reflection and classpath ProGuard rules (#1020); no ComposeScene",
         )
 
     // An @Ignore'd test is disabled everywhere, so it must not be in the battery either.

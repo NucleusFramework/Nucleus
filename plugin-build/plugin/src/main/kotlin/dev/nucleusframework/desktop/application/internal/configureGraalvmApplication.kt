@@ -1139,8 +1139,12 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                         // in as a launcher default so the produced binary never prints the warning
                         // and stays forward-compatible. Placed before user buildArgs (last wins).
                         add("--enable-native-access=ALL-UNNAMED")
+                        // graalvm-runtime's BuildTimeProperties reads this one at build time to set
+                        // java.awt.headless at run time. The builder JVM always runs with
+                        // java.awt.headless=true, so that property cannot carry the choice (#1025).
                         if (resolvedHeadless) {
                             add("-Djava.awt.headless=true")
+                            add("-Dnucleus.graalvm.headless=true")
                         }
 
                         // Garbage collector + default runtime max heap. Serial GC otherwise defaults
@@ -2276,7 +2280,13 @@ private fun JvmApplicationContext.registerEmbedGraalvmAppExtensions(
 /**
  * Builds the bash script that embeds each `.appex` into the GraalVM `.app` bundle's
  * `Contents/PlugIns/`, signs it (ad-hoc) with its own entitlements inside-out, and re-seals
- * the outer bundle without `--deep`. GraalVM native images are always ad-hoc signed.
+ * the outer bundle without `--deep`. GraalVM native images are always ad-hoc signed here.
+ *
+ * No signature carries the hardened runtime (`--options runtime`), like the one of
+ * `codesignGraalvmBundle`: an ad-hoc main executable with it gets library validation, which has
+ * no team ID to match and so refuses every bundled ad-hoc dylib (`libnucleus_tao`, `libjvm`, …).
+ * Distributions signed with a Developer ID are re-signed with the hardened runtime and
+ * entitlements by the packaging task, extensions included.
  */
 private fun buildGraalvmAppExtensionEmbedScript(
     bundleDir: File,
@@ -2304,12 +2314,12 @@ private fun buildGraalvmAppExtensionEmbedScript(
             // Sign nested frameworks first (inside-out), then the extension bundle.
             appendLine(
                 "if [ -d ${quote(frameworks)} ]; then find ${quote(frameworks)} -type f " +
-                    "-exec codesign --force --options runtime$entitlementsArg --sign - {} +; fi",
+                    "-exec codesign --force$entitlementsArg --sign - {} +; fi",
             )
-            appendLine("codesign --force --options runtime$entitlementsArg --sign - ${quote(dest)}")
+            appendLine("codesign --force$entitlementsArg --sign - ${quote(dest)}")
         }
         // Re-seal the outer bundle (no --deep) so the nested extension signatures are preserved.
-        appendLine("codesign --force --options runtime --sign - ${quote(bundleDir)}")
+        appendLine("codesign --force --sign - ${quote(bundleDir)}")
         appendLine("codesign --verify --deep --strict --verbose=2 ${quote(bundleDir)}")
     }
 }

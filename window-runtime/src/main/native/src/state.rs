@@ -4,7 +4,7 @@
 // without circular imports between `events`, `event_loop` and `window_jni`.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use jni::objects::GlobalRef;
 use jni::JavaVM;
@@ -23,7 +23,17 @@ pub(crate) static EVENT_CALLBACK: Mutex<Option<GlobalRef>> = Mutex::new(None);
 
 pub(crate) static EVENT_LOOP_PROXY: Mutex<Option<EventLoopProxy<UserEvent>>> = Mutex::new(None);
 
-pub(crate) static WINDOWS: Mutex<Option<HashMap<u64, Window>>> = Mutex::new(None);
+/// Every live tao window by JVM handle. Held as `Arc` so a caller that calls
+/// into tao can do it through [window_for] with the lock released: tao's
+/// setters run native callbacks on the caller's stack (`windowDidResize:`, a
+/// WndProc, a GTK signal) that may reach the JVM, and the JVM calls back into
+/// this map (#1011).
+pub(crate) static WINDOWS: Mutex<Option<HashMap<u64, Arc<Window>>>> = Mutex::new(None);
+
+/// The window for [handle], for a call made without holding [WINDOWS].
+pub(crate) fn window_for(handle: u64) -> Option<Arc<Window>> {
+    WINDOWS.lock().ok()?.as_ref()?.get(&handle).cloned()
+}
 
 /// Handles whose GTK toplevel was destroyed by GTK itself rather than through
 /// `RequestClose` — a transient window taken down with its owner

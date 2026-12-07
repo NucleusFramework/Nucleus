@@ -2,7 +2,18 @@
 
 ## Branch
 
-Open pull requests against `main`, the default branch.
+The base branch depends on the kind of change:
+
+- **Bug fixes** (and docs, CI, refactors that change no behaviour) target `main`, the default
+  branch. `main` carries the current release line (today 3.0) and ships as patch releases.
+- **New features** (new API, new module, new option, new behaviour) target the next minor
+  release branch, `nucleus-<major>.<minor+1>`: today **`nucleus-3.1`**. A feature pull request
+  opened against `main` will be retargeted.
+
+The rule moves with each release: once 3.1 ships, `nucleus-3.1` is merged into `main`, `main`
+becomes the 3.1 line, and features go to `nucleus-3.2`, and so on. Maintainers merge `main` into
+the feature branch regularly, so fixes reach it too; do not merge `main` into your own branch
+unless asked.
 
 ## Before you start
 

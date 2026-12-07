@@ -1,4 +1,4 @@
-<!-- Read CONTRIBUTING.md first. Pull requests must target `nucleus-3.0`, not `main`. -->
+<!-- Read CONTRIBUTING.md first. Bug fixes target `main`; new features target the next minor branch, today `nucleus-3.1`. -->
 
 ## Description
 <!-- What changed and why. Link the issue, or for a feature, the discussion it was agreed in. -->
@@ -15,7 +15,7 @@
 For a fix, the reproduction's result before and after. List what you did not test. -->
 
 ## Checklist
-- [ ] Targets `nucleus-3.0`
+- [ ] Targets `main` (bug fix) or `nucleus-3.1` (feature)
 - [ ] Feature: discussed first in a GitHub discussion (linked above)
 - [ ] One change, no unrelated reformatting
 - [ ] `./gradlew preMerge` passes

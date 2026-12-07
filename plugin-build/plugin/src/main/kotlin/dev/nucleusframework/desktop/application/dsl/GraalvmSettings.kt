@@ -31,7 +31,7 @@ abstract class GraalvmSettings
 
         // Skip AWT/Java2D/Skiko reachability metadata and companion GUI native libs
         // (libawt, libfontmanager, Skiko, …). Use for daemons and CLIs. Also bakes
-        // `-Djava.awt.headless=true` into the image.
+        // `java.awt.headless=true` into the image (through `-Dnucleus.graalvm.headless=true`).
         val headless: Property<Boolean> = objects.notNullProperty(false)
 
         // Gradle toolchain spec used only when toolchain.autoDownload is disabled; the

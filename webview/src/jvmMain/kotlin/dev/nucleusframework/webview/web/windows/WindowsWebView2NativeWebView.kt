@@ -20,6 +20,7 @@ import java.io.File
  * Must be created on the parent window's thread (composition is); every other call may come
  * from any thread. Creation is asynchronous: calls made before WebView2 is up are queued.
  */
+@Suppress("TooManyFunctions") // One override per NativeWebView member, plus the Windows-only calls.
 internal class WindowsWebView2NativeWebView(
     parentHwnd: Long,
     customUserAgent: String? = null,
@@ -58,9 +59,19 @@ internal class WindowsWebView2NativeWebView(
     /** False when WebView2 could not be set up here (no runtime, no window): the view stays empty. */
     val isCreated: Boolean get() = handle != 0L
 
-    fun asPlatformView(): NucleusPlatformView.HWnd =
+    /**
+     * The view for `NativeView`. With [keepAlive] (a backend the app keeps, #1033) its disposal
+     * takes it out of sight: WebView2 draws in a DComp visual of the window, which `NativeView`
+     * leaving does not remove. It is moved off the window at its size, so the page is not laid out
+     * again; the next `NativeView` places it.
+     */
+    fun asPlatformView(keepAlive: Boolean): NucleusPlatformView.HWnd =
         object : NucleusPlatformView.HWnd {
             override val hwndHandle: Long = 0L
+
+            @Volatile private var widthPxShown = 1
+
+            @Volatile private var heightPxShown = 1
 
             override fun setBounds(
                 xPx: Int,
@@ -68,6 +79,8 @@ internal class WindowsWebView2NativeWebView(
                 widthPx: Int,
                 heightPx: Int,
             ) {
+                widthPxShown = widthPx
+                heightPxShown = heightPx
                 if (live()) WebView2WindowsBridge.nativeSetBounds(handle, xPx, yPx, widthPx, heightPx)
             }
 
@@ -76,7 +89,11 @@ internal class WindowsWebView2NativeWebView(
             }
 
             // The lifecycle is NativeWebView.destroy()'s; NativeView calls this too.
-            override fun dispose() = Unit
+            override fun dispose() {
+                val w = widthPxShown
+                val h = heightPxShown
+                if (keepAlive && live()) WebView2WindowsBridge.nativeSetBounds(handle, -w, -h, w, h)
+            }
         }
 
     private fun live(): Boolean = handle != 0L && !released
@@ -142,6 +159,12 @@ internal class WindowsWebView2NativeWebView(
         // A release racing the call above answered every waiter of the view; this one too.
         if (released) WebView2WindowsBridge.clearHandle(handle)
     }
+
+    override fun completedNavigations(): Long =
+        if (live()) WebView2WindowsBridge.nativeCompletedNavigations(handle) else -1
+
+    override fun drainLoadErrors(): List<Pair<Long, WebViewError>> =
+        if (live()) WebView2WindowsBridge.drainLoadErrors(handle) else emptyList()
 
     override fun drainIpcMessages(): List<String> =
         if (live()) WebView2WindowsBridge.drainIpcMessages(handle) else emptyList()
