@@ -89,6 +89,45 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
     private var fallbackExecutor: ExecutorService? = null
 
     /**
+     * Thread that drains [pending] itself, through [drain], in place of the native loop and the
+     * fallback thread; `null` (the default) leaves draining to those. Set by
+     * [beginExternalDrain].
+     */
+    @Volatile
+    private var externalDrainer: Thread? = null
+
+    /** `true` while blocks wait in the queue. */
+    internal val hasPending: Boolean get() = !pending.isEmpty()
+
+    /**
+     * Makes the calling thread the Tao main thread, which drains `Dispatchers.Main` itself with
+     * [drain], for a host that renders scenes on its own thread with no Tao loop running: the
+     * offscreen scene test harness. Without it, `Dispatchers.Main` blocks run on the fallback
+     * thread, which also sends the global snapshot's apply notifications: concurrently with the
+     * scene, it can apply a write made during layout after the scene already moved on to draw.
+     * Compose's `postDelayed` dispatcher is `Dispatchers.Main` under the AWT-toolkit-free patch,
+     * so every scene feeds it.
+     *
+     * Returns the function that ends it: it drains what is left on the calling thread, then
+     * restores the previous main thread.
+     */
+    internal fun beginExternalDrain(): () -> Unit {
+        val thread = Thread.currentThread()
+        val previousMainThread = taoMainThread
+        externalDrainer = thread
+        taoMainThread = thread
+        return {
+            drainPending()
+            externalDrainer = null
+            taoMainThread = previousMainThread
+            // Anything dispatched after the last drain goes back to the default drainer.
+            if (hasPending) {
+                if (loopRunning) wakeNativeForLeftovers() else scheduleFallbackDrain()
+            }
+        }
+    }
+
+    /**
      * Marks the native Tao loop as the active drainer. Called by
      * [TaoApplication.run] right before `nativeRunBlocking`, after the real main
      * thread has been captured into [taoMainThread].
@@ -186,6 +225,10 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
         block: Runnable,
     ) {
         pending.offer(block)
+        if (externalDrainer != null) {
+            // The external drainer runs it on its next drain.
+            return
+        }
         if (loopRunning) {
             // Wake the Tao event loop. Tao runs with `ControlFlow::Wait` and
             // would otherwise sleep until an OS event arrives, leaving this
@@ -249,7 +292,8 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
      */
     private fun drainFallback() {
         var ranAnything = false
-        while (!loopRunning) {
+        // An external drainer (beginExternalDrain) takes over like the native loop does.
+        while (!loopRunning && externalDrainer == null) {
             val block = pending.poll() ?: break
             ranAnything = true
             @Suppress("TooGenericExceptionCaught")
@@ -321,6 +365,8 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
     }
 
     private fun drainPending() {
+        // An external drainer has no loop to close: like the fallback thread, it only logs.
+        val fatalOnThrow = externalDrainer !== Thread.currentThread()
         var ranAnything = false
         // Drain across multiple passes within this single pump so blocks that the
         // running blocks re-dispatch synchronously (the next hops of a coroutine
@@ -350,7 +396,11 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
                     // would leave a popup frozen re-throwing every frame.
                     // reportFatal never throws and is first-report-wins, so
                     // the drain survives. Re-throwing would crash the Tao loop.
-                    TaoApplication.reportFatal(t)
+                    if (fatalOnThrow) {
+                        TaoApplication.reportFatal(t)
+                    } else {
+                        logger.log(Level.SEVERE, "Unhandled exception in a block dispatched to the Tao main thread", t)
+                    }
                 }
                 if (System.nanoTime() >= deadlineNs) {
                     hitDeadline = true

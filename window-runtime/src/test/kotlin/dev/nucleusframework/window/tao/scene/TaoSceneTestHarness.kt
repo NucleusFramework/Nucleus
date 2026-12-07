@@ -24,6 +24,7 @@ import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoPointerScrollEvent
+import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationEvent
 import dev.nucleusframework.window.tao.event.TaoSyntheticMouseWheelEvent
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
@@ -74,11 +75,20 @@ internal fun runTaoSceneTest(
     architectureComponents: TaoArchitectureComponents? = null,
     block: TaoSceneTestScope.() -> Unit,
 ) {
-    val scope = TaoSceneTestScope(width, height, density, architectureComponents)
+    // The test thread drains Dispatchers.Main, as the Tao main thread does in an app: without it,
+    // Compose's postDelayed blocks (Dispatchers.Main under the AWT-toolkit-free patch) and their
+    // snapshot apply notifications run on TaoMainDispatcher's fallback thread, concurrently with
+    // the scene.
+    val endMainDrain = TaoMainDispatcher.beginExternalDrain()
     try {
-        scope.block()
+        val scope = TaoSceneTestScope(width, height, density, architectureComponents)
+        try {
+            scope.block()
+        } finally {
+            scope.close()
+        }
     } finally {
-        scope.close()
+        endMainDrain()
     }
 }
 
@@ -393,12 +403,19 @@ internal class TaoSceneTestScope(
         frame()
     }
 
-    /** Drains dispatcher + snapshot notifications until quiescent. */
+    /** Drains dispatcher, `Dispatchers.Main` and snapshot notifications until quiescent. */
     fun pumpUntilIdle() {
         do {
-            val ran = dispatcher.pump()
+            val ran = dispatcher.pump() or pumpMain()
             Snapshot.sendApplyNotifications()
-        } while (ran || dispatcher.pump())
+        } while (ran || dispatcher.pump() || pumpMain())
+    }
+
+    /** Runs what waits on `Dispatchers.Main`, which this thread drains (see [runTaoSceneTest]). */
+    private fun pumpMain(): Boolean {
+        if (!TaoMainDispatcher.hasPending) return false
+        TaoMainDispatcher.drain()
+        return true
     }
 
     /**
@@ -907,6 +924,7 @@ internal class TaoSceneTestScope(
     fun close() {
         sceneBundle.close()
         dispatcher.pump()
+        pumpMain()
     }
 
     private companion object {
