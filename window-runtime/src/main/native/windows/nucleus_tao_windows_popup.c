@@ -486,6 +486,16 @@ static void takeKeyboardFocus(HWND hwnd) {
     }
 }
 
+/* Whether a click may activate the popup HWND. Only a focusable standalone
+ * panel (no owner) takes activation: an owned popup leaves the keyboard focus
+ * on its owner, which forwards keys to the popup's scene, even when the popup
+ * is focusable. Activating it would deactivate the owner on the press, and
+ * anything closing on that focus loss (the context menu flyout, #1047) would
+ * be gone before the release could click it. */
+static BOOL activatesOnClick(const PopupState *p) {
+    return p && p->focusable && p->parent == NULL;
+}
+
 /* ============================================================ */
 /*  Popup WndProc                                               */
 /* ============================================================ */
@@ -495,10 +505,10 @@ static LRESULT CALLBACK popupWndProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
 
     switch (msg) {
     case WM_POINTERACTIVATE:
-        return p && p->focusable ? PA_ACTIVATE : PA_NOACTIVATE;
+        return activatesOnClick(p) ? PA_ACTIVATE : PA_NOACTIVATE;
 
     case WM_POINTERDOWN:
-        if (p && p->parent && !p->focusable) {
+        if (p && p->parent) {
             SetForegroundWindow(p->parent);
             SetActiveWindow(p->parent);
             SetFocus(p->parent);
@@ -506,7 +516,7 @@ static LRESULT CALLBACK popupWndProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
         break;
 
     case WM_MOUSEACTIVATE:
-        return p && p->focusable ? MA_ACTIVATE : MA_NOACTIVATE;
+        return activatesOnClick(p) ? MA_ACTIVATE : MA_NOACTIVATE;
 
     case WM_SETCURSOR:
         if (p && LOWORD(l) == HTCLIENT) {
