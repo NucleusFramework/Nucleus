@@ -39,6 +39,7 @@ import dev.nucleusframework.window.tao.TaoTrackpadGesture
 import dev.nucleusframework.window.tao.TaoTrackpadPhase
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.clearContentMeasurer
+import dev.nucleusframework.window.tao.clipboard.ProvideTaoClipboard
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.event.AWT_PIXEL_TO_ROTATION
 import dev.nucleusframework.window.tao.event.TaoTrackpadRotationContacts
@@ -789,17 +790,21 @@ internal class TaoComposeSceneHost(
             scene?.setContent {
                 val fm = androidx.compose.ui.platform.LocalFocusManager.current
                 androidx.compose.runtime.SideEffect { capturedFocusManager = fm }
-                TaoTextToolbarHost(textToolbar) {
-                    val onSel = onTextSelectionForA11y
-                    // Expose the publisher so themed wrappers (nucleus-application) can
-                    // re-install the observer inside their theme's own LocalTextContextMenu.
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        LocalTaoTextSelectionA11yPublisher provides onSel,
-                    ) {
-                        if (onSel != null) {
-                            TaoSelectionAccessibilityObserver(onSelection = onSel, content = content)
-                        } else {
-                            content()
+                // NSPasteboard instead of AWT's clipboard, which starts the AWT
+                // toolkit on the first copy or paste.
+                ProvideTaoClipboard {
+                    TaoTextToolbarHost(textToolbar) {
+                        val onSel = onTextSelectionForA11y
+                        // Expose the publisher so themed wrappers (nucleus-application) can
+                        // re-install the observer inside their theme's own LocalTextContextMenu.
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalTaoTextSelectionA11yPublisher provides onSel,
+                        ) {
+                            if (onSel != null) {
+                                TaoSelectionAccessibilityObserver(onSelection = onSel, content = content)
+                            } else {
+                                content()
+                            }
                         }
                     }
                 }

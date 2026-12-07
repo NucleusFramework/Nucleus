@@ -20,11 +20,145 @@ initialiser is fine too: it opens no display.
 | Wheel scrolls fed to Compose | `TaoSyntheticMouseWheelEvent` is a `java.awt.event.MouseWheelEvent`, and `MouseEvent.<clinit>` calls `Toolkit.getDefaultToolkit()` | Plugin transform: foundation's `DesktopScrollable_desktopKt.getScrollAmount` / `getShouldScrollByPage` / `isPreciseWheelRotation` first read a generated `androidx.compose.foundation.gestures.NucleusWheelEvent` carrier (`scrollAmount`, `scrollByPage`, `preciseWheelRotation`). `window-runtime` puts that carrier in `PointerEvent.nativeEvent` (`TaoWheelEventCarrier`), and still sends the AWT event when the class is missing |
 | `LocalUriHandler` on Windows / macOS | Compose's default `PlatformUriHandler` → `Desktop.getDesktop().browse` | `TaoUriHandler` (renamed from `TaoLinuxUriHandler`) opens links with the OS opener on every OS: `open`, `rundll32 url.dll,FileProtocolHandler`, `xdg-open`. It runs on a daemon thread |
 | `NucleusUiThread.post` before the Tao loop registers its executor | `EventQueue.invokeLater` | Under `WindowBackend.Tao` the block is held, then run by `setExecutor` |
+| Copy / paste | Compose's `AwtPlatformClipboard` → `Toolkit.getSystemClipboard()`; foundation's paste enablement also reads `Clipboard.awtClipboard` synchronously. On Linux the copy / paste itself already went through GTK (#582), but `Clipboard.nativeClipboard` was still AWT's, so the first right-click in a text field started `XToolkit` | `ProvideTaoClipboard` gives every window a native `TaoNativeClipboard`, over the Win32 clipboard, NSPasteboard and the GTK selection (see below) |
 
 Checked and found fine:
 
 - `DeepLinkHandler`: only the deprecated `register` touches `Desktop`.
-- The Linux clipboard: `ProvideTaoClipboard` uses GTK.
+
+### The native clipboards (Windows, macOS, Linux)
+
+The platform-agnostic part is shared (`clipboard/TaoNative*`): `TaoNativeClipboard` /
+`TaoNativeClipboardManager` (Compose's `Clipboard` and the deprecated `ClipboardManager`, with the
+AWT fallback for JVM-local flavors), `TaoNativeAwtClipboard` (the `java.awt.datatransfer.Clipboard`
+base), `TaoClipboardOwnership` (the last published entry, keyed by the OS clipboard's generation) and
+`ClipboardPayload` (what a `Transferable` carries that an OS clipboard takes). Each platform only
+reads a snapshot and publishes a payload in its own formats.
+
+#### Windows
+
+`window-runtime` reads and writes the Win32 clipboard itself (`clipboard/TaoWindows*`,
+`ffi/NativeTaoWindowsClipboardBridge`, `native/src/platform/windows/clipboard.rs`):
+
+- **The Rust side is format-agnostic**, a thin layer over `clipboard-win` (BSL-1.0): open the
+  clipboard for the window's HWND (10 attempts 5 ms apart, Chromium's value), list its formats, read
+  one as raw bytes, publish a set of formats after one `EmptyClipboard`, and CF_HDROP (typed,
+  because `DragQueryFileW` already handles wide and ANSI `DROPFILES`). Every entry point runs under
+  `catch_unwind` and returns null / false. The release profile is `panic = "abort"`, so that guard
+  only helps in dev builds; the bodies avoid every panicking path instead.
+- **Every codec is Kotlin** (`TaoWindowsClipboardFormats.kt`, `TaoWindowsClipboardImages.kt`, unit-tested): CF_UNICODETEXT as
+  UTF-16LE (exact, lone surrogates included), CF_HTML, RTF (bytes, NUL-terminated), "PNG" written
+  next to a 32-bit straight-alpha CF_DIBV5, and CF_DIB / CF_DIBV5 read by prepending a
+  `BITMAPFILEHEADER` and handing the BMP to ImageIO.
+- **CF_HTML is our own.** `clipboard-win`'s writer is spec-correct but its reader parses
+  `trim_start_matches('0')` (so `0000000000` and `-1` fail) and takes no context, so both
+  directions are Kotlin: UTF-8 byte offsets, `-1` and zero-padded values accepted, the
+  `<!--StartFragment-->` markers as a fallback when the offsets are wrong, and padding past
+  `EndHTML` ignored. `fragmentHtmlFlavor` (and a bare `text/html` String) is the fragment,
+  `allHtmlFlavor` the whole context. A written document gets its markers inside its `<body>`; a
+  fragment is wrapped.
+- **Flavors** are AWT's for the same formats (string, `text/html` ×4, `text/rtf` as stream and
+  String, image + `image/png` stream, file list + `text/uri-list`). Text is read up front, the rest on
+  first use, behind a `GetClipboardSequenceNumber` check (a stale snapshot reads as `IOException`).
+- **`nativeClipboard` is a `java.awt.datatransfer.Clipboard` subclass** (`TaoWindowsAwtClipboard`),
+  not AWT's system clipboard: foundation's context menu and text toolbar call
+  `Clipboard.awtClipboard?.isDataFlavorAvailable(...)` synchronously, and returning AWT's object
+  there would start the toolkit on the first right-click.
+- **`AnnotatedString` survives an in-app copy / paste** the way AWT keeps it: the last published
+  `Transferable` is handed back while the sequence number is the one our write produced (shared by
+  every window; `TaoClipboardOwnership`). `ClipboardOwner.lostOwnership` is delivered lazily, on the next access after
+  another process wrote.
+- **Any thread.** Win32 clipboard calls pair `OpenClipboard` / `CloseClipboard` inside one native
+  call, so nothing hops to the Tao thread; Compose already reads transferables on `Dispatchers.IO`.
+
+The headful cases (`WindowsClipboardHeadfulCases`) check every format both ways against another
+process (.NET's WinForms clipboard in a Windows PowerShell child) and HTML / RTF against Word over
+COM (Word's delay-rendered copy, then Word pasting our HTML with `wdFormatHTML`), with an AWT
+fallback that fails the case if it is consulted.
+
+#### macOS
+
+`window-runtime` reads and writes the general NSPasteboard itself (`clipboard/TaoMacOs*`,
+`ffi/NativeTaoMacOsClipboardBridge`, `native/macos/clipboard.m`):
+
+- **The native side is format-agnostic too**: list the types, read one as a String (`stringForType:`,
+  which also serves the UTF-16 and legacy text types) or as raw bytes, publish an ordered list of
+  (type, bytes) on one item after one `clearContents`, and file URLs (one item each, read with
+  `readObjectsForClasses:`). It is linked into `libnucleus_tao_dnd.dylib` beside `dnd.m` (same
+  framework, JNI exports that survive, no new library for CI to verify). Strings cross as UTF-16.
+- **Any thread, one autorelease pool per call.** Compose reads on `Dispatchers.IO`; hopping to the
+  main thread would deadlock a main-thread caller blocking on an IO one, and a JVM thread has no pool
+  (every `NSData` read would leak).
+- **Types**: `public.utf8-plain-text`, `public.html`, `public.rtf`, `public.png` then `public.tiff`
+  (ImageIO's TIFF reader), `public.file-url`. Written richest first: PNG + TIFF (what AWT and older
+  Cocoa readers ask for), HTML, RTF, text. Flavors are AWT's for the same types.
+- **HTML is declared UTF-8.** macOS HTML has no CF_HTML header, and Cocoa's HTML import (WebKit:
+  TextEdit, Mail, Pages) decodes `public.html` as Latin-1 unless it declares a charset (`café` came
+  back `cafÃ©`). Like Chromium, we prefix `<meta charset='utf-8'>` when there is no declaration, and
+  the fragment flavors strip that exact prefix (or take the `<!--StartFragment-->` part when there
+  are markers); `allHtmlFlavor` is the whole HTML.
+- **File paths are normalized to NFC.** NSURL hands back the file system representation, decomposed
+  (`e` + U+0301); the JDK reports macOS paths in NFC, and a `File` compared with one of its own
+  would not be equal.
+- **The generation is `changeCount`**, bumped by every `clearContents` from any process; the same
+  `AnnotatedString` hand-back and lazy `lostOwnership` as on Windows.
+
+The headful cases (`MacOsClipboardHeadfulCases`) check every type both ways against another process
+(AppKit from `osascript -l JavaScript`), including the Cocoa text system: an `NSAttributedString`
+written the way a text view copies it (we read its RTF, bold included), and our HTML read back by
+`NSAttributedString`, bold and non-ASCII intact. Clipboard sync tools (AnyDesk, Universal
+Clipboard) may rewrite the pasteboard between the peer's write and our read; one run of the file
+list case saw a single file that way.
+
+#### Linux
+
+`window-runtime` reads and writes the GTK `CLIPBOARD` selection of the default display, i.e. the
+clipboard of whichever GDK backend the window runs on, Wayland or X11 (`clipboard/TaoLinux*`,
+`ffi/NativeTaoLinuxClipboardBridge`, `native/linux/nucleus_tao_linux_clipboard.c`, GTK `dlopen`-ed):
+
+- **One selection carries every format.** The C side is format-agnostic like the other two: one
+  `gtk_clipboard_set_with_data` with GTK's text targets (`gtk_target_list_add_text_targets`, served
+  with `gtk_selection_data_set_text`, so GTK converts to `STRING` / `COMPOUND_TEXT` itself) plus any
+  number of raw (MIME target, bytes) pairs; reads are the target list, the text, the raw bytes of one
+  target, any image re-encoded to PNG by GdkPixbuf, and `text/uri-list`. Before this, each format
+  was its own `gtk_clipboard_set_*` call, so a copy carried only one of them (text won).
+- **Targets**, as Chromium, Firefox, LibreOffice and the GTK file managers write and read them:
+  `image/png`; `text/html`; `text/rtf` + `application/rtf` (`text/richtext` read too); `text/uri-list`
+  (CRLF, `file:///` URIs) + `x-special/gnome-copied-files` (`copy`, then one URI per line), which
+  Nautilus, Nemo and Caja paste from. An image offered without `image/png` (BMP, TIFF, JPEG) is read
+  through GdkPixbuf.
+- **HTML is declared UTF-8 with Chromium's prefix** (`<meta http-equiv="content-type"
+  content="text/html; charset=utf-8">`), which Chromium strips again on paste; on read a leading
+  charset `<meta>` is stripped from the fragment flavors, the `<!--StartFragment-->` markers win
+  when present, and a UTF-16 BOM (what Firefox wrote for years) is honoured.
+- **Threading is GTK's.** GTK is only touched on its thread, the Tao loop (`Dispatchers.Main`). The
+  suspending path Compose uses (`TaoNativeAwtClipboard.readContents` / `write` / `clearContents`)
+  hops there and waits on GTK's asynchronous requests; the blocking `java.awt.datatransfer.Clipboard`
+  methods (paste enablement, the deprecated `ClipboardManager`) use `gtk_clipboard_wait_for_*` on that
+  thread, which spin a nested main loop until the owner answers, and the asynchronous requests from
+  any other thread. Nothing is `@Synchronized` here, unlike Win32 / NSPasteboard: a caller holding the
+  monitor while it waits on the GTK thread would deadlock with that thread entering it.
+- **The generation is our write's serial while it owns the selection**, 0 once GTK called its clear
+  function (another client took the selection, or we cleared it): the C side keeps it, readable from
+  any thread. Same `AnnotatedString` hand-back and lazy `lostOwnership` as elsewhere. X11 and Wayland
+  report a change between two *foreign* owners only through the event loop, so a lazy read from such
+  a snapshot returns the new owner's data for that target (or `IOException` when it has none).
+- **Clipboard managers** keep every target after we exit (`gtk_clipboard_set_can_store`), as
+  `gtk_clipboard_set_text` did.
+
+The headful cases (`LinuxClipboardHeadfulCases`) check every format both ways against another
+process, a GTK 3 client in a Python child (PyGObject) that owns the selection with
+`gtk_selection_owner_set` + `selection-get` and reads it with `gtk_clipboard_wait_for_*`, plus UTF-16
+HTML, a BMP-only image, the ownership hand-back and the blocking reads on the Tao thread. They run on
+X11 only (an X11 selection needs no focus, a Wayland client's does), so run them under Xvfb with the
+app forced onto X11 (GDK falls back to `wayland-0` when `WAYLAND_DISPLAY` is unset):
+
+```bash
+env -u WAYLAND_DISPLAY GDK_BACKEND=x11 NUCLEUS_TAO_LINUX_RENDERER=x11 xvfb-run -a \
+  ./gradlew :window-runtime:taoHeadfulTest -Dnucleus.tao.headful.filter="GTK clipboard"
+```
+
+The #582 cases in `ClipboardHeadfulCases` cover Wayland with `wl-copy` / `wl-paste`.
 
 ### The transform
 
@@ -47,8 +181,13 @@ once, and wheel events go through the AWT event again, starting the toolkit as b
 
 ### Still starting the toolkit
 
-- **Windows / macOS clipboard.** Compose's AWT clipboard starts the toolkit on the first copy or
-  paste. Linux uses GTK. The fix is a native clipboard per OS, still to do.
+- **Something at launch on macOS** (not the clipboard). In the Lab on the JVM, `LWCToolkit` is
+  instantiated 0.75 s after start, before any copy or paste: `+[AWTStarter starter:headless:]` runs
+  on the AppKit main thread (inside Tao's `-[NSApplication run]`). Not tracked down yet. Note that
+  `LWCToolkit` being *class-initialised* proves nothing (`CGraphicsEnvironment.<clinit>` does it);
+  count instances (`jcmd <pid> GC.class_histogram -all | grep LWCToolkit`) instead.
+- **A clip entry with only JVM-local flavors** (a custom `DataFlavor`, nothing textual, no image,
+  no file), on every OS: the native clipboard cannot publish it and hands it to Compose's AWT one.
 - **App code** that uses `java.awt.Desktop`, `Toolkit`, Swing dialogs, or `java.awt.Robot`.
 - **Nothing in FileKit any more** (Linux). Its AWT `FileDialog` and Swing `JFileChooser` fallbacks
   for a missing XDG portal are replaced by the portal picker itself (see below): without a portal, a
@@ -86,9 +225,11 @@ Kept on purpose:
   still load them.
 - **`XDesktopPeer.supportedActions`.** `java.awt.Desktop` reads it from native code, so an app calling
   `Desktop.browse` would crash without it.
-- **`AccessBridge` / `AccessibleRole` and the accessibility bundles.** On Windows the clipboard still
-  starts the toolkit. A JAWS user's `assistive_technologies` setting then loads the bridge, and a
-  missing class is an `AWTError`.
+- **`AccessBridge` / `AccessibleRole` and the accessibility bundles.** The Windows clipboard no longer
+  starts the toolkit, but `Toolkit.getDefaultToolkit()` stays reachable (app code, the clipboard's
+  fallback for JVM-local flavors, `Desktop`), and it loads assistive technologies itself: a JAWS
+  user's `assistive_technologies` setting then loads the bridge, and a missing class is an
+  `AWTError`. Removing it needs the toolkit to be unreachable, not merely unstarted.
 - **`XToolkit`, `SunToolkit` and the font-manager entries.** The toolkit is still statically
   reachable through the paths above.
 
@@ -184,13 +325,40 @@ scripts/awt-toolkit-free-e2e.py --x11 --scroll-at 0.1,0.6 --type-at 0.5,0.022 --
   stack through `-XX:LogClassLoadingCauseFor` (on a launcher, through `JAVA_TOOL_OPTIONS`).
 - A native image has neither: threads come from `/proc/<pid>/task/*/comm`, which Substrate sets
   from the Java name and cuts to its last 15 characters (`AWT-EventQueue-0` reads `WT-EventQueue-0`).
-- `--keep` keeps before/after screenshots of a wheel scroll.
+- `--keep` keeps before/after screenshots of a wheel scroll, and one of the context menu.
 - `--memory` logs RSS, PSS, private and anonymous memory from `/proc/<pid>/smaps_rollup` once the
   window is up.
 
 Verified on Linux (Wayland and X11, JVM and native image) for cmp-demo and the Lab: no toolkit
 thread, toolkit never instantiated, scrolling and typing work, and the Lab renders Jewel's fonts and
 icons from the pruned native image. Windows and macOS are not covered by this E2E.
+
+The run ends with a right click where it typed, which opens the text context menu (Paste enablement
+reads `Clipboard.awtClipboard` synchronously). Aim it at a text field, or it checks nothing: on the
+Lab's clipboard probe, `LAB_PROBE=input.clipboard … --keep --type-at 0.45,0.264` puts it on the
+Draft field, and `--keep` saves `context-menu.png` to confirm the menu opened.
+
+**Windows, by hand** (the Lab's `input.clipboard` probe, `LAB_PROBE=input.clipboard`, driven from
+outside the process: `java.awt.Robot` would start the toolkit being checked). Ctrl+A / C / V in a text
+field, a right-click context menu (Paste enabled, i.e. the synchronous `awtClipboard` read), every
+"Copy …" button, reads, the watch poll, and text / HTML / files copied by another process: on the
+JVM (`:examples:lab:app:run`) no `AWT-Windows` / `AWT-EventQueue-0` thread in `jcmd Thread.print`; in
+the native image (`runGraalvmNative`) no `SunAwtToolkit` window in the process. Signals to use:
+
+- **Not `WToolkit` being loaded.** `Win32GraphicsEnvironment.<clinit>` calls `WToolkit.loadLibraries()`,
+  so `jcmd VM.classes` lists `sun.awt.windows.WToolkit` as initialised in every Tao app, toolkit or not
+  (the Windows twin of the `XToolkit` / `XWM` pitfall below).
+- **A native image names no Windows thread** (Substrate does not call `SetThreadDescription`), so
+  there is no thread list to read. The toolkit's constructor creates its hidden `SunAwtToolkit` window;
+  enumerate the process's windows (`EnumWindows` plus `FindWindowEx(HWND_MESSAGE, …)`, by pid) and look
+  for that class. A two-line `Toolkit.getDefaultToolkit().getSystemClipboard()` program shows it.
+
+**macOS, by hand** (same probe, JVM, driven with CGEvent clicks and System Events keystrokes from
+outside the process): every "Copy …" button, Read, the watch poll seeing external writes, Cmd+A / C / V
+in the draft field and a right-click menu with Paste enabled. No `sun.lwawt.macosx.CClipboard` instance
+and no `AWT-EventQueue-0` thread afterwards; `TaoMacOsAwtClipboard` is the only clipboard instance.
+The `LWCToolkit` instance that does exist predates any clipboard use (see "Still starting the toolkit").
+`pbcopy` without a UTF-8 `LANG` writes MacRoman: use `LANG=en_US.UTF-8 pbcopy` when testing non-ASCII.
 
 ## Pitfalls and rejected attempts
 
@@ -222,6 +390,9 @@ icons from the pruned native image. Windows and macOS are not covered by this E2
   components, so swapping FileKit's Swing picker for its AWT one kept Swing.
 - **FileKit's jar has no version in its name** (`filekit-dialogs-jvm.jar` in the Gradle cache). A
   `startsWith("filekit-dialogs-jvm-")` filter never matched it.
+- **.NET Framework reads CF_HTML as ANSI.** `Clipboard.GetText(TextDataFormat.Html)` decodes the
+  payload with the system code page, so a correct UTF-8 payload comes back as mojibake there. Word and
+  Chromium read it as UTF-8; the headful case undoes .NET's decoding before comparing.
 - **ASM keeps the old class name in the constant pool** when a `ClassWriter` is built from the
   `ClassReader`. Check the instructions (`NEW` operands), not the bytes, to prove a type is no
   longer built.

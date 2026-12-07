@@ -248,7 +248,9 @@ are listed for transparency, not as a redistribution notice.
 (predominantly MIT and Apache-2.0). The authoritative, version-exact list is
 `window-runtime/src/main/native/Cargo.lock`; regenerate a per-crate license inventory with
 `cargo license` or `cargo about` from `window-runtime/src/main/native/`. Sections 2 and 3
-above cover the crates Nucleus has forked and therefore redistributes as source.
+above cover the crates Nucleus has forked and therefore redistributes as source. One exception
+to MIT / Apache-2.0: on Windows, `clipboard-win` and its `error-code` dependency are under the Boost
+Software License 1.0, which requires no notice for copies in machine-executable object code only.
 
 `libnucleus_location` (`nucleus.location`) likewise statically links its crate tree (`jni`,
 `windows`, `objc2` / `objc2-core-location`, `zbus`, …), all MIT and/or Apache-2.0; the list is

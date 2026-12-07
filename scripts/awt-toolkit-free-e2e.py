@@ -4,7 +4,8 @@
 Boots a nested `gnome-shell --headless` (its own D-Bus session and Wayland
 socket, nothing reaches the user's desktop), launches the app on it, drives a
 real pointer and keyboard through `org.gnome.Mutter.RemoteDesktop` (clicks,
-discrete and smooth wheel scrolls, typing, Ctrl+C / Ctrl+V), then reads back:
+discrete and smooth wheel scrolls, typing, Ctrl+C / Ctrl+V, a right click for the
+text context menu), then reads back:
 
   - the JVM's threads (`jcmd Thread.print`): none of `AWT-XAWT`,
     `AWT-EventQueue-*`, `AWT-Shutdown`, `TimerQueue`, `Java2D Disposer` may run;
@@ -46,9 +47,9 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 WAYLAND_NAME = "nucleus-awt-free-e2e"
 MONITOR_W, MONITOR_H = 1600, 1000
-BTN_LEFT = 0x110
+BTN_LEFT, BTN_RIGHT = 0x110, 0x111
 AXIS_VERTICAL, AXIS_HORIZONTAL = 0, 1
-KEY_LEFTCTRL, KEY_C, KEY_V, KEY_A = 29, 46, 47, 30
+KEY_LEFTCTRL, KEY_C, KEY_V, KEY_A, KEY_ESC = 29, 46, 47, 30, 1
 FORBIDDEN_THREADS = ("AWT-XAWT", "AWT-EventQueue", "AWT-Shutdown", "TimerQueue", "AWT-Windows", "AppKit Thread")
 # The font manager's reference disposer: started by app code that uses java.awt.Font (Jewel
 # does, to measure Inter's line height), not by the toolkit. Reported, never a failure.
@@ -187,12 +188,12 @@ class Input:
     def move(self, x, y):
         self._call("NotifyPointerMotionAbsolute", "(sdd)", (self.stream, float(x), float(y)))
 
-    def click(self, x, y):
+    def click(self, x, y, button=BTN_LEFT):
         self.move(x, y)
         time.sleep(0.05)
-        self._call("NotifyPointerButton", "(ib)", (BTN_LEFT, True))
+        self._call("NotifyPointerButton", "(ib)", (button, True))
         time.sleep(0.06)
-        self._call("NotifyPointerButton", "(ib)", (BTN_LEFT, False))
+        self._call("NotifyPointerButton", "(ib)", (button, False))
 
     def wheel(self, steps, axis=AXIS_VERTICAL):
         self._call("NotifyPointerAxisDiscrete", "(ui)", (axis, steps))
@@ -402,6 +403,13 @@ def main():
         inp.tap(KEY_LEFTCTRL, KEY_A)
         inp.tap(KEY_LEFTCTRL, KEY_C)
         inp.tap(KEY_LEFTCTRL, KEY_V)
+        # The text context menu: foundation reads `Clipboard.awtClipboard` synchronously
+        # for Paste enablement, which must be the native clipboard, not AWT's.
+        inp.click(tx, ty, BTN_RIGHT)
+        time.sleep(0.6)
+        if args.keep:
+            shell.screenshot(os.path.join(WORK, "context-menu.png"))
+        inp.tap(KEY_ESC)
         # A corner then the title bar: resize / move cursors.
         inp.move(win["x"] + win["w"] - 2, win["y"] + win["h"] - 2)
         time.sleep(0.2)
