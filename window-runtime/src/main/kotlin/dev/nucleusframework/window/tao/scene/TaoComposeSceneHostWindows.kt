@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
+import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoModifierMask
 import dev.nucleusframework.window.tao.TaoMonitors
@@ -36,6 +37,7 @@ import dev.nucleusframework.window.tao.TaoTouchEvent
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.clearContentMeasurer
 import dev.nucleusframework.window.tao.dispatch.DelayScheduler
+import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.event.ProvideTaoWindowsScrollConfig
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationEvent
 import dev.nucleusframework.window.tao.event.dispatchAwtShapedScroll
@@ -180,6 +182,7 @@ internal class TaoComposeSceneHostWindows(
     private val architectureComponents = TaoArchitectureComponents()
     private var currentKeyboardModifiers: PointerKeyboardModifiers = PointerKeyboardModifiers()
     private var attachmentHandle: Long = 0
+    private var graphicsDeviceLost = false
     private var hwnd: Long = 0
     private var directContext: DirectContext? = null
 
@@ -1475,18 +1478,20 @@ internal class TaoComposeSceneHostWindows(
     private fun present(
         unpaced: Boolean,
         damage: IntRect?,
-    ) {
+    ): Boolean {
         if (unpaced) NativeTaoGlBridge.nativeSetVSyncEnabled(attachmentHandle, false)
-        try {
-            if (damage != null) {
-                val rect = PartialRedraw.eglRects(damage.orAPixel(), heightPx)
-                NativeTaoGlBridge.nativePresentWithDamage(attachmentHandle, rect[0], rect[1], rect[2], rect[3])
-            } else {
-                NativeTaoGlBridge.nativePresent(attachmentHandle)
+        val result =
+            try {
+                if (damage != null) {
+                    val rect = PartialRedraw.eglRects(damage.orAPixel(), heightPx)
+                    NativeTaoGlBridge.nativePresentWithDamage(attachmentHandle, rect[0], rect[1], rect[2], rect[3])
+                } else {
+                    NativeTaoGlBridge.nativePresent(attachmentHandle)
+                }
+            } finally {
+                if (unpaced) NativeTaoGlBridge.nativeSetVSyncEnabled(attachmentHandle, true)
             }
-        } finally {
-            if (unpaced) NativeTaoGlBridge.nativeSetVSyncEnabled(attachmentHandle, true)
-        }
+        if (!acceptEglResult(result)) return false
         pendingPresentDamage = IntRect.Zero
         notePresented(paced = vsyncEnabled && !unpaced)
         TaoPresentDiagnostics.record(window.handle, IntSize(widthPx, heightPx))
@@ -1496,6 +1501,15 @@ internal class TaoComposeSceneHostWindows(
                 NativeTaoGlBridge.nativeHasMirror(attachmentHandle),
             )
         }
+        return true
+    }
+
+    private fun acceptEglResult(result: Int): Boolean {
+        if (result == NativeTaoGlBridge.EGL_CONTEXT_LOST && !graphicsDeviceLost) {
+            graphicsDeviceLost = true
+            TaoMainDispatcher.dispatch(EmptyCoroutineContext) { TaoApplication.reportGraphicsDeviceLost() }
+        }
+        return result == NativeTaoGlBridge.EGL_SUCCESS
     }
 
     /** Partial redraw (#755): one frame's buffer age and damage — on a preserved surface, what it repaints. */
@@ -1714,7 +1728,7 @@ internal class TaoComposeSceneHostWindows(
         partial: PartialFrame,
         visualFrame: Boolean,
         forced: Boolean,
-        present: (damage: IntRect?) -> Unit,
+        present: (damage: IntRect?) -> Boolean,
     ): Boolean {
         // What the buffer gained since the last present, `null` for anything
         // unknown — a full frame, even one left unpresented, may have changed
@@ -1734,8 +1748,7 @@ internal class TaoComposeSceneHostWindows(
         }
         if (!forced && !visualFrame && unpresented == null) return false
         forcePresentOnce = false
-        present(if (forced) null else unpresented)
-        return true
+        return present(if (forced) null else unpresented)
     }
 
     /**
@@ -1893,6 +1906,7 @@ internal class TaoComposeSceneHostWindows(
      * ([frameClockNanos], [heldInModalLoop]).
      */
     private fun renderFrame(sameTurnResize: Boolean) {
+        if (graphicsDeviceLost) return
         val ctx = directContext ?: return
         val bundle = sceneBundle ?: return
         val sc = bundle.scene
@@ -1943,7 +1957,7 @@ internal class TaoComposeSceneHostWindows(
         // Make sure the ES context + host window surface are current on this
         // thread (defensive — they already were since `attach`, but overlay/
         // popup renderers re-bind their pbuffer surfaces between frames).
-        NativeTaoGlBridge.nativeMakeCurrent(attachmentHandle)
+        if (!acceptEglResult(NativeTaoGlBridge.nativeMakeCurrent(attachmentHandle))) return
         // Consume the dirtied flag: a popupRenderers loop swapped the bound
         // EGL surface since our last tick. Tell Skia "external code touched
         // GL state" so it re-fetches via glGet* before issuing flush/submit

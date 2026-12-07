@@ -79,6 +79,7 @@ public object TaoApplication {
         fatalError.set(null)
         fatalDialogShown.set(false)
         resetQuit()
+        resetGraphicsDeviceLoss()
         // Capture the Tao main thread eagerly, before the native event loop
         // takes over this thread. Required so `Dispatchers.Main` consumers
         // (notably AndroidX Lifecycle's synchronous `MainDispatcherChecker`)
@@ -132,6 +133,7 @@ public object TaoApplication {
             NativeTaoBridge.nativeRunBlocking(EventDispatcher)
         } finally {
             TaoEventLoopWatchdog.stop()
+            resetGraphicsDeviceLoss()
         }
         // The loop has exited (reportFatal posted the exit) and every tao
         // callback frame is unwound — only now is it safe to block in the
@@ -668,6 +670,45 @@ public object TaoApplication {
         } finally {
             TaoEventLoopWatchdog.endExpectedStall()
         }
+    }
+
+    private enum class GraphicsDeviceLoss {
+        None,
+        Pending,
+        Delivered,
+    }
+
+    private var graphicsDeviceLoss = GraphicsDeviceLoss.None
+    private var graphicsDeviceLostHandler: (() -> Unit)? = null
+
+    /**
+     * Replaces the application-wide graphics device loss listener. The first
+     * loss is delivered at most once per run, even with no open windows.
+     * A loss reported before registration is delivered when the listener is set.
+     * Call this on the Tao event-loop thread. The listener runs on that thread.
+     */
+    public fun onGraphicsDeviceLost(listener: () -> Unit) {
+        graphicsDeviceLostHandler = listener
+        deliverGraphicsDeviceLoss()
+    }
+
+    /** Called on the Tao event-loop thread, outside the failing render pass. */
+    internal fun reportGraphicsDeviceLost() {
+        if (graphicsDeviceLoss != GraphicsDeviceLoss.None) return
+        graphicsDeviceLoss = GraphicsDeviceLoss.Pending
+        deliverGraphicsDeviceLoss()
+    }
+
+    private fun deliverGraphicsDeviceLoss() {
+        if (graphicsDeviceLoss != GraphicsDeviceLoss.Pending) return
+        val handler = graphicsDeviceLostHandler ?: return
+        graphicsDeviceLoss = GraphicsDeviceLoss.Delivered
+        notify(handler, "graphics device lost")
+    }
+
+    internal fun resetGraphicsDeviceLoss() {
+        graphicsDeviceLoss = GraphicsDeviceLoss.None
+        graphicsDeviceLostHandler = null
     }
 
     /** Fires the [onUnresponsive] handler; called by the watchdog thread. */

@@ -110,6 +110,7 @@ static HMODULE sLibGLESv2 = NULL;
 static volatile BOOL eglLoaded    = FALSE;
 static BOOL          eglAvailable = FALSE;
 
+static PFNEGLGETERRORPROC              pEglGetError              = NULL;
 static PFNEGLGETPROCADDRESSPROC        pEglGetProcAddress        = NULL;
 static PFNEGLGETPLATFORMDISPLAYEXTPROC pEglGetPlatformDisplayEXT = NULL;
 static PFNEGLGETDISPLAYPROC            pEglGetDisplay            = NULL;
@@ -183,6 +184,7 @@ static void loadEgl(void) {
     if (!sLibEGL) return;
     sLibGLESv2 = loadGlesBesideEgl(sLibEGL);
 
+    pEglGetError            = (PFNEGLGETERRORPROC)            GetProcAddress(sLibEGL, "eglGetError");
     pEglGetProcAddress      = (PFNEGLGETPROCADDRESSPROC)      GetProcAddress(sLibEGL, "eglGetProcAddress");
     pEglGetDisplay          = (PFNEGLGETDISPLAYPROC)          GetProcAddress(sLibEGL, "eglGetDisplay");
     pEglInitialize          = (PFNEGLINITIALIZEPROC)          GetProcAddress(sLibEGL, "eglInitialize");
@@ -242,7 +244,7 @@ static void loadEgl(void) {
 #undef NUCLEUS_LOAD_GL
     }
 
-    eglAvailable = (pEglInitialize && pEglChooseConfig && pEglCreateContext &&
+    eglAvailable = (pEglGetError && pEglInitialize && pEglChooseConfig && pEglCreateContext &&
                     pEglCreateWindowSurface && pEglMakeCurrent && pEglSwapBuffers &&
                     pEglDestroyContext && pEglDestroySurface);
 }
@@ -797,16 +799,18 @@ static BOOL windowOverhangs(GlAttachment *att) {
  * (partial redraw, #755); NULL presents the whole surface. The mirror gets
  * the whole buffer either way: a partial frame's surface is preserved, so it
  * holds the complete frame. */
-static void swapWithMirror(GlAttachment *att, const EGLint *damage) {
+static EGLint swapWithMirror(GlAttachment *att, const EGLint *damage) {
     BOOL overhangs = windowOverhangs(att);
     att->presentedClipped = overhangs;
     BOOL wanted = att->mirrorAllowed && !att->mirrorBroken && overhangs;
     if (wanted && !att->mirror) enableMirror(att);
     BOOL mirrored = wanted && copyToMirror(att);
-    if (!damage || !att->postSubBuffer ||
-        !att->postSubBuffer(att->eglDisplay, att->eglSurface, damage[0], damage[1], damage[2], damage[3])) {
-        pEglSwapBuffers(att->eglDisplay, att->eglSurface);
+    BOOL presented = FALSE;
+    if (damage && att->postSubBuffer) {
+        presented = att->postSubBuffer(att->eglDisplay, att->eglSurface, damage[0], damage[1], damage[2], damage[3]);
+        if (!presented && pEglGetError() == EGL_CONTEXT_LOST) return EGL_CONTEXT_LOST;
     }
+    if (!presented && !pEglSwapBuffers(att->eglDisplay, att->eglSurface)) return pEglGetError();
     if (mirrored) {
         nucleus_tao_mirror_frame(att->mirror);
         if (nucleus_tao_mirror_failed(att->mirror)) {
@@ -821,6 +825,7 @@ static void swapWithMirror(GlAttachment *att, const EGLint *damage) {
          * present — or broken. */
         disableMirror(att);
     }
+    return EGL_SUCCESS;
 }
 
 static GlAttachment *attachEgl(HWND hwnd) {
@@ -991,14 +996,15 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeDetach(
     unregisterHostEgl(hostHwnd);
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeMakeCurrent(
     JNIEnv *env, jclass clazz, jlong handle)
 {
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
-    if (!att) return;
-    pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext);
+    if (!att) return EGL_BAD_PARAMETER;
+    return pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext)
+        ? EGL_SUCCESS : pEglGetError();
 }
 
 /* Re-binds the host's context and window surface when something else is
@@ -1082,20 +1088,22 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeClearPresent(
     swapWithMirror(att, NULL);
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresent(
     JNIEnv *env, jclass clazz, jlong handle)
 {
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
-    if (!att) return;
+    if (!att) return EGL_BAD_PARAMETER;
     /* Defensive re-make-current: an overlay/popup renderer may have left
      * its d3d-texture pbuffer bound on this thread (single shared
      * EGLContext, see overlay_dcomp.cpp). eglSwapBuffers requires the
      * surface to be current; re-binding when already current is an ANGLE
      * fast-path no-op. */
-    pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext);
-    swapWithMirror(att, NULL);
+    if (!pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext)) {
+        return pEglGetError();
+    }
+    return swapWithMirror(att, NULL);
 }
 
 /* Turns the frame mirror on (opaque windows) or off (per-pixel alpha: the
@@ -1171,17 +1179,19 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeBufferAge(
  * bottom-left origin (the EGL convention): ANGLE copies that part of its
  * offscreen texture into the swap chain and hands it to DXGI as the dirty
  * rect. Falls back to a whole present without eglPostSubBufferNV. */
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresentWithDamage(
     JNIEnv *env, jclass clazz, jlong handle, jint x, jint y, jint width, jint height)
 {
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
-    if (!att) return;
+    if (!att) return EGL_BAD_PARAMETER;
     /* See nativePresent. */
-    pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext);
+    if (!pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext)) {
+        return pEglGetError();
+    }
     const EGLint damage[4] = { x, y, width, height };
-    swapWithMirror(att, width > 0 && height > 0 ? damage : NULL);
+    return swapWithMirror(att, width > 0 && height > 0 ? damage : NULL);
 }
 
 JNIEXPORT void JNICALL
