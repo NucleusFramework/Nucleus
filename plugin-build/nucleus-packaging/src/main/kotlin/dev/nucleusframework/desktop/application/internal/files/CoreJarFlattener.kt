@@ -109,7 +109,6 @@ internal object CoreJarFlattener {
         }
         ZipFile(jar).use { zip ->
             for (entry in zip.entries()) {
-                if (entry.isDirectory) continue
                 zip.getInputStream(entry).use { input ->
                     processEntry(entry, input, out, seenEntries, serviceProviders, options)
                 }
@@ -126,7 +125,15 @@ internal object CoreJarFlattener {
         options: CoreJarFlattenOptions,
     ) {
         val name = entry.name
-        if (entry.isDirectory || shouldSkip(name, options)) return
+        if (shouldSkip(name, options)) return
+        if (entry.isDirectory) {
+            // Directory entries are kept (once): ClassLoader.getResource("some/dir/") only finds
+            // a directory of a JAR through its entry.
+            if (seenEntries.add(name)) {
+                out.withNewEntry(JarEntry(name).apply { time = if (options.preserveTimestamps) entry.time else 0L }) {}
+            }
+            return
+        }
         if (isServiceFile(name)) {
             collectServiceLines(name, input, serviceProviders, options.deduplicateServices)
             return

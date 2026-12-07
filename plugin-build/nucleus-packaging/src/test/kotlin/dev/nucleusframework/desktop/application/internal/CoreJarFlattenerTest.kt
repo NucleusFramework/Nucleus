@@ -66,6 +66,28 @@ class CoreJarFlattenerTest {
         }
     }
 
+    @Test
+    fun `keeps directory entries once so directories resolve as resources`() {
+        val jarA = tempFolder.newFile("dirs-a.jar")
+        val jarB = tempFolder.newFile("dirs-b.jar")
+        writeJar(jarA, mapOf("assets/" to ByteArray(0), "assets/a.txt" to "A".toByteArray()))
+        writeJar(jarB, mapOf("assets/" to ByteArray(0), "assets/b.txt" to "B".toByteArray()))
+
+        for (preserveTimestamps in listOf(true, false)) {
+            val out = tempFolder.newFile("dirs-uber-$preserveTimestamps.jar")
+            CoreJarFlattener.flatten(
+                jars = listOf(jarA, jarB),
+                outputJar = out,
+                options = CoreJarFlattenOptions(stripModuleInfo = false, preserveTimestamps = preserveTimestamps),
+            )
+            JarFile(out).use { jf ->
+                assertEquals(1, jf.entries().toList().count { it.name == "assets/" })
+                assertTrue(jf.getJarEntry("assets/")!!.isDirectory)
+                assertTrue(jf.getJarEntry("assets/b.txt") != null)
+            }
+        }
+    }
+
     private fun writeJar(
         file: File,
         entries: Map<String, ByteArray>,
