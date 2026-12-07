@@ -1,9 +1,13 @@
 package dev.nucleusframework.systeminfo.linux
 
+import dev.nucleusframework.core.runtime.ExecutableRuntime
+import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.systeminfo.ConnectivityMonitor
 import dev.nucleusframework.systeminfo.DiskMonitor
 import dev.nucleusframework.systeminfo.PlatformSystemInfo
+import dev.nucleusframework.systeminfo.PowerMonitor
+import dev.nucleusframework.systeminfo.PowerNative
 import dev.nucleusframework.systeminfo.connectivityInfoOf
 import dev.nucleusframework.systeminfo.model.BatteryInfo
 import dev.nucleusframework.systeminfo.model.BatteryState
@@ -18,10 +22,13 @@ import dev.nucleusframework.systeminfo.model.MemoryInfo
 import dev.nucleusframework.systeminfo.model.MotherboardInfo
 import dev.nucleusframework.systeminfo.model.NetworkInterfaceInfo
 import dev.nucleusframework.systeminfo.model.OsInfo
+import dev.nucleusframework.systeminfo.model.PowerEvent
+import dev.nucleusframework.systeminfo.model.PowerState
 import dev.nucleusframework.systeminfo.model.ProcessInfo
 import dev.nucleusframework.systeminfo.model.ProductInfo
 import dev.nucleusframework.systeminfo.model.RenderTier
 import dev.nucleusframework.systeminfo.model.UserInfo
+import dev.nucleusframework.systeminfo.powerStateOf
 import dev.nucleusframework.systeminfo.splitCommandLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -400,6 +407,45 @@ internal object LinuxSystemInfo : PlatformSystemInfo {
             scan = ::disks,
         )
 
+    // Portals first inside a Flatpak. The property forces it on the host, for the private-bus tests.
+    private val sandboxed: Boolean by lazy {
+        System.getProperty(SANDBOXED_PROPERTY).toBoolean() || ExecutableRuntime.isFlatpak()
+    }
+
+    private val inhibitorWho: String by lazy { NucleusApp.appName ?: NucleusApp.appId }
+
+    override fun powerState(): PowerState? {
+        if (!ready()) return null
+        return powerMonitor.current() ?: powerStateOf(bridge.nativeQueryPower(sandboxed))
+    }
+
+    override fun powerStateChanges(): Flow<PowerState> = if (ready()) powerMonitor.stateChanges() else emptyFlow()
+
+    override fun powerEvents(): Flow<PowerEvent> = if (ready()) powerMonitor.eventChanges() else emptyFlow()
+
+    override fun beforeSuspend(handler: () -> Unit): AutoCloseable =
+        if (ready()) powerMonitor.onBeforeSuspend(handler) else AutoCloseable { }
+
+    override fun beforeShutdown(handler: () -> Unit): AutoCloseable =
+        if (ready()) powerMonitor.onBeforeShutdown(handler) else AutoCloseable { }
+
+    val powerMonitor =
+        PowerMonitor(
+            native =
+                object : PowerNative {
+                    override fun start(generation: Long): Boolean =
+                        bridge.nativeStartPowerMonitor(generation, sandboxed, inhibitorWho)
+
+                    override fun stop() = bridge.nativeStopPowerMonitor()
+
+                    override fun setInhibitors(
+                        suspend: Boolean,
+                        shutdown: Boolean,
+                    ) = bridge.nativeSetPowerInhibitors(suspend, shutdown)
+                },
+            fallback = { powerStateOf(bridge.nativeQueryPower(sandboxed)) },
+        )
+
     val connectivityMonitor =
         ConnectivityMonitor(
             start = bridge::nativeStartConnectivityMonitor,
@@ -407,3 +453,6 @@ internal object LinuxSystemInfo : PlatformSystemInfo {
             fallback = ::connectivityInfo,
         )
 }
+
+/** Test switch: read the portals first, as inside a Flatpak, on the host. */
+internal const val SANDBOXED_PROPERTY = "nucleus.systeminfo.power.sandboxed"

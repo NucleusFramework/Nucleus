@@ -2,6 +2,8 @@ package dev.nucleusframework.systeminfo.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.systeminfo.connectivityInfoOf
+import dev.nucleusframework.systeminfo.powerEventOf
+import dev.nucleusframework.systeminfo.powerStateOf
 
 private const val LIBRARY_NAME = "nucleus_system_info"
 
@@ -299,6 +301,63 @@ internal object NativeLinuxSystemInfoBridge {
         level: Int,
     ) {
         LinuxSystemInfo.connectivityMonitor.onChanged(connectivityInfoOf(available, metered, level))
+    }
+
+    // Power: the state as an int array of POWER_SLOT_* values, decoded by powerStateOf().
+    // [sandboxed] reads the portals first, as inside a Flatpak.
+    @JvmStatic external fun nativeQueryPower(sandboxed: Boolean): IntArray
+
+    // [who] names the app in logind's inhibitor list (`systemd-inhibit --list`).
+    @JvmStatic external fun nativeStartPowerMonitor(
+        generation: Long,
+        sandboxed: Boolean,
+        who: String,
+    ): Boolean
+
+    @JvmStatic external fun nativeStopPowerMonitor()
+
+    @JvmStatic external fun nativeSetPowerInhibitors(
+        suspend: Boolean,
+        shutdown: Boolean,
+    )
+
+    // Called from the native power monitor thread on every state change.
+    @JvmStatic
+    fun onPowerState(
+        generation: Long,
+        values: IntArray,
+    ) {
+        powerStateOf(values)?.let { LinuxSystemInfo.powerMonitor.onState(generation, it) }
+    }
+
+    // Called from the native power monitor thread for the events that run no handler.
+    @JvmStatic
+    fun onPowerEvent(
+        generation: Long,
+        kind: Int,
+        value: Long,
+    ) {
+        powerEventOf(kind, value)?.let { LinuxSystemInfo.powerMonitor.onEvent(generation, it) }
+    }
+
+    // Called from the native power monitor thread before the machine sleeps; the delay lock is
+    // released when this returns.
+    @JvmStatic
+    fun onPowerSuspending(
+        generation: Long,
+        budgetMs: Long,
+    ) {
+        LinuxSystemInfo.powerMonitor.onSuspending(generation, budgetMs)
+    }
+
+    // Called from the native power monitor thread before the session ends; the delay lock (or the
+    // portal's logout query) is released when this returns.
+    @JvmStatic
+    fun onPowerShuttingDown(
+        generation: Long,
+        budgetMs: Long,
+    ) {
+        LinuxSystemInfo.powerMonitor.onShuttingDown(generation, budgetMs)
     }
 
     // Called from the native monitor thread whenever the mount table changed.

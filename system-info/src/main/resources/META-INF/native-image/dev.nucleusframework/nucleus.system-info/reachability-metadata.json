@@ -15,6 +15,35 @@
                 {
                     "name": "onDisksChanged",
                     "parameterTypes": []
+                },
+                {
+                    "name": "onPowerState",
+                    "parameterTypes": [
+                        "long",
+                        "int[]"
+                    ]
+                },
+                {
+                    "name": "onPowerEvent",
+                    "parameterTypes": [
+                        "long",
+                        "int",
+                        "long"
+                    ]
+                },
+                {
+                    "name": "onPowerSuspending",
+                    "parameterTypes": [
+                        "long",
+                        "long"
+                    ]
+                },
+                {
+                    "name": "onPowerShuttingDown",
+                    "parameterTypes": [
+                        "long",
+                        "long"
+                    ]
                 }
             ]
         },

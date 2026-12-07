@@ -13,6 +13,8 @@ import dev.nucleusframework.systeminfo.model.MemoryInfo
 import dev.nucleusframework.systeminfo.model.MotherboardInfo
 import dev.nucleusframework.systeminfo.model.NetworkInterfaceInfo
 import dev.nucleusframework.systeminfo.model.OsInfo
+import dev.nucleusframework.systeminfo.model.PowerEvent
+import dev.nucleusframework.systeminfo.model.PowerState
 import dev.nucleusframework.systeminfo.model.ProcessInfo
 import dev.nucleusframework.systeminfo.model.ProductInfo
 import dev.nucleusframework.systeminfo.model.RenderTier
@@ -129,4 +131,67 @@ public object SystemInfo {
      */
     public fun onEjectRequest(handler: (DiskInfo) -> Boolean): AutoCloseable =
         delegate?.ejectRequests(handler) ?: AutoCloseable { }
+
+    /**
+     * The machine's power and session state: power source, low battery, low power mode, screen lock.
+     * Read once, which costs a few D-Bus round trips on Linux: call it off the UI thread, or collect
+     * [powerStateFlow]. `null` on unsupported platforms; see [PowerState.capabilities] for what this
+     * one reports.
+     *
+     * Linux reads UPower (`OnBattery`, the display device's `WarningLevel`), the power profile
+     * (power-profiles-daemon, or the PowerProfileMonitor portal inside a Flatpak) and logind's
+     * `LockedHint` for the session (the Inhibit portal's screensaver state inside a Flatpak, or
+     * when the process belongs to no session). macOS and Windows report nothing yet.
+     */
+    public fun powerState(): PowerState? = delegate?.powerState()
+
+    /**
+     * Observes [powerState]: emits the current state when collected, then every change, until the
+     * collection is cancelled. The OS notifies the changes, nothing is polled; consecutive identical
+     * states are never emitted. All collectors, of this flow and [powerEventsFlow], and every
+     * handler share a single native monitor, started with the first one and stopped with the last.
+     * The flow is empty on unsupported platforms.
+     */
+    public fun powerStateFlow(): Flow<PowerState> = delegate?.powerStateChanges() ?: emptyFlow()
+
+    /**
+     * Observes power transitions: sleep ([PowerEvent.Suspending], [PowerEvent.Resumed]) and the end
+     * of the session ([PowerEvent.ShuttingDown], [PowerEvent.ShutdownCancelled]). Events that happen
+     * while nothing collects are not replayed.
+     *
+     * A collector cannot delay the sleep: it may run after the machine already slept. Work that must
+     * be done first belongs in [onBeforeSuspend]. Linux reads logind's `PrepareForSleep` /
+     * `PrepareForShutdown` and, for logouts, the Inhibit portal's session state. The flow is empty
+     * on unsupported platforms.
+     */
+    public fun powerEventsFlow(): Flow<PowerEvent> = delegate?.powerEvents() ?: emptyFlow()
+
+    /**
+     * Runs [handler] before the machine sleeps, which waits for it: close files, pause transfers,
+     * save state. The handler runs on a background thread, each one on its own, and the OS waits
+     * for all of them within its budget; a slower handler, or one that throws, lets the sleep go on.
+     *
+     * Linux holds a logind `delay` inhibitor while at least one handler is registered (see
+     * `systemd-inhibit --list`), and only then; the budget is logind's `InhibitDelayMaxSec`
+     * (5 s by default) minus a margin. Inside a Flatpak this needs the system bus name
+     * `org.freedesktop.login1` (`--system-talk-name`); without it the handler is never called.
+     * Check [dev.nucleusframework.systeminfo.model.PowerCapability.SUSPEND_HANDLERS].
+     *
+     * Close the returned registration to remove the handler.
+     */
+    public fun onBeforeSuspend(handler: () -> Unit): AutoCloseable =
+        delegate?.beforeSuspend(handler) ?: AutoCloseable { }
+
+    /**
+     * Runs [handler] before the session ends (logout, shutdown, reboot), which waits for it within
+     * its budget, as [onBeforeSuspend] does for sleep. It cannot veto the end: on Windows, and in
+     * every window app, `onCloseRequest` remains the place for that.
+     *
+     * Linux holds a logind `delay` inhibitor for shutdowns while a handler is registered, and
+     * answers the Inhibit portal's logout query once the handlers are done.
+     *
+     * Close the returned registration to remove the handler.
+     */
+    public fun onBeforeShutdown(handler: () -> Unit): AutoCloseable =
+        delegate?.beforeShutdown(handler) ?: AutoCloseable { }
 }
