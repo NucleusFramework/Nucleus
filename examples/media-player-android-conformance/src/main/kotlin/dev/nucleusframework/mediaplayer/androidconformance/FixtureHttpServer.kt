@@ -4,6 +4,7 @@ import android.net.Uri
 import dev.nucleusframework.mediaplayer.conformance.AUTH_HEADER
 import dev.nucleusframework.mediaplayer.conformance.AUTH_PREFIX
 import dev.nucleusframework.mediaplayer.conformance.AUTH_TOKEN
+import dev.nucleusframework.mediaplayer.conformance.fixtureFileFor
 import dev.nucleusframework.mediaplayer.conformance.fixtureMimeType
 import java.io.File
 import java.net.InetAddress
@@ -52,7 +53,6 @@ internal class FixtureHttpServer(
                 .split(' ')
                 .getOrNull(1)
                 ?.trimStart('/')
-                ?.let(Uri::decode)
                 .orEmpty()
         // /auth/<fixture>: served only with the conformance header (the headers-* scenarios).
         val name = path.removePrefix(AUTH_PREFIX)
@@ -62,7 +62,8 @@ internal class FixtureHttpServer(
             )
             return
         }
-        val file = File(root, name).takeIf { name.isNotEmpty() && !name.contains("..") && it.isFile }
+        val fileName = Uri.decode(fixtureFileFor(name))
+        val file = File(root, fileName).takeIf { fileName.isNotEmpty() && !fileName.contains("..") && it.isFile }
         val out = client.getOutputStream()
         if (file == null) {
             out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())

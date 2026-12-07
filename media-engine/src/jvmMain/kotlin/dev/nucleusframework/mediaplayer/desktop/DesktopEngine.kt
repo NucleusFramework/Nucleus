@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer.desktop
 
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
 import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
@@ -44,9 +45,8 @@ internal fun desktopEngine(videoSink: (() -> DesktopVideoSink)?): PlaybackEngine
 /** An OS with no engine yet: every open fails with a clear error instead of throwing. */
 internal object UnsupportedEngine : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
     ): PlaybackSession {
         listener.onError(SessionErrorKind.Unknown, "No media engine for ${Platform.Current}")
         return FailedSession

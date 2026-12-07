@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.engine
 
 import dev.nucleusframework.mediaplayer.BufferedRange
+import dev.nucleusframework.mediaplayer.MediaItem
 
 /** A scripted [PlaybackEngine]: tests drive each session's events by hand and read its command log. */
 internal class FakeEngine(
@@ -13,12 +14,11 @@ internal class FakeEngine(
     val last: FakeSession get() = sessions.last()
 
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
     ): PlaybackSession {
         throwOnOpen?.let { throw it }
-        return FakeSession(uri, listener, headers).also { sessions += it }
+        return FakeSession(item, listener).also { sessions += it }
     }
 
     override fun assetUri(fileName: String): String? = assets[fileName]
@@ -29,10 +29,12 @@ internal class FakeEngine(
 }
 
 internal class FakeSession(
-    val uri: String,
+    val item: MediaItem,
     val listener: SessionListener,
-    val headers: Map<String, String> = emptyMap(),
 ) : PlaybackSession {
+    val uri get() = item.uri
+    val headers get() = item.headers
+    var queuedItem: MediaItem? = null
     val commands = mutableListOf<String>()
     var released = false
     override var positionMs: Long = 0L
@@ -42,9 +44,15 @@ internal class FakeSession(
     override var loopsNatively: Boolean = false
     override var queuesNext: Boolean = false
 
-    override fun queueNext(uri: String) = record("queue:$uri")
+    override fun queueNext(item: MediaItem) {
+        queuedItem = item
+        record("queue:${item.uri}")
+    }
 
-    override fun clearNext() = record("clearNext")
+    override fun clearNext() {
+        queuedItem = null
+        record("clearNext")
+    }
 
     override fun selectTrack(id: String) = record("select:$id")
 

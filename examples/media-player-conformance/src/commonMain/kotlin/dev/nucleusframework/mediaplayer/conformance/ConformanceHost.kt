@@ -156,9 +156,21 @@ const val AUTH_TOKEN: String = "conformance"
 /** The path prefix of the fixtures served only with [AUTH_HEADER]. */
 const val AUTH_PREFIX: String = "auth/"
 
+/** Signed aliases for the same extensionless endpoint, served as opaque bytes by the fixture servers. */
+const val SIGNED_HLS: String = "manifest?sig=hls%2Ftest"
+const val SIGNED_DASH: String = "manifest?sig=dash%2Ftest"
+
+fun fixtureFileFor(target: String): String =
+    when (target) {
+        SIGNED_HLS -> "hls.m3u8"
+        SIGNED_DASH -> "dash.mpd"
+        else -> target.substringBefore('?')
+    }
+
 /** The `Content-Type` a runner's fixture server answers for [name]. */
 fun fixtureMimeType(name: String): String =
-    when (name.substringAfterLast('.').lowercase()) {
+    when (name.substringBefore('?').substringAfterLast('.').lowercase()) {
+        "manifest" -> "application/octet-stream"
         "m4a" -> "audio/mp4"
         "mp3" -> "audio/mpeg"
         "flac" -> "audio/flac"

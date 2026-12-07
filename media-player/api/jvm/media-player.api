@@ -58,6 +58,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun next ()V
 	public fun openAsset (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openFile (Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/AdaptiveFormat;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openUri (Ljava/lang/String;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun pause ()V
@@ -180,6 +181,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun next ()V
 	public fun openAsset (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openFile (Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/AdaptiveFormat;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openUri (Ljava/lang/String;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun pause ()V
@@ -292,8 +294,10 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public static synthetic fun openAsset$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public abstract fun openFile (Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static synthetic fun openFile$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/AdaptiveFormat;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public abstract fun openUri (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public fun openUri (Ljava/lang/String;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/AdaptiveFormat;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public abstract fun pause ()V
@@ -362,7 +366,9 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun openAsset (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static synthetic fun openAsset$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static synthetic fun openFile$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lio/github/vinceglb/filekit/PlatformFile;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
+	public static fun openUri (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/AdaptiveFormat;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
 	public static fun openUri (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;)V
+	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/AdaptiveFormat;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static synthetic fun openUri$default (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Ljava/lang/String;Ljava/util/Map;Ldev/nucleusframework/mediaplayer/InitialPlayerState;ILjava/lang/Object;)V
 	public static fun previous (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)V

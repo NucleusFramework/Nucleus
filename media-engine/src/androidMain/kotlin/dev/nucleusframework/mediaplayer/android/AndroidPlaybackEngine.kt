@@ -9,8 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Metadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -33,6 +33,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.metadata.emsg.EventMessage
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.id3.UrlLinkFrame
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.AudioMode
 import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.CacheConfig
@@ -41,6 +42,7 @@ import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.InterruptionMode
 import dev.nucleusframework.mediaplayer.MediaDownloads
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
@@ -55,6 +57,7 @@ import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import androidx.media3.common.MediaItem as ExoMediaItem
 
 /**
  * Android: one Media3 `ExoPlayer` per session. ExoPlayer is single-threaded and `PlayerView`
@@ -69,10 +72,9 @@ internal class AndroidPlaybackEngine(
     private val audioOnly: Boolean = false,
 ) : PlaybackEngine {
     override fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String>,
-    ): PlaybackSession = AndroidPlaybackSession(context, audioMode, cacheConfig, uri, listener, headers, audioOnly)
+    ): PlaybackSession = AndroidPlaybackSession(context, audioMode, cacheConfig, item, listener, audioOnly)
 
     override fun assetUri(fileName: String): String = "asset:///$fileName"
 
@@ -86,9 +88,8 @@ internal class AndroidPlaybackSession(
     context: Context,
     audioMode: AudioMode,
     cacheConfig: CacheConfig,
-    uri: String,
+    item: MediaItem,
     private val listener: SessionListener,
-    headers: Map<String, String>,
     private val audioOnly: Boolean = false,
 ) : PlaybackSession {
     private val main = Handler(Looper.getMainLooper())
@@ -133,6 +134,7 @@ internal class AndroidPlaybackSession(
     override val videoOutput: AndroidVideoOutput = AndroidVideoOutput()
 
     init {
+        val headers = item.headers
         onMain {
             val manageFocus = audioMode.interruptionMode == InterruptionMode.DoNotMix
             val builder =
@@ -161,7 +163,7 @@ internal class AndroidPlaybackSession(
                         ).setDefaultRequestProperties(headers),
                 )
             // A stored URI (MediaDownloads) plays from the downloads, network or not.
-            val stored = MediaDownloads.storedSourceFactory(uri, upstream)
+            val stored = MediaDownloads.storedSourceFactory(item.uri, upstream)
             if (stored != null) {
                 builder.setMediaSourceFactory(
                     DefaultMediaSourceFactory(stored).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
@@ -231,7 +233,7 @@ internal class AndroidPlaybackSession(
             )
             p.repeatMode = Player.REPEAT_MODE_OFF // looping is common code
             p.addListener(Events())
-            p.setMediaItem(MediaItem.fromUri(uri))
+            p.setMediaItem(item.toExoMediaItem())
             p.playWhenReady = false
             p.prepare()
             player = p
@@ -560,11 +562,11 @@ internal class AndroidPlaybackSession(
 
     override val queuesNext: Boolean get() = true
 
-    override fun queueNext(uri: String) =
+    override fun queueNext(item: MediaItem) =
         onMain {
             val p = player ?: return@onMain
             clearQueued(p)
-            p.addMediaItem(MediaItem.fromUri(uri))
+            p.addMediaItem(item.toExoMediaItem())
         }
 
     override fun clearNext() = onMain { player?.let(::clearQueued) }
@@ -756,3 +758,17 @@ private const val HALF_TURN = 180
 private const val HTTP_CLIENT_ERROR_FIRST = 400
 private const val HTTP_CLIENT_ERROR_LAST = 499
 private val HTTP_CLIENT_ERRORS = HTTP_CLIENT_ERROR_FIRST..HTTP_CLIENT_ERROR_LAST
+
+private fun MediaItem.toExoMediaItem(): ExoMediaItem {
+    val type =
+        when (format) {
+            AdaptiveFormat.HLS -> MimeTypes.APPLICATION_M3U8
+            AdaptiveFormat.DASH -> MimeTypes.APPLICATION_MPD
+            null -> null
+        }
+    return ExoMediaItem
+        .Builder()
+        .setUri(uri)
+        .setMimeType(type)
+        .build()
+}

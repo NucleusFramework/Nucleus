@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer.engine
 
 import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.EqualizerBand
+import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
@@ -90,8 +91,8 @@ internal interface PlaybackSession {
      */
     val queuesNext: Boolean get() = false
 
-    /** Plays [uri] after the current source, in this session (only called when [queuesNext]). */
-    fun queueNext(uri: String) = Unit
+    /** Plays [item] after the current source, in this session (only called when [queuesNext]). */
+    fun queueNext(item: MediaItem) = Unit
 
     /** Forgets the source [queueNext] queued, if it has not started. */
     fun clearNext() = Unit
@@ -212,15 +213,13 @@ internal interface SessionListener {
 /** Opens sessions; one per platform. See [dev.nucleusframework.mediaplayer.VideoPlayerState]. */
 internal interface PlaybackEngine {
     /**
-     * Starts opening [uri] (a URL, a file path, or a `file:` URI) and returns its session at once,
-     * sending [headers] with every HTTP request it makes for it.
+     * Starts opening [item] with its request headers and format hint, and returns its session at once.
      * The outcome arrives on [listener]: [SessionListener.onReady] or [SessionListener.onError].
      * Must not throw: a source that cannot even be attempted is reported through [listener].
      */
     fun open(
-        uri: String,
+        item: MediaItem,
         listener: SessionListener,
-        headers: Map<String, String> = emptyMap(),
     ): PlaybackSession
 
     /** The URI [VideoPlayerState.openAsset] opens for a bundled [fileName], or null when unsupported. */

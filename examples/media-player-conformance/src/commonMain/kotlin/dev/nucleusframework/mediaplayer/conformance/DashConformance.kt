@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.conformance
 
+import dev.nucleusframework.mediaplayer.AdaptiveFormat
+
 /**
  * DASH (`dash*.mpd`, played through `media-dash`): the same segments as the tracks fixture, under
  * an MPD. The contract of a file and of HLS: exact positions, the frame containing a seek target
@@ -7,6 +9,7 @@ package dev.nucleusframework.mediaplayer.conformance
  */
 internal val dashScenarios: List<PlayerConformance.Scenario> =
     listOf(
+        PlayerConformance.Scenario("mime-dash") { ifDash { signedManifestPlays(SIGNED_DASH, AdaptiveFormat.DASH) } },
         PlayerConformance.Scenario("dash-open-plays") {
             if (host.playsDash) streamOpenPlays(DASH) else streamUnsupported(DASH, "DASH")
         },
