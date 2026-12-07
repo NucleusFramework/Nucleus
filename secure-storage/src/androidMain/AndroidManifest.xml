@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Captures the application context, where the encrypted secrets live. -->
+        <provider
+            android:name="dev.nucleusframework.securestorage.NucleusSecureStorageProvider"
+            android:authorities="${applicationId}.nucleus.securestorage"
+            android:exported="false" />
+    </application>
+</manifest>

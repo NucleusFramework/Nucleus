@@ -1,0 +1,56 @@
+[package]
+name = "nucleus_secure_storage"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "nucleus_secure_storage"
+crate-type = ["cdylib"]
+
+# The credential stores are keyring-rs's (https://github.com/open-source-cooperative/keyring-rs,
+# MIT OR Apache-2.0): keyring-core's API over one native store per OS. Only the Flatpak Secret
+# portal and the Windows package store's DPAPI, which keyring-rs does not cover, are ours
+# (src/portal.rs, src/package.rs).
+[dependencies]
+jni = "0.21"
+keyring-core = "1.1"
+zeroize = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0", features = ["keychain", "protected"] }
+# The same major as apple-native-keyring-store's: read to map OSStatus codes (user canceled,
+# missing entitlement) that keyring-core folds into PlatformFailure.
+security-framework = "3.7"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# `search` (and its regex) for `clear`, which enumerates the credentials of a service.
+windows-native-keyring-store = { version = "1.1", features = ["search"] }
+regex = "1"
+# The package store (src/package.rs): the package identity and DPAPI. The same major as the one
+# the keyring store already pulls in.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_Packaging_Appx",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Pure-Rust D-Bus and crypto: no libdbus nor OpenSSL at build or run time, like nucleus_flatpak.
+zbus-secret-service-keyring-store = { version = "1.0", features = ["rt-async-io-crypto-rust"] }
+# The same major as the store's: read to tell a dismissed prompt from a locked collection.
+secret-service = { version = "5", default-features = false }
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+# Unwind, unlike the other Nucleus crates: every entry point catches panics (lib.rs `guarded`)
+# and reports them as a failed call, so a bug in a store crate fails one call instead of
+# aborting the app that holds the user's session.
+panic = "unwind"
+# Not "symbols": rustc's own strip pass, run with Xcode 27's toolchain, leaves a mis-aligned
+# LINKEDIT string pool that dyld refuses to load. The macOS and Linux build scripts strip the
+# copied library instead (`strip -x` / `strip --strip-unneeded`); MSVC keeps symbols in the PDB.
+strip = false

@@ -1,0 +1,117 @@
+public abstract interface annotation class dev/nucleusframework/securestorage/ExperimentalNucleusSecureStorageApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/nucleusframework/securestorage/SafeStorage {
+	public static final field Companion Ldev/nucleusframework/securestorage/SafeStorage$Companion;
+	public static final field DEFAULT_KEY_NAME Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/securestorage/SecretStoreOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/securestorage/SecretStoreOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun decrypt ([B[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun decrypt$default (Ldev/nucleusframework/securestorage/SafeStorage;[B[BLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun decryptString ([B[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun decryptString$default (Ldev/nucleusframework/securestorage/SafeStorage;[B[BLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun deleteKey (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun encrypt ([B[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun encrypt$default (Ldev/nucleusframework/securestorage/SafeStorage;[B[BLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun encryptString (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun encryptString$default (Ldev/nucleusframework/securestorage/SafeStorage;Ljava/lang/String;[BLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getKeyName ()Ljava/lang/String;
+	public final fun getOptions ()Ldev/nucleusframework/securestorage/SecretStoreOptions;
+	public final fun getService ()Ljava/lang/String;
+	public final fun isEncryptionAvailable (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/securestorage/SafeStorage$Companion {
+}
+
+public final class dev/nucleusframework/securestorage/SecretAccessibility : java/lang/Enum {
+	public static final field AfterFirstUnlock Ldev/nucleusframework/securestorage/SecretAccessibility;
+	public static final field AfterFirstUnlockThisDeviceOnly Ldev/nucleusframework/securestorage/SecretAccessibility;
+	public static final field WhenUnlocked Ldev/nucleusframework/securestorage/SecretAccessibility;
+	public static final field WhenUnlockedThisDeviceOnly Ldev/nucleusframework/securestorage/SecretAccessibility;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/securestorage/SecretAccessibility;
+	public static fun values ()[Ldev/nucleusframework/securestorage/SecretAccessibility;
+}
+
+public final class dev/nucleusframework/securestorage/SecretStore {
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/securestorage/SecretStoreOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/nucleusframework/securestorage/SecretStoreOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun contains (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun get (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getOptions ()Ldev/nucleusframework/securestorage/SecretStoreOptions;
+	public final fun getService ()Ljava/lang/String;
+	public final fun getString (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun set (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setString (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/securestorage/SecretStoreOptions {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/securestorage/SecretAccessibility;ZZ)V
+	public synthetic fun <init> (Ldev/nucleusframework/securestorage/SecretAccessibility;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccessibility ()Ldev/nucleusframework/securestorage/SecretAccessibility;
+	public final fun getMacOsDataProtectionKeychain ()Z
+	public final fun getWindowsPackageStore ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/securestorage/SecureStorage {
+	public static final field INSTANCE Ldev/nucleusframework/securestorage/SecureStorage;
+	public final fun availability (Ldev/nucleusframework/securestorage/SecretStoreOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun availability$default (Ldev/nucleusframework/securestorage/SecureStorage;Ldev/nucleusframework/securestorage/SecretStoreOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getBackend ()Ldev/nucleusframework/securestorage/SecureStorageBackend;
+}
+
+public final class dev/nucleusframework/securestorage/SecureStorageAvailability {
+	public fun <init> (Ldev/nucleusframework/securestorage/SecureStorageBackend;Ldev/nucleusframework/securestorage/SecureStorageError;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/nucleusframework/securestorage/SecureStorageBackend;Ldev/nucleusframework/securestorage/SecureStorageError;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBackend ()Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public final fun getError ()Ldev/nucleusframework/securestorage/SecureStorageError;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun isAvailable ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/securestorage/SecureStorageBackend : java/lang/Enum {
+	public static final field AndroidKeystore Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field DataProtectionKeychain Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field FlatpakSecretPortal Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field MacOsKeychain Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field None Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field SecretService Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field WindowsCredentialManager Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static final field WindowsPackageStore Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/securestorage/SecureStorageBackend;
+	public static fun values ()[Ldev/nucleusframework/securestorage/SecureStorageBackend;
+}
+
+public final class dev/nucleusframework/securestorage/SecureStorageError : java/lang/Enum {
+	public static final field AccessDenied Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field Ambiguous Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field Corrupted Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field InvalidArgument Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field KeyChanged Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field Platform Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field TooLarge Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field Unavailable Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field Unsupported Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static final field UserCanceled Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/securestorage/SecureStorageError;
+	public static fun values ()[Ldev/nucleusframework/securestorage/SecureStorageError;
+}
+
+public final class dev/nucleusframework/securestorage/SecureStorageException : java/lang/Exception {
+	public fun <init> (Ldev/nucleusframework/securestorage/SecureStorageError;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ldev/nucleusframework/securestorage/SecureStorageError;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getError ()Ldev/nucleusframework/securestorage/SecureStorageError;
+}
+

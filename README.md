@@ -316,6 +316,7 @@ Each module is published independently to Maven Central — use them together or
 | `nucleus.fs-watcher` | Native filesystem watcher |
 | `nucleus.share` | Native share sheet, Kotlin Multiplatform (Android, iOS, macOS, Windows, Linux, web) |
 | `nucleus.authentication` | Device-owner authentication — Touch ID / Face ID, Windows Hello, polkit, BiometricPrompt — Kotlin Multiplatform |
+| `nucleus.secure-storage` | Secrets in the OS credential store (Keychain, Credential Manager, Secret Service / Flatpak Secret portal, Android Keystore) and `SafeStorage` encryption, Kotlin Multiplatform (JVM, Android, iOS) over keyring-rs on desktop |
 | `nucleus.speech-recognition` | Streaming speech-to-text, Kotlin Multiplatform (Windows, macOS, Android, iOS) |
 | `nucleus.microsoft-store` | The Microsoft Store (`Windows.Services.Store`): in-app purchases (products, consumables, subscriptions, app license and trial) and in-app Store updates |
 | `nucleus.flatpak` | Flatpak in-app updates through the Flatpak portal: update monitor, install with progress, restart on the new version, store page (Flathub or any remote) |
