@@ -92,6 +92,28 @@
                     "parameterTypes": [
                         "java.lang.String"
                     ]
+                },
+                {
+                    "name": "onPowerState",
+                    "parameterTypes": [
+                        "long",
+                        "int[]"
+                    ]
+                },
+                {
+                    "name": "onPowerEvent",
+                    "parameterTypes": [
+                        "long",
+                        "int",
+                        "long"
+                    ]
+                },
+                {
+                    "name": "onPowerSuspending",
+                    "parameterTypes": [
+                        "long",
+                        "long"
+                    ]
                 }
             ]
         }

@@ -141,7 +141,11 @@ public object SystemInfo {
      * Linux reads UPower (`OnBattery`, the display device's `WarningLevel`), the power profile
      * (power-profiles-daemon, or the PowerProfileMonitor portal inside a Flatpak) and logind's
      * `LockedHint` for the session (the Inhibit portal's screensaver state inside a Flatpak, or
-     * when the process belongs to no session). macOS and Windows report nothing yet.
+     * when the process belongs to no session).
+     *
+     * Windows reads the power status (power source, battery level against the power plan's low
+     * battery level, battery saver / Energy Saver) and the session's lock state; the display state
+     * is only known while [powerStateFlow] is collected. macOS reports nothing yet.
      */
     public fun powerState(): PowerState? = delegate?.powerState()
 
@@ -161,8 +165,9 @@ public object SystemInfo {
      *
      * A collector cannot delay the sleep: it may run after the machine already slept. Work that must
      * be done first belongs in [onBeforeSuspend]. Linux reads logind's `PrepareForSleep` /
-     * `PrepareForShutdown` and, for logouts, the Inhibit portal's session state. The flow is empty
-     * on unsupported platforms.
+     * `PrepareForShutdown` and, for logouts, the Inhibit portal's session state. Windows reports
+     * sleep only (`PBT_APMSUSPEND` / `PBT_APMRESUMEAUTOMATIC`): the end of the session belongs to
+     * the window's `onCloseRequest`. The flow is empty on unsupported platforms.
      */
     public fun powerEventsFlow(): Flow<PowerEvent> = delegate?.powerEvents() ?: emptyFlow()
 
@@ -177,6 +182,9 @@ public object SystemInfo {
      * `org.freedesktop.login1` (`--system-talk-name`); without it the handler is never called.
      * Check [dev.nucleusframework.systeminfo.model.PowerCapability.SUSPEND_HANDLERS].
      *
+     * Windows holds nothing: the system waits for its own suspend notification to return, which
+     * gives the handlers about 1.5 s.
+     *
      * Close the returned registration to remove the handler.
      */
     public fun onBeforeSuspend(handler: () -> Unit): AutoCloseable =
@@ -188,7 +196,9 @@ public object SystemInfo {
      * every window app, `onCloseRequest` remains the place for that.
      *
      * Linux holds a logind `delay` inhibitor for shutdowns while a handler is registered, and
-     * answers the Inhibit portal's logout query once the handlers are done.
+     * answers the Inhibit portal's logout query once the handlers are done. Never called on
+     * Windows, where the session end goes through the window's `onCloseRequest` (a second answer
+     * to the session-end query would break its veto).
      *
      * Close the returned registration to remove the handler.
      */

@@ -5,6 +5,8 @@ import dev.nucleusframework.systeminfo.ConnectivityMonitor
 import dev.nucleusframework.systeminfo.DiskMonitor
 import dev.nucleusframework.systeminfo.EjectArbiter
 import dev.nucleusframework.systeminfo.PlatformSystemInfo
+import dev.nucleusframework.systeminfo.PowerMonitor
+import dev.nucleusframework.systeminfo.PowerNative
 import dev.nucleusframework.systeminfo.connectivityInfoOf
 import dev.nucleusframework.systeminfo.diskScanLock
 import dev.nucleusframework.systeminfo.model.BatteryInfo
@@ -20,10 +22,13 @@ import dev.nucleusframework.systeminfo.model.MemoryInfo
 import dev.nucleusframework.systeminfo.model.MotherboardInfo
 import dev.nucleusframework.systeminfo.model.NetworkInterfaceInfo
 import dev.nucleusframework.systeminfo.model.OsInfo
+import dev.nucleusframework.systeminfo.model.PowerEvent
+import dev.nucleusframework.systeminfo.model.PowerState
 import dev.nucleusframework.systeminfo.model.ProcessInfo
 import dev.nucleusframework.systeminfo.model.ProductInfo
 import dev.nucleusframework.systeminfo.model.RenderTier
 import dev.nucleusframework.systeminfo.model.UserInfo
+import dev.nucleusframework.systeminfo.powerStateOf
 import dev.nucleusframework.systeminfo.splitCommandLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -396,6 +401,40 @@ internal object WindowsSystemInfo : PlatformSystemInfo {
             start = bridge::nativeStartConnectivityMonitor,
             stop = bridge::nativeStopConnectivityMonitor,
             fallback = ::connectivityInfo,
+        )
+
+    override fun powerState(): PowerState? {
+        if (!ready()) return null
+        return powerMonitor.current() ?: powerStateOf(bridge.nativeQueryPower())
+    }
+
+    override fun powerStateChanges(): Flow<PowerState> = if (ready()) powerMonitor.stateChanges() else emptyFlow()
+
+    override fun powerEvents(): Flow<PowerEvent> = if (ready()) powerMonitor.eventChanges() else emptyFlow()
+
+    override fun beforeSuspend(handler: () -> Unit): AutoCloseable =
+        if (ready()) powerMonitor.onBeforeSuspend(handler) else AutoCloseable { }
+
+    // The end of the session belongs to window-runtime's session-end path (onCloseRequest): a
+    // second answerer would break its veto (#751), so shutdown handlers are never called here.
+    override fun beforeShutdown(handler: () -> Unit): AutoCloseable =
+        if (ready()) powerMonitor.onBeforeShutdown(handler) else AutoCloseable { }
+
+    val powerMonitor =
+        PowerMonitor(
+            native =
+                object : PowerNative {
+                    override fun start(generation: Long): Boolean = bridge.nativeStartPowerMonitor(generation)
+
+                    override fun stop() = bridge.nativeStopPowerMonitor()
+
+                    // Nothing to hold: the suspend callback's own duration is the delay.
+                    override fun setInhibitors(
+                        suspend: Boolean,
+                        shutdown: Boolean,
+                    ) = Unit
+                },
+            fallback = { powerStateOf(bridge.nativeQueryPower()) },
         )
 
     override fun diskChanges(): Flow<List<DiskInfo>> = if (ready()) diskMonitor.changes() else emptyFlow()

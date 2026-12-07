@@ -2,8 +2,8 @@
 
 `SystemInfo.powerState()` / `powerStateFlow()`, `SystemInfo.powerEventsFlow()` and
 `SystemInfo.onBeforeSuspend { }` / `onBeforeShutdown { }`. Implemented on **Linux** (host and
-Flatpak); macOS and Windows return `null`, empty flows and no-op registrations until their native
-side lands (see "Porting to macOS and Windows").
+Flatpak) and **Windows**; macOS returns `null`, empty flows and no-op registrations until its
+native side lands (see "Porting to macOS").
 
 Prior art surveyed before writing it: Chromium `base/power_monitor`, Electron `powerMonitor`, .NET
 `SystemEvents`, wxWidgets' 2025 logind support, `choreo-power-events`, `rightkit-power`. No Rust
@@ -107,6 +107,51 @@ Detected by `ExecutableRuntime.isFlatpak()` (`/.flatpak-info`). Tests force it w
   With the plugin that goes in `linux { flathub { finishArgs } }`. With them everything works as
   on the host, and a sandboxed app's delay locks show in the host's `systemd-inhibit --list`.
 
+## Windows
+
+`nucleus_system_info_power.c`, in the existing `nucleus_system_info.dll` (+ `wtsapi32.lib`; no new
+library, no CI list change).
+
+- **No top-level window, ever.** A hidden top-level window gets `WM_QUERYENDSESSION`, and its
+  default TRUE answer lets the Restart Manager end the process behind the app's back: that breaks
+  the #751 veto (`windows-session-end.md`). The only window is **message-only** (`HWND_MESSAGE`,
+  which receives no broadcast), for `WTSRegisterSessionNotification(NOTIFY_FOR_THIS_SESSION)`.
+- Sleep: `PowerRegisterSuspendResumeNotification(DEVICE_NOTIFY_CALLBACK)`. `PBT_APMSUSPEND` calls
+  `onPowerSuspending` with a 1.5 s budget (the system waits about 2 s for the callback; returning
+  is what lets it sleep, so `setInhibitors` holds nothing and `SUSPEND_HANDLERS` is always set).
+  Resume on `PBT_APMRESUMEAUTOMATIC` only: `PBT_APMRESUMESUSPEND` would report it twice. Slept time
+  = the change of `QueryInterruptTime - QueryUnbiasedInterruptTime` (the first counts sleep, the
+  second does not); `QueryInterruptTime` is Windows 10+, resolved from `kernelbase.dll`, with
+  `GetTickCount64` as the fallback.
+- State: `PowerSettingRegisterNotification(DEVICE_NOTIFY_CALLBACK)` for `GUID_ACDC_POWER_SOURCE`
+  (DC and a UPS read as battery), `GUID_CONSOLE_DISPLAY_STATE` (dimmed is on),
+  `GUID_BATTERY_PERCENTAGE_REMAINING`, `GUID_POWER_SAVING_STATUS` and `GUID_ENERGY_SAVER_STATUS`
+  (Windows 11 24H2; its GUID is redefined locally, older SDKs lack it). Low battery = on battery and
+  at or below the plan's `BATLEVELLOW` (DC value); a machine without a battery
+  (`SystemBatteriesPresent`) is never low. Each registration delivers its current value at once:
+  the start waits up to 500 ms for them (a condition variable, not a poll), so the first state is
+  complete. Then `GetSystemPowerStatus` and the session's `WTSSessionInfoEx` fill in only what no
+  registration delivered; a lock change in between arrives later as a queued
+  `WM_WTSSESSION_CHANGE`, which wins.
+- One-shot `powerState()` without the monitor: `GetSystemPowerStatus` (`SystemStatusFlag` is the
+  saver) and `WTSSessionInfoEx`. No `DISPLAY_STATE`: nothing reads it without a registration.
+- **Callbacks get the generation itself as their context**, never a pointer, and only touch static
+  state: a callback from a stale generation (the system may deliver one while the unregistration
+  is under way) is dropped and cannot reach freed memory. They come from system pool threads,
+  attached to the JVM for the call (`nucleus-power-callback`).
+- One thread per generation (`nucleus-power-monitor`) registers everything, pumps the window and
+  unregisters on its way out, then frees its own state. `nativeStopPowerMonitor` only clears the
+  generation and sets the thread's stop event: the unregistration may wait for a suspend callback
+  that is running the handlers, and a handler may be what stops the monitor.
+- **Never call into Java under the state's SRW lock.** A collector running inline (`Unconfined`)
+  may cancel itself, stop the monitor and take that lock again on the same thread; SRW locks are
+  not reentrant. The state is copied under the lock, then `onPowerState` is called under a
+  separate (reentrant) critical section that only keeps two racing callbacks in order. The first
+  state is published after the starter is released, since the starter holds `PowerMonitor`'s lock.
+- Shutdown is not reported (no `SHUTDOWN_*` capability, shutdown handlers never run): the session
+  end belongs to `window-runtime`'s session-end path, and a second answerer would break the veto.
+  No thermal state either (no public API).
+
 ## Tests (`system-info/src/test`)
 
 | Test | What | How to run |
@@ -115,6 +160,7 @@ Detected by `ExecutableRuntime.isFlatpak()` (`/.flatpak-info`). Tests force it w
 | `LinuxPowerE2ETest` | the real library in a child JVM (`PowerProbe`) against fake logind / UPower / ppd / portals (`fake_power_services.py`) on a private `dbus-daemon` | always on Linux (needs `dbus-daemon`, `python3-gi`) |
 | `LinuxPowerNativeMonkeyTest` | seeded monkey over the real library and the fakes: handlers, collectors, sleep / shutdown / logout episodes, logind restarts, notification bursts, odd seeds sandboxed; checks locks, events and state after every step, and no thread or portal object at the end | default 4 seeds × 60 steps; `-Dnucleus.systeminfo.powerNativeMonkeySeeds=40 -Dnucleus.systeminfo.powerNativeMonkeySteps=150` |
 | `LinuxPowerHostE2ETest` | this machine's logind / UPower / ppd: state vs `busctl`/`loginctl`, delay locks vs `systemd-inhibit --list` | `-Dnucleus.systeminfo.powerHostE2e=true` (`…powerHostProfiles=true` also toggles power-saver and back) |
+| `WindowsPowerE2ETest` | the real DLL in a child JVM (`PowerProbe`): one-shot state and capabilities, the first state of the flow against it (plus the display), 300 start/stop cycles with no monitor thread left and a handle count that does not grow per cycle (+31 for 30 cycles, +41 for 3000) | always on Windows; `-Dnucleus.systeminfo.powerWindowsLockE2e=true` locks the session (unlock within 2 min); `-Dnucleus.systeminfo.powerWindowsSleepE2e=true` sleeps ~20 s with a resume timer (an earlier wake by hand also passes) |
 | `LinuxPowerFlatpakE2ETest` | a throwaway Flatpak (`dev.nucleusframework.PowerE2E`, JDK + test classpath copied into `/app`, installed per-user, removed after) against the real portals, then with logind + UPower granted | `-Dnucleus.systeminfo.powerFlatpakE2e=true`, desktop session, `org.freedesktop.Platform//26.08`; `…powerFlatpakKeep=true` leaves it installed |
 
 `-Dnucleus.systeminfo.*` on the Gradle command line reaches the test JVM (`system-info/build.gradle.kts`).
@@ -147,7 +193,7 @@ waiting for it.
 - Each generation gets new bus connections when the last one dropped the shared ones (new unique
   name, new portal paths). Never cache a portal path across generations.
 
-## Porting to macOS and Windows
+## Porting to macOS
 
 Implement `PowerNative` (start / stop / setInhibitors, same generation and non-blocking rules),
 a one-shot `IntArray` read for `fallback`, and the four callbacks (`onPowerState(gen, IntArray)`,
@@ -155,29 +201,6 @@ a one-shot `IntArray` read for `fallback`, and the four callbacks (`onPowerState
 `onPowerShuttingDown(gen, budgetMs)`). Then override the five `PlatformSystemInfo` power methods
 as `LinuxSystemInfo` does, declare the callbacks in `reachability-metadata.json`, and add the
 capability bits your platform really reports.
-
-**Windows**
-- **No top-level window, ever.** A hidden top-level window gets `WM_QUERYENDSESSION`, and its
-  default TRUE answer lets the Restart Manager end the process behind the app's back: that breaks
-  the #751 veto (`windows-session-end.md`). Lock and unlock use
-  `WTSRegisterSessionNotification(NOTIFY_FOR_THIS_SESSION)` on a **message-only** window
-  (`HWND_MESSAGE`, which receives no broadcast).
-- Sleep and wake: `PowerRegisterSuspendResumeNotification(DEVICE_NOTIFY_CALLBACK)`. On
-  `PBT_APMSUSPEND`, call `onPowerSuspending` with a budget of about 1.5 s (the callback must return
-  within roughly 2 s). Resume on `PBT_APMRESUMEAUTOMATIC` only; ignore `PBT_APMRESUMESUSPEND`, or
-  the resume is reported twice. Slept time: `QueryUnbiasedInterruptTime` against
-  `QueryInterruptTime`.
-- State: `PowerSettingRegisterNotification` for `GUID_ACDC_POWER_SOURCE`,
-  `GUID_CONSOLE_DISPLAY_STATE`, `GUID_BATTERY_PERCENTAGE_REMAINING` (low = below the scheme's
-  `BATLEVELLOW`) and `GUID_POWER_SAVING_STATUS`, plus Windows 11's Energy Saver. Each registration
-  delivers the current value at once.
-- Shutdown stays with `window-runtime`'s session-end path (`onCloseRequest`). Report
-  `SHUTDOWN_EVENTS` only once it is wired there: a second answerer would break the veto.
-- Callbacks arrive on pool threads: attach scoped to the call, and drop JNI exceptions with
-  `nucleus_jni_clear_exception`. `setInhibitors` has nothing to hold on Windows (the callback's own
-  duration is the delay), so keep it a no-op and set `SUSPEND_HANDLERS` regardless.
-- E2E: `LockWorkStation`; sleep with a resume timer (`SetWaitableTimer(..., fResume = TRUE)` +
-  `SetSuspendState`); battery saver through `powercfg`.
 
 **macOS**
 - A monitor thread with its own `CFRunLoop` (like `location`'s Core Location thread), registered

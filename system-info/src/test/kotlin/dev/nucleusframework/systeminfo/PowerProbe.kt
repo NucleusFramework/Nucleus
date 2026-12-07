@@ -27,6 +27,13 @@ object PowerProbe {
     fun main(args: Array<String>) {
         when (args.first()) {
             "oneshot" -> println(format(SystemInfo.powerState() ?: error("no power state")))
+            // The first state of the flow, with the fields Linux does not report.
+            "first" ->
+                runBlocking {
+                    val state = SystemInfo.powerStateFlow().first()
+                    println(format(state))
+                    println("DISPLAY ${state.isDisplayOn} THERMAL ${state.thermalState}")
+                }
             "watch" -> runBlocking { watch() }
             "stress" -> runBlocking { stress(args.getOrNull(1)?.toInt() ?: STRESS_CYCLES, args.getOrNull(2)?.toLong()) }
         }
@@ -109,6 +116,7 @@ object PowerProbe {
         SystemInfo.onBeforeShutdown { }.close()
         settle()
         val fdsBefore = openFds()
+        val handlesBefore = windowsHandles()
         repeat(cycles) {
             when (random.nextInt(4)) {
                 0 -> SystemInfo.powerStateFlow().first()
@@ -132,6 +140,7 @@ object PowerProbe {
         // The kinds of the new fds (anon_inode:[eventfd], socket:[…] …) explain a failure.
         val leaked = (fdsAfter - fdsBefore.keys).values.groupingBy { it.substringBefore('[') }.eachCount()
         println("FDS ${fdsAfter.size - fdsBefore.size} $leaked")
+        if (handlesBefore != null) println("HANDLES $handlesBefore ${windowsHandles()}")
     }
 
     // The detached monitor threads end on their own: give them a moment.
@@ -149,6 +158,22 @@ object PowerProbe {
                         .toString()
                 }.getOrDefault("?")
         }
+
+    // This process's kernel handle count on Windows (events, threads, window resources).
+    private fun windowsHandles(): Int? {
+        if (!System.getProperty("os.name").startsWith("Windows")) return null
+        val pid = ProcessHandle.current().pid()
+        val command = "(Get-Process -Id $pid).HandleCount"
+        val process = ProcessBuilder("powershell", "-NoProfile", "-Command", command).start()
+        val count =
+            process.inputStream
+                .bufferedReader()
+                .readText()
+                .trim()
+                .toIntOrNull()
+        process.waitFor()
+        return count
+    }
 
     private const val STRESS_CYCLES = 300
     private const val THREAD_SETTLE_MS = 5_000L

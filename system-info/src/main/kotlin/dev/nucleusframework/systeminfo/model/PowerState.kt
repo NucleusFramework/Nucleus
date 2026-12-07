@@ -9,15 +9,24 @@ package dev.nucleusframework.systeminfo.model
 public data class PowerState(
     /** Where the machine draws its power from. A desktop without a battery reads [PowerSource.AC]. */
     val powerSource: PowerSource,
-    /** The OS's own low-battery warning is up (Linux: UPower's `WarningLevel` low or worse). */
+    /**
+     * The OS's own low-battery warning is up (Linux: UPower's `WarningLevel` low or worse; Windows: on
+     * battery at or below the power plan's low battery level). `false` without a battery.
+     */
     val isBatteryLow: Boolean?,
-    /** A power-saving mode is on (Linux: the `power-saver` profile; macOS: Low Power Mode; Windows: Energy Saver). */
+    /**
+     * A power-saving mode is on (Linux: the `power-saver` profile; macOS: Low Power Mode; Windows: battery
+     * saver or Energy Saver).
+     */
     val isLowPowerMode: Boolean?,
-    /** The session's screen is locked (Linux: logind's `LockedHint`, or the screensaver inside a Flatpak). */
+    /**
+     * The session's screen is locked (Linux: logind's `LockedHint`, or the screensaver inside a Flatpak;
+     * Windows: the session's lock state).
+     */
     val isScreenLocked: Boolean?,
-    /** The display is on. Not reported on Linux. */
+    /** The display is on (Windows: the console display, dimmed counting as on). Not reported on Linux. */
     val isDisplayOn: Boolean?,
-    /** How hot the machine runs, as the OS rates it. Not reported on Linux. */
+    /** How hot the machine runs, as the OS rates it. Not reported on Linux and Windows. */
     val thermalState: ThermalState?,
     /** What this OS and session can report: anything else stays `null` and never arrives as an event. */
     val capabilities: Set<PowerCapability>,
