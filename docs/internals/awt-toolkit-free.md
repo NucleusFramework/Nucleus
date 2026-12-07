@@ -338,6 +338,18 @@ reads `Clipboard.awtClipboard` synchronously). Aim it at a text field, or it che
 Lab's clipboard probe, `LAB_PROBE=input.clipboard … --keep --type-at 0.45,0.264` puts it on the
 Draft field, and `--keep` saves `context-menu.png` to confirm the menu opened.
 
+`--clipboard` (on the Lab's clipboard probe) also exchanges the clipboard with another Wayland or X11
+client: Mutter's RemoteDesktop clipboard (`EnableClipboard`, `SetSelection`, `SelectionRead`) plays
+the other app. The desktop offers text and `text/html`; the app pastes into Draft and copies it back
+(the desktop must read the exact text, emoji and Hebrew included); `--copy-html-at` clicks "Copy
+HTML" and the desktop must read `text/html` with Chromium's charset `<meta>`; `--read-at` clicks
+"Read clipboard" on the desktop's HTML and `--keep` saves `html-read.png`. Lab coordinates:
+`--type-at 0.45,0.264 --copy-html-at 0.27,0.303 --read-at 0.219,0.343` on Wayland, `--x11 --type-at
+0.396,0.25 --copy-html-at 0.30,0.29 --read-at 0.244,0.33` on X11. Verified in all four
+configurations (JVM / native image × Wayland / X11), and by hand against Chrome 158 under Xvfb
+(X11): "Copy HTML" pastes as `<b>…</b> <i>…</i>` in a `contenteditable`, and a bold/italic
+selection Chrome copied is read back as its fragment, without the `<meta>`.
+
 **Windows, by hand** (the Lab's `input.clipboard` probe, `LAB_PROBE=input.clipboard`, driven from
 outside the process: `java.awt.Robot` would start the toolkit being checked). Ctrl+A / C / V in a text
 field, a right-click context menu (Paste enabled, i.e. the synchronous `awtClipboard` read), every

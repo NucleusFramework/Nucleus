@@ -14,6 +14,14 @@ text context menu), then reads back:
   - `/proc/<pid>/maps` for `libawt_xawt.so` (informational: AWT event classes
     load it without opening a display).
 
+With --clipboard, the compositor's own clipboard client (Mutter RemoteDesktop's
+EnableClipboard / SetSelection / SelectionRead, another client from the app's point of
+view) checks a real copy / paste both ways: it offers text + HTML, the app pastes it into
+the text field at --type-at and copies it back; --copy-html-at clicks a button that copies
+HTML (the Lab's clipboard probe: "Copy HTML") and the HTML is read back, --read-at clicks a
+button that reads the clipboard (the probe's "Read clipboard") after HTML was offered, and
+the result is screenshotted with --keep.
+
 The X11 pass runs the same app with `GDK_BACKEND=x11` on the nested shell's
 Xwayland (`--x11`), where the input still comes from Mutter.
 
@@ -159,6 +167,142 @@ class Shell:
                 return max(wins, key=lambda w: w["w"] * w["h"])
             time.sleep(0.25)
         raise SystemExit(f"no window appeared; windows={self.windows()}")
+
+
+class DesktopClipboard:
+    """The compositor's clipboard through org.gnome.Mutter.RemoteDesktop.Session: owns the
+    selection with SetSelection (serving SelectionTransfer requests) and reads it with
+    SelectionRead. For the app this is another client, on Wayland and on Xwayland alike."""
+
+    DEST = "org.gnome.Mutter.RemoteDesktop"
+
+    def __init__(self, inp):
+        self.inp = inp
+        self.bus = inp.shell.bus
+        self.offered = {}
+        self.served = []
+        inp._call("EnableClipboard", "(a{sv})", ({},))
+        self.bus.signal_subscribe(None, inp.iface, "SelectionTransfer", inp.session, None,
+                                  Gio.DBusSignalFlags.NONE, self._on_transfer)
+
+    def _fd_call(self, method, params):
+        result, fds = self.bus.call_with_unix_fd_list_sync(
+            self.DEST, self.inp.session, self.inp.iface, method, params, GLib.VariantType("(h)"),
+            Gio.DBusCallFlags.NONE, 10000, None, None)
+        return fds.get(result.unpack()[0])
+
+    def _on_transfer(self, _conn, _sender, _path, _iface, _signal, params):
+        mime, serial = params.unpack()
+        data = self.offered.get(mime)
+        ok = False
+        if data is not None:
+            try:
+                fd = self._fd_call("SelectionWrite", GLib.Variant("(u)", (serial,)))
+                with os.fdopen(fd, "wb") as out:
+                    out.write(data)
+                ok = True
+            except (GLib.Error, OSError) as e:
+                log(f"note: SelectionWrite failed: {e}")
+        self.served.append(mime)
+        self.inp._call("SelectionWriteDone", "(ub)", (serial, ok))
+
+    def offer(self, items):
+        self.offered = dict(items)
+        self.inp._call("SetSelection", "(a{sv})", ({"mime-types": GLib.Variant("as", list(items))},))
+        pump(0.3)
+
+    def read(self, mime, timeout=5.0):
+        try:
+            fd = self._fd_call("SelectionRead", GLib.Variant("(s)", (mime,)))
+        except GLib.Error as e:
+            return None, str(e)
+        os.set_blocking(fd, False)
+        chunks, deadline = [], time.time() + timeout
+        with os.fdopen(fd, "rb") as src:
+            while time.time() < deadline:
+                pump(0.02)
+                try:
+                    chunk = src.read()
+                except BlockingIOError:
+                    continue
+                if chunk is None:
+                    continue
+                if not chunk:
+                    return b"".join(chunks), None
+                chunks.append(chunk)
+        return b"".join(chunks), "timed out"
+
+
+def pump(seconds):
+    """Runs our GLib main context (Mutter's SelectionTransfer signals) for [seconds]."""
+    ctx = GLib.MainContext.default()
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        while ctx.iteration(False):
+            pass
+        time.sleep(0.01)
+
+
+CLIPBOARD_PROBE = "nucleus-clipboard ✅ 🍕 café שלום"
+CHROMIUM_META = '<meta http-equiv="content-type" content="text/html; charset=utf-8">'
+
+
+def check_clipboard(args, shell, inp, at):
+    """Real copy / paste between the app and the compositor's clipboard. Returns the failures."""
+    failures = 0
+    clip = DesktopClipboard(inp)
+    tx, ty = at(args.type_at)
+
+    # Desktop -> app: the app pastes what another client owns.
+    clip.offer({"text/plain;charset=utf-8": CLIPBOARD_PROBE.encode(),
+                "UTF8_STRING": CLIPBOARD_PROBE.encode(),
+                "text/html": "<b>desk ✅</b>".encode()})
+    inp.click(tx, ty)
+    time.sleep(0.4)
+    inp.tap(KEY_LEFTCTRL, KEY_A)
+    inp.tap(KEY_LEFTCTRL, KEY_V)
+    pump(1.0)
+    # App -> desktop: the app copies the pasted text back, the desktop reads it.
+    inp.tap(KEY_LEFTCTRL, KEY_A)
+    inp.tap(KEY_LEFTCTRL, KEY_C)
+    pump(0.8)
+    got, err = clip.read("text/plain;charset=utf-8")
+    text = got.decode("utf-8", "replace") if got is not None else None
+    if text == CLIPBOARD_PROBE:
+        log(f"PASS clipboard round trip with the desktop: pasted then copied back {text!r} "
+            f"(the app asked the desktop for {sorted(set(clip.served))})")
+    else:
+        failures += 1
+        log(f"FAIL clipboard round trip: desktop read {text!r} ({err}); the app asked for {clip.served}")
+
+    if args.copy_html_at:
+        hx, hy = at(args.copy_html_at)
+        inp.click(hx, hy)
+        pump(0.8)
+        got, err = clip.read("text/html")
+        html = got.decode("utf-8", "replace") if got is not None else None
+        plain, _ = clip.read("text/plain;charset=utf-8")
+        if html and html.startswith(CHROMIUM_META) and "<b>" in html and plain:
+            log(f"PASS the desktop reads the app's HTML {html!r} and its text {plain.decode()!r}")
+        else:
+            failures += 1
+            log(f"FAIL the desktop read HTML {html!r} ({err}), text {plain!r}")
+
+    if args.read_at:
+        clip.served.clear()
+        clip.offer({"text/html": (CHROMIUM_META + "<b>from the desktop ✅</b> <i>rich</i>").encode(),
+                    "text/plain;charset=utf-8": "from the desktop ✅ rich".encode()})
+        rx, ry = at(args.read_at)
+        inp.click(rx, ry)
+        pump(1.5)
+        if "text/html" in clip.served:
+            log("PASS the app read the desktop's text/html")
+        else:
+            failures += 1
+            log(f"FAIL the app never asked for text/html (asked for {clip.served})")
+        if args.keep:
+            shell.screenshot(os.path.join(WORK, "html-read.png"))
+    return failures
 
 
 class Input:
@@ -326,6 +470,10 @@ def main():
     ap.add_argument("--type-at", default="0.5,0.5", help="where to click before typing, as window fractions x,y")
     ap.add_argument("--cause", default=TOOLKIT_CLASS,
                     help="class (prefix) whose loading Java stack is logged; default: the toolkit")
+    ap.add_argument("--clipboard", action="store_true",
+                    help="copy / paste both ways with the compositor's clipboard (see the module doc)")
+    ap.add_argument("--copy-html-at", help="with --clipboard: a button that copies HTML, as window fractions x,y")
+    ap.add_argument("--read-at", help="with --clipboard: a button that reads the clipboard, as window fractions x,y")
     ap.add_argument("command", nargs=argparse.REMAINDER)
     args = ap.parse_args()
     command = [c for c in args.command if c != "--"]
@@ -371,8 +519,10 @@ def main():
             log(f"FAIL the window is a {'X11' if win['client'] else 'Wayland'} client")
         inp = Input(shell)
         def at(fractions):
+            # Re-read: on X11 the window manager may still move the window after it maps.
+            current = shell.first_window(app.pid)
             fx, fy = (float(v) for v in fractions.split(","))
-            return win["x"] + int(win["w"] * fx), win["y"] + int(win["h"] * fy)
+            return current["x"] + int(current["w"] * fx), current["y"] + int(current["h"] * fy)
 
         cx, cy = at(args.scroll_at)
         time.sleep(args.settle)
@@ -410,6 +560,9 @@ def main():
         if args.keep:
             shell.screenshot(os.path.join(WORK, "context-menu.png"))
         inp.tap(KEY_ESC)
+        if args.clipboard:
+            time.sleep(0.4)
+            failures += check_clipboard(args, shell, inp, at)
         # A corner then the title bar: resize / move cursors.
         inp.move(win["x"] + win["w"] - 2, win["y"] + win["h"] - 2)
         time.sleep(0.2)
