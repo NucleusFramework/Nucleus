@@ -34,6 +34,7 @@ import androidx.media3.extractor.metadata.emsg.EventMessage
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.id3.UrlLinkFrame
 import dev.nucleusframework.mediaplayer.AudioMode
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.CacheConfig
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.ID3_SCHEME
@@ -105,6 +106,10 @@ internal class AndroidPlaybackSession(
     @Volatile private var droppedFrames = 0L
 
     @Volatile private var bufferedAheadMs = 0L
+
+    @Volatile private var bufferedRange: BufferedRange? = null
+
+    override val bufferedRanges: List<BufferedRange> get() = listOfNotNull(bufferedRange)
 
     /** A live item's seekable window (0 to its duration, in positions), refreshed with the position. */
     @Volatile private var cachedWindow: LongRange? = null
@@ -282,6 +287,7 @@ internal class AndroidPlaybackSession(
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
+            player?.let(::updateBufferedRange)
             if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) {
                 cachedPosition = newPosition.positionMs
                 listener.onSeekCompleted(newPosition.positionMs)
@@ -442,11 +448,19 @@ internal class AndroidPlaybackSession(
         )
     }
 
+    private fun updateBufferedRange(player: Player) {
+        // bufferedPosition ends in the current item. totalBufferedDuration can include a queued item.
+        val start = player.currentPosition
+        val end = player.bufferedPosition
+        bufferedRange = if (end > start) BufferedRange(start / MS_PER_S, end / MS_PER_S) else null
+    }
+
     private fun pollPosition() {
         if (released) return
         player?.let {
             cachedPosition = it.currentPosition
             bufferedAheadMs = it.totalBufferedDuration
+            updateBufferedRange(it)
             cachedWindow =
                 if (it.isCurrentMediaItemLive && it.isCurrentMediaItemSeekable) {
                     val window = it.currentTimeline.getWindow(it.currentMediaItemIndex, Timeline.Window())

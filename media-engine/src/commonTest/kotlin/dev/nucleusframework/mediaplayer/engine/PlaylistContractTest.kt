@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaPlaybackState
@@ -63,8 +64,10 @@ class PlaylistContractTest {
             val b = engine.last
             assertEquals("b.mp4", b.uri)
             assertFalse("play" in b.commands, "prepared paused")
+            b.bufferedRanges = listOf(BufferedRange(1.0, 3.0))
             b.ready(durationMs = 4_000)
             runCurrent()
+            assertTrue(player.bufferedRanges.isEmpty(), "a prepared item's buffer stays private")
             trace.clear()
             a.listener.onEnded()
             runCurrent()
@@ -73,6 +76,7 @@ class PlaylistContractTest {
             assertTrue(player.isPlaying && player.hasMedia && !player.isLoading)
             assertEquals(4.0, player.duration)
             assertEquals(0.0, player.currentTime)
+            assertEquals(b.bufferedRanges, player.bufferedRanges)
             assertTrue("play" in b.commands)
             assertEquals(listOf<PlayerTrace>(PlayerTrace.ItemChanged(1)), trace, "no loading state in between")
         }
@@ -244,12 +248,15 @@ class PlaylistContractTest {
             runCurrent()
             val a = engine.last
             a.queuesNext = true
+            a.bufferedRanges = listOf(BufferedRange(0.0, 9.0))
             a.ready()
             runCurrent()
             nearEnd(a)
             assertEquals(1, engine.sessions.size, "no second session")
             assertTrue("queue:b.mp4" in a.commands)
             trace.clear()
+            assertEquals(listOf(BufferedRange(0.0, 9.0)), player.bufferedRanges)
+            a.bufferedRanges = emptyList()
             a.listener.onItemTransition(MediaInfo(durationMs = 4_000, width = 320, height = 240))
             runCurrent()
             assertEquals(1, player.currentIndex)
@@ -257,6 +264,7 @@ class PlaylistContractTest {
             assertEquals(0.0, player.currentTime)
             assertTrue(player.isPlaying && player.hasMedia && !player.isLoading)
             assertFalse(a.released)
+            assertTrue(player.isBufferedRangeSupported && player.bufferedRanges.isEmpty())
             assertEquals(listOf<PlayerTrace>(PlayerTrace.ItemChanged(1)), trace)
             player.shuffle = true
             runCurrent()

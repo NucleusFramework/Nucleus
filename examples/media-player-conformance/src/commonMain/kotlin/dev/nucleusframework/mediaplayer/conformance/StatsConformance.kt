@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.conformance
 
 import dev.nucleusframework.mediaplayer.InitialPlayerState
+import dev.nucleusframework.mediaplayer.VideoPlayerState
 import kotlinx.coroutines.delay
 import kotlin.time.TimeSource
 
@@ -10,7 +11,40 @@ import kotlin.time.TimeSource
  * a new open counts from zero.
  */
 internal val statsScenarios: List<PlayerConformance.Scenario> =
-    listOf(PlayerConformance.Scenario("stats") { stats() })
+    listOf(
+        PlayerConformance.Scenario("stats") { stats() },
+        PlayerConformance.Scenario("buffered-ranges") { bufferedRanges() },
+    )
+
+private suspend fun Conformance.bufferedRanges() {
+    val player = opened("long-60s.mp4", InitialPlayerState.PAUSE)
+    expectBufferedPlayhead(player, 0.0)
+    val target = 20.015
+    player.seekTo(sliderFor(player, target))
+    expectBufferedPlayhead(player, target)
+    check(!player.isPlaying) { "the buffered seek resumed playback" }
+    player.play()
+    expectAdvancing(player, "playback after the buffered seek")
+}
+
+private suspend fun Conformance.expectBufferedPlayhead(
+    player: VideoPlayerState,
+    position: Double,
+) {
+    awaitTrue(OPEN_TIMEOUT_MS, "buffered playhead at $position") {
+        player.isBufferedRangeSupported &&
+            exactly(player.currentTime, position) &&
+            player.bufferedRanges.any { player.currentTime in it }
+    }
+    val ranges = player.bufferedRanges
+    check(ranges.all { it.start >= 0.0 && it.start < it.end && it.end <= player.duration }) {
+        "buffer outside the media timeline: $ranges, duration ${player.duration}"
+    }
+    check(ranges.zipWithNext().all { (first, next) -> first.end < next.start }) { "overlapping spans: $ranges" }
+    val end = ranges.first { player.currentTime in it }.end
+    val expected = (end / player.duration * 1000).toFloat()
+    check(kotlin.math.abs(player.bufferedSliderPos - expected) < 0.01f) { "buffer indicator for $ranges" }
+}
 
 private const val FPS = 30.0
 private const val SAMPLE_MS = 2_000L

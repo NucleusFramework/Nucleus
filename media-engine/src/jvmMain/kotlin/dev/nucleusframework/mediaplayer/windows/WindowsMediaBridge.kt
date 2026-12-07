@@ -89,6 +89,8 @@ internal object WindowsMediaBridge {
     /** Frames transferred, frames the engine dropped, ms buffered past the position; null when released. */
     @JvmStatic external fun nStats(id: Long): LongArray?
 
+    @JvmStatic external fun nBufferedRanges(id: Long): DoubleArray?
+
     /** Start of the frame last presented, in ms rounded up, or -1. */
     @JvmStatic external fun nDisplayedFrame(id: Long): Long
 

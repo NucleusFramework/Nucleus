@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.EqualizerBand
 import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.MediaTrack
@@ -336,6 +337,12 @@ internal class WebPlaybackSession(
     }
 
     override val positionMs: Long get() = if (released) 0L else (videoOutput.currentTime * MILLIS).toLong()
+
+    override val bufferedRanges: List<BufferedRange>
+        get() {
+            val ranges = videoOutput.buffered
+            return List(ranges.length) { i -> BufferedRange(ranges.start(i), ranges.end(i)) }
+        }
 
     // The element's own counts (getVideoPlaybackQuality; an <audio> has none) and buffered ranges.
     override val stats: PlaybackStats

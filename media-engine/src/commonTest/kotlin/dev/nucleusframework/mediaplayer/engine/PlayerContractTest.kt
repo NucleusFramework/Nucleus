@@ -1,5 +1,6 @@
 package dev.nucleusframework.mediaplayer.engine
 
+import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.InitialPlayerState
 import dev.nucleusframework.mediaplayer.MAX_PLAYBACK_SPEED
 import dev.nucleusframework.mediaplayer.MIN_PLAYBACK_SPEED
@@ -52,6 +53,65 @@ class PlayerContractTest {
         runCurrent()
         return engine.last
     }
+
+    @Test
+    fun bufferedRangesUpdateWhilePausedAndPreserveSeekGaps() =
+        contract { player, engine ->
+            val session = openReady(player, engine, InitialPlayerState.PAUSE)
+            assertFalse(player.isBufferedRangeSupported)
+            session.bufferedRanges = emptyList()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertTrue(player.isBufferedRangeSupported)
+            assertTrue(player.bufferedRanges.isEmpty())
+
+            session.bufferedRanges = listOf(BufferedRange(-1.0, 2.0), BufferedRange(1.0, 3.0))
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(listOf(BufferedRange(0.0, 3.0)), player.bufferedRanges)
+
+            player.seekToMillis(8_000)
+            runCurrent()
+            session.listener.onSeekCompleted(8_000)
+            session.bufferedRanges = listOf(BufferedRange(7.0, 12.0), BufferedRange(0.0, 3.0))
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(listOf(BufferedRange(0.0, 3.0), BufferedRange(7.0, 10.0)), player.bufferedRanges)
+        }
+
+    @Test
+    fun replacingFailingAndDisposingSourcesClearTheirRanges() =
+        contract { player, engine ->
+            val previous = openReady(player, engine)
+            previous.bufferedRanges = listOf(BufferedRange(0.0, 9.0))
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertTrue(player.bufferedRanges.isNotEmpty())
+
+            player.openUri("next.mp4")
+            assertFalse(player.isBufferedRangeSupported)
+            assertTrue(player.bufferedRanges.isEmpty())
+            runCurrent()
+            val next = engine.last
+            next.bufferedRanges = listOf(BufferedRange(1.0, 2.0))
+            next.ready()
+            previous.listener.onReady(MediaInfo(30_000))
+            runCurrent()
+            assertEquals(next.bufferedRanges, player.bufferedRanges)
+            next.listener.onError(SessionErrorKind.Network, "disconnected")
+            runCurrent()
+            assertFalse(player.isBufferedRangeSupported)
+            assertTrue(player.bufferedRanges.isEmpty())
+
+            val last = openReady(player, engine)
+            last.bufferedRanges = listOf(BufferedRange(0.0, 1.0))
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertTrue(player.isBufferedRangeSupported)
+            player.dispose()
+            assertFalse(player.isBufferedRangeSupported)
+            assertTrue(player.bufferedRanges.isEmpty())
+        }
 
     @Test
     fun openReportsLoadingAtOnceThenMediaWhenReady() =
