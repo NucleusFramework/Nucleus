@@ -3,6 +3,7 @@ package dev.nucleusframework.notification.common.internal
 import dev.nucleusframework.notification.NotificationSound
 import dev.nucleusframework.notification.common.Notification
 import dev.nucleusframework.notification.windows.ToastAudio
+import dev.nucleusframework.notification.windows.ToastDuration
 import dev.nucleusframework.notification.linux.NotificationSound as LinuxNotificationSound
 
 // How each platform dispatcher turns the common `silent` flag and its own block's sound options
@@ -28,6 +29,15 @@ internal fun windowsAudioFor(notification: Notification): ToastAudio? {
         customSource = opts.customSound,
         loop = opts.loopSound ?: false,
     )
+}
+
+/**
+ * The toast duration of a common [Notification] on Windows: the `windows { duration }` choice,
+ * else `LONG` for a looping sound, since the toast schema requires a duration with `loop="true"`.
+ */
+internal fun windowsDurationFor(notification: Notification): ToastDuration? {
+    val opts = notification.windows ?: return null
+    return opts.duration ?: ToastDuration.LONG.takeIf { opts.loopSound == true && !notification.silent }
 }
 
 /** The sound hints of a common [Notification] on Linux. */

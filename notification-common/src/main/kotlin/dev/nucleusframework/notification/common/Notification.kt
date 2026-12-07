@@ -55,9 +55,11 @@ public class NotificationBuilder internal constructor() {
     /**
      * If `true`, the notification plays no sound on any platform: a silent toast on Windows, the
      * `suppress-sound` hint on Linux, no `UNNotificationSound` on macOS. It wins over every
-     * per-platform `sound`. Defaults to `false`, where each platform plays its default
-     * notification sound unless its block picks another ([MacNotificationScope.sound],
-     * [WindowsNotificationScope.sound], [LinuxNotificationScope.sound]).
+     * per-platform `sound`. Defaults to `false`, where Windows plays its default notification
+     * sound, macOS the system default sound, and on Linux the notification server decides (often
+     * silence: GNOME Shell, dunst and mako play nothing without a sound hint), unless the
+     * platform block picks a sound ([MacNotificationScope.sound], [WindowsNotificationScope.sound],
+     * [LinuxNotificationScope.sound]).
      */
     public var silent: Boolean = false
 

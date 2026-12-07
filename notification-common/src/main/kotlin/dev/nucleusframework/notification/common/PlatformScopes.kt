@@ -25,9 +25,10 @@ import dev.nucleusframework.notification.linux.NotificationSound as LinuxNotific
  *   `0` = never expires, positive = auto-close after that many milliseconds.
  * @property sound Sound from the freedesktop sound theme (`sound-name` hint), e.g.
  *   `NotificationSound.Notification.MESSAGE_NEW_INSTANT`, or `NotificationSound.Custom` for a
- *   name outside the specification. `null` (the default) leaves the server's default sound.
- *   Servers that do not play sounds ignore it, and so does the notification portal inside a
- *   Flatpak. To play none, set [NotificationBuilder.silent] instead.
+ *   name outside the specification. `null` (the default) sends no hint: the server decides, and
+ *   most play nothing then (GNOME Shell, dunst, mako). Servers that do not play sounds ignore
+ *   it, and it is dropped inside a Flatpak (the notification portal is used there). To play
+ *   none, set [NotificationBuilder.silent] instead.
  * @property soundFile Absolute path of a sound file to play (`sound-file` hint), honored by the
  *   same servers as [sound]; when both are set, the server picks.
  */
@@ -76,11 +77,14 @@ public class MacNotificationScope internal constructor() {
  * @property sound Built-in Windows sound (`ToastAudioSource`). `null` (the default) plays the
  *   default notification sound. The `ALARM*` / `CALL*` sounds are the looping sounds, meant for
  *   [loopSound].
- * @property customSound `ms-appx:///` or `ms-winsoundevent:` URI of another sound, used instead
- *   of [sound]. `ms-appx:///` needs package identity (MSIX); otherwise Windows plays the default
- *   sound.
+ * @property customSound URI of another sound, used instead of [sound]: an `ms-appx:///` file
+ *   in the app package or an `ms-resource:` resource (`.aac`, `.flac`, `.m4a`, `.mp3`, `.wav`,
+ *   `.wma`; Windows 10 1511+), or an `ms-winsoundevent:` URI. `ms-appdata:`, `http(s)://` and
+ *   file-system paths are not supported, and Microsoft does not document custom sounds for
+ *   unpackaged apps.
  * @property loopSound If `true`, the sound repeats while the toast is on screen. Windows requires
- *   an explicit [duration] for a looping sound (`ToastDuration.LONG`).
+ *   the toast's [duration] to be set with a looping sound; when it is unset, the notification is
+ *   sent with `ToastDuration.LONG`.
  *
  * To play no sound, set [NotificationBuilder.silent] instead.
  */

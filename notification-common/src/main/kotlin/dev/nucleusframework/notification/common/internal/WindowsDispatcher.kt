@@ -115,7 +115,7 @@ internal class WindowsDispatcher private constructor() : PlatformDispatcher {
         val toastContent =
             toast {
                 opts?.scenario?.let { scenario = it }
-                opts?.duration?.let { duration = it }
+                windowsDurationFor(notification)?.let { duration = it }
                 windowsAudioFor(notification)?.let { audio ->
                     audio(
                         source = audio.source,

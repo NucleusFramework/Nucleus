@@ -5,6 +5,7 @@ import dev.nucleusframework.notification.SystemSound
 import dev.nucleusframework.notification.common.notification
 import dev.nucleusframework.notification.windows.ToastAudio
 import dev.nucleusframework.notification.windows.ToastAudioSource
+import dev.nucleusframework.notification.windows.ToastDuration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -77,6 +78,32 @@ class NotificationSoundsTest {
                 windows { sound = ToastAudioSource.MAIL }
             }
         assertEquals(ToastAudio(silent = true), windowsAudioFor(n))
+    }
+
+    @Test
+    fun `windows sends a long toast for a looping sound without a duration`() {
+        val loop = notification(title = "x") { windows { loopSound = true } }
+        assertEquals(ToastDuration.LONG, windowsDurationFor(loop))
+
+        val short =
+            notification(title = "x") {
+                windows {
+                    loopSound = true
+                    duration = ToastDuration.SHORT
+                }
+            }
+        assertEquals(ToastDuration.SHORT, windowsDurationFor(short))
+
+        assertNull(windowsDurationFor(notification(title = "x")))
+        assertNull(windowsDurationFor(notification(title = "x") { windows { sound = ToastAudioSource.MAIL } }))
+        assertNull(
+            windowsDurationFor(
+                notification(title = "x") {
+                    silent = true
+                    windows { loopSound = true }
+                },
+            ),
+        )
     }
 
     // ── Linux ───────────────────────────────────────────────────────

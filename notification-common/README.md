@@ -94,7 +94,9 @@ notification(title = "Build failed", message = "Disk usage is above 95%") {
 
 ### Sound
 
-Every platform plays its default notification sound. Two knobs change that:
+Without any setting, Windows plays its default notification sound and macOS the system default
+sound. On Linux the notification server decides, and most play nothing without a sound hint
+(GNOME Shell, dunst, mako). Two knobs change that:
 
 - `silent = true` in the builder block plays **no** sound, on every platform: a silent toast on
   Windows, the `suppress-sound` hint on Linux, no `UNNotificationSound` on macOS. It wins over
@@ -120,12 +122,17 @@ notification(title = "Sync finished") { silent = true }.send()
 | Platform | Typed catalog | Other sounds |
 |---|---|---|
 | macOS | `SystemSound` (Basso, Blow, Bottle, Frog, Funk, Glass, Hero, Morse, Ping, Pop, Purr, Sosumi, Submarine, Tink) through `NotificationSound.Named(SystemSound.X)`; `NotificationSound.DefaultCritical` / `CriticalNamed` for critical alerts (Apple entitlement) | `NotificationSound.Named("chime.caf")`: a file in the app bundle or `Library/Sounds` |
-| Windows | `ToastAudioSource` (`DEFAULT`, `IM`, `MAIL`, `REMINDER`, `SMS`, looping `ALARM*` / `CALL*`); `loopSound = true` repeats it (needs `duration = ToastDuration.LONG`) | `customSound = "ms-appx:///Assets/chime.wav"` (MSIX only) or another `ms-winsoundevent:` URI |
+| Windows | `ToastAudioSource` (`DEFAULT`, `IM`, `MAIL`, `REMINDER`, `SMS`, looping `ALARM*` / `CALL*`); `loopSound = true` repeats it (Windows requires a toast `duration`; unset, `LONG` is sent) | `customSound`: an `ms-appx:///` file (`.aac` `.flac` `.m4a` `.mp3` `.wav` `.wma`, Windows 10 1511+), an `ms-resource:` resource or another `ms-winsoundevent:` URI; not `ms-appdata:`, `http(s)://` or file paths; undocumented for unpackaged apps |
 | Linux | `NotificationSound` of `notification-linux` (freedesktop Sound Naming Specification) | `NotificationSound.Custom("x-app-sound")`, or `soundFile = "/path/to/sound.oga"` |
 
-On Linux the sound hints are only honored by notification servers that play sounds, and not at
-all by the notification portal used inside a Flatpak. On macOS the app needs the `SOUND`
-authorization for any sound to play.
+On Linux the sound hints are only honored by notification servers that play sounds, and are
+dropped inside a Flatpak, where the notification portal is used. On macOS the app needs the
+`SOUND` authorization for any sound to play; `SystemSound` names are resolved from
+`/System/Library/Sounds`, which works but is not documented by Apple, and a name that does not
+resolve plays the default sound.
+
+The Linux catalog matches the freedesktop Sound Naming Specification (all 126 names), and
+`ToastAudioSource` covers every built-in sound of the toast `<audio>` schema.
 
 ### What each block supports
 
@@ -136,7 +143,7 @@ authorization for any sound to play.
 | `transient` | Bypass the notification log/history |
 | `resident` | Keep the notification after an action is invoked |
 | `expireTimeout` | Auto-dismiss (ms): `-1`/unset = server default, `0` = never, `>0` = explicit |
-| `sound` | Freedesktop sound-theme name (`NotificationSound` of `notification-linux`); unset = server default |
+| `sound` | Freedesktop sound-theme name (`NotificationSound` of `notification-linux`); unset = no hint, the server decides (often silence) |
 | `soundFile` | Path of a sound file to play |
 
 | `macos { }` (`MacNotificationScope`) | Description |
@@ -151,8 +158,8 @@ authorization for any sound to play.
 | `scenario` | `DEFAULT` / `REMINDER` / `ALARM` / `INCOMING_CALL` / `URGENT` (`URGENT` requires Windows 11) |
 | `duration` | `DEFAULT` / `SHORT` / `LONG` on-screen time |
 | `sound` | `ToastAudioSource` to play; unset = default sound |
-| `customSound` | `ms-appx:///` / `ms-winsoundevent:` URI, used instead of `sound` |
-| `loopSound` | Repeat the sound while the toast is shown (set `duration = LONG`) |
+| `customSound` | `ms-appx:///` / `ms-resource:` / `ms-winsoundevent:` URI, used instead of `sound` |
+| `loopSound` | Repeat the sound while the toast is shown (Windows requires a `duration`; unset, `LONG` is sent) |
 
 > **Why not a single common `urgency`?** The levels don't map cleanly: `CRITICAL` breaks through
 > Do Not Disturb on Linux and Windows, but on macOS that requires an entitlement most apps lack,
