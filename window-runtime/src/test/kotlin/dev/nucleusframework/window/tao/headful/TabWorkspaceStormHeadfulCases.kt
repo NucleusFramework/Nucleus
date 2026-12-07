@@ -195,8 +195,7 @@ internal object TabWorkspaceStormHeadfulCases {
                 // Whichever window was focused last owns the point.
                 for (group in groups) {
                     val window = requireNotNull(group.window)
-                    window.focus()
-                    awaitUntil("the ${group.id} window reports focus") { window.isFocused }
+                    focusForRobot(window, "the ${group.id} window reports focus")
                     awaitUntil("and its strip owns the shared point") {
                         val strip = fixture.stripRectPx(group) ?: return@awaitUntil false
                         workspace.dropTargetAt(strip.center)?.group === group
@@ -206,8 +205,7 @@ internal object TabWorkspaceStormHeadfulCases {
                 // A drop on the shared point lands in the focused window, and
                 // the dragged window's own strip never answers for itself.
                 val front = groups.last()
-                requireNotNull(front.window).focus()
-                awaitUntil("the front window is focused") { requireNotNull(front.window).isFocused }
+                focusForRobot(requireNotNull(front.window), "the front window is focused")
                 val alpha = fixture.tabId("Alpha")
                 val source = groups.first()
                 val sourceWindow = requireNotNull(source.window)

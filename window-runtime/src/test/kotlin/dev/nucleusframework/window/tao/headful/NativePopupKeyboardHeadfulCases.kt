@@ -116,9 +116,9 @@ internal object NativePopupKeyboardHeadfulCases {
                 settle()
                 driver.type('b')
                 settle()
-                val state = "popupKeys=${popupKeys.get()} ownerKeys=${ownerKeys.get()}"
-                awaitUntil("the key reached the focused popup", detail = { state }) { popupKeys.get() == 1 }
-                check(ownerKeys.get() == 1) { "the key also reached the window behind the popup: $state" }
+                val state = { "popupKeys=${popupKeys.get()} ownerKeys=${ownerKeys.get()}" }
+                awaitUntil("the key reached the focused popup", detail = state) { popupKeys.get() == 1 }
+                check(ownerKeys.get() == 1) { "the key also reached the window behind the popup: ${state()}" }
             } finally {
                 popupShown.value = false
             }

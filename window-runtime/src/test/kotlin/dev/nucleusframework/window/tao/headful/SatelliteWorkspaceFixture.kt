@@ -266,6 +266,46 @@ internal suspend fun robotMoveTo(
  */
 internal fun robotAim(): String = HeadfulRobot.lastAimReport
 
+/**
+ * Gives [target] the key focus a robot gesture needs, then waits for it
+ * ([description] names the wait).
+ *
+ * `focus()` raises the window and asks AppKit to activate the app, but
+ * macOS's cooperative activation refuses that while the user is busy in
+ * another app — a suite started behind one, or clicked away from mid-run,
+ * never becomes active that way and every later case waits for focus in
+ * vain. A real click always activates the app, so when `focus()` alone did
+ * not land, the robot clicks the bottom of [target] — the body, clear of the
+ * strips and chrome the cases drive — and asks again.
+ */
+internal suspend fun TaoWindowTestScope.focusForRobot(
+    target: TaoWindow,
+    description: String,
+) {
+    target.focus()
+    if (awaitUntilOrTimeout(FOCUS_GRACE_MILLIS) { target.isFocused }) return
+    target.outerBoundsPx()?.let { outer ->
+        val scale = target.scaleFactor.takeIf { it > 0f } ?: 1f
+        val x = ((outer[0] + outer[2] / 2) / scale).roundToInt()
+        val y = ((outer[1] + outer[3]) / scale).roundToInt() - ACTIVATING_CLICK_INSET_PT
+        System.err.println("[robot] $description: focus() did not activate the app, clicking it at ($x, $y)")
+        HeadfulRobot.inject { robot ->
+            // Two hops, as in robotPressAndDrag: the events after a warp
+            // carry the pre-warp location for a while.
+            robot.mouseMove(x - ROBOT_NUDGE_PX, y - ROBOT_NUDGE_PX)
+            Thread.sleep(ROBOT_PRESS_SETTLE_MILLIS)
+            robot.mouseMove(x, y)
+            Thread.sleep(ROBOT_PRESS_SETTLE_MILLIS)
+            robot.mousePress(InputEvent.BUTTON1_DOWN_MASK)
+            robot.mouseRelease(InputEvent.BUTTON1_DOWN_MASK)
+            true
+        }
+        settle()
+        target.focus()
+    }
+    awaitUntil(description) { target.isFocused }
+}
+
 /** Drops what [robotPressAndDrag] is holding. */
 internal suspend fun robotRelease(): Boolean? =
     HeadfulRobot.inject { robot ->
@@ -406,6 +446,12 @@ internal const val ROBOT_PRESS_SETTLE_MILLIS = 150L
 
 /** Offset of the first of [robotPressAndDrag]'s two hops onto its start point. */
 internal const val ROBOT_NUDGE_PX = 3
+
+/** How long [focusForRobot] trusts `focus()` before clicking the window. */
+internal const val FOCUS_GRACE_MILLIS = 1_500L
+
+/** Height above the window's bottom edge, in points, where [focusForRobot] clicks: clear of the resize band. */
+internal const val ACTIVATING_CLICK_INSET_PT = 30
 internal const val SETTLE_AFTER_MAP_MILLIS = 400L
 
 /** Enough dock/undock rounds to expose a leak, few enough to stay quick. */
