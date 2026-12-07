@@ -271,6 +271,13 @@ internal object CoreGraalvmMacPackaging {
         )
     }
 
+    /**
+     * Embeds each `.appex` into `Contents/PlugIns/`, signs it ad-hoc inside-out and re-seals the
+     * outer bundle without `--deep`. No signature carries the hardened runtime: an ad-hoc main
+     * executable with it gets library validation, which has no team ID to match and so refuses
+     * every bundled ad-hoc dylib (`libnucleus_tao`, `libjvm`, …). Developer ID distributions are
+     * re-signed with the hardened runtime and entitlements by the packaging stage.
+     */
     private fun embedAndSignMacAppExtensions(
         bundleDir: File,
         extensions: List<MacAppExtensionConfig>,
@@ -298,7 +305,7 @@ internal object CoreGraalvmMacPackaging {
                     .forEach { file ->
                         execChecked(
                             exec,
-                            listOf("codesign", "--force", "--options", "runtime") + entitlementsArgs +
+                            listOf("codesign", "--force") + entitlementsArgs +
                                 listOf("--sign", "-", file.absolutePath),
                             "codesign",
                         )
@@ -306,14 +313,14 @@ internal object CoreGraalvmMacPackaging {
             }
             execChecked(
                 exec,
-                listOf("codesign", "--force", "--options", "runtime") + entitlementsArgs +
+                listOf("codesign", "--force") + entitlementsArgs +
                     listOf("--sign", "-", dest.absolutePath),
                 "codesign",
             )
         }
         execChecked(
             exec,
-            listOf("codesign", "--force", "--options", "runtime", "--sign", "-", bundleDir.absolutePath),
+            listOf("codesign", "--force", "--sign", "-", bundleDir.absolutePath),
             "codesign",
         )
         execChecked(

@@ -58,7 +58,7 @@ internal fun discoverMavenArtifactCoordinates(files: Collection<File>): List<Art
     return result.values.toList()
 }
 
-private fun readPomPropertiesCoordinates(jarFile: File): List<ArtifactCoordinates> {
+internal fun readPomPropertiesCoordinates(jarFile: File): List<ArtifactCoordinates> {
     val coords = mutableListOf<ArtifactCoordinates>()
     runCatching {
         JarFile(jarFile).use { jf ->
@@ -82,7 +82,7 @@ private fun readPomPropertiesCoordinates(jarFile: File): List<ArtifactCoordinate
 /**
  * Gradle cache layout: `<cache-root>/modules-2/files-2.1/<group>/<name>/<version>/<hash>/<file>`
  */
-private fun parseGradleCacheCoordinates(file: File): ArtifactCoordinates? {
+internal fun parseGradleCacheCoordinates(file: File): ArtifactCoordinates? {
     val parts = file.absolutePath.replace('\\', '/').split('/')
     val filesIdx = parts.indexOfLast { it == "files-2.1" }
     if (filesIdx < 0 || filesIdx + GRADLE_CACHE_HASH_OFFSET >= parts.size) return null
@@ -97,7 +97,7 @@ private fun parseGradleCacheCoordinates(file: File): ArtifactCoordinates? {
  * Maven local layout: `<repo-root>/<group-path>/<name>/<version>/<file>`
  * Group path uses '/' separators (e.g., `org/apache/lucene`).
  */
-private fun parseMavenLocalCoordinates(file: File): ArtifactCoordinates? {
+internal fun parseMavenLocalCoordinates(file: File): ArtifactCoordinates? {
     val parts = file.absolutePath.replace('\\', '/').split('/')
     val repoIdx = parts.indexOfLast { it == "repository" }
     if (repoIdx < 0 || repoIdx + MAVEN_TRAILING_SEGMENTS >= parts.size) return null

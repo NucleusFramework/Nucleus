@@ -255,6 +255,16 @@ gradle.projectsEvaluated {
     }
 }
 
+// publish-maven.yaml runs `publishAndReleaseToMavenCentral`, which only reaches this build's
+// projects: nucleus-packaging lives in the included plugin-build, so without this root task the
+// packaging API (consumed by external build-tool adapters) never reached Maven Central. The
+// Gradle plugin itself goes to the Plugin Portal (publish-plugin.yaml), with the API embedded.
+tasks.register("publishAndReleaseToMavenCentral") {
+    group = "publishing"
+    description = "Publishes nucleus-packaging from the included plugin-build to Maven Central."
+    dependsOn(gradle.includedBuild("plugin-build").task(":nucleus-packaging:publishAndReleaseToMavenCentral"))
+}
+
 tasks.register<Exec>("publishDevToMavenLocal") {
     group = "publishing"
     description = "Publishes all runtime libraries and the Gradle plugin to Maven Local with version 'dev'."

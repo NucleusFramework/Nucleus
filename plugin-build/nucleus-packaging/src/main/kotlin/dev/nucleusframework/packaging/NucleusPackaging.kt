@@ -1,5 +1,6 @@
 package dev.nucleusframework.packaging
 
+import dev.nucleusframework.desktop.application.internal.inferArtifactCoordinates
 import java.io.File
 
 /**
@@ -332,6 +333,19 @@ public object NucleusPackaging {
         services: PackagingServices = PackagingServices(),
     ): List<File> =
         GraalvmMetadataStep.resolveOracleRepoStep(config, jars, zipFile, outputDir, outputDirsFile, services)
+
+    /**
+     * Maven coordinates (`group:artifact:version`) of [jars] for L2 matching, to pass as
+     * [GraalvmMetadataRequest.artifactCoordinates] when the JARs reaching the metadata step carry
+     * none (a flattened JAR). Read from Gradle / Maven cache paths or embedded `pom.properties`;
+     * failing that, from a `<artifact>-<version>.jar` file name whose artifact exists under exactly
+     * one group of [metadataRepositoryZip]. A build tool that knows the real coordinates should pass
+     * those instead.
+     */
+    public fun inferGraalvmArtifactCoordinates(
+        jars: List<File>,
+        metadataRepositoryZip: File?,
+    ): List<String> = inferArtifactCoordinates(jars, metadataRepositoryZip)
 
     /**
      * Generates L3 platform reachability metadata for [targetOs] into [outputDir], including AWT/GUI

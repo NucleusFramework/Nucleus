@@ -90,6 +90,7 @@ class GraalvmNativeImageStepTest {
             )
         assertTrue(args.contains("-O2"))
         assertTrue(args.contains("-Djava.awt.headless=true"))
+        assertTrue(args.contains("-Dnucleus.graalvm.headless=true"))
         assertTrue(args.contains("--enable-native-access=ALL-UNNAMED"))
     }
 

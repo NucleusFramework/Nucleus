@@ -17,6 +17,7 @@ import dev.nucleusframework.desktop.application.internal.analyzer.ReflectionEntr
 import dev.nucleusframework.desktop.application.internal.analyzer.buildReachabilityMetadataJson
 import dev.nucleusframework.desktop.application.internal.deduplicateAgainstLibraryMetadata
 import dev.nucleusframework.desktop.application.internal.discoverMavenArtifactCoordinates
+import dev.nucleusframework.desktop.application.internal.parseArtifactCoordinateStrings
 import dev.nucleusframework.desktop.application.internal.files.cleanDir
 import dev.nucleusframework.desktop.application.internal.files.copyTree
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
@@ -328,6 +329,13 @@ public data class GraalvmMetadataRequest(
     val oracleMetadataRepoZip: File? = null,
     /** Target operating system (defaults to current host OS). */
     val targetOs: TargetOs = TargetOs.current(),
+    /**
+     * Maven coordinates (`group:artifact:version`) of the runtime classpath, matched against the L2
+     * Oracle repository in addition to those read from [jars] (Gradle / Maven cache paths, embedded
+     * `pom.properties`). Pass them when the JARs carry none, for example after flattening; see
+     * [NucleusPackaging.inferGraalvmArtifactCoordinates].
+     */
+    val artifactCoordinates: List<String> = emptyList(),
 )
 
 /** Collected GraalVM reachability metadata directories and summary statistics. */
@@ -392,6 +400,11 @@ public data class GraalvmNativeImageRequest(
     val targetOs: TargetOs = TargetOs.current(),
     /** Target CPU architecture (defaults to current host architecture). */
     val targetArch: TargetArch = TargetArch.current(),
+    /**
+     * Maven coordinates (`group:artifact:version`) for L2 matching, as
+     * [GraalvmMetadataRequest.artifactCoordinates].
+     */
+    val artifactCoordinates: List<String> = emptyList(),
 )
 
 /** Result of [NucleusPackaging.buildGraalvmNativeImage] and [NucleusPackaging.runGraalvmPgo]. */
@@ -464,6 +477,11 @@ public data class GraalvmPgoRequest(
     val targetOs: TargetOs = TargetOs.current(),
     /** Target CPU architecture (defaults to current host architecture). */
     val targetArch: TargetArch = TargetArch.current(),
+    /**
+     * Maven coordinates (`group:artifact:version`) for L2 matching, as
+     * [GraalvmMetadataRequest.artifactCoordinates].
+     */
+    val artifactCoordinates: List<String> = emptyList(),
 )
 
 @OptIn(ExperimentalNucleusPackagingApi::class)
@@ -496,6 +514,7 @@ internal object GraalvmMetadataStep {
         outputDir: File,
         outputDirsFile: File?,
         services: PackagingServices,
+        extraCoordinates: List<String> = emptyList(),
     ): List<File> {
         val repoCfg = config.graalvm.metadataRepository
         outputDirsFile?.parentFile?.mkdirs()
@@ -511,7 +530,9 @@ internal object GraalvmMetadataStep {
             outputDirsFile?.writeText("")
             return emptyList()
         }
-        val artifacts = discoverMavenArtifactCoordinates(jars)
+        val artifacts =
+            (discoverMavenArtifactCoordinates(jars) + parseArtifactCoordinateStrings(extraCoordinates))
+                .distinctBy { "${it.group}:${it.name}" }
         if (artifacts.isEmpty()) {
             services.logger.info("No runtime artifacts found, skipping metadata repository resolution")
             outputDirsFile?.writeText("")
@@ -642,6 +663,7 @@ internal object GraalvmMetadataStep {
                 outputDir = request.workDir.resolve("l2-oracle-repo"),
                 outputDirsFile = null,
                 services = services,
+                extraCoordinates = request.artifactCoordinates,
             )
         configDirs += l2Dirs
 
@@ -753,6 +775,7 @@ internal object GraalvmNativeImageStep {
                         userMetadataDir = request.userMetadataDir,
                         oracleMetadataRepoZip = request.oracleMetadataRepoZip,
                         targetOs = request.targetOs,
+                        artifactCoordinates = request.artifactCoordinates,
                     ),
                 services = services,
             )
@@ -1012,6 +1035,7 @@ internal object GraalvmNativeImageStep {
                 pgoInstrument = true,
                 targetOs = request.targetOs,
                 targetArch = request.targetArch,
+                artifactCoordinates = request.artifactCoordinates,
             )
         val instrumented = build(config, baseReq, services)
         val configuredProfile =
@@ -1113,7 +1137,13 @@ internal object GraalvmNativeImageStep {
             appendOptimizationArgs(gcfg, request.quickBuild, isOracle, logger)
             if (gcfg.allCharsets) add("-H:+AddAllCharsets")
             add("--enable-native-access=ALL-UNNAMED")
-            if (gcfg.headless) add("-Djava.awt.headless=true")
+            // graalvm-runtime's BuildTimeProperties reads nucleus.graalvm.headless at build time to set
+            // java.awt.headless at run time. The builder JVM always runs with java.awt.headless=true,
+            // so that property cannot carry the choice (#1025).
+            if (gcfg.headless) {
+                add("-Djava.awt.headless=true")
+                add("-Dnucleus.graalvm.headless=true")
+            }
 
             appendMemoryAndGcArgs(gcfg, request, isOracle, graalVersion, logger)
             appendOracleAndPgoArgs(gcfg, request, isOracle, logger)
