@@ -31,6 +31,7 @@ internal fun linuxNativeKeyToAwt(
     if (codePoint in LINUX_DIGIT_0..LINUX_DIGIT_9 && !isLinuxKeypadKeysym(vkCode)) {
         return codePoint to LINUX_LOC_STANDARD
     }
+    linuxKeypadNumLockOn(vkCode, codePoint)?.let { return it }
 
     // Latin keysyms from the native group scan (a-z / A-Z / 0-9).
     if (vkCode in LINUX_LOWER_A..LINUX_LOWER_Z) return (vkCode - LINUX_CASE_OFFSET) to LINUX_LOC_STANDARD
@@ -105,18 +106,18 @@ internal fun linuxNativeKeyToAwt(
         0xFFAF -> 111 to LINUX_LOC_NUMPAD // XK_KP_Divide
         0xFFBD -> 61 to LINUX_LOC_NUMPAD // XK_KP_Equal
 
-        // ── Keypad (NumLock off) ──
+        // ── Keypad (NumLock off) — XToolkit codes (sun.awt.X11.XKeysym) ──
         0xFF95 -> 36 to LINUX_LOC_NUMPAD // XK_KP_Home
         0xFF9C -> 35 to LINUX_LOC_NUMPAD // XK_KP_End
         0xFF9A -> 33 to LINUX_LOC_NUMPAD // XK_KP_Page_Up
         0xFF9B -> 34 to LINUX_LOC_NUMPAD // XK_KP_Page_Down
-        0xFF96 -> 37 to LINUX_LOC_NUMPAD // XK_KP_Left
-        0xFF97 -> 38 to LINUX_LOC_NUMPAD // XK_KP_Up
-        0xFF98 -> 39 to LINUX_LOC_NUMPAD // XK_KP_Right
-        0xFF99 -> 40 to LINUX_LOC_NUMPAD // XK_KP_Down
+        0xFF96 -> 0xE2 to LINUX_LOC_NUMPAD // XK_KP_Left → VK_KP_LEFT
+        0xFF97 -> 0xE0 to LINUX_LOC_NUMPAD // XK_KP_Up → VK_KP_UP
+        0xFF98 -> 0xE3 to LINUX_LOC_NUMPAD // XK_KP_Right → VK_KP_RIGHT
+        0xFF99 -> 0xE1 to LINUX_LOC_NUMPAD // XK_KP_Down → VK_KP_DOWN
         0xFF9E -> 155 to LINUX_LOC_NUMPAD // XK_KP_Insert
         0xFF9F -> 127 to LINUX_LOC_NUMPAD // XK_KP_Delete
-        0xFF9D -> 12 to LINUX_LOC_NUMPAD // XK_KP_Begin → VK_CLEAR
+        0xFF9D -> 0xFF58 to LINUX_LOC_NUMPAD // XK_KP_Begin → VK_BEGIN
 
         // ── US punctuation (Latin-1 keysym == ASCII; AWT diverges on two) ──
         0x0027 -> 222 to LINUX_LOC_STANDARD // XK_apostrophe → VK_QUOTE
@@ -136,6 +137,31 @@ internal fun linuxNativeKeyToAwt(
 }
 
 private fun isLinuxKeypadKeysym(vkCode: Int): Boolean = vkCode in 0xFF80..0xFFBD
+
+/**
+ * The native side forwards the keypad key's level-0 keysym (`XK_KP_Home` for
+ * the 7 key) whatever the Num Lock state, so Num Lock shows up only in the
+ * produced character: a digit, or the decimal separator on the Delete key.
+ * Those are the Num Lock-on keys AWT reports as `VK_NUMPAD0..9` / `VK_DECIMAL`
+ * — the same answer the window host path gets from Tao's physical key.
+ */
+private fun linuxKeypadNumLockOn(
+    vkCode: Int,
+    codePoint: Int,
+): Pair<Int, Int>? {
+    if (vkCode !in LINUX_KP_NAV_KEYSYMS) return null
+    return when (codePoint) {
+        in LINUX_DIGIT_0..LINUX_DIGIT_9 -> (LINUX_VK_NUMPAD0 + codePoint - LINUX_DIGIT_0) to LINUX_LOC_NUMPAD
+        '.'.code, ','.code -> LINUX_VK_DECIMAL to LINUX_LOC_NUMPAD
+        else -> null
+    }
+}
+
+/** XK_KP_Home..XK_KP_Delete: the keypad keys that carry a digit with Num Lock on. */
+private val LINUX_KP_NAV_KEYSYMS = 0xFF95..0xFF9F
+
+private const val LINUX_VK_NUMPAD0 = java.awt.event.KeyEvent.VK_NUMPAD0
+private const val LINUX_VK_DECIMAL = java.awt.event.KeyEvent.VK_DECIMAL
 
 private const val LINUX_LOC_STANDARD = java.awt.event.KeyEvent.KEY_LOCATION_STANDARD
 private const val LINUX_LOC_LEFT = java.awt.event.KeyEvent.KEY_LOCATION_LEFT

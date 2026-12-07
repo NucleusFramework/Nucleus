@@ -182,18 +182,60 @@ class TaoKeyMappingTest {
         assertEquals(KeyEvent.VK_DECIMAL to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFFAE, 0))
         assertEquals(KeyEvent.VK_DIVIDE to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFFAF, 0))
         assertEquals(KeyEvent.VK_EQUALS to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFFBD, 0))
-        assertEquals(KeyEvent.VK_HOME to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF95, 0))
-        assertEquals(KeyEvent.VK_END to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9C, 0))
-        assertEquals(KeyEvent.VK_PAGE_UP to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9A, 0))
-        assertEquals(KeyEvent.VK_PAGE_DOWN to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9B, 0))
-        assertEquals(KeyEvent.VK_LEFT to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF96, 0))
-        assertEquals(KeyEvent.VK_UP to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF97, 0))
-        assertEquals(KeyEvent.VK_RIGHT to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF98, 0))
-        assertEquals(KeyEvent.VK_DOWN to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF99, 0))
-        assertEquals(KeyEvent.VK_INSERT to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9E, 0))
-        assertEquals(KeyEvent.VK_DELETE to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9F, 0))
-        assertEquals(KeyEvent.VK_CLEAR to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9D, 0))
         assertEquals(KeyEvent.VK_SEPARATOR to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFFAC, 0))
+    }
+
+    @Test
+    fun `linux keypad with num lock off maps to xtoolkit navigation codes`() {
+        // The values sun.awt.X11.XKeysym gives these keysyms: arrows are VK_KP_*,
+        // keypad 5 is VK_BEGIN — all at the numpad location.
+        val cases =
+            listOf(
+                0xFF95 to KeyEvent.VK_HOME, // XK_KP_Home
+                0xFF9C to KeyEvent.VK_END, // XK_KP_End
+                0xFF9A to KeyEvent.VK_PAGE_UP, // XK_KP_Prior
+                0xFF9B to KeyEvent.VK_PAGE_DOWN, // XK_KP_Next
+                0xFF9E to KeyEvent.VK_INSERT, // XK_KP_Insert
+                0xFF9F to KeyEvent.VK_DELETE, // XK_KP_Delete
+                0xFF97 to KeyEvent.VK_KP_UP, // XK_KP_Up
+                0xFF99 to KeyEvent.VK_KP_DOWN, // XK_KP_Down
+                0xFF96 to KeyEvent.VK_KP_LEFT, // XK_KP_Left
+                0xFF98 to KeyEvent.VK_KP_RIGHT, // XK_KP_Right
+                0xFF9D to KeyEvent.VK_BEGIN, // XK_KP_Begin
+            )
+        for ((keysym, awt) in cases) {
+            assertEquals(awt to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(keysym, 0), "XK $keysym")
+        }
+    }
+
+    @Test
+    fun `linux keypad with num lock on maps to keypad digits`() {
+        // The native side forwards the level-0 keysym (XK_KP_Home for the 7 key)
+        // regardless of Num Lock; the produced character carries the state.
+        val digits =
+            listOf(
+                0xFF9E to '0', // KP_Insert / KP_0
+                0xFF9C to '1', // KP_End / KP_1
+                0xFF99 to '2', // KP_Down / KP_2
+                0xFF9B to '3', // KP_Next / KP_3
+                0xFF96 to '4', // KP_Left / KP_4
+                0xFF9D to '5', // KP_Begin / KP_5
+                0xFF98 to '6', // KP_Right / KP_6
+                0xFF95 to '7', // KP_Home / KP_7
+                0xFF97 to '8', // KP_Up / KP_8
+                0xFF9A to '9', // KP_Prior / KP_9
+            )
+        for ((keysym, digit) in digits) {
+            assertEquals(
+                KeyEvent.VK_NUMPAD0 + (digit - '0') to KeyEvent.KEY_LOCATION_NUMPAD,
+                linuxNativeKeyToAwt(keysym, digit.code),
+                "XK $keysym producing $digit",
+            )
+        }
+        assertEquals(KeyEvent.VK_DECIMAL to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9F, '.'.code))
+        assertEquals(KeyEvent.VK_DECIMAL to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9F, ','.code))
+        // Ctrl / Delete's control character are not Num Lock-on output.
+        assertEquals(KeyEvent.VK_DELETE to KeyEvent.KEY_LOCATION_NUMPAD, linuxNativeKeyToAwt(0xFF9F, 0x7F))
     }
 
     @Test
