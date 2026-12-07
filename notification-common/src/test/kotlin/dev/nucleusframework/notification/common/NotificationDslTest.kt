@@ -1,6 +1,8 @@
 package dev.nucleusframework.notification.common
 
 import dev.nucleusframework.notification.InterruptionLevel
+import dev.nucleusframework.notification.NotificationSound
+import dev.nucleusframework.notification.common.internal.macContentFor
 import dev.nucleusframework.notification.linux.Urgency
 import dev.nucleusframework.notification.windows.ToastDuration
 import dev.nucleusframework.notification.windows.ToastScenario
@@ -234,5 +236,20 @@ class NotificationDslTest {
                 windows { scenario = ToastScenario.INCOMING_CALL }
             }
         assertEquals(ToastScenario.INCOMING_CALL, call.windows?.scenario)
+    }
+
+    @Test
+    fun `macos content plays the default sound like windows and linux (issue 1051)`() {
+        val plain = macContentFor(notification(title = "t"), categoryId = "", attachments = emptyList())
+        assertEquals(NotificationSound.Default, plain.sound)
+
+        val withOptions =
+            macContentFor(
+                notification(title = "t") { macos { subtitle = "s" } },
+                categoryId = "",
+                attachments = emptyList(),
+            )
+        assertEquals(NotificationSound.Default, withOptions.sound)
+        assertEquals("s", withOptions.subtitle)
     }
 }
