@@ -217,8 +217,9 @@ internal class MacOsDispatcher private constructor() : PlatformDispatcher {
 }
 
 /**
- * The `UNNotificationContent` of a common [Notification]. It carries the default sound, as
- * Windows and Linux play theirs: without one, macOS posts every notification silent (#1051).
+ * The `UNNotificationContent` of a common [Notification]. It carries the default sound, as a
+ * Windows toast without `<audio>` plays its own: without one, macOS posts every notification
+ * silent (#1051). On Linux the notification server decides.
  */
 internal fun macContentFor(
     notification: Notification,

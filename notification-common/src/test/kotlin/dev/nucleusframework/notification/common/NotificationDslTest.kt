@@ -239,7 +239,7 @@ class NotificationDslTest {
     }
 
     @Test
-    fun `macos content plays the default sound like windows and linux (issue 1051)`() {
+    fun `macos content plays the default sound like windows (issue 1051)`() {
         val plain = macContentFor(notification(title = "t"), categoryId = "", attachments = emptyList())
         assertEquals(NotificationSound.Default, plain.sound)
 
