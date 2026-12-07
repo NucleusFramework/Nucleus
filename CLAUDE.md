@@ -2,9 +2,9 @@
 
 A multi-module Gradle plugin and runtime library toolkit for shipping production-ready JVM desktop applications on macOS, Windows, and Linux.
 
-The latest release is `3.0.0` (tag `v3.0.0`). Development happens on `main`, the default branch; `nucleus-3.0` is the 3.0 release line, kept for the PRs still open against it and for its `alpha` / `beta` / `rc` tags (`validate-release-ref` checks them against `nucleus-<major>.<minor>`). Do not treat `IDEAL_API.md` as current — that file is gone; the real entry point is `nucleusApplication(args) { }` in `nucleus-application`. Plugin-injected strings are `NucleusApp`, not a generated `NucleusGenerated` object.
+The latest release is `3.0.0` (tag `v3.0.0`). Bug fixes land on `main`, the default branch (the current 3.0 line, shipped as patches); **new features land on `nucleus-3.1`**, the next minor branch (`main` is merged into it regularly; when 3.1 ships it merges into `main` and features move to `nucleus-3.2`). `nucleus-3.0` is the 3.0 release line, kept for the PRs still open against it and for its `alpha` / `beta` / `rc` tags (`validate-release-ref` checks them against `nucleus-<major>.<minor>`). Do not treat `IDEAL_API.md` as current — that file is gone; the real entry point is `nucleusApplication(args) { }` in `nucleus-application`. Plugin-injected strings are `NucleusApp`, not a generated `NucleusGenerated` object.
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR or reviewing one: PRs target `main`, every fix needs a minimal failing example, and every feature needs a prior GitHub discussion.
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR or reviewing one: fixes target `main`, features target `nucleus-3.1`, every fix needs a minimal failing example, and every feature needs a prior GitHub discussion.
 
 Deep dives (why a mechanism is built the way it is, measurements, E2E) live in [`docs/internals/`](docs/internals/); this file keeps the rules and a link. Extend the doc there, not this file.
 
