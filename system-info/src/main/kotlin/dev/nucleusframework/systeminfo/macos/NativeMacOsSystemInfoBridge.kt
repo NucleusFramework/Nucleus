@@ -2,6 +2,8 @@ package dev.nucleusframework.systeminfo.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.systeminfo.connectivityInfoOf
+import dev.nucleusframework.systeminfo.powerEventOf
+import dev.nucleusframework.systeminfo.powerStateOf
 
 private const val LIBRARY_NAME = "nucleus_system_info"
 
@@ -303,6 +305,58 @@ internal object NativeMacOsSystemInfoBridge {
         level: Int,
     ) {
         MacOsSystemInfo.connectivityMonitor.onChanged(connectivityInfoOf(available, metered, level))
+    }
+
+    // Power: the state as an int array of POWER_SLOT_* values, decoded by powerStateOf().
+    @JvmStatic external fun nativeQueryPower(): IntArray
+
+    @JvmStatic external fun nativeStartPowerMonitor(generation: Long): Boolean
+
+    @JvmStatic external fun nativeStopPowerMonitor()
+
+    // Nothing is held on macOS: picks whether the sleep / logout handshake waits for the handlers.
+    @JvmStatic external fun nativeSetPowerInhibitors(
+        suspend: Boolean,
+        shutdown: Boolean,
+    )
+
+    // Called from the native power monitor thread on every state change.
+    @JvmStatic
+    fun onPowerState(
+        generation: Long,
+        values: IntArray,
+    ) {
+        powerStateOf(values)?.let { MacOsSystemInfo.powerMonitor.onState(generation, it) }
+    }
+
+    // Called from the native power monitor thread for the events that run no handler.
+    @JvmStatic
+    fun onPowerEvent(
+        generation: Long,
+        kind: Int,
+        value: Long,
+    ) {
+        powerEventOf(kind, value)?.let { MacOsSystemInfo.powerMonitor.onEvent(generation, it) }
+    }
+
+    // Called from the native power monitor thread on kIOMessageSystemWillSleep; the sleep is
+    // allowed (IOAllowPowerChange) when this returns.
+    @JvmStatic
+    fun onPowerSuspending(
+        generation: Long,
+        budgetMs: Long,
+    ) {
+        MacOsSystemInfo.powerMonitor.onSuspending(generation, budgetMs)
+    }
+
+    // Called on AppKit's main thread on NSWorkspaceWillPowerOffNotification; the main thread (and
+    // with it the logout) waits until this returns.
+    @JvmStatic
+    fun onPowerShuttingDown(
+        generation: Long,
+        budgetMs: Long,
+    ) {
+        MacOsSystemInfo.powerMonitor.onShuttingDown(generation, budgetMs)
     }
 
     // Called from the DiskArbitration queue whenever a volume appeared, disappeared or was

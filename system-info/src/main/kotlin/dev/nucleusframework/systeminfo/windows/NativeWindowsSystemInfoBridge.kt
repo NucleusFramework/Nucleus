@@ -2,6 +2,8 @@ package dev.nucleusframework.systeminfo.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.systeminfo.connectivityInfoOf
+import dev.nucleusframework.systeminfo.powerEventOf
+import dev.nucleusframework.systeminfo.powerStateOf
 
 private const val LIBRARY_NAME = "nucleus_system_info"
 
@@ -299,6 +301,43 @@ internal object NativeWindowsSystemInfoBridge {
         level: Int,
     ) {
         WindowsSystemInfo.connectivityMonitor.onChanged(connectivityInfoOf(available, metered, level))
+    }
+
+    // Power: the state as an int array of POWER_SLOT_* values, decoded by powerStateOf(). The
+    // display state is only known while the monitor runs.
+    @JvmStatic external fun nativeQueryPower(): IntArray
+
+    @JvmStatic external fun nativeStartPowerMonitor(generation: Long): Boolean
+
+    // Never waits: the monitor thread unregisters and ends on its own.
+    @JvmStatic external fun nativeStopPowerMonitor()
+
+    // Called on every state change, from a system pool thread or the monitor's thread.
+    @JvmStatic
+    fun onPowerState(
+        generation: Long,
+        values: IntArray,
+    ) {
+        powerStateOf(values)?.let { WindowsSystemInfo.powerMonitor.onState(generation, it) }
+    }
+
+    // Called from a system pool thread on resume.
+    @JvmStatic
+    fun onPowerEvent(
+        generation: Long,
+        kind: Int,
+        value: Long,
+    ) {
+        powerEventOf(kind, value)?.let { WindowsSystemInfo.powerMonitor.onEvent(generation, it) }
+    }
+
+    // Called from the system pool thread of PBT_APMSUSPEND: the machine sleeps once this returns.
+    @JvmStatic
+    fun onPowerSuspending(
+        generation: Long,
+        budgetMs: Long,
+    ) {
+        WindowsSystemInfo.powerMonitor.onSuspending(generation, budgetMs)
     }
 
     // Called from the volume window's thread whenever a volume appeared, disappeared or
