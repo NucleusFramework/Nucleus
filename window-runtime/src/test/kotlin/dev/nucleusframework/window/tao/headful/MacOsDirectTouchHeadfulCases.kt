@@ -260,7 +260,9 @@ internal object MacOsDirectTouchHeadfulCases {
             check(events.map { it.id }.distinct().size == 2) { "two distinct pointer ids; recorded=$events" }
             // Touch slop eats the start of the spread, so the zoom lands under 2×
             // (1.6× here: the first steps go into the slop).
-            check(zoom.value in 1.5f..2.05f) { "doubling the finger spacing must zoom ~2×, got ${zoom.value}" }
+            check(zoom.value in 1.5f..2.05f) {
+                "doubling the finger spacing must zoom ~2×, got ${zoom.value}; recorded=$events"
+            }
         }
 
     private fun twoFingersRotate(): TaoWindowTestCase =

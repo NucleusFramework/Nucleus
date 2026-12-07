@@ -3297,7 +3297,12 @@ Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectTable
  * `sendTouchesEventToGestureRecognizers:suppressDirectTouches:`. It runs as a
  * main run-loop block, like a dequeued event, never inside the caller's
  * frame: the recognizers call back into tao, whose event callback the caller
- * may be inside of. Blocks run in order, so frames keep their order.
+ * may be inside of. Blocks run in order, so frames keep their order. The
+ * event is shown to `NSStuckGestureTracker` first, as the normal dispatch
+ * does: the tracker learns the active touches from it, and when its timer
+ * (armed by any earlier event, a trackpad pan or a pen say) fires while a
+ * recognizer is active with no input it knows of, it cancels every recognizer
+ * ("Stuck gesture recognizers detected"), mid-gesture.
  *
  * AppKit resolves the event's touch device by its IOHID sender id and drops
  * contacts from an unknown device. Without a touch display there is none, so
@@ -3357,7 +3362,8 @@ static BOOL installFakeTouchDevice(void) {
 }
 
 /* Routes a direct-touch event the way AppKit's own direct-touch monitor does,
- * from the main run loop (see the section comment). Falls back to posting it
+ * from the main run loop, after the stuck-gesture tracker saw it (see the
+ * section comment). Falls back to posting it
  * when the private routing entry points are gone. */
 static void deliverDirectTouchEvent(NSEvent *event) {
     SEL environmentSel = NSSelectorFromString(@"_touchGestureEnvironment");
@@ -3370,7 +3376,15 @@ static void deliverDirectTouchEvent(NSEvent *event) {
         return;
     }
     CFRunLoopRef mainLoop = CFRunLoopGetMain();
+    Class trackerClass = NSClassFromString(@"NSStuckGestureTracker");
+    SEL sharedSel = NSSelectorFromString(@"sharedTracker");
+    SEL observeSel = NSSelectorFromString(@"observeEvent:");
+    id tracker = [trackerClass respondsToSelector:sharedSel]
+        ? ((id (*)(id, SEL))objc_msgSend)(trackerClass, sharedSel)
+        : nil;
+    if (![tracker respondsToSelector:observeSel]) tracker = nil;
     CFRunLoopPerformBlock(mainLoop, kCFRunLoopCommonModes, ^{
+        if (tracker != nil) ((void (*)(id, SEL, NSEvent *))objc_msgSend)(tracker, observeSel, event);
         ((id (*)(id, SEL, NSEvent *, BOOL))objc_msgSend)(environment, routeSel, event, NO);
     });
     CFRunLoopWakeUp(mainLoop);
