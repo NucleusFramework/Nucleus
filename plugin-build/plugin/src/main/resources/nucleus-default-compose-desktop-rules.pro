@@ -208,6 +208,14 @@
 -keep class dev.nucleusframework.**Bridge { *; }
 -keep class dev.nucleusframework.**Jni { *; }
 
+# Every native bridge clears a pending exception through nucleus_jni_clear_exception
+# (native-common/nucleus_jni.h) or its Rust counterpart, which resolve this reporter by
+# name. No JVM code calls it, so without this rule ProGuard strips it and the helper
+# falls back to ExceptionDescribe on stderr, bypassing JUL (#1040).
+-keep class dev.nucleusframework.core.runtime.JniExceptionReporter {
+    public static void report(java.lang.Throwable);
+}
+
 # Callback interfaces implemented by application code: native code invokes the
 # interface method on instances whose construction ProGuard never observes.
 -keep interface dev.nucleusframework.launcher.windows.ThumbBarClickListener {
