@@ -11,7 +11,6 @@ import dev.nucleusframework.desktop.application.internal.CoreGraalvmMacPackaging
 import dev.nucleusframework.desktop.application.internal.CoreGraalvmPackaging
 import dev.nucleusframework.desktop.application.internal.GraalvmMetadataCleanup
 import dev.nucleusframework.desktop.application.internal.MissingRegistrationReportingMode
-import dev.nucleusframework.desktop.application.internal.MsvcRedistLocator
 import dev.nucleusframework.desktop.application.internal.analyzer.BytecodeAnalyzer
 import dev.nucleusframework.desktop.application.internal.analyzer.ReflectionEntry
 import dev.nucleusframework.desktop.application.internal.analyzer.buildReachabilityMetadataJson
@@ -1396,7 +1395,7 @@ private object GraalvmDistributableStaging {
             )
         }
         if (os == TargetOs.Windows && config.graalvm.windows.bundleCRuntime) {
-            val dlls = config.graalvm.windows.dlls.ifEmpty { MsvcRedistLocator.CPP_RUNTIME_DLLS }
+            val dlls = config.graalvm.windows.dlls
             val sourceDir =
                 request.windowsCrtSourceDir
                     ?: config.graalvm.windows.sourceDir?.takeIf { it.isNotBlank() }?.let(::File)

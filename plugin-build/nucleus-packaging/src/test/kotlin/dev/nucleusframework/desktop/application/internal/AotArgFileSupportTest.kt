@@ -115,11 +115,11 @@ class AotArgFileSupportTest {
 
         val lines = file.readLines(Charsets.UTF_8)
         assertEquals(args.size, lines.size)
-        assertEquals("-Xmx1g", lines[0])
-        assertEquals("-cp", lines[1])
+        assertEquals("\"-Xmx1g\"", lines[0])
+        assertEquals("\"-cp\"", lines[1])
         assertEquals("\"C:\\\\Program Files\\\\Nucleus\\\\lib\\\\a.jar;D:\\\\项目\\\\b.jar\"", lines[2])
         assertEquals("\"-Dfoo=\\\"a b\\\"\"", lines[3])
-        assertEquals("com.example.Main", lines[4])
+        assertEquals("\"com.example.Main\"", lines[4])
     }
 
     @Test

@@ -296,7 +296,8 @@ public data class AppXConfig(
     val publisherDisplayName: String? = null,
     val identityName: String? = null,
     val displayName: String? = null,
-    val backgroundColor: String = "transparent",
+    /** Tile background colour; `null` keeps electron-builder's default. */
+    val backgroundColor: String? = null,
     val languages: List<String> = emptyList(),
     val addAutoLaunchExtension: Boolean = false,
     val startupTaskId: String? = null,

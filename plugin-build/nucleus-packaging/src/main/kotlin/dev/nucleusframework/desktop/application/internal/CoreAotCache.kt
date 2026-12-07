@@ -23,21 +23,15 @@ internal data class AotParsedCfg(
     val mainClass: String,
 )
 
-/** A resolved or temporarily provisioned `java` binary inside the bundled runtime. */
+/**
+ * The `java` binary the AOT training run uses: the bundled runtime's, provisioned there from the
+ * toolchain when jlink stripped it. A provisioned launcher stays in the image, as it always has:
+ * apps relaunch themselves through `java.home/bin/java`.
+ */
 internal data class ProvisionedAotJavaLauncher(
     val javaExecutable: File,
-    val createdFiles: List<File>,
-    val createdBinDir: File?,
     val provisionedInRuntime: Boolean,
-) {
-    /** Removes any temporarily copied launcher binary/DLLs and empty bin dir. */
-    fun cleanup() {
-        createdFiles.forEach { it.delete() }
-        if (createdBinDir != null && createdBinDir.listFiles().isNullOrEmpty()) {
-            createdBinDir.delete()
-        }
-    }
-}
+)
 
 /**
  * Shared JDK 25+ Project Leyden AOT cache helpers used by both `AbstractGenerateAotCacheTask`
@@ -154,7 +148,7 @@ internal object CoreAotCache {
             File(appDir, "lib/runtime"),
         ).firstOrNull { it.exists() }
 
-    /** Resolves or temporarily copies `bin/java` (and essential Windows DLLs) into the bundled runtime. */
+    /** Resolves or copies `bin/java` (and essential Windows DLLs) into the bundled runtime. */
     fun provisionJavaLauncher(
         appDir: File,
         javaHome: File,
@@ -164,21 +158,18 @@ internal object CoreAotCache {
         val runtimeHome = findBundledRuntimeHome(appDir)
         if (runtimeHome == null) {
             logger.warn("[aotCache] Bundled runtime not found, using toolchain java")
-            return ProvisionedAotJavaLauncher(toolchainJava, emptyList(), null, provisionedInRuntime = false)
+            return ProvisionedAotJavaLauncher(toolchainJava, provisionedInRuntime = false)
         }
 
         val runtimeBinDir = File(runtimeHome, "bin")
         val provisionedJava = File(runtimeBinDir, executableName("java"))
         if (provisionedJava.exists()) {
-            return ProvisionedAotJavaLauncher(provisionedJava, emptyList(), null, provisionedInRuntime = false)
+            return ProvisionedAotJavaLauncher(provisionedJava, provisionedInRuntime = false)
         }
 
-        val createdBinDir = if (!runtimeBinDir.exists()) runtimeBinDir else null
         runtimeBinDir.mkdirs()
-        val createdFiles = mutableListOf<File>()
         toolchainJava.copyTo(provisionedJava, overwrite = true)
         provisionedJava.setExecutable(true)
-        createdFiles += provisionedJava
 
         if (currentOS == OS.Windows) {
             toolchainJava.parentFile
@@ -191,13 +182,12 @@ internal object CoreAotCache {
                     val target = File(runtimeBinDir, dll.name)
                     if (!target.exists()) {
                         dll.copyTo(target, overwrite = false)
-                        createdFiles += target
                     }
                 }
         }
 
         logger.lifecycle("[aotCache] Provisioned java launcher at ${provisionedJava.absolutePath}")
-        return ProvisionedAotJavaLauncher(provisionedJava, createdFiles, createdBinDir, provisionedInRuntime = true)
+        return ProvisionedAotJavaLauncher(provisionedJava, provisionedInRuntime = true)
     }
 
     /** Parses classpath, JVM options, and `app.mainclass` from a jpackage `.cfg` file. */

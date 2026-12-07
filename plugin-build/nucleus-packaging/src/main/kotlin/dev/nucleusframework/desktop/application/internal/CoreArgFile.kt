@@ -7,11 +7,13 @@ import java.io.File
  * argument files across the Gradle plugin and CLI.
  */
 internal object CoreArgFile {
-    /** Escapes and quotes a single argument token for `@argfile` syntax. */
+    /**
+     * Quotes a single argument token for `@argfile` syntax, escaping backslashes and quotes.
+     * Every token is quoted: the JDK tokenizer also treats `'` as a quote and a leading `#` as a
+     * comment, so an unquoted `-Dvendor=O'Neil` would swallow the following lines.
+     */
     fun escapeToken(arg: String): String {
         require('\n' !in arg && '\r' !in arg) { "Argfile token must not contain newlines: $arg" }
-        val needsQuoting = arg.isEmpty() || arg.any { it.isWhitespace() || it == '"' || it == '\\' }
-        if (!needsQuoting) return arg
         val escaped = arg.replace("\\", "\\\\").replace("\"", "\\\"")
         return "\"$escaped\""
     }

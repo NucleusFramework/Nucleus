@@ -27,7 +27,6 @@ import dev.nucleusframework.desktop.application.internal.electronbuilder.EbWindo
 import dev.nucleusframework.desktop.application.internal.electronbuilder.EbWindowsSpec
 import dev.nucleusframework.desktop.application.internal.electronbuilder.ElectronBuilderSpec
 import dev.nucleusframework.desktop.application.internal.files.resolvePath
-import dev.nucleusframework.desktop.application.internal.files.sanitizeFileName
 import dev.nucleusframework.desktop.application.internal.validation.stripAppleCertificatePrefix
 import dev.nucleusframework.internal.utils.OS
 import java.io.File
@@ -94,7 +93,10 @@ internal class ElectronBuilderConfigBuilder(
                 targetOS = targetOs,
                 macBundleId = dist.macOS.bundleID,
                 linuxAppId = dist.linux.flatpak.appId,
-                fallbackPackageName = sanitizeFileName(dist.packageName ?: ctx.executableName),
+                // The raw packageName, like the Gradle plugin always used: electron-builder derives the
+                // NSIS uninstall GUID, the MSI upgrade code and the shortcut AUMID from appId, so any
+                // rewrite here orphans existing installs. No packageName = electron-builder's default.
+                fallbackPackageName = dist.packageName,
             )
 
         val spec =
@@ -341,7 +343,7 @@ internal class ElectronBuilderConfigBuilder(
             publisherDisplayName = appx.publisherDisplayName?.takeIf { it.isNotBlank() },
             languages = appx.languages.takeIf { it.isNotEmpty() },
             addAutoLaunchExtension = appx.addAutoLaunchExtension,
-            backgroundColor = appx.backgroundColor.takeIf { it.isNotBlank() },
+            backgroundColor = appx.backgroundColor?.takeIf { it.isNotBlank() },
             showNameOnTiles = appx.showNameOnTiles,
             setBuildNumber = appx.setBuildNumber,
             minVersion = appx.minVersion?.takeIf { it.isNotBlank() },

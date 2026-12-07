@@ -110,7 +110,6 @@ internal object AotCacheStep {
                     services = services,
                 )
             } finally {
-                provisioned.cleanup()
                 if (jspawnhelper != null) {
                     CoreAotCache.resignJspawnhelper(
                         jspawnhelper,

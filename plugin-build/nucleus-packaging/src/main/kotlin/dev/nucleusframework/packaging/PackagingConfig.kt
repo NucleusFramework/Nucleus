@@ -26,6 +26,7 @@ import dev.nucleusframework.desktop.application.dsl.GraalvmDistribution
 import dev.nucleusframework.desktop.application.dsl.NativeImageGarbageCollector
 import dev.nucleusframework.desktop.application.dsl.NativeImageMarch
 import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
+import dev.nucleusframework.desktop.application.internal.MsvcRedistLocator
 import dev.nucleusframework.desktop.application.dsl.PublishMode
 import dev.nucleusframework.desktop.application.dsl.ReleaseChannel
 import dev.nucleusframework.desktop.application.dsl.ReleaseType
@@ -306,7 +307,8 @@ public data class GraalvmMacOSConfig(
 @Serializable
 public data class GraalvmWindowsConfig(
     val bundleCRuntime: Boolean = true,
-    val dlls: List<String> = emptyList(),
+    /** C runtime DLLs to bundle; an empty list bundles none, like the Gradle DSL. */
+    val dlls: List<String> = MsvcRedistLocator.CPP_RUNTIME_DLLS,
     val sourceDir: String? = null,
 )
 

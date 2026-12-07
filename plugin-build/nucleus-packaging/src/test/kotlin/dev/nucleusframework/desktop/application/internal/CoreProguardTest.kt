@@ -1,5 +1,6 @@
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.desktop.application.internal.files.normalizedPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,8 +36,8 @@ class CoreProguardTest {
         val jarsCfg = work.resolve("jars.pro")
         CoreProguard.writeJarsConfig(jarsCfg, plan, destMain, joinOutputJars = true, listOf("-libraryjars 'rt.jar'"))
         val jarsText = jarsCfg.readText()
-        assertTrue(jarsText.contains("-injars '${mainJar.invariantSeparatorsPath}'"))
-        assertTrue(jarsText.contains("-outjars '${destMain.invariantSeparatorsPath}'"))
+        assertTrue(jarsText.contains("-injars '${mainJar.canonicalFile.normalizedPath()}'"))
+        assertTrue(jarsText.contains("-outjars '${destMain.normalizedPath()}'"))
         assertTrue(jarsText.contains("-libraryjars 'rt.jar'"))
 
         val rootCfg = work.resolve("root.pro")

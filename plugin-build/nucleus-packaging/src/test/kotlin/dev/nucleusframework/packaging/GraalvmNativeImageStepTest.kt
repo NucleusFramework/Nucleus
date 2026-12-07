@@ -276,7 +276,7 @@ class GraalvmNativeImageStepTest {
                 outputDirsFile = dirsFile,
             )
         assertEquals(1, resolved.size)
-        assertTrue(resolved.single().absolutePath.endsWith("com.acme/beta/override-dir"))
+        assertTrue(resolved.single().invariantSeparatorsPath.endsWith("com.acme/beta/override-dir"))
         assertEquals(resolved.single().absolutePath, dirsFile.readText().trim())
     }
 }

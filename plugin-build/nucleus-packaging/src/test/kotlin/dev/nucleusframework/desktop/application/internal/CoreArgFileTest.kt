@@ -11,9 +11,11 @@ class CoreArgFileTest {
     val tempFolder = TemporaryFolder()
 
     @Test
-    fun `escapes tokens containing whitespace quotes backslashes or empty strings`() {
+    fun `quotes every token and escapes quotes and backslashes`() {
         assertEquals("\"\"", CoreArgFile.escapeToken(""))
-        assertEquals("-Xmx512m", CoreArgFile.escapeToken("-Xmx512m"))
+        assertEquals("\"-Xmx512m\"", CoreArgFile.escapeToken("-Xmx512m"))
+        assertEquals("\"-Dvendor=O'Neil\"", CoreArgFile.escapeToken("-Dvendor=O'Neil"))
+        assertEquals("\"#tag\"", CoreArgFile.escapeToken("#tag"))
         assertEquals("\"hello world\"", CoreArgFile.escapeToken("hello world"))
         assertEquals("\"C:\\\\Program Files\\\\App\"", CoreArgFile.escapeToken("C:\\Program Files\\App"))
         assertEquals("\"--opt=\\\"quoted\\\"\"", CoreArgFile.escapeToken("--opt=\"quoted\""))
@@ -31,7 +33,7 @@ class CoreArgFileTest {
         val file = tempFolder.newFolder("args").resolve("sub/test.args")
         CoreArgFile.writeArgFile(file, listOf("-jar", "/tmp/my app/demo.jar", "-Dfoo=bar"))
         assertEquals(
-            listOf("-jar", "\"/tmp/my app/demo.jar\"", "-Dfoo=bar"),
+            listOf("\"-jar\"", "\"/tmp/my app/demo.jar\"", "\"-Dfoo=bar\""),
             file.readLines(Charsets.UTF_8),
         )
     }

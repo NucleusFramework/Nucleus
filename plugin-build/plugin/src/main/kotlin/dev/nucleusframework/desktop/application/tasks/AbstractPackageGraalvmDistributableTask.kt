@@ -165,7 +165,9 @@ abstract class AbstractPackageGraalvmDistributableTask : AbstractNucleusTask() {
     @get:Input
     abstract val windowsDlls: ListProperty<String>
 
-    @get:InputDirectory
+    // @InputFiles, not @InputDirectory: a sourceDir missing on this machine (a CI-only path)
+    // must only warn, as the Copy task it replaces did, not fail task validation.
+    @get:InputFiles
     @get:Optional
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val windowsCrtSourceDir: DirectoryProperty
