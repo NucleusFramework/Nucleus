@@ -24,13 +24,14 @@ description: Open a pull request on NucleusFramework/Nucleus — run the linters
    - A KMP module runs detekt per source set (`detekt*MainSourceSet`); `check` lists them.
 2. **Run the tests** of the touched modules (`:<module>:test`, or the class you changed). For a
    native change, rebuild the library first (`:<module>:buildNative<Os>`).
-3. **Branch** from `main`: `fix/<issue>-<slug>` or `feat/<issue>-<slug>`. Stage only the files of
+3. **Branch** from the base (CONTRIBUTING.md): `main` for a fix (`fix/<issue>-<slug>`), the next
+   minor branch, today `nucleus-3.1`, for a feature (`feat/<issue>-<slug>`). Stage only the files of
    this change, never unrelated edits already in the tree (e.g. a local `gradle.properties`).
 4. **Commit** in Conventional Commits with a scope and the issue number:
    `fix(tray): … (#989)`. No `Co-Authored-By` or AI attribution.
 5. **Push** with `git push -u origin <branch>`.
-6. **Create the PR** against **`main`** (CONTRIBUTING.md; ignore the template's `nucleus-3.0`
-   line, which is stale) with `gh pr create --base main --body-file <file>`, filling
+6. **Create the PR** against that base, **`main`** for a fix or **`nucleus-3.1`** for a feature,
+   with `gh pr create --base <base> --body-file <file>`, filling
    `.github/PULL_REQUEST_TEMPLATE`:
    - bug fix: minimal reproduction (ideally the regression test), setup (commit, OS, DE), result
      before and after, root cause and fix;
