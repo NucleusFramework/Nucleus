@@ -47,7 +47,8 @@ import kotlin.math.sin
  * [PointerType.Touch] pointer at the finger, and its presence must switch
  * AppKit's mouse emulation (tap → click, pan → scroll) off for the view.
  *
- * The contacts are real `NSEventTypeDirectTouch` events queued on `NSApp`
+ * The contacts are real `NSEventTypeDirectTouch` events handed to AppKit's
+ * touch gesture environment, where its direct-touch monitor routes them
  * ([NativeMetalBridge.nativeDiagInjectDirectTouch]): AppKit's own touch
  * routing — hit testing, recognizer gathering, the emulation decision — runs
  * as for a finger on the screen, then tao's JNI wire and the scene host.
