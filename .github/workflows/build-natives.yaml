@@ -127,6 +127,11 @@ jobs:
         shell: cmd
         run: call webview\src\main\native\windows\build.bat
 
+      - name: Build pdf-reader Windows DLLs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: call pdf-reader\src\main\native\windows\build.bat
+
       - name: Build media-engine Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
@@ -251,6 +256,8 @@ jobs:
             "tray/nucleus_tray.dll"
             "webview/nucleus_webview.dll"
             "webview/WebView2Loader.dll"
+            "pdf-reader/nucleus_pdf.dll"
+            "pdf-reader/pdfium.dll"
             "media-engine/nucleus_mediaplayer.dll"
             "energy-manager/nucleus_energy_manager.dll"
             "taskbar-progress/nucleus_taskbar_progress.dll"
@@ -383,6 +390,10 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash webview/src/main/native/macos/build.sh
 
+      - name: Build pdf-reader macOS dylibs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash pdf-reader/src/main/native/macos/build.sh
+
       - name: Build media-engine macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash media-engine/src/main/native/macos/build.sh
@@ -492,6 +503,8 @@ jobs:
             "screen-capture/libnucleus_screencapture.dylib"
             "tray/libnucleus_tray.dylib"
             "webview/libnucleus_webview.dylib"
+            "pdf-reader/libnucleus_pdf.dylib"
+            "pdf-reader/libpdfium.dylib"
             "media-engine/libnucleus_mediaplayer.dylib"
             "energy-manager/libnucleus_energy_manager.dylib"
             "taskbar-progress/libnucleus_taskbar_progress.dylib"
@@ -623,6 +636,10 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash webview/src/main/native/linux/build.sh
 
+      - name: Build pdf-reader Linux native shared library
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash pdf-reader/src/main/native/linux/build.sh
+
       - name: Build media-engine Linux native shared library
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash media-engine/src/main/native/linux/build.sh
@@ -709,6 +726,8 @@ jobs:
             "screen-capture/libnucleus_screencapture.so"
             "tray/libnucleus_tray.so"
             "webview/libnucleus_webview.so"
+            "pdf-reader/libnucleus_pdf.so"
+            "pdf-reader/libpdfium.so"
             "media-engine/libnucleus_mediaplayer.so"
             "energy-manager/libnucleus_energy_manager.so"
             "notification-linux/libnucleus_notification_linux.so"

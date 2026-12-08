@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:PdfDocument.web.kt:PdfDocument$4</ID>
+    <ID>MatchingDeclarationName:PdfDocument.web.kt:PdfDocument</ID>
+    <ID>TooManyFunctions:PdfiumGlue.kt:dev.nucleusframework.pdf.PdfiumGlue.kt</ID>
+    <ID>UnusedParameter:SkikoZeroCopy.kt:skikoWasm: JsAny</ID>
+  </CurrentIssues>
+</SmellBaseline>

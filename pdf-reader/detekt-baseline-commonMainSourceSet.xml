@@ -1,0 +1,59 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:PdfPage.kt:@Composable private fun TextSelectionLayer</ID>
+    <ID>CyclomaticComplexMethod:PdfPage.kt:private fun buildReadingOrder: ReadingOrder</ID>
+    <ID>CyclomaticComplexMethod:PdfPage.kt:private fun hitTestReadingPos: Int</ID>
+    <ID>LongMethod:PdfPage.kt:@Composable private fun TextSelectionLayer</ID>
+    <ID>LongMethod:PdfPage.kt:private fun buildReadingOrder: ReadingOrder</ID>
+    <ID>LoopWithTooManyJumpStatements:PdfPage.kt:for</ID>
+    <ID>MagicNumber:PageLinks.kt:0.5f</ID>
+    <ID>MagicNumber:PageTextLayout.kt:PageTextLayout$3</ID>
+    <ID>MagicNumber:PageTextLayout.kt:PageTextLayout$4</ID>
+    <ID>MagicNumber:PdfPage.kt:0.02f</ID>
+    <ID>MagicNumber:PdfPage.kt:0.25f</ID>
+    <ID>MagicNumber:PdfPage.kt:0.5f</ID>
+    <ID>MagicNumber:PdfPage.kt:0.6f</ID>
+    <ID>MagicNumber:PdfPage.kt:0.75f</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0590</ID>
+    <ID>MagicNumber:PdfPage.kt:0x05FF</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0600</ID>
+    <ID>MagicNumber:PdfPage.kt:0x06FF</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0700</ID>
+    <ID>MagicNumber:PdfPage.kt:0x074F</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0750</ID>
+    <ID>MagicNumber:PdfPage.kt:0x077F</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0780</ID>
+    <ID>MagicNumber:PdfPage.kt:0x07BF</ID>
+    <ID>MagicNumber:PdfPage.kt:0x07C0</ID>
+    <ID>MagicNumber:PdfPage.kt:0x07FF</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0800</ID>
+    <ID>MagicNumber:PdfPage.kt:0x083F</ID>
+    <ID>MagicNumber:PdfPage.kt:0x0840</ID>
+    <ID>MagicNumber:PdfPage.kt:0x085F</ID>
+    <ID>MagicNumber:PdfPage.kt:0x10000</ID>
+    <ID>MagicNumber:PdfPage.kt:0x3FF</ID>
+    <ID>MagicNumber:PdfPage.kt:0x664A7CFF</ID>
+    <ID>MagicNumber:PdfPage.kt:0xD800</ID>
+    <ID>MagicNumber:PdfPage.kt:0xDC00</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFB1D</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFB4F</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFB50</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFDFF</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFE70</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFEFF</ID>
+    <ID>MagicNumber:PdfPage.kt:0xFFFF</ID>
+    <ID>MagicNumber:PdfPage.kt:10</ID>
+    <ID>MagicNumber:PdfPage.kt:120</ID>
+    <ID>MagicNumber:PdfPage.kt:3</ID>
+    <ID>MagicNumber:PdfPage.kt:4</ID>
+    <ID>MagicNumber:PdfPage.kt:6</ID>
+    <ID>MagicNumber:PdfPage.kt:CharEntry$0.5f</ID>
+    <ID>MagicNumber:PdfRenderCache.kt:PdfRenderCache$4</ID>
+    <ID>MagicNumber:PdfThumbnail.kt:60</ID>
+    <ID>SwallowedException:PdfReaderState.kt:PdfReaderState$e: PdfFormatException</ID>
+    <ID>SwallowedException:PdfReaderState.kt:PdfReaderState$e: PdfPasswordException</ID>
+    <ID>TooGenericExceptionCaught:PdfReaderState.kt:PdfReaderState$t: Throwable</ID>
+  </CurrentIssues>
+</SmellBaseline>
