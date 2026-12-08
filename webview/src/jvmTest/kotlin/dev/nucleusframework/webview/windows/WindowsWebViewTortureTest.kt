@@ -51,6 +51,8 @@ class WindowsWebViewTortureTest : WebViewTortureSuite(System.getProperty("os.nam
 
     @Test fun `clicks on WebViews that are not up do not wedge the window`() = scenario("click-pending")
 
+    @Test fun `Compose content over a WebView takes its own clicks`() = scenario("overlay")
+
     @Test fun `a WebView moved to another parent is recreated alive`() = scenario("rehost")
 
     @Test fun `failed loads are reported in errorsForCurrentRequest`() = scenario("load-error")

@@ -158,19 +158,32 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2Win
 }
 
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeLoadHtml(
-    JNIEnv *env, jclass, jlong handle, jstring html) {
+    JNIEnv *env, jclass, jlong handle, jstring html, jstring baseUrl) {
     std::wstring text = webview_jstring(env, html);
-    webview_post(handle, [text](WebView *v) {
+    /* Kotlin hands an http(s) URL already spelled as WebView2 requests it, or null. */
+    std::wstring base = baseUrl ? webview_jstring(env, baseUrl) : std::wstring();
+    webview_post(handle, [text, base](WebView *v) {
         /* A data: URL keeps back/forward history; NavigateToString does not. Past Chromium's
          * 2 MiB URL limit the page is served from memory instead (NavigateToString has the
-         * same 2 MB cap), under its own URL so history still works. */
+         * same 2 MB cap), under its own URL so history still works. A base URL is honoured
+         * the same way: the page is served from memory at that very URL, which gives it its
+         * origin and the Referer of its subresources (Android's loadDataWithBaseURL). */
         std::wstring url = L"data:text/html;charset=utf-8," + percentEncode(text);
-        if (url.size() <= kMaxDataUrl) {
+        if (base.empty() && url.size() <= kMaxDataUrl) {
             v->webview->Navigate(url.c_str());
             return;
         }
         static std::atomic<long long> served{0};
-        std::wstring pageUrl = std::wstring(WEBVIEW_SERVED_ORIGIN) + L"page/" + std::to_wstring(served.fetch_add(1));
+        std::wstring pageUrl =
+            !base.empty() ? base
+                          : std::wstring(WEBVIEW_SERVED_ORIGIN) + L"page/" + std::to_wstring(served.fetch_add(1));
+        if (!base.empty() && v->servedFilters.insert(base).second) {
+            v->webview->AddWebResourceRequestedFilter(base.c_str(), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT);
+        }
+        /* Reloading the same base URL serves the new page, not the first one. */
+        for (auto it = v->servedPages.begin(); it != v->servedPages.end();) {
+            it = it->first == pageUrl ? v->servedPages.erase(it) : it + 1;
+        }
         auto body = std::make_shared<std::string>();
         int n = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
         if (n > 0) {

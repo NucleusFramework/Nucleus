@@ -17,6 +17,8 @@ When no subclass consumes the replayed message it falls through to Tao's own `pu
 
 Do not "fix" this by not sending to the parent when there is no child: WebView2's input depends on that send. Embedders no longer need to swallow every mouse message inside a view's rect to keep the loop alive.
 
+**Embedder contract**: a subclass of the Tao window feeds its embed only the messages that arrive while the property is set, and lets every other mouse message through to Tao. A subclass taking raw messages inside the embed's rect runs before Compose, so nothing Compose draws over the embed (or a modifier on it, or a parent's gesture) gets them; `webview`'s WebView2 host did, and its overlays went deaf to every click reaching the Tao window ([webview.md](webview.md), Windows input).
+
 ## E2E
 
 `NativeViewWindowlessReplayHeadfulCases` (`-Dnucleus.tao.headful.filter="without an HWND"`): a `NucleusPlatformView.HWnd` returning `0`, nothing subclassing the window, real queued `WM_MOUSEMOVE` / `WM_LBUTTONDOWN` / `WM_LBUTTONUP` / `WM_MOUSEWHEEL` posted to the Tao HWND (`nativeDiagPostMouse`, no Robot, so no cursor contention). Each press, release and notch must reach Compose exactly once and frames must keep coming; a freeze-guard thread halts the suite with a diagnosis if frames stop for 8 s (the driver cannot run on a frozen loop).

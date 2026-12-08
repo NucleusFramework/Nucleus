@@ -47,7 +47,37 @@ internal object WindowsTortureOs : TortureOs {
             "create-failure" to { h, _, _ -> createFailure(h) },
             "click-pending" to { h, _, _ -> clickPending(h) },
             "load-error" to { h, _, _ -> loadError(h) },
+            "overlay" to { h, _, _ -> overlay(h) },
         )
+}
+
+/**
+ * Compose content drawn over a WebView (the `WebView` content slot) takes its own clicks: the
+ * host subclass fed every click inside the view's rect straight to WebView2, so the slot's
+ * content never heard of them. Only NativeView's replay of what Compose leaves unconsumed
+ * reaches the page.
+ */
+private fun overlay(h: Harness) {
+    val slot = h.add(Slot(1, page(1, "#fafafa"), 10, 10, 400, 300, overlay = true))
+    check(h.ready(slot), "WebView finished loading")
+    Thread.sleep(500)
+    val d = h.density
+    val hwnd = h.window.get()
+    repeat(3) { Win32.click(hwnd, slot.windowX + (30 * d).toInt(), slot.windowY + (30 * d).toInt()) }
+    check(
+        waitFor(3000) {
+            slot.overlayClicks.get() == 3
+        },
+        "Compose takes every click on its content (${slot.overlayClicks.get()})",
+    )
+    Thread.sleep(500)
+    check(clicksOf(h, slot) == 0, "and the page under it none (${clicksOf(h, slot)})")
+    clickSlot(h, slot)
+    check(
+        waitFor(3000) { clicksOf(h, slot) == 1 },
+        "a click beside the content reaches the page (${clicksOf(h, slot)})",
+    )
+    check(slot.overlayClicks.get() == 3, "and not the content (${slot.overlayClicks.get()})")
 }
 
 private fun subclass(h: Harness) {

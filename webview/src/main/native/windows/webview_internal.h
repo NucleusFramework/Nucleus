@@ -23,6 +23,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -96,6 +97,8 @@ struct WebView {
     /* Pages too large for a data: URL, served from memory by URL (UI thread only). The
      * last few stay so back/forward can reload them. */
     std::vector<std::pair<std::wstring, std::shared_ptr<std::string>>> servedPages;
+    /* Base URLs of loadHtml pages with a WebResourceRequested filter of their own (UI thread). */
+    std::set<std::wstring> servedFilters;
 };
 
 /* Origin of the pages served from memory (loadHtml past the data: URL limit). */
@@ -110,6 +113,11 @@ struct Host {
     ComPtr<IDCompositionVisual> container;
     /* Bottom to top: the last one added is drawn and hit-tested first. */
     std::vector<WebView *> views;
+    /* The view a replayed press went to: it keeps the gesture until the release, even
+     * once the pointer leaves its rect (a text selection dragged out of it). */
+    WebView *pressed = nullptr;
+    /* The view the last replayed move went to, told when the pointer leaves it. */
+    WebView *hovered = nullptr;
 };
 
 /* NUCLEUS_WEBVIEW_TRACE=1: one line per step on stderr, to locate a hang or a lost call. */

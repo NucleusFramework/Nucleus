@@ -130,7 +130,18 @@ internal class WindowsWebView2NativeWebView(
     }
 
     override fun loadHtml(html: String) {
-        if (live()) WebView2WindowsBridge.nativeLoadHtml(handle, html)
+        loadHtml(html, null)
+    }
+
+    /**
+     * Loads [html] with [baseUrl] as its URL (relative links, origin, Referer of its subresources),
+     * served from memory. A data: URL when [baseUrl] is null or not http(s).
+     */
+    internal fun loadHtml(
+        html: String,
+        baseUrl: String?,
+    ) {
+        if (live()) WebView2WindowsBridge.nativeLoadHtml(handle, html, normalizeServedBaseUrl(baseUrl))
     }
 
     override fun goBack() {
@@ -260,3 +271,16 @@ internal class WindowsWebView2NativeWebView(
         }
     }
 }
+
+/**
+ * [baseUrl] as WebView2 requests it (lower-case scheme and host, `/` for an empty path), so the
+ * page served under it is found by exact match; null when it is not an http(s) URL.
+ */
+internal fun normalizeServedBaseUrl(baseUrl: String?): String? {
+    val match = baseUrlPattern.matchEntire(baseUrl?.trim() ?: return null) ?: return null
+    val (scheme, authority, rest) = match.destructured
+    val path = rest.substringBefore('#').ifEmpty { "/" }.let { if (it.startsWith('/')) it else "/$it" }
+    return "${scheme.lowercase()}://${authority.lowercase()}$path"
+}
+
+private val baseUrlPattern = Regex("""(?i)(https?)://([^/?#]+)(.*)""")

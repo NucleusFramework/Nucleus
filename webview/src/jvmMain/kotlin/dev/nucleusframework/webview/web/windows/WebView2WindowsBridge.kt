@@ -212,9 +212,11 @@ internal object WebView2WindowsBridge {
         headerValues: Array<String>?,
     )
 
+    /** Loads [html]; served at [baseUrl] (an http(s) URL, its origin) when not null, else as a data: URL. */
     @JvmStatic external fun nativeLoadHtml(
         handle: Long,
         html: String,
+        baseUrl: String?,
     )
 
     @JvmStatic external fun nativeGoBack(handle: Long)

@@ -20,6 +20,8 @@ import platform.CoreGraphics.CGRectZero
 import platform.Foundation.NSOperatingSystemVersion
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.setValue
+import platform.WebKit.WKAudiovisualMediaTypeAll
+import platform.WebKit.WKAudiovisualMediaTypeNone
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.javaScriptEnabled
@@ -65,6 +67,15 @@ public actual fun ActualWebView(
                             value = state.webSettings.allowUniversalAccessFromFileURLs,
                             forKey = "allowUniversalAccessFromFileURLs",
                         )
+                        state.webSettings.iOSWebSettings.let {
+                            allowsInlineMediaPlayback = it.allowsInlineMediaPlayback
+                            mediaTypesRequiringUserActionForPlayback =
+                                if (it.mediaPlaybackRequiresUserAction) {
+                                    WKAudiovisualMediaTypeAll
+                                } else {
+                                    WKAudiovisualMediaTypeNone
+                                }
+                        }
                     }
 
                 factory(WebViewFactoryParam(config))

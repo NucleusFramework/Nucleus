@@ -196,11 +196,13 @@ public final class dev/nucleusframework/webview/setting/PlatformWebSettings$Andr
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAllowFileAccess ()Z
 	public final fun getDomStorageEnabled ()Z
+	public final fun getMediaPlaybackRequiresUserGesture ()Z
 	public final fun getTextZoom ()I
 	public final fun getUseWideViewPort ()Z
 	public fun hashCode ()I
 	public final fun setAllowFileAccess (Z)V
 	public final fun setDomStorageEnabled (Z)V
+	public final fun setMediaPlaybackRequiresUserGesture (Z)V
 	public final fun setTextZoom (I)V
 	public final fun setUseWideViewPort (Z)V
 	public fun toString ()Ljava/lang/String;
@@ -256,12 +258,16 @@ public final class dev/nucleusframework/webview/setting/PlatformWebSettings$IOSW
 	public final fun copy-bi-UJ9A (ZLandroidx/compose/ui/graphics/Color;Z)Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;
 	public static synthetic fun copy-bi-UJ9A$default (Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;ZLandroidx/compose/ui/graphics/Color;ZILjava/lang/Object;)Ldev/nucleusframework/webview/setting/PlatformWebSettings$IOSWebSettings;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowsInlineMediaPlayback ()Z
 	public final fun getBackgroundColor-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
+	public final fun getMediaPlaybackRequiresUserAction ()Z
 	public final fun getOpaque ()Z
 	public fun hashCode ()I
 	public final fun isInspectable ()Z
+	public final fun setAllowsInlineMediaPlayback (Z)V
 	public final fun setBackgroundColor-Y2TPw74 (Landroidx/compose/ui/graphics/Color;)V
 	public final fun setInspectable (Z)V
+	public final fun setMediaPlaybackRequiresUserAction (Z)V
 	public final fun setOpaque (Z)V
 	public fun toString ()Ljava/lang/String;
 }

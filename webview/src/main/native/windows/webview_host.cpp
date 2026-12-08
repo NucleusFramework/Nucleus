@@ -8,6 +8,8 @@
  *   SendMouseInput. The subclass goes through SetWindowSubclass: the SetWindowLongPtr chain it
  *   replaces could not be unwound out of order, so a foreign subclass installed after it left
  *   a dangling procedure that sent every message to DefWindowProc (Compose went deaf).
+ *   Only the replays NativeView marks (NucleusTaoPointerReplay) are fed: the real message
+ *   goes to Compose first, so content drawn over a view keeps its clicks.
  * - Cross-thread work arrives as a registered message to this window (webview_post).
  */
 #include "webview_internal.h"
@@ -39,6 +41,20 @@ static WebView *hitTest(Host *host, int x, int y) {
     return nullptr;
 }
 
+/* Set by window-runtime's NativeView while it replays a pointer event Compose left
+ * unconsumed onto this window (nucleus_tao_windows_native_view.c); Tao's own procedure
+ * drops every mouse message that arrives under it. */
+static bool isReplay(HWND hwnd) {
+    return GetPropW(hwnd, L"NucleusTaoPointerReplay") != nullptr;
+}
+
+static void sendLeave(WebView *v) {
+    if (!v->ready) return;
+    POINT pt = {-1, -1};
+    v->compController->SendMouseInput(COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE,
+                                      COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE, 0, pt);
+}
+
 static LRESULT CALLBACK subclassProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR ref) {
     Host *host = reinterpret_cast<Host *>(ref);
     if (msg == webview_invoke_message()) {
@@ -53,13 +69,24 @@ static LRESULT CALLBACK subclassProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l, UI
         case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK: {
             int x = GET_X_LPARAM(l);
             int y = GET_Y_LPARAM(l);
-            WebView *v = hitTest(host, x, y);
+            if (!isReplay(hwnd)) {
+                /* Compose hit-tests the real message first: content drawn over the view (the
+                 * NativeView slot, a sibling) takes its clicks, and NativeView replays here,
+                 * marked, only what Compose left unconsumed. Feeding WebView2 the raw message
+                 * made every Compose overlay of a WebView deaf. The replay stops at the view's
+                 * edge, so the raw move that leaves it tells the view. */
+                if (msg == WM_MOUSEMOVE && !host->pressed && host->hovered && !inside(host->hovered, x, y)) {
+                    sendLeave(host->hovered);
+                    host->hovered = nullptr;
+                }
+                break;
+            }
+            WebView *v = host->pressed ? host->pressed : hitTest(host, x, y);
             WV_TRACE("mouse 0x%x at %d,%d -> view %lld", msg, x, y, v ? v->handle : 0LL);
-            if (!v) break;
-            /* Swallowed while the view is not up: NativeView hands every unconsumed click to
-             * this window, and one nobody takes goes back into Tao's own WndProc from inside
-             * its pointer dispatch, which froze the window for good. */
-            if (!v->ready) return 0;
+            /* A replay nobody takes is dropped by Tao's own procedure (the mark). */
+            if (!v || !v->ready) return 0;
+            if (host->hovered && host->hovered != v) sendLeave(host->hovered);
+            host->hovered = v;
             POINT pt = {x - v->xPx, y - v->yPx};
             UINT32 data = 0;
             if (msg == WM_XBUTTONDOWN || msg == WM_XBUTTONUP || msg == WM_XBUTTONDBLCLK) data = GET_XBUTTON_WPARAM(w);
@@ -68,18 +95,21 @@ static LRESULT CALLBACK subclassProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l, UI
                 static_cast<COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS>(GET_KEYSTATE_WPARAM(w)), data, pt);
             WV_TRACE("  SendMouseInput done");
             if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN || msg == WM_MBUTTONDOWN || msg == WM_XBUTTONDOWN) {
+                host->pressed = v;
                 v->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
                 WV_TRACE("  MoveFocus done");
+            } else if (msg == WM_LBUTTONUP || msg == WM_RBUTTONUP || msg == WM_MBUTTONUP || msg == WM_XBUTTONUP) {
+                host->pressed = nullptr;
             }
             return 0;
         }
         case WM_MOUSEWHEEL:
         case WM_MOUSEHWHEEL: {
+            if (!isReplay(hwnd)) break;
             POINT pt = {GET_X_LPARAM(l), GET_Y_LPARAM(l)};
             ScreenToClient(hwnd, &pt);
             WebView *v = hitTest(host, pt.x, pt.y);
-            if (!v) break;
-            if (!v->ready) return 0;
+            if (!v || !v->ready) return 0;
             POINT local = {pt.x - v->xPx, pt.y - v->yPx};
             v->compController->SendMouseInput(
                 static_cast<COREWEBVIEW2_MOUSE_EVENT_KIND>(msg),
@@ -88,12 +118,8 @@ static LRESULT CALLBACK subclassProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l, UI
             return 0;
         }
         case WM_MOUSELEAVE: {
-            for (WebView *v : host->views) {
-                if (!v->ready) continue;
-                POINT pt = {-1, -1};
-                v->compController->SendMouseInput(COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE,
-                                                  COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE, 0, pt);
-            }
+            for (WebView *v : host->views) sendLeave(v);
+            host->hovered = nullptr;
             break;
         }
         case WM_WINDOWPOSCHANGED:
@@ -149,6 +175,8 @@ void host_detach(WebView *view) {
     Host *host = view->host;
     if (!host) return;
     view->host = nullptr;
+    if (host->pressed == view) host->pressed = nullptr;
+    if (host->hovered == view) host->hovered = nullptr;
     host->views.erase(std::remove(host->views.begin(), host->views.end(), view), host->views.end());
     if (view->visual) {
         host->container->RemoveVisual(view->visual.Get());
