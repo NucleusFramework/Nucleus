@@ -61,7 +61,10 @@ internal object NativeTaoGlBridge {
      * composite above the Compose canvas.
      */
     @JvmStatic
-    external fun nativeAttach(hwnd: Long): Long
+    external fun nativeAttach(
+        hwnd: Long,
+        surfaceHwnd: Long,
+    ): Long
 
     /** Render-surface child HWND owned by the live attachment [handle]. */
     @JvmStatic

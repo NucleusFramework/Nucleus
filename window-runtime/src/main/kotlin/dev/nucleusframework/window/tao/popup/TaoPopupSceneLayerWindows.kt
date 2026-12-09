@@ -33,7 +33,6 @@ import dev.nucleusframework.window.tao.scene.TaoSceneBundle
 import dev.nucleusframework.window.tao.scene.canvasLayersSceneBundle
 import dev.nucleusframework.window.tao.scene.catchExceptions
 import dev.nucleusframework.window.tao.scene.renderGlFrame
-import org.jetbrains.skia.DirectContext
 import org.jetbrains.skia.Rect
 
 /**
@@ -209,8 +208,6 @@ internal class TaoPopupSceneLayerWindows(
         if (_bounds != IntRect.Zero) updateNativeFrame()
         return true
     }
-
-    private val directContext: DirectContext = host.hostDirectContext
 
     private val popupWindowInfo: androidx.compose.ui.platform.WindowInfo =
         object : androidx.compose.ui.platform.WindowInfo {
@@ -443,6 +440,15 @@ internal class TaoPopupSceneLayerWindows(
     // not consulted on the render path.
     override var consumePointerInputOutside: Boolean = initialConsumePointerInputOutside
 
+    /** Releases the native panel while keeping the popup's scene and layout alive. */
+    internal fun releasePanelForGraphicsRecovery() {
+        val handle = panelHandle
+        panelHandle = 0L
+        panelCreateFailed = false
+        if (handle == 0L) return
+        PopupNativeBridgeWindows.nativeRelease(handle)
+    }
+
     override fun close() {
         // Idempotent: an owner torn down mid-animation closes its surviving
         // layers itself (see the host's detach sweep), and Compose then
@@ -525,6 +531,7 @@ internal class TaoPopupSceneLayerWindows(
         if (!ensurePanel()) return
         syncSceneSize()
         if (!PopupNativeBridgeWindows.nativeMakeCurrent(panelHandle)) return
+        val directContext = host.hostDirectContext
         directContext.resetGLAll()
 
         val frame = drawBounds

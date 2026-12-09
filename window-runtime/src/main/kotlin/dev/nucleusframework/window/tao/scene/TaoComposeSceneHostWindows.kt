@@ -610,19 +610,21 @@ internal class TaoComposeSceneHostWindows(
         architectureComponents.onAttached(focused = window.isFocused, minimized = window.isMinimized)
     }
 
-    private fun attachRenderer() {
+    private fun attachRenderer(surfaceHwnd: Long = 0L) {
         // ANGLE/D3D11 (WARP-capable on RDP/VMs) is the only Windows backend.
         // Skia needs an EGL-assembled GL interface — the default makeGL()
         // resolves entry points via WGL/opengl32 and fails under ANGLE.
-        val handle = NativeTaoGlBridge.nativeAttach(hwnd)
+        val handle = NativeTaoGlBridge.nativeAttach(hwnd, surfaceHwnd)
         require(handle != 0L) {
             "Failed to create ANGLE render context for HWND " +
                 "(libEGL/libGLESv2 missing or Direct3D 11 unavailable)"
         }
-        NativeTaoWindowsDirectManipulationBridge.nativeBindInputWindow(
-            window.handle,
-            NativeTaoGlBridge.nativeRenderSurfaceHandle(handle),
-        )
+        if (surfaceHwnd == 0L) {
+            NativeTaoWindowsDirectManipulationBridge.nativeBindInputWindow(
+                window.handle,
+                NativeTaoGlBridge.nativeRenderSurfaceHandle(handle),
+            )
+        }
         val ctx =
             try {
                 val intf = GLAssembledInterface.createFromNativePointers(0L, NativeTaoGlBridge.nativeEglGetProcFn())
@@ -2499,7 +2501,7 @@ internal class TaoComposeSceneHostWindows(
 
     /** Native popup layers handed out by [nativePopupLayerFactory] and not yet closed — swept by [detach]. */
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
-    private val liveNativePopupLayers = linkedSetOf<androidx.compose.ui.scene.ComposeSceneLayer>()
+    private val liveNativePopupLayers = linkedSetOf<TaoPopupSceneLayerWindows>()
 
     /**
      * Builds this window's native popup layers ([TaoPopupSceneLayerWindows]).
@@ -2523,7 +2525,7 @@ internal class TaoComposeSceneHostWindows(
 
     fun popupHost(): TaoPopupHostWindows? {
         if (hwnd == 0L) return null
-        val ctx = directContext ?: return null
+        if (directContext == null) return null
         val outer = this
         return object : TaoPopupHostWindows {
             override val parentHwnd: Long get() = outer.hwnd
@@ -2547,7 +2549,7 @@ internal class TaoComposeSceneHostWindows(
                 get() = outer.resolvePopupScreenGeometry()
             override val sceneCoroutineContext: kotlin.coroutines.CoroutineContext
                 get() = outer.coroutineContext + outer.flushingDispatcher
-            override val hostDirectContext: DirectContext get() = ctx
+            override val hostDirectContext: DirectContext get() = checkNotNull(outer.directContext)
 
             override val exceptionHandler: WindowExceptionHandler?
                 get() = outer.exceptionHandler
@@ -2574,7 +2576,7 @@ internal class TaoComposeSceneHostWindows(
 
             @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
             override fun onLayerClosed(layer: androidx.compose.ui.scene.ComposeSceneLayer) {
-                outer.liveNativePopupLayers.remove(layer)
+                if (layer is TaoPopupSceneLayerWindows) outer.liveNativePopupLayers.remove(layer)
             }
 
             override fun registerKeyHandler(
@@ -3056,16 +3058,15 @@ internal class TaoComposeSceneHostWindows(
     private fun canRebuildRenderer(): Boolean {
         val context = directContext ?: return false
         return attachmentHandle != 0L &&
-            popupRenderers.isEmpty() &&
-            liveNativePopupLayers.isEmpty() &&
+            popupRenderers.size == liveNativePopupLayers.size &&
             !nativeViewBlending.isInUse &&
             !hasWindowsTextureImports(context)
     }
 
-    private fun rebuildRenderer() {
+    private fun rebuildRenderer(surfaceHwnd: Long) {
         mirrorWanted = false
         mirrorEnabled = false
-        attachRenderer()
+        attachRenderer(surfaceHwnd)
         NativeTaoGlBridge.nativeResize(attachmentHandle, widthPx, heightPx, scale)
         publishWindowsTextureHost()
         fullRepaintPending = true
@@ -3110,13 +3111,16 @@ internal class TaoComposeSceneHostWindows(
             if (hosts.isEmpty() || hosts.any { !it.canRebuildRenderer() }) return false
 
             val handles = hosts.map { it.attachmentHandle }.toLongArray()
+            val surfaces = handles.map(NativeTaoGlBridge::nativeRenderSurfaceHandle)
             for (host in hosts) {
                 host.graphicsDeviceLost = true
+                host.liveNativePopupLayers.toList().forEach { it.releasePanelForGraphicsRecovery() }
                 host.directContext?.abandon()
             }
             var retired = false
             try {
                 for (host in hosts) host.attachmentHandle = 0L
+                for (host in hosts) host.detachRenderer()
                 retired = NativeTaoGlBridge.nativeResetDisplay(handles)
                 if (!retired) return false
             } finally {
@@ -3127,8 +3131,9 @@ internal class TaoComposeSceneHostWindows(
                 }
             }
 
-            for (host in hosts) host.detachRenderer()
-            for (host in hosts) host.rebuildRenderer()
+            for ((index, host) in hosts.withIndex()) {
+                host.rebuildRenderer(surfaces[index])
+            }
             return true
         }
 

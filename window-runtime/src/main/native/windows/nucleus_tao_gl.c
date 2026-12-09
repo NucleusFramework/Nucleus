@@ -106,6 +106,7 @@ typedef void (APIENTRY *PFN_glFlush)(void);
 #define NUCLEUS_GL_SCISSOR_TEST     0x0C11u
 
 static HMODULE sLibEGL    = NULL;
+static HMODULE sD3D11ForRecovery = NULL;
 static HMODULE sLibGLESv2 = NULL;
 static volatile BOOL eglLoaded    = FALSE;
 static BOOL          eglAvailable = FALSE;
@@ -832,7 +833,7 @@ static EGLint swapWithMirror(GlAttachment *att, const EGLint *damage) {
     return EGL_SUCCESS;
 }
 
-static GlAttachment *attachEgl(HWND hwnd) {
+static GlAttachment *attachEgl(HWND hwnd, HWND surfaceHwnd) {
     loadEgl();
     if (!eglAvailable || !pEglGetPlatformDisplayEXT) return NULL;
 
@@ -873,7 +874,8 @@ static GlAttachment *attachEgl(HWND hwnd) {
         return NULL;
     }
 
-    HWND surfaceHwnd = createRenderSurface(hwnd);
+    const BOOL newSurfaceWindow = surfaceHwnd == NULL;
+    if (newSurfaceWindow) surfaceHwnd = createRenderSurface(hwnd);
     if (!surfaceHwnd) return NULL;
 
     /* eglPostSubBufferNV only works on a surface created to allow it. */
@@ -885,7 +887,7 @@ static GlAttachment *attachEgl(HWND hwnd) {
     EGLSurface surface = pEglCreateWindowSurface(
         dpy, config, (EGLNativeWindowType)surfaceHwnd, surfAttribs);
     if (surface == EGL_NO_SURFACE) {
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
 
@@ -898,14 +900,14 @@ static GlAttachment *attachEgl(HWND hwnd) {
     }
     if (ctx == EGL_NO_CONTEXT) {
         pEglDestroySurface(dpy, surface);
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
 
     if (!pEglMakeCurrent(dpy, surface, surface, ctx)) {
         pEglDestroyContext(dpy, ctx);
         pEglDestroySurface(dpy, surface);
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
     /* VSync ON: eglSwapBuffers paces the frame loop off the display
@@ -919,7 +921,7 @@ static GlAttachment *attachEgl(HWND hwnd) {
         pEglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         pEglDestroyContext(dpy, ctx);
         pEglDestroySurface(dpy, surface);
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
     att->hwnd = hwnd;
@@ -947,12 +949,14 @@ static GlAttachment *attachEgl(HWND hwnd) {
 
 JNIEXPORT jlong JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeAttach(
-    JNIEnv *env, jclass clazz, jlong hwndLong)
+    JNIEnv *env, jclass clazz, jlong hwndLong, jlong surfaceLong)
 {
     (void)env; (void)clazz;
     HWND hwnd = (HWND)(uintptr_t)hwndLong;
+    HWND surface = (HWND)(uintptr_t)surfaceLong;
     if (!hwnd || !IsWindow(hwnd)) return 0;
-    return (jlong)(uintptr_t)attachEgl(hwnd);
+    if (surface && GetParent(surface) != hwnd) return 0;
+    return (jlong)(uintptr_t)attachEgl(hwnd, surface);
 }
 
 JNIEXPORT jlong JNICALL
@@ -1012,6 +1016,13 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
         return JNI_FALSE;
     }
 
+    /* DirectComposition can release old D3D11 objects asynchronously, after
+     * ANGLE terminates the display and releases its reference to d3d11.dll. */
+    if (!sD3D11ForRecovery) {
+        sD3D11ForRecovery = LoadLibraryExW(L"d3d11.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (!sD3D11ForRecovery) return JNI_FALSE;
+    }
+
     jlong *values = (*env)->GetLongArrayElements(env, handles, NULL);
     if (!values) return JNI_FALSE;
     GlAttachment *first = (GlAttachment *)(uintptr_t)values[0];
@@ -1040,7 +1051,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
             nucleus_tao_mirror_destroy(att->mirror);
         }
         unregisterHostEgl(att->hwnd);
-        if (IsWindow(att->surfaceHwnd)) DestroyWindow(att->surfaceHwnd);
+        /* Keep the input HWND and its subclasses alive across recovery. */
+        SetWindowLongPtrW(att->surfaceHwnd, GWLP_USERDATA, 0);
         HeapFree(GetProcessHeap(), 0, att);
     }
     recovered = JNI_TRUE;
