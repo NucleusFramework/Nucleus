@@ -9,7 +9,7 @@ import kotlinx.coroutines.delay
 
 /**
  * The core scenarios again on the containers the OS players refuse (Matroska / WebM, Ogg, FLV),
- * which Apple platforms play through the demuxed engine: the same checks and expected values, the
+ * which Apple platforms and Windows play through the demuxed engine: the same checks and expected values, the
  * fixtures remuxed (`gen_containers.sh`, same streams, same frames) in place of the MP4 ones.
  */
 private class Container(
@@ -118,9 +118,9 @@ internal fun containerScenarios(base: List<PlayerConformance.Scenario>): List<Pl
         }
     } + mkvTrackScenarios
 
-/** The platforms these scenarios were run on: Apple's demuxed engine, the web's MSE remuxer. */
+/** The platforms these scenarios were run on: the demuxed engine (Apple, Windows), the web's MSE remuxer. */
 private val ConformanceHost.playsDemuxed: Boolean
-    get() = platform == "macos" || platform.startsWith("ios") || platform == "wasm-browser"
+    get() = platform == "macos" || platform == "windows" || platform.startsWith("ios") || platform == "wasm-browser"
 
 /**
  * Tracks of a Matroska file (`tracks-6s.mkv`): English (default) and French AAC, an English

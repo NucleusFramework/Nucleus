@@ -29,6 +29,13 @@
             "jniAccessible": true
         },
         {
+            "type": "dev.nucleusframework.mediaplayer.windows.WindowsSampleBridge",
+            "allDeclaredFields": true,
+            "allDeclaredMethods": true,
+            "allDeclaredConstructors": true,
+            "jniAccessible": true
+        },
+        {
             "type": "java.lang.Runnable",
             "methods": [
                 {

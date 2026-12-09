@@ -14,6 +14,7 @@ import dev.nucleusframework.mediaplayer.linux.LinuxPlaybackEngine
 import dev.nucleusframework.mediaplayer.macos.MacDemuxedEngine
 import dev.nucleusframework.mediaplayer.macos.MacMediaBridge
 import dev.nucleusframework.mediaplayer.macos.MacPlaybackEngine
+import dev.nucleusframework.mediaplayer.windows.WindowsDemuxedEngine
 import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
 import dev.nucleusframework.mediaplayer.windows.WindowsPlaybackEngine
 
@@ -38,7 +39,12 @@ public fun liveNativeMediaSessions(): Int =
 /** The engine of the running OS. */
 internal fun desktopEngine(videoSink: (() -> DesktopVideoSink)?): PlaybackEngine =
     when (Platform.Current) {
-        Platform.Windows -> WindowsPlaybackEngine(videoSink)
+        Platform.Windows ->
+            RoutingPlaybackEngine(
+                WindowsPlaybackEngine(videoSink),
+                WindowsDemuxedEngine(videoSink),
+                DemuxedSources::routes,
+            )
         Platform.MacOS ->
             RoutingPlaybackEngine(MacPlaybackEngine(videoSink), MacDemuxedEngine(videoSink), DemuxedSources::routes)
         Platform.Linux -> LinuxPlaybackEngine(videoSink)

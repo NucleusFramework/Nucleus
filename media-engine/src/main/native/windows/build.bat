@@ -1,5 +1,6 @@
 @echo off
-REM Builds nucleus_mediaplayer.dll (IMFMediaEngine + D3D11 shared textures), media-engine's Windows backend.
+REM Builds nucleus_mediaplayer.dll (IMFMediaEngine + D3D11 shared textures, and the demuxed sessions' sample
+REM renderer), media-engine's Windows backend.
 REM
 REM Outputs:
 REM   - nucleus_mediaplayer.dll -> resources/nucleus/native/win32-{x64,aarch64}/
@@ -11,7 +12,7 @@ set "RESOURCE_DIR=%SCRIPT_DIR%..\..\resources\nucleus\native"
 set "OUT_DIR_X64=%RESOURCE_DIR%\win32-x64"
 set "OUT_DIR_ARM64=%RESOURCE_DIR%\win32-aarch64"
 
-set "SOURCES=mediaplayer_windows.cpp"
+set "SOURCES=mediaplayer_windows.cpp sample_renderer_windows.cpp"
 set "DEFINES=/DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_UNICODE /DUNICODE"
 set "CFLAGS=/LD /O2 /Oi /GR- /EHsc /std:c++17 /nologo /MT /W4 /permissive- /Zc:__cplusplus /Zc:preprocessor /wd4245 /wd4505"
 set "LIBS=mfplat.lib mfuuid.lib mfreadwrite.lib ole32.lib oleaut32.lib d3d11.lib dxgi.lib"

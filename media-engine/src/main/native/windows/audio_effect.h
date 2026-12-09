@@ -29,6 +29,26 @@ public:
     // The RMS level of the last buffer processed, in dBFS; NaN before any.
     float levelDb() const { return levelDb_.load(); }
 
+    // Outside a topology (the demuxed sessions' renderer): the format of what processInPlace gets.
+    void configure(UINT32 channels, UINT32 rate) {
+        std::lock_guard<std::mutex> l(lock_);
+        channels_ = channels;
+        rate_ = rate;
+        rebuildFilters();
+    }
+
+    // Interleaved float samples ([n] values, every channel), in place.
+    void processInPlace(float* samples, size_t n) {
+        std::lock_guard<std::mutex> l(lock_);
+        process(samples, n);
+    }
+
+    // Forgets the filters' history (a seek).
+    void reset() {
+        std::lock_guard<std::mutex> l(lock_);
+        resetState();
+    }
+
     // IUnknown
     STDMETHODIMP QueryInterface(REFIID riid, void** out) override {
         if (!out) return E_POINTER;

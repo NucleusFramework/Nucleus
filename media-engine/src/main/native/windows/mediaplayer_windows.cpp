@@ -37,6 +37,7 @@
 
 #include "../../../../../native-common/nucleus_jni.h"
 #include "audio_effect.h"
+#include "mediaplayer_windows_shared.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -117,11 +118,7 @@ bool trace() {
 
 // ---- D3D11 device shared by every session -------------------------------------------------
 
-struct Device {
-    ComPtr<ID3D11Device> device;
-    ComPtr<ID3D11DeviceContext> context;
-    ComPtr<IMFDXGIDeviceManager> manager;
-};
+using Device = NmDevice;
 
 std::mutex g_deviceLock;
 std::weak_ptr<Device> g_device;
@@ -763,6 +760,16 @@ template <class F> void withEngine(jlong id, F f) {
 
 }  // namespace
 
+// ---- Shared with sample_renderer_windows.cpp ------------------------------------------------------
+
+std::shared_ptr<NmDevice> nmAcquireDevice(HRESULT* hr) { return acquireDevice(hr); }
+
+JNIEnv* nmEnv() { return env(); }
+
+void nmDetach() { g_vm->DetachCurrentThread(); }
+
+bool nmTrace() { return trace(); }
+
 // ---- JNI entry points --------------------------------------------------------------------------
 
 extern "C" {
@@ -781,6 +788,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_onTracks = e->GetStaticMethodID(g_bridge, "onTracks", "(JLjava/lang/String;)V");
     g_onFrame = e->GetStaticMethodID(g_bridge, "onFrame", "(J)V");
     if (!g_onReady || !g_onEvent || !g_onError || !g_onTexture || !g_onFrame) return JNI_ERR;
+    // The demuxed sessions' renderer; an older JVM side without it still gets the engine sessions.
+    if (!nmSampleRendererOnLoad(e)) nucleus_jni_clear_exception(e);
     // Every thread that calls in without COM gets the implicit MTA: the JVM's threads, the
     // engine's callbacks and our render threads all share it.
     CO_MTA_USAGE_COOKIE cookie = nullptr;
@@ -1092,7 +1101,7 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMedi
 
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nLiveSessions(JNIEnv*, jclass) {
     std::lock_guard<std::mutex> l(g_registryLock);
-    return static_cast<jint>(g_sessions.size());
+    return static_cast<jint>(g_sessions.size()) + nmSampleRendererLive();
 }
 
 }  // extern "C"
