@@ -1,14 +1,11 @@
 package dev.nucleusframework.mediaplayer.subtitle
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -16,6 +13,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import dev.nucleusframework.mediaplayer.SubtitleTrack
+import dev.nucleusframework.mediaplayer.util.TaggedLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,6 +22,9 @@ import kotlinx.coroutines.withContext
  * A composable function that displays subtitles over a video player.
  * This component handles loading and parsing subtitle files, and displaying
  * the active subtitles at the current playback time.
+ *
+ * The format is read from the file: SRT, WebVTT, ASS / SSA, TTML, PGS (`.sup`) or CEA-608
+ * captions in Scenarist SCC. Styles, positions and image cues are drawn as the file sets them.
  *
  * @param currentTimeMs The current playback time in milliseconds
  * @param durationMs The total duration of the media in milliseconds
@@ -50,75 +52,63 @@ public fun ComposeSubtitleLayer(
         ),
     backgroundColor: Color = Color.Black.copy(alpha = 0.5f),
 ) {
-    // State to hold the parsed subtitle cues
-    var subtitles by remember { mutableStateOf<SubtitleCueList?>(null) }
-
-    // Load subtitles when the subtitle track changes
-    LaunchedEffect(subtitleTrack) {
-        subtitles =
-            if (subtitleTrack != null && subtitlesEnabled) {
-                try {
-                    withContext(Dispatchers.Default) {
-                        // Load and parse the subtitle file
-                        val content = loadSubtitleContent(subtitleTrack.src)
-
-                        // Determine the subtitle format based on file extension and content
-                        val isSrtByExtension = subtitleTrack.src.endsWith(".srt", ignoreCase = true)
-
-                        // Check content for SRT format (typically starts with a number followed by timing)
-                        val isSrtByContent =
-                            content.trim().let {
-                                val lines = it.lines()
-                                lines.size >= 2 &&
-                                    lines[0].trim().toIntOrNull() != null &&
-                                    lines[1].contains("-->") &&
-                                    lines[1].contains(",") // SRT uses comma for milliseconds
-                            }
-
-                        // Check content for WebVTT format (starts with WEBVTT)
-                        val isVttByContent = content.trim().startsWith("WEBVTT")
-
-                        // Use the appropriate parser based on format detection
-                        if (isSrtByExtension || (isSrtByContent && !isVttByContent)) {
-                            SrtParser.parse(content)
-                        } else {
-                            // Default to WebVTT parser for other formats
-                            WebVttParser.parse(content)
-                        }
-                    }
-                } catch (e: Exception) {
-                    // If there's an error loading or parsing the subtitle file,
-                    // return an empty subtitle list
-                    SubtitleCueList()
-                }
-            } else {
-                // If no subtitle track is selected or subtitles are disabled,
-                // return null to hide the subtitle display
-                null
-            }
-    }
-
-    // Display the subtitles if available
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        subtitles?.let { cueList ->
-            if (subtitlesEnabled) {
-                AutoUpdatingSubtitleDisplay(
-                    subtitles = cueList,
-                    currentTimeMs = currentTimeMs,
-                    isPlaying = isPlaying,
-                    textStyle = textStyle,
-                    backgroundColor = backgroundColor,
-                )
-            }
-        }
-    }
+    SubtitleFileLayer(
+        currentTimeMs = currentTimeMs,
+        isPlaying = isPlaying,
+        subtitleTrack = subtitleTrack.takeIf { subtitlesEnabled },
+        videoAspectRatio = 0f,
+        textStyle = textStyle,
+        backgroundColor = backgroundColor,
+        modifier = modifier,
+    )
 }
 
 /**
- * Loads the content of a subtitle file from the given source.
+ * Loads [subtitleTrack], then draws its cues active at the playback time in the frame of a
+ * video of [videoAspectRatio] (0 = the whole box).
+ */
+@Composable
+internal fun SubtitleFileLayer(
+    currentTimeMs: Long,
+    isPlaying: Boolean,
+    subtitleTrack: SubtitleTrack?,
+    videoAspectRatio: Float,
+    textStyle: TextStyle,
+    backgroundColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    var subtitles by remember { mutableStateOf<SubtitleCueList?>(null) }
+    LaunchedEffect(subtitleTrack) {
+        subtitles = subtitleTrack?.let { loadSubtitles(it.src) }
+    }
+    val cueList = subtitles ?: return
+    val timeMs = rememberSubtitleClock(currentTimeMs, isPlaying)
+    SubtitleCueLayer(
+        cues = cueList.getActiveCues(timeMs),
+        videoAspectRatio = videoAspectRatio,
+        textStyle = textStyle,
+        backgroundColor = backgroundColor,
+        modifier = modifier,
+    )
+}
+
+/** Reads and parses a subtitle file; an unreadable or malformed file gives no cue. */
+internal suspend fun loadSubtitles(src: String): SubtitleCueList =
+    withContext(Dispatchers.Default) {
+        try {
+            parseSubtitles(src, loadSubtitleBytes(src))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            subtitleLogger.e { "Failed to parse subtitle file $src: ${e.message}" }
+            SubtitleCueList()
+        }
+    }
+
+/**
+ * Loads the bytes of a subtitle file from the given source, empty when it cannot be read.
  * This is implemented in a platform-specific way.
  */
-internal expect suspend fun loadSubtitleContent(src: String): String
+internal expect suspend fun loadSubtitleBytes(src: String): ByteArray
+
+private val subtitleLogger = TaggedLogger("SubtitleLayer")

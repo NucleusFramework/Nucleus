@@ -42,6 +42,7 @@ public class dev/nucleusframework/mediaplayer/DefaultVideoPlayerState : dev/nucl
 	public fun getSliderPos ()F
 	public fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
+	public final fun getSubtitleCues ()Ljava/util/List;
 	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public fun getSubtitlesEnabled ()Z
 	public final fun getTracks ()Ljava/util/List;
@@ -164,6 +165,7 @@ public final class dev/nucleusframework/mediaplayer/PreviewableVideoPlayerState 
 	public fun getSliderPos ()F
 	public fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public fun getSubtitleBackgroundColor-0d7_KjU ()J
+	public fun getSubtitleCues ()Ljava/util/List;
 	public fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public fun getSubtitlesEnabled ()Z
 	public fun getTracks ()Ljava/util/List;
@@ -276,6 +278,7 @@ public abstract interface class dev/nucleusframework/mediaplayer/VideoPlayerStat
 	public abstract fun getSliderPos ()F
 	public fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public abstract fun getSubtitleBackgroundColor-0d7_KjU ()J
+	public fun getSubtitleCues ()Ljava/util/List;
 	public abstract fun getSubtitleTextStyle ()Landroidx/compose/ui/text/TextStyle;
 	public abstract fun getSubtitlesEnabled ()Z
 	public fun getTracks ()Ljava/util/List;
@@ -356,6 +359,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerState$DefaultImpl
 	public static fun getSeekableStartMs (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)J
 	public static fun getShuffle (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun getStats (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ldev/nucleusframework/mediaplayer/PlaybackStats;
+	public static fun getSubtitleCues (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun getTracks (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Ljava/util/List;
 	public static fun isBufferedRangeSupported (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
 	public static fun isLive (Ldev/nucleusframework/mediaplayer/VideoPlayerState;)Z
@@ -418,38 +422,6 @@ public final class dev/nucleusframework/mediaplayer/subtitle/SrtParser {
 	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/subtitle/SrtParser;
 	public final fun loadFromUrl (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun parse (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
-}
-
-public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCue {
-	public static final field $stable I
-	public fun <init> (JJLjava/lang/String;)V
-	public final fun component1 ()J
-	public final fun component2 ()J
-	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (JJLjava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;
-	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;JJLjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getEndTime ()J
-	public final fun getStartTime ()J
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public final fun isActive (J)Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCueList {
-	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
-	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getActiveCues (J)Ljava/util/List;
-	public final fun getCues ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleDisplayKt {

@@ -822,7 +822,7 @@ internal class IosPlaybackSession(
         if (NSThread.isMainThread) work() else dispatch_async(dispatch_get_main_queue(), work)
     }
 
-    private companion object {
+    internal companion object {
         const val MILLIS = 1000.0
         const val MILLIS_SCALE = 1000
         const val POSITION_INTERVAL_MS = 50L
@@ -900,7 +900,7 @@ internal class IosPlaybackSession(
     }
 }
 
-private fun configureAudioSession(audioMode: AudioMode) {
+internal fun configureAudioSession(audioMode: AudioMode) {
     val session = AVAudioSession.sharedInstance()
     val category =
         if (audioMode.playsInSilentMode) {

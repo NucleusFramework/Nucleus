@@ -1,6 +1,7 @@
 #!/bin/bash
-# Compiles nucleus_mediaplayer_macos.m (AVFoundation + Metal) into per-architecture dylibs
-# (arm64 + x86_64).
+# Compiles the AVPlayer backend (nucleus_mediaplayer_macos.m), the demuxed sessions' sample
+# renderer (nucleus_sample_renderer_macos.m, VideoToolbox + AudioToolbox) and the Metal frame
+# target they share (frame_target.m) into per-architecture dylibs (arm64 + x86_64).
 #
 # Prerequisites: Xcode command-line tools (clang).
 # Usage: ./build.sh
@@ -8,7 +9,11 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SRC="$SCRIPT_DIR/nucleus_mediaplayer_macos.m"
+SRC=(
+    "$SCRIPT_DIR/nucleus_mediaplayer_macos.m"
+    "$SCRIPT_DIR/nucleus_sample_renderer_macos.m"
+    "$SCRIPT_DIR/frame_target.m"
+)
 NATIVE_COMMON="$SCRIPT_DIR/../../../../../native-common"
 OUTPUT_DIR="${NATIVE_LIBS_OUTPUT_DIR:-$SCRIPT_DIR/../../resources/nucleus/native}"
 OUT_DIR_ARM64="$OUTPUT_DIR/darwin-aarch64"
@@ -30,6 +35,8 @@ COMMON_FLAGS=(
     -framework Foundation
     -framework CoreGraphics
     -framework MediaToolbox
+    -framework VideoToolbox
+    -framework AudioToolbox
     -framework AVFoundation
     -framework CoreMedia
     -framework CoreVideo
@@ -46,9 +53,9 @@ COMMON_FLAGS=(
     -Wl,-dead_strip
 )
 
-clang -arch arm64 "${COMMON_FLAGS[@]}" -o "$OUT_DIR_ARM64/libnucleus_mediaplayer.dylib" "$SRC"
+clang -arch arm64 "${COMMON_FLAGS[@]}" -o "$OUT_DIR_ARM64/libnucleus_mediaplayer.dylib" "${SRC[@]}"
 strip -x "$OUT_DIR_ARM64/libnucleus_mediaplayer.dylib"
-clang -arch x86_64 "${COMMON_FLAGS[@]}" -o "$OUT_DIR_X64/libnucleus_mediaplayer.dylib" "$SRC"
+clang -arch x86_64 "${COMMON_FLAGS[@]}" -o "$OUT_DIR_X64/libnucleus_mediaplayer.dylib" "${SRC[@]}"
 strip -x "$OUT_DIR_X64/libnucleus_mediaplayer.dylib"
 
 echo "Built per-architecture dylibs:"

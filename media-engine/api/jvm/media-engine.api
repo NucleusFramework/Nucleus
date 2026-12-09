@@ -204,6 +204,7 @@ public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public final fun getSkipSilence ()Z
 	public final fun getSliderPos ()F
 	public final fun getStats ()Ldev/nucleusframework/mediaplayer/PlaybackStats;
+	public final fun getSubtitleCues ()Ljava/util/List;
 	public final fun getTraceObserver ()Lkotlin/jvm/functions/Function1;
 	public final fun getTracks ()Ljava/util/List;
 	public final fun getUserDragging ()Z
@@ -581,6 +582,163 @@ public final class dev/nucleusframework/mediaplayer/desktop/VideoFramePixels {
 public final class dev/nucleusframework/mediaplayer/desktop/VideoFramePixelsKt {
 	public static final fun decodeVideoFrame (Ljava/lang/String;JLjava/util/Map;)Ldev/nucleusframework/mediaplayer/desktop/VideoFramePixels;
 	public static synthetic fun decodeVideoFrame$default (Ljava/lang/String;JLjava/util/Map;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/desktop/VideoFramePixels;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/StyledCueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/subtitle/StyledCueCodec;
+	public final fun decode (Ljava/lang/String;)Ljava/util/List;
+	public final fun encode (Ljava/util/List;)Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap {
+	public static final field $stable I
+	public fun <init> (II[I)V
+	public final fun getHeight ()I
+	public final fun getPixels ()[I
+	public final fun getWidth ()I
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCue {
+	public static final field $stable I
+	public fun <init> (JJLjava/lang/String;)V
+	public fun <init> (JJLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap;)V
+	public synthetic fun <init> (JJLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;
+	public final fun component6 ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap;
+	public final fun copy (JJLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;JJLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitmap ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleBitmap;
+	public final fun getEndTime ()J
+	public final fun getLayout ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;
+	public final fun getSpans ()Ljava/util/List;
+	public final fun getStartTime ()J
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isActive (J)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCueList {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveCues (J)Ljava/util/List;
+	public final fun getCues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleDecoders {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/subtitle/SubtitleDecoders;
+	public final fun pgs ([B)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public final fun scc (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public final fun ssa (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public final fun ttml (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleLayout {
+	public static final field $stable I
+	public static final field Companion Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Companion;
+	public static final field UNSET F
+	public fun <init> ()V
+	public fun <init> (FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FFLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;Ljava/lang/Integer;)V
+	public synthetic fun <init> (FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FFLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;
+	public final fun component3 ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public final fun component4 ()F
+	public final fun component5 ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+	public final fun component9 ()Ljava/lang/Integer;
+	public final fun copy (FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FFLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;Ljava/lang/Integer;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;FFLdev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitmapHeight ()F
+	public final fun getLine ()F
+	public final fun getLineAnchor ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public final fun getLineType ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;
+	public final fun getPosition ()F
+	public final fun getPositionAnchor ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public final fun getSize ()F
+	public final fun getTextAlignment ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+	public final fun getWindowColor ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor : java/lang/Enum {
+	public static final field END Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public static final field MIDDLE Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public static final field START Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Anchor;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Companion {
+	public final fun getDefault ()Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType : java/lang/Enum {
+	public static final field FRACTION Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;
+	public static final field NUMBER Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$LineType;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment : java/lang/Enum {
+	public static final field CENTER Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+	public static final field END Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+	public static final field START Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+	public static fun values ()[Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$TextAlignment;
+}
+
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleSpan {
+	public static final field $stable I
+	public fun <init> (IIZZZZLjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/String;)V
+	public synthetic fun <init> (IIZZZZLjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Ljava/lang/Integer;
+	public final fun component9 ()Ljava/lang/Float;
+	public final fun copy (IIZZZZLjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleSpan;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/subtitle/SubtitleSpan;IIZZZZLjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Float;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackgroundColor ()Ljava/lang/Integer;
+	public final fun getBold ()Z
+	public final fun getColor ()Ljava/lang/Integer;
+	public final fun getEnd ()I
+	public final fun getFontFamily ()Ljava/lang/String;
+	public final fun getItalic ()Z
+	public final fun getRelativeSize ()Ljava/lang/Float;
+	public final fun getStart ()I
+	public final fun getStrikethrough ()Z
+	public final fun getUnderline ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/nucleusframework/mediaplayer/util/LoggerKt {

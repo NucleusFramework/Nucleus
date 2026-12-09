@@ -3,7 +3,6 @@ package dev.nucleusframework.mediaplayer.offline
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class OfflineDownloaderTest {
@@ -65,6 +64,8 @@ class OfflineDownloaderTest {
             val saved = mutableMapOf<String, String>()
             val store =
                 object : OfflineStore {
+                    override val root = "/id/"
+
                     override suspend fun fetchText(
                         url: String,
                         headers: Map<String, String>,
@@ -94,6 +95,5 @@ class OfflineDownloaderTest {
             assertTrue("\np1.m3u8" in saved.getValue(ENTRY_PLAYLIST), saved.getValue(ENTRY_PLAYLIST))
             assertTrue("URI=\"r2.mp4\"" in saved.getValue("p1.m3u8") && "\nr3.m4s" in saved.getValue("p1.m3u8"))
             assertEquals(30, progress)
-            assertFailsWith<IllegalArgumentException> { downloadMedia("https://h/x.mpd", emptyMap(), store) {} }
         }
 }

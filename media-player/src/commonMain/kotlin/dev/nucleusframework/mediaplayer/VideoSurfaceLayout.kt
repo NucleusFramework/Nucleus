@@ -1,17 +1,13 @@
 package dev.nucleusframework.mediaplayer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import dev.nucleusframework.mediaplayer.subtitle.ComposeSubtitleLayer
-import androidx.compose.foundation.text.BasicText as Text
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCueLayer
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleFileLayer
 
 /**
  * What every platform's [VideoPlayerSurface] draws around its video: the [video] itself, the
@@ -27,29 +23,23 @@ internal fun VideoSurfaceLayout(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         video()
         if (playerState.hasMedia && playerState.subtitlesEnabled && playerState.currentSubtitleTrack != null) {
-            ComposeSubtitleLayer(
+            SubtitleFileLayer(
                 currentTimeMs = (playerState.currentTime * MILLIS).toLong(),
-                durationMs = (playerState.duration * MILLIS).toLong(),
                 isPlaying = playerState.isPlaying,
                 subtitleTrack = playerState.currentSubtitleTrack,
-                subtitlesEnabled = playerState.subtitlesEnabled,
+                videoAspectRatio = playerState.aspectRatio,
                 textStyle = playerState.subtitleTextStyle,
                 backgroundColor = playerState.subtitleBackgroundColor,
             )
         }
         // Subtitles carried by the media itself (a selected text track): the same style.
-        val cues = playerState.cues
-        if (playerState.hasMedia && cues.isNotEmpty()) {
-            Box(
-                Modifier.fillMaxSize().padding(bottom = CUE_BOTTOM_PADDING),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Text(
-                    text = cues.joinToString("\n"),
-                    style = playerState.subtitleTextStyle.copy(textAlign = TextAlign.Center),
-                    modifier = Modifier.background(playerState.subtitleBackgroundColor).padding(CUE_PADDING),
-                )
-            }
+        if (playerState.hasMedia) {
+            SubtitleCueLayer(
+                cues = playerState.subtitleCues,
+                videoAspectRatio = playerState.aspectRatio,
+                textStyle = playerState.subtitleTextStyle,
+                backgroundColor = playerState.subtitleBackgroundColor,
+            )
         }
         Box(modifier = Modifier.fillMaxSize()) {
             overlay()
@@ -58,5 +48,3 @@ internal fun VideoSurfaceLayout(
 }
 
 private const val MILLIS = 1000.0
-private val CUE_BOTTOM_PADDING = 24.dp
-private val CUE_PADDING = 6.dp

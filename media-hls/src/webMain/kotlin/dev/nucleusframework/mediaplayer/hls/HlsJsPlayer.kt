@@ -7,10 +7,10 @@ import dev.nucleusframework.mediaplayer.ID3_SCHEME
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
+import dev.nucleusframework.mediaplayer.subtitle.StyledCueCodec
 import dev.nucleusframework.mediaplayer.web.WebStream
 import dev.nucleusframework.mediaplayer.web.WebStreamEvents
 import dev.nucleusframework.mediaplayer.web.WebStreamingPlayer
-import dev.nucleusframework.mediaplayer.web.decodeStreamCues
 import dev.nucleusframework.mediaplayer.web.decodeStreamTracks
 import org.w3c.dom.HTMLVideoElement
 import kotlin.js.ExperimentalWasmJsInterop
@@ -58,7 +58,7 @@ private class HlsJsStream(
                 }
             },
             onTracks = { encoded -> if (!released) events.onTracks(decodeStreamTracks(encoded)) },
-            onCues = { encoded -> if (!released) events.onCues(decodeStreamCues(encoded)) },
+            onCues = { encoded -> if (!released) events.onStyledCues(StyledCueCodec.decode(encoded)) },
             onId3 = { frameId, description, data, timeMs ->
                 if (!released) {
                     events.onTimedMetadata(TimedMetadata(ID3_SCHEME, frameId, description, data, timeMs.toLong(), 0L))
@@ -185,6 +185,64 @@ private fun loadHls(
                 });
                 onTracks(lines.join('\n'));
             };
+            // A VTTCue in StyledCueCodec's form (see its KDoc): the text without its tags and
+            // entities, the cue's layout, then the spans of <b>, <i> and <u> (other tags such as
+            // <c>, <v>, <ruby> and timestamps are dropped). The codec's separators are blanked.
+            var encodeCue = function (cue) {
+                var raw = String(cue.text).replace(/[\u0001\u001e\u001f]/g, ' ');
+                var entities = { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f' };
+                var bits = { b: 1, i: 2, u: 4 };
+                var depth = { b: 0, i: 0, u: 0 };
+                var text = '';
+                var runs = [];
+                var add = function (s) {
+                    if (!s) return;
+                    var flags = (depth.b ? 1 : 0) | (depth.i ? 2 : 0) | (depth.u ? 4 : 0);
+                    var run = runs[runs.length - 1];
+                    if (run && run[2] === flags && run[1] === text.length) run[1] += s.length;
+                    else runs.push([text.length, text.length + s.length, flags]);
+                    text += s;
+                };
+                var re = /<(\/?)([^\s>.\/]*)[^>]*>|&(amp|lt|gt|nbsp|lrm|rlm);/g;
+                var from = 0;
+                var m;
+                while ((m = re.exec(raw)) !== null) {
+                    add(raw.substring(from, m.index));
+                    from = re.lastIndex;
+                    if (m[3]) { add(entities[m[3]]); continue; }
+                    var tag = m[2].toLowerCase();
+                    if (!bits[tag]) continue;
+                    if (m[1]) { if (depth[tag] > 0) depth[tag]--; } else depth[tag]++;
+                }
+                add(raw.substring(from));
+                var spans = runs.filter(function (r) { return r[2] !== 0; })
+                    .map(function (r) { return r.join(','); }).join('\u001e');
+                var fraction = function (v) { return typeof v === 'number' && isFinite(v) ? String(v / 100) : ''; };
+                var anchor = function (v) {
+                    if (v === 'start' || v === 'line-left') return 's';
+                    if (v === 'end' || v === 'line-right') return 'e';
+                    return v === 'center' ? 'm' : '';
+                };
+                var align = cue.align === 'start' || cue.align === 'left' ? 's'
+                    : cue.align === 'end' || cue.align === 'right' ? 'e' : 'm';
+                // 'auto' anchors the cue box as its text is aligned, as WebVTT does.
+                var positionAnchor = cue.positionAlign && cue.positionAlign !== 'auto' ? anchor(cue.positionAlign) : align;
+                var numbered = typeof cue.line === 'number' && cue.snapToLines !== false;
+                var line = typeof cue.line !== 'number' || !isFinite(cue.line) ? ''
+                    : numbered ? String(cue.line) : String(cue.line / 100);
+                return [
+                    text,
+                    line,
+                    numbered ? 'n' : 'f',
+                    anchor(cue.lineAlign),
+                    fraction(cue.position),
+                    positionAnchor,
+                    cue.size === 100 ? '' : fraction(cue.size),
+                    align,
+                    '',
+                    spans,
+                ].join('\u001f');
+            };
             // The active cues of the selected subtitle track, from the TextTrack hls.js made for it.
             hls.__nucleusCues = function () {
                 var texts = [];
@@ -194,7 +252,7 @@ private fun loadHls(
                         if (tt.mode === 'disabled') tt.mode = 'hidden';
                         var active = tt.activeCues;
                         if (!active || tt.kind === 'metadata') continue;
-                        for (var j = 0; j < active.length; j++) if (active[j].text) texts.push(active[j].text);
+                        for (var j = 0; j < active.length; j++) if (active[j].text) texts.push(encodeCue(active[j]));
                     }
                 }
                 onCues(texts.join('\u0001'));

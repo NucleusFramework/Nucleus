@@ -6,8 +6,11 @@ package dev.nucleusframework.mediaplayer
 import dev.nucleusframework.mediaplayer.offline.ENTRY_PLAYLIST
 import dev.nucleusframework.mediaplayer.offline.HlsPlaylists
 import dev.nucleusframework.mediaplayer.offline.OfflineStore
+import dev.nucleusframework.mediaplayer.offline.STREAM_PREFIX
 import dev.nucleusframework.mediaplayer.offline.downloadMedia
-import dev.nucleusframework.mediaplayer.offline.isHlsPlaylist
+import dev.nucleusframework.mediaplayer.offline.isDashManifest
+import dev.nucleusframework.mediaplayer.offline.isSmoothManifest
+import dev.nucleusframework.mediaplayer.web.WebOffline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,7 +28,10 @@ import kotlin.js.js
  * The web: each media's files in Cache Storage (cache `nucleus-media-downloads`, keyed
  * `https://nucleus-offline.invalid/<id>/<name>`), the list in `localStorage`. A stored media
  * plays from object URLs ([storedSource]): the file's, or for an HLS stream each playlist
- * rewritten to the object URLs of what it references.
+ * rewritten to the object URLs of what it references. A stored DASH or Smooth Streaming stream
+ * plays from its manifest's key itself: dash.js (`media-dash`) answers every request under
+ * [WebOffline.ORIGIN] from Cache Storage, so the manifest's relative references, left as they are,
+ * find their stored copies.
  */
 @Suppress("TooManyFunctions") // the downloader, the index and the Cache Storage calls
 public actual object MediaDownloads {
@@ -96,7 +102,9 @@ public actual object MediaDownloads {
         val entry = entries[uri] ?: return null
         val made = mutableListOf<String>()
         return try {
-            if (entry != ENTRY_PLAYLIST) {
+            if (entry.startsWith(STREAM_PREFIX)) {
+                keyOf(id, entry).takeIf { cachedText(it) != null }
+            } else if (entry != ENTRY_PLAYLIST) {
                 cachedObjectUrl(keyOf(id, entry), "video/mp4")?.also { made += it }
             } else {
                 playlistUrl(id, entry, made)
@@ -187,7 +195,7 @@ public actual object MediaDownloads {
     private fun keyOf(
         id: String,
         name: String,
-    ): String = "$KEY_ORIGIN/$id/$name"
+    ): String = "${WebOffline.ORIGIN}/$id/$name"
 
     private suspend fun deleteStored(id: String) =
         suspendCancellableCoroutine { c ->
@@ -213,6 +221,8 @@ public actual object MediaDownloads {
         private val id: String,
         private val onTotal: (Long) -> Unit,
     ) : OfflineStore {
+        override val root: String = "/$id/"
+
         override suspend fun fetchText(
             url: String,
             headers: Map<String, String>,
@@ -251,7 +261,14 @@ public actual object MediaDownloads {
         override suspend fun saveText(
             name: String,
             text: String,
-        ) = suspendCancellableCoroutine { c -> cachePutText(keyOf(id, name), text) { c.resume(Unit) } }
+        ) = suspendCancellableCoroutine { c -> cachePutText(keyOf(id, name), text, typeOf(name)) { c.resume(Unit) } }
+
+        private fun typeOf(name: String): String =
+            when {
+                isDashManifest(name) -> "application/dash+xml"
+                isSmoothManifest(name) -> "application/vnd.ms-sstr+xml"
+                else -> "application/vnd.apple.mpegurl"
+            }
 
         private fun encode(headers: Map<String, String>): String =
             headers.entries.joinToString("\n") {
@@ -261,15 +278,9 @@ public actual object MediaDownloads {
 
     private const val INDEX_KEY = "nucleus-media-downloads"
     private const val INDEX_FIELDS = 5
-    private const val KEY_ORIGIN = "https://nucleus-offline.invalid"
 }
 
-/** Whether [uri] is a stream played through a streaming module (its stored copy is a playlist). */
-internal fun isStoredStream(uri: String): Boolean = isHlsPlaylist(uri)
-
 // ---- JavaScript: fetch, Cache Storage, localStorage ----
-
-private const val CACHE_NAME = "nucleus-media-downloads"
 
 @Suppress("UnusedParameter") // read by the JavaScript body
 private fun storageGet(
@@ -336,11 +347,12 @@ private fun fetchIntoCache(
 private fun cachePutText(
     key: String,
     text: String,
+    type: String,
     done: () -> Unit,
 ): Unit =
     js(
         """caches.open('nucleus-media-downloads').then(function (c) {
-            return c.put(key, new Response(text, { headers: { 'Content-Type': 'application/vnd.apple.mpegurl' } }));
+            return c.put(key, new Response(text, { headers: { 'Content-Type': type } }));
         }).then(function () { done(); }, function () { done(); })""",
     )
 

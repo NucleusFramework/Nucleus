@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import dev.nucleusframework.mediaplayer.util.PipResult
 import io.github.vinceglb.filekit.PlatformFile
 
@@ -258,6 +259,12 @@ public interface VideoPlayerState {
 
     /** The text of the selected subtitle track showing now, drawn by [VideoPlayerSurface]. */
     public val cues: List<String> get() = emptyList()
+
+    /**
+     * The cues of the selected subtitle track showing now, with the styles and positions the
+     * engine reports ([cues] as unstyled cues when it reports none); drawn by [VideoPlayerSurface].
+     */
+    public val subtitleCues: List<SubtitleCue> get() = cues.map { SubtitleCue(0, 0, it) }
 
     /** Plays [track]: that audio language, that video variant, those subtitles. */
     public fun selectTrack(track: MediaTrack) {}

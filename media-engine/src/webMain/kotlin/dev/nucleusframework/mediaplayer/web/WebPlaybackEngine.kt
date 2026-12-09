@@ -18,6 +18,7 @@ import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
 import dev.nucleusframework.mediaplayer.isStored
 import dev.nucleusframework.mediaplayer.revokeObjectUrl
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
@@ -190,6 +191,10 @@ internal class WebPlaybackSession(
 
                         override fun onCues(cues: List<String>) {
                             if (!released) listener.onCues(cues)
+                        }
+
+                        override fun onStyledCues(cues: List<SubtitleCue>) {
+                            if (!released) listener.onStyledCues(cues)
                         }
 
                         override fun onTimedMetadata(metadata: TimedMetadata) {
