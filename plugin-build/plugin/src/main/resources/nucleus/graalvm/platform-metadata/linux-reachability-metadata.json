@@ -1,21 +1,6 @@
 {
     "reflection": [
         {
-            "type": "com.sun.java.swing.plaf.gtk.GTKLookAndFeel",
-            "methods": [
-                {
-                    "name": "<init>",
-                    "parameterTypes": []
-                }
-            ]
-        },
-        {
-            "type": "com.sun.java.swing.plaf.gtk.resources.gtk"
-        },
-        {
-            "type": "com.sun.swing.internal.plaf.synth.resources.synth"
-        },
-        {
             "type": "java.util.ArrayList",
             "jniAccessible": true,
             "methods": [
@@ -236,9 +221,6 @@
             ]
         },
         {
-            "type": "org.jetbrains.skiko.SkiaLayer"
-        },
-        {
             "type": "sun.awt.AWTAccessor",
             "jniAccessible": true,
             "methods": [
@@ -304,12 +286,6 @@
             ]
         },
         {
-            "type": "sun.awt.X11.XCanvasPeer"
-        },
-        {
-            "type": "sun.awt.X11.XContentWindow"
-        },
-        {
             "type": "sun.awt.X11.XDesktopPeer",
             "jniAccessible": true,
             "fields": [
@@ -317,9 +293,6 @@
                     "name": "supportedActions"
                 }
             ]
-        },
-        {
-            "type": "sun.awt.X11.XDialogPeer"
         },
         {
             "type": "sun.awt.X11.XErrorHandlerUtil",
@@ -339,9 +312,6 @@
                     ]
                 }
             ]
-        },
-        {
-            "type": "sun.awt.X11.XFramePeer"
         },
         {
             "type": "sun.awt.X11.XToolkit",
@@ -700,12 +670,5 @@
             ]
         }
     ],
-    "resources": [
-        {
-            "bundle": "com.sun.java.swing.plaf.gtk.resources.gtk"
-        },
-        {
-            "bundle": "com.sun.swing.internal.plaf.synth.resources.synth"
-        }
-    ]
+    "resources": []
 }

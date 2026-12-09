@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
+import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.scene.TaoPlatformContextBase
 import dev.nucleusframework.window.tao.scene.TaoSceneBundle
 import dev.nucleusframework.window.tao.scene.TaoWindowInfo
@@ -97,6 +98,10 @@ class StandalonePopupRenderReentryTest {
         private var timeNanos = 0L
         private var bundle: TaoSceneBundle? = null
 
+        // Dispatchers.Main runs on the test thread (drained in renderNow), not on
+        // TaoMainDispatcher's fallback thread, which would race this scene.
+        private val endMainDrain = TaoMainDispatcher.beginExternalDrain()
+
         // isOnMain is always true: the test thread stands in for the Tao main
         // thread, exactly like StandaloneFramePumpTest's probe.
         private val pump: StandaloneFramePump =
@@ -141,6 +146,7 @@ class StandalonePopupRenderReentryTest {
             if (sceneEntryDepth > 0) reentrantRenders++
             var remaining = queue.size
             while (remaining-- > 0) queue.poll()?.run()
+            if (TaoMainDispatcher.hasPending) TaoMainDispatcher.drain()
             val b = bundle ?: return
             timeNanos += FRAME_NANOS
             recordSceneToPicture(b, WIDTH, HEIGHT, timeNanos)
@@ -225,6 +231,7 @@ class StandalonePopupRenderReentryTest {
             // mask the assertion.
             runCatching { bundle?.close() }
             bundle = null
+            endMainDrain()
         }
 
         private companion object {

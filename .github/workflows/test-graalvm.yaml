@@ -75,6 +75,9 @@ jobs:
           BIN=$(find examples/tao-native-test/build/compose/binaries -type f -name 'tao-native-test' | head -1)
           echo "binary: $BIN"
           test -n "$BIN" && test -x "$BIN"
+          # Bind every symbol at load, as dyld does: a JDK library needing a symbol the shipped
+          # libjava / libjvm lacks then fails here, not on the first call in an app.
+          LD_BIND_NOW=1 "$BIN" awt
           "$BIN" battery
           "$BIN" headful
 
@@ -94,6 +97,7 @@ jobs:
           BIN=$(find examples/tao-native-test/build/compose/binaries -type f \( -name 'tao-native-test' -o -name 'tao-native-test.exe' \) | head -1)
           echo "binary: $BIN"
           test -n "$BIN"
+          "$BIN" awt
           "$BIN" battery
           "$BIN" headful
 

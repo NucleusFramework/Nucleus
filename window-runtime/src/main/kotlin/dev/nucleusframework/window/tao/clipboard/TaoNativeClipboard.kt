@@ -1,0 +1,106 @@
+// `ClipEntry` / `nativeClipEntry` are experimental and `nativeClipboard` is
+// deprecated upstream; both are unavoidable when implementing the interfaces.
+@file:OptIn(ExperimentalComposeUiApi::class)
+@file:Suppress("DEPRECATION")
+
+package dev.nucleusframework.window.tao.clipboard
+
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+import java.util.logging.Level
+import java.util.logging.Logger
+
+/**
+ * Compose [Clipboard] over the OS clipboard for the Tao backend on Windows
+ * (Win32), macOS (NSPasteboard) and Linux (GTK, on whichever GDK backend the
+ * window runs: #582), replacing Compose's AWT one, which starts the AWT
+ * toolkit on the first copy or paste (and on Linux reads X11's selection even
+ * from a Wayland window). Text, HTML, RTF, images and file
+ * lists are read and written natively by [clipboard].
+ *
+ * An entry carrying none of those (only JVM-local flavors) is handed to
+ * [fallback], the inherited AWT clipboard, which may know how to serialize it.
+ * That is the one path that still starts the toolkit, and only for such an
+ * entry.
+ *
+ * Threading is [clipboard]'s: the Win32 clipboard and NSPasteboard answer from
+ * any thread (writes go through `Dispatchers.IO`, since reading a foreign
+ * [Transferable] may block); GTK requests hop to its thread.
+ */
+internal class TaoNativeClipboard(
+    private val clipboard: TaoNativeAwtClipboard,
+    private val fallback: Clipboard,
+) : Clipboard {
+    /** The entry we published last, handed back as the same instance while the clipboard still holds it. */
+    @Volatile
+    private var lastWritten: ClipEntry? = null
+
+    override suspend fun getClipEntry(): ClipEntry? {
+        val contents = clipboard.readContents() ?: return null
+        return lastWritten?.takeIf { it.nativeClipEntry === contents } ?: ClipEntry(contents)
+    }
+
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        lastWritten = null
+        if (clipEntry == null) {
+            clipboard.clearContents()
+            return
+        }
+        val transferable = clipEntry.nativeClipEntry as? Transferable
+        if (transferable != null && clipboard.write(transferable)) {
+            lastWritten = clipEntry
+        } else {
+            logger.log(Level.FINE, "Clip entry carries no format the native clipboard takes here; handing it to AWT")
+            fallback.setClipEntry(clipEntry)
+        }
+    }
+
+    /** A native `java.awt.datatransfer.Clipboard`, so `Clipboard.awtClipboard` callers stay off the toolkit. */
+    override val nativeClipboard: Any get() = clipboard
+
+    private companion object {
+        val logger: Logger = Logger.getLogger(TaoNativeClipboard::class.java.name)
+    }
+}
+
+/**
+ * Blocking counterpart of [TaoNativeClipboard] for the deprecated
+ * `LocalClipboardManager`, so composables still on it share the native
+ * clipboard instead of starting AWT's.
+ */
+internal class TaoNativeClipboardManager(
+    private val clipboard: TaoNativeAwtClipboard,
+    private val fallback: ClipboardManager,
+) : ClipboardManager {
+    override fun getText(): AnnotatedString? {
+        val contents = clipboard.getContents(null) ?: return null
+        if (!contents.isDataFlavorSupported(DataFlavor.stringFlavor)) return null
+        return (runCatching { contents.getTransferData(DataFlavor.stringFlavor) }.getOrNull() as? String)
+            ?.let(::AnnotatedString)
+    }
+
+    override fun setText(annotatedString: AnnotatedString) {
+        clipboard.setContents(StringSelection(annotatedString.text), null)
+    }
+
+    override fun hasText(): Boolean = clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor)
+
+    override fun getClip(): ClipEntry? = clipboard.getContents(null)?.let(::ClipEntry)
+
+    override fun setClip(clipEntry: ClipEntry?) {
+        if (clipEntry == null) {
+            clipboard.clear()
+            return
+        }
+        val transferable = clipEntry.nativeClipEntry as? Transferable
+        if (transferable == null || !clipboard.publish(transferable)) fallback.setClip(clipEntry)
+    }
+
+    override val nativeClipboard: Any get() = clipboard
+}

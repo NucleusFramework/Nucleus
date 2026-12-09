@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao.event
 
+import androidx.compose.foundation.gestures.NucleusWheelEvent
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -10,12 +11,59 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.scene.ComposeScene
+import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.window.tao.TaoPointerScrollEvent
 import java.awt.Component
 import java.awt.event.InputEvent
 import java.awt.event.MouseWheelEvent
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/**
+ * The wheel metadata Compose's scroll config reads (`scrollAmount`, scroll by
+ * page, precise rotation), carried without AWT.
+ *
+ * `MouseEvent`'s static initialiser calls `Toolkit.getDefaultToolkit()`, so the
+ * first AWT [MouseWheelEvent] built started the whole AWT toolkit (`XToolkit`,
+ * an X11 connection under Wayland, the `AWT-XAWT` thread) in an app that has no
+ * AWT window. The Gradle plugin's `AwtToolkitFreeTransform` generates
+ * [NucleusWheelEvent] into `foundation-desktop` and teaches its three wheel
+ * readers to accept it; without the patch (IDE run, tests, no plugin) the class
+ * is missing and [create] returns `null`, and the caller falls back to
+ * [TaoSyntheticMouseWheelEvent].
+ */
+internal object TaoWheelEventCarrier {
+    @Volatile
+    private var available = true
+
+    fun create(event: TaoPointerScrollEvent): Any? {
+        if (!available) return null
+        val precise = event.primaryAxisDelta.toDouble()
+        return try {
+            NucleusWheelEvent(
+                event.scrollAmount.coerceAtLeast(1),
+                false,
+                isPreciseWheelRotation(precise),
+            )
+        } catch (_: LinkageError) {
+            available = false
+            null
+        }
+    }
+
+    /**
+     * Foundation's `MouseWheelEvent.isPreciseWheelRotation` for the event
+     * [TaoSyntheticMouseWheelEvent] would build (`wheelRotation` = the rounded
+     * precise rotation): never on Windows, else a fractional delta.
+     */
+    private fun isPreciseWheelRotation(precise: Double): Boolean =
+        Platform.Current != Platform.Windows && abs(precise - precise.roundToInt()) > PRECISE_ROTATION_EPSILON
+
+    private const val PRECISE_ROTATION_EPSILON = 0.001
+}
+
+internal val TaoPointerScrollEvent.primaryAxisDelta: Float
+    get() = if (abs(dxAwt) >= abs(dyAwt)) dxAwt else dyAwt
 
 internal object TaoSyntheticMouseWheelEvent {
     // Bare Component, never a Swing component: this `val` initialises on the first
@@ -47,9 +95,6 @@ internal object TaoSyntheticMouseWheelEvent {
             preciseWheelRotation,
         )
     }
-
-    private val TaoPointerScrollEvent.primaryAxisDelta: Float
-        get() = if (abs(dxAwt) >= abs(dyAwt)) dxAwt else dyAwt
 
     private fun PointerKeyboardModifiers.toAwtModifiersEx(): Int =
         (if (isShiftPressed) InputEvent.SHIFT_DOWN_MASK else 0) or
@@ -84,9 +129,10 @@ internal fun ComposeScene.dispatchTrackpadPan(
 }
 
 /**
- * Feeds an already AWT-shaped [TaoPointerScrollEvent] into the scene, including
- * the synthetic `MouseWheelEvent` Compose Desktop's scroll config reads for
- * `scrollAmount` / `preciseWheelRotation`.
+ * Feeds an already AWT-shaped [TaoPointerScrollEvent] into the scene, with the
+ * wheel metadata Compose Desktop's scroll config reads for `scrollAmount` /
+ * `preciseWheelRotation`: a [TaoWheelEventCarrier], or a synthetic AWT
+ * `MouseWheelEvent` when the plugin patch is absent.
  *
  * Single Compose entry for wheel input: [dev.nucleusframework.window.tao.TaoWindow]
  * produces the event; popup WndProcs / NSPanel / X11 Button4–7 skip tao and
@@ -107,11 +153,12 @@ internal fun ComposeScene.dispatchAwtShapedScroll(
         type = PointerType.Mouse,
         keyboardModifiers = keyboardModifiers,
         nativeEvent =
-            TaoSyntheticMouseWheelEvent.create(
-                event = event,
-                x = x,
-                y = y,
-                keyboardModifiers = keyboardModifiers,
-            ),
+            TaoWheelEventCarrier.create(event)
+                ?: TaoSyntheticMouseWheelEvent.create(
+                    event = event,
+                    x = x,
+                    y = y,
+                    keyboardModifiers = keyboardModifiers,
+                ),
     )
 }

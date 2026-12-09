@@ -681,12 +681,6 @@
                     ]
                 }
             ]
-        },
-        {
-            "type": "org.jetbrains.skiko.HardwareLayer"
-        },
-        {
-            "type": "org.jetbrains.skiko.SkiaLayer$1"
         }
     ],
     "resources": [

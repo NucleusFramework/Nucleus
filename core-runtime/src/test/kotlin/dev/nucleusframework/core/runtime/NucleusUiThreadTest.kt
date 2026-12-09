@@ -53,6 +53,28 @@ class NucleusUiThreadTest {
     }
 
     @Test
+    fun `under Tao a block posted before the executor waits for it instead of the awt thread`() {
+        WindowBackend.setActive(WindowBackend.Tao)
+        try {
+            val executed = mutableListOf<String>()
+            NucleusUiThread.post { executed += "early" }
+            assertEquals(emptyList<String>(), executed)
+
+            NucleusUiThread.setExecutor(
+                Executor {
+                    executed += "via executor"
+                    it.run()
+                },
+            )
+            NucleusUiThread.post { executed += "late" }
+
+            assertEquals(listOf("via executor", "early", "via executor", "late"), executed)
+        } finally {
+            WindowBackend.setActive(WindowBackend.Awt)
+        }
+    }
+
+    @Test
     fun `unregistering restores the awt fallback`() {
         NucleusUiThread.setExecutor(Executor { it.run() })
         NucleusUiThread.setExecutor(null)

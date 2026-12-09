@@ -160,6 +160,22 @@ dependencies {
     testLayerDamageLibrariesConsumer("org.jetbrains.compose.ui:ui-desktop:$lcdConsumerComposeVersion")
 }
 
+// Real foundation-desktop + skiko-awt jars (with their dependencies) for
+// AwtToolkitFreeTransformTest, at the Compose version the consumers resolve,
+// FileKit's dialogs jar, plus kotlinx-coroutines-swing (aligned on the same coroutines version), which
+// the test leaves out to check the no-Dispatchers.Main fallback.
+val testAwtToolkitFreeLibraries: Configuration = configurations.create("testAwtToolkitFreeLibraries") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+
+dependencies {
+    testAwtToolkitFreeLibraries("org.jetbrains.compose.foundation:foundation-desktop:$lcdConsumerComposeVersion")
+    testAwtToolkitFreeLibraries("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    // FileKit's Swing fallback patch, at the version of the root catalog (gradle/libs.versions.toml).
+    testAwtToolkitFreeLibraries("io.github.vinceglb:filekit-dialogs-jvm:0.17.1")
+}
+
 val testOracleRepo: Configuration = configurations.create("testOracleRepo") {
     isCanBeResolved = true
     isCanBeConsumed = false
@@ -183,6 +199,7 @@ tasks.withType<Test> {
     systemProperty("test.lcd.support.jars", testLcdSupportLibraries.asPath)
     systemProperty("test.layerdamage.classpath.plugin", testLayerDamageLibraries.asPath)
     systemProperty("test.layerdamage.classpath.consumer", testLayerDamageLibrariesConsumer.asPath)
+    systemProperty("test.awtfree.classpath", testAwtToolkitFreeLibraries.asPath)
     systemProperty("test.oracle.repo.zip", testOracleRepo.singleFile.absolutePath)
     systemProperty("test.zayit.libraries", testZayitLibraries.asPath)
     val zayitMetadataDir =
