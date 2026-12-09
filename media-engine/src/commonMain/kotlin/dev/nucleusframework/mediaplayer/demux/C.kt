@@ -168,6 +168,25 @@ internal object DemuxUtil {
         max: Long,
     ): Long = value.coerceIn(min, max)
 
+    /** `java.util.Arrays.binarySearch` for common code (`LongArray.binarySearch` is JVM-only). */
+    private fun binarySearch(
+        array: LongArray,
+        value: Long,
+    ): Int {
+        var low = 0
+        var high = array.size - 1
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val midValue = array[mid]
+            when {
+                midValue < value -> low = mid + 1
+                midValue > value -> high = mid - 1
+                else -> return mid
+            }
+        }
+        return -(low + 1)
+    }
+
     /** Index of the largest element `<= value` (or `< value` when not [inclusive]); -1 or 0 when none. */
     fun binarySearchFloor(
         array: LongArray,
@@ -175,7 +194,7 @@ internal object DemuxUtil {
         inclusive: Boolean,
         stayInBounds: Boolean,
     ): Int {
-        var index = array.binarySearch(value)
+        var index = binarySearch(array, value)
         if (index < 0) {
             index = -(index + 2)
         } else {
@@ -196,7 +215,7 @@ internal object DemuxUtil {
         inclusive: Boolean,
         stayInBounds: Boolean,
     ): Int {
-        var index = array.binarySearch(value)
+        var index = binarySearch(array, value)
         if (index < 0) {
             index = index.inv()
         } else {
