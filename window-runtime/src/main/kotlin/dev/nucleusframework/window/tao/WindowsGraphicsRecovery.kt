@@ -18,6 +18,9 @@ internal interface WindowsGraphicsRecoveryHost : GraphicsRecoveryHost {
 
 /** Owns one recovery attempt at a time, on the Tao event-loop thread between render passes. */
 internal object WindowsGraphicsRecovery {
+    private const val DWM_TRANSPARENCY_TIMEOUT_SECONDS = 10L
+    private const val DWM_TRANSPARENCY_RETRY_MILLIS = 200L
+
     private val hosts = linkedSetOf<WindowsGraphicsRecoveryHost>()
     private val logger = Logger.getLogger(WindowsGraphicsRecovery::class.java.name)
     private var pendingRecovery: Any? = null
@@ -62,7 +65,8 @@ internal object WindowsGraphicsRecovery {
             return
         }
 
-        finishDisplayRecovery(attempt, participants, System.nanoTime() + TimeUnit.SECONDS.toNanos(10))
+        val deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(DWM_TRANSPARENCY_TIMEOUT_SECONDS)
+        finishDisplayRecovery(attempt, participants, deadlineNanos)
     }
 
     private fun resetRenderers(participants: List<WindowsGraphicsRecoveryHost>): Boolean {
@@ -95,12 +99,12 @@ internal object WindowsGraphicsRecovery {
                 TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
                     finishDisplayRecovery(attempt, participants, deadlineNanos)
                 }
-            }, 200, TimeUnit.MILLISECONDS)
+            }, DWM_TRANSPARENCY_RETRY_MILLIS, TimeUnit.MILLISECONDS)
             return
         }
 
         if (alphaFailure != null) {
-            logger.warning("Failed to restore DWM transparency: 0x" + alphaFailure.toUInt().toString(16))
+            logger.warning("Failed to restore DWM transparency: 0x" + Integer.toHexString(alphaFailure))
             complete(recovered = false)
             return
         }
