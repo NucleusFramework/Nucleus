@@ -175,7 +175,7 @@ internal object DemuxUtil {
         inclusive: Boolean,
         stayInBounds: Boolean,
     ): Int {
-        var index = array.binarySearch(value)
+        var index = array.asList().binarySearch(value)
         if (index < 0) {
             index = -(index + 2)
         } else {
@@ -196,7 +196,7 @@ internal object DemuxUtil {
         inclusive: Boolean,
         stayInBounds: Boolean,
     ): Int {
-        var index = array.binarySearch(value)
+        var index = array.asList().binarySearch(value)
         if (index < 0) {
             index = index.inv()
         } else {
