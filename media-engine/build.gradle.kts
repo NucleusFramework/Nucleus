@@ -80,6 +80,7 @@ kotlin {
         jvmMain {
             resources.srcDir("src/main/resources")
             dependencies {
+                compileOnly(project(":graalvm-annotations"))
                 implementation(project(":core-runtime"))
             }
         }
@@ -104,6 +105,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_mediaplayer", "Compiles the AVFoundation JNI backend into macOS dylibs (arm64 + x64)")
     linux("nucleus_mediaplayer", "Compiles the GStreamer JNI backend into the host Linux shared library")
     windows("nucleus_mediaplayer", "Compiles the Media Foundation JNI backend into Windows DLLs (x64 + ARM64)")

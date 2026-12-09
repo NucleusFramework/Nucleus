@@ -14,6 +14,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(libs.coroutines.core)
     testImplementation(kotlin("test"))
@@ -31,6 +32,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     windows("nucleus_system_info")
     macos("nucleus_system_info")
     linux("nucleus_system_info")

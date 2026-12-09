@@ -17,6 +17,7 @@ val publishVersion =
 // Desktop only: the Rust bridge over robius-speech. Linux has no native speech
 // service, so it gets no library and reports itself unsupported.
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_speech", "Compiles the Rust JNI bridge into macOS dylibs (arm64 + x64)")
     windows("nucleus_speech", "Compiles the Rust JNI bridge into Windows DLLs (x64 + ARM64)")
 }
@@ -66,6 +67,7 @@ kotlin {
         jvmMain {
             resources.srcDirs("src/main/resources", thirdPartyNotices)
             dependencies {
+                compileOnly(project(":graalvm-annotations"))
                 implementation(project(":core-runtime"))
             }
         }

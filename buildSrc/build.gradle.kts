@@ -6,6 +6,10 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    implementation(libs.asm)
+}
+
 gradlePlugin {
     plugins {
         create("nucleusNativeModule") {

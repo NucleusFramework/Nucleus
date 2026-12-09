@@ -1,9 +1,11 @@
 package dev.nucleusframework.launcher.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_launcher_windows"
 
+@NativeImageAccess(jni = true)
 internal object NativeWindowsJumpListBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeWindowsJumpListBridge::class.java)
 

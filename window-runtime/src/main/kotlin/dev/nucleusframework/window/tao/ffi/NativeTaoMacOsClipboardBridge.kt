@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the general NSPasteboard (`macos/clipboard.m`), so a Tao app
@@ -16,6 +17,7 @@ import dev.nucleusframework.core.runtime.Platform
  * Every entry point may be called from any thread, drains its own autorelease
  * pool, and returns null / -1 / 0 instead of throwing.
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoMacOsClipboardBridge {
     /**
      * True on macOS once the helper dylib is loaded and exports these entry

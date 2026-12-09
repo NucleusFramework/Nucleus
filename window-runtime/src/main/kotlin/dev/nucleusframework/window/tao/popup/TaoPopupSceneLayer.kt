@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.event.appKitWheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
@@ -354,6 +355,7 @@ internal class TaoPopupSceneLayer(
      * scene, not nested inside the owner window's guarded frame pass.
      */
     private inner class PopupEventCallback : PopupNativeBridge.EventCallback {
+        @NativeImageAccess(jni = true)
         override fun onPointerEvent(
             type: Int,
             x: Float,
@@ -382,6 +384,7 @@ internal class TaoPopupSceneLayer(
             )
         }
 
+        @NativeImageAccess(jni = true)
         override fun onScroll(
             x: Float,
             y: Float,
@@ -393,6 +396,7 @@ internal class TaoPopupSceneLayer(
             scrollRouter.onScroll(x, y, appKitWheelToAwtScrollEvent(dx, dy, precise, gesturePhase))
         }
 
+        @NativeImageAccess(jni = true)
         override fun onKeyEvent(
             type: Int,
             vkCode: Int,
@@ -413,6 +417,7 @@ internal class TaoPopupSceneLayer(
     }
 
     private inner class PopupOutsideListener : PopupNativeBridge.OutsideClickListener {
+        @NativeImageAccess(jni = true)
         override fun onOutsideClick(
             type: Int,
             button: Int,

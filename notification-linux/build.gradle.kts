@@ -14,6 +14,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     api(project(":freedesktop-icons"))
     implementation(project(":core-runtime"))
     testImplementation(kotlin("test"))
@@ -31,6 +32,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     linux("nucleus_notification_linux")
 }
 

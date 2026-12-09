@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the Linux DnD helper for the Tao backend.
@@ -25,6 +26,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * pipeline operates in (post-translation via `gtk_widget_translate_coordinates`
  * + `gdk_window_get_scale_factor` on the native side).
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoLinuxDndBridge {
     private const val LIBRARY_NAME = "nucleus_tao"
 
@@ -38,6 +40,7 @@ internal object NativeTaoLinuxDndBridge {
          * [text] and non-file [uris] read from the negotiated target, each
          * `null` when absent (#930). All three `null` clears the preview.
          */
+        @NativeImageAccess(jni = true)
         fun onDragData(
             handle: Long,
             files: Array<String>?,
@@ -46,6 +49,7 @@ internal object NativeTaoLinuxDndBridge {
         )
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragEnter(
             handle: Long,
             x: Int,
@@ -55,6 +59,7 @@ internal object NativeTaoLinuxDndBridge {
         ): Int
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragOver(
             handle: Long,
             x: Int,
@@ -63,9 +68,11 @@ internal object NativeTaoLinuxDndBridge {
             hasData: Boolean,
         ): Int
 
+        @NativeImageAccess(jni = true)
         fun onDragLeave(handle: Long)
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDrop(
             handle: Long,
             x: Int,
@@ -101,6 +108,7 @@ internal object NativeTaoLinuxDndBridge {
      * classes (same constraint as [Callback]).
      */
     interface DragPump {
+        @NativeImageAccess(jni = true)
         fun pump()
     }
 

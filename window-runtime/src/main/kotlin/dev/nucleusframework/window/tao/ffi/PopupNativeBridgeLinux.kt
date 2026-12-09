@@ -3,6 +3,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the Linux standalone popup panel helper
@@ -32,6 +33,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * panel-local for pointer events.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object PopupNativeBridgeLinux {
     private const val LIBRARY_NAME = "nucleus_tao_linux_popup"
 
@@ -223,6 +225,7 @@ internal object PopupNativeBridgeLinux {
      */
     interface DnDCallback {
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragEnter(
             handle: Long,
             x: Int,
@@ -232,6 +235,7 @@ internal object PopupNativeBridgeLinux {
         ): Int
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragOver(
             handle: Long,
             x: Int,
@@ -240,9 +244,11 @@ internal object PopupNativeBridgeLinux {
             hasData: Boolean,
         ): Int
 
+        @NativeImageAccess(jni = true)
         fun onDragLeave(handle: Long)
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDrop(
             handle: Long,
             x: Int,

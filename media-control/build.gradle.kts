@@ -15,6 +15,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     api(project(":core-runtime"))
     implementation(libs.kotlinx.serialization.json)
     testImplementation(kotlin("test"))
@@ -32,6 +33,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     linux("nucleus_media_control_linux")
     macos("nucleus_media_control_macos")
     windows("nucleus_media_control_windows")

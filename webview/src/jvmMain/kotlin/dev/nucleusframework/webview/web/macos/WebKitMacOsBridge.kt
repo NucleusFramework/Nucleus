@@ -1,6 +1,8 @@
 package dev.nucleusframework.webview.web.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.WebViewError
 import java.util.concurrent.ConcurrentHashMap
@@ -17,6 +19,7 @@ import java.util.concurrent.atomic.AtomicLong
  * waiter of a view is answered (null) when the view is released.
  */
 @Suppress("TooManyFunctions") // One entry per JNI function and callback: the native side defines the surface.
+@NativeImageAccess(jni = true, members = [Member.METHODS, Member.FIELDS])
 internal object WebKitMacOsBridge {
     val isLoaded: Boolean = NativeLibraryLoader.load("nucleus_webview", WebKitMacOsBridge::class.java)
 
@@ -93,6 +96,7 @@ internal object WebKitMacOsBridge {
 
     /** Every listener must allow a navigation; a listener that throws allows it. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnNavigate(
         handle: Long,
         url: String,
@@ -107,6 +111,7 @@ internal object WebKitMacOsBridge {
 
     /** [message] is what the page passed to `window.ipc.postMessage`, as is. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnIpcMessage(
         handle: Long,
         message: String,
@@ -116,6 +121,7 @@ internal object WebKitMacOsBridge {
 
     /** A main-frame load failed; [navigation] is the count of finished navigations it made. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnLoadError(
         handle: Long,
         navigation: Long,
@@ -129,6 +135,7 @@ internal object WebKitMacOsBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnJsResult(
         handle: Long,
         requestId: Long,
@@ -138,6 +145,7 @@ internal object WebKitMacOsBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnCookiesResult(
         handle: Long,
         requestId: Long,
@@ -147,6 +155,7 @@ internal object WebKitMacOsBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnScreenshotResult(
         handle: Long,
         requestId: Long,

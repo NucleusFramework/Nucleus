@@ -4,6 +4,7 @@ package dev.nucleusframework.widget.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -51,6 +52,7 @@ internal object NativeWidgetKitBridge {
 
     /** Called by the native library on its notification queue. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onDarwinNotification(token: Int) {
         try {
             observers[token]?.invoke()

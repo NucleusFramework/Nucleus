@@ -1,6 +1,7 @@
 package dev.nucleusframework.speech
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -81,6 +82,7 @@ internal object NativeSpeechBridge {
 
     /** Called from native code, on the backend's thread. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onNativeEvent(
         id: Long,
         kind: Int,

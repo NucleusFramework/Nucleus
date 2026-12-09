@@ -1,6 +1,7 @@
 package dev.nucleusframework.menu.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +56,7 @@ internal object NativeNsMenuBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuItemAction(handle: Long) {
         val callback = actionCallbacks[handle] ?: return
         uiScope.launch { callback() }
@@ -79,6 +81,7 @@ internal object NativeNsMenuBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuWillOpen(menuHandle: Long) {
         val delegate = delegates[menuHandle] ?: return
         val menu = NsMenu.borrowed(menuHandle)
@@ -86,6 +89,7 @@ internal object NativeNsMenuBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuDidClose(menuHandle: Long) {
         val delegate = delegates[menuHandle] ?: return
         val menu = NsMenu.borrowed(menuHandle)
@@ -93,6 +97,7 @@ internal object NativeNsMenuBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuNeedsUpdate(menuHandle: Long) {
         val delegate = delegates[menuHandle] ?: return
         val menu = NsMenu.borrowed(menuHandle)
@@ -100,6 +105,7 @@ internal object NativeNsMenuBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuWillHighlightItem(
         menuHandle: Long,
         itemHandle: Long,
@@ -111,6 +117,7 @@ internal object NativeNsMenuBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onNumberOfItemsInMenu(menuHandle: Long): Int {
         val delegate = delegates[menuHandle] ?: return -1
         val menu = NsMenu.borrowed(menuHandle)

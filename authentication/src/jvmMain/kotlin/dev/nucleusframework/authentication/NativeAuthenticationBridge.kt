@@ -1,6 +1,7 @@
 package dev.nucleusframework.authentication
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -67,6 +68,7 @@ internal object NativeAuthenticationBridge {
 
     /** Called from native code, on the platform's thread, once per started request. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onResult(
         requestId: Long,
         code: Int,

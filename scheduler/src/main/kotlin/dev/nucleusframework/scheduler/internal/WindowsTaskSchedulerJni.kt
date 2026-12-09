@@ -1,6 +1,7 @@
 package dev.nucleusframework.scheduler.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_scheduler"
 
@@ -18,6 +19,7 @@ internal object WindowsTaskSchedulerJni {
     // ── Task creation ───────────────────────────────────────────────────
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeCreatePeriodicTask(
         folderPath: String,
         taskName: String,
@@ -28,6 +30,7 @@ internal object WindowsTaskSchedulerJni {
     ): String?
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeCreateDailyTask(
         folderPath: String,
         taskName: String,
@@ -38,6 +41,7 @@ internal object WindowsTaskSchedulerJni {
     ): String?
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeCreateWeeklyTask(
         folderPath: String,
         taskName: String,
@@ -49,6 +53,7 @@ internal object WindowsTaskSchedulerJni {
     ): String?
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeCreateLogonTask(
         folderPath: String,
         taskName: String,
@@ -57,6 +62,7 @@ internal object WindowsTaskSchedulerJni {
     ): String?
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeCreateOnceTask(
         folderPath: String,
         taskName: String,
@@ -68,17 +74,20 @@ internal object WindowsTaskSchedulerJni {
     // ── Deletion ────────────────────────────────────────────────────────
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeDeleteTask(
         folderPath: String,
         taskName: String,
     ): String?
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeDeleteFolder(folderPath: String): String?
 
     // ── Query ───────────────────────────────────────────────────────────
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeTaskExists(
         folderPath: String,
         taskName: String,
@@ -93,6 +102,7 @@ internal object WindowsTaskSchedulerJni {
      * - `-1` = task not found or error
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetTaskState(
         folderPath: String,
         taskName: String,
@@ -102,6 +112,7 @@ internal object WindowsTaskSchedulerJni {
      * Returns the next scheduled run time as epoch milliseconds, or `0` if unknown.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetTaskNextRunTime(
         folderPath: String,
         taskName: String,
@@ -111,6 +122,7 @@ internal object WindowsTaskSchedulerJni {
      * Returns all task names in the given folder, or `null` if the folder doesn't exist.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetTaskNames(folderPath: String): Array<String>?
 
     // ── Task Scheduler day-of-week bitmask constants ────────────────────

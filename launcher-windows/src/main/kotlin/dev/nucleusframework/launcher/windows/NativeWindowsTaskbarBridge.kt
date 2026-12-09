@@ -1,10 +1,12 @@
 package dev.nucleusframework.launcher.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.awt.Window
 
 private const val LIBRARY_NAME = "nucleus_launcher_windows"
 
+@NativeImageAccess(jni = true)
 internal object NativeWindowsTaskbarBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeWindowsTaskbarBridge::class.java)
 

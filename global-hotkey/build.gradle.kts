@@ -25,6 +25,7 @@ configurations {
 }
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     add("reproImplementation", sourceSets["main"].output)
     testImplementation(kotlin("test"))
@@ -55,6 +56,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     windows("nucleus_global_hotkey")
     linux("nucleus_global_hotkey")
     macos("nucleus_global_hotkey")

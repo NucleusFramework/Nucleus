@@ -1,6 +1,7 @@
 package dev.nucleusframework.nativeproxy.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.nativeproxy.errorln
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -15,6 +16,7 @@ private const val LIBRARY_NAME = "nucleus_proxy"
  * not be loaded or the schema is missing, so callers never have to guard the
  * load state themselves.
  */
+@NativeImageAccess(jni = true)
 internal object LinuxProxyBridge {
     /** Index of the WinInet-style proxy string in the [nativeGetProxyConfig] result. */
     const val INDEX_PROXY = 0

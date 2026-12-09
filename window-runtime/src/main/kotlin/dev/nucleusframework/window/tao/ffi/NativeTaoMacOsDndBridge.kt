@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the macOS NSDraggingDestination / NSDraggingSource helper for
@@ -15,6 +16,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * [nativeRevoke] before the window is destroyed. The native side holds a
  * GlobalRef on the callback object until revoke is called.
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoMacOsDndBridge {
     private const val LIBRARY_NAME = "nucleus_tao_dnd"
 
@@ -36,6 +38,7 @@ internal object NativeTaoMacOsDndBridge {
          * Updates the hover preview for this drag (read in `draggingEntered:`,
          * before the first `onDragEnter`); all `null` clears it.
          */
+        @NativeImageAccess(jni = true)
         fun onDragData(
             nsView: Long,
             files: Array<String>?,
@@ -44,6 +47,7 @@ internal object NativeTaoMacOsDndBridge {
         )
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragEnter(
             nsView: Long,
             x: Int,
@@ -53,6 +57,7 @@ internal object NativeTaoMacOsDndBridge {
         ): Int
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragOver(
             nsView: Long,
             x: Int,
@@ -61,9 +66,11 @@ internal object NativeTaoMacOsDndBridge {
             hasData: Boolean,
         ): Int
 
+        @NativeImageAccess(jni = true)
         fun onDragLeave(nsView: Long)
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDrop(
             nsView: Long,
             x: Int,
@@ -98,6 +105,7 @@ internal object NativeTaoMacOsDndBridge {
      * classes (same constraint as [Callback]).
      */
     interface DragPump {
+        @NativeImageAccess(jni = true)
         fun pump()
     }
 

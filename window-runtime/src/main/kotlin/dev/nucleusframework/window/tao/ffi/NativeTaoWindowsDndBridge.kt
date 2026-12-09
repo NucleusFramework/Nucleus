@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the Windows IDropTarget COM helper for the Tao backend.
@@ -10,6 +11,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * window is destroyed. The native side holds a global reference on the
  * callback object until revoke is called.
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoWindowsDndBridge {
     private const val LIBRARY_NAME = "nucleus_tao_dnd"
 
@@ -35,6 +37,7 @@ internal object NativeTaoWindowsDndBridge {
          * Updates the hover preview for this drag (read off the event-loop
          * thread before the first `onDragEnter`); all `null` clears it.
          */
+        @NativeImageAccess(jni = true)
         fun onDragData(
             hwnd: Long,
             files: Array<String>?,
@@ -43,6 +46,7 @@ internal object NativeTaoWindowsDndBridge {
         )
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragEnter(
             hwnd: Long,
             x: Int,
@@ -52,6 +56,7 @@ internal object NativeTaoWindowsDndBridge {
         ): Int
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDragOver(
             hwnd: Long,
             x: Int,
@@ -60,9 +65,11 @@ internal object NativeTaoWindowsDndBridge {
             hasData: Boolean,
         ): Int
 
+        @NativeImageAccess(jni = true)
         fun onDragLeave(hwnd: Long)
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onDrop(
             hwnd: Long,
             x: Int,
@@ -97,6 +104,7 @@ internal object NativeTaoWindowsDndBridge {
      * classes (same constraint as [Callback]).
      */
     interface DragPump {
+        @NativeImageAccess(jni = true)
         fun pump()
     }
 

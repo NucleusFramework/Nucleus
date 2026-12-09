@@ -2,6 +2,7 @@ package dev.nucleusframework.flatpak.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -146,6 +147,7 @@ internal object NativeFlatpakBridge : FlatpakBridge {
     /** Called by native code, on the monitor's reader thread. */
     @JvmStatic
     @Suppress("unused")
+    @NativeImageAccess(jni = true)
     fun onUpdateAvailable(
         id: Long,
         running: String,
@@ -158,6 +160,7 @@ internal object NativeFlatpakBridge : FlatpakBridge {
     /** Called by native code, on the monitor's reader thread. */
     @JvmStatic
     @Suppress("unused", "LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onProgress(
         id: Long,
         operationCount: Int,
@@ -173,6 +176,7 @@ internal object NativeFlatpakBridge : FlatpakBridge {
     /** Called by native code, on the monitor's reader thread. */
     @JvmStatic
     @Suppress("unused")
+    @NativeImageAccess(jni = true)
     fun onMonitorClosed(
         id: Long,
         reason: String,

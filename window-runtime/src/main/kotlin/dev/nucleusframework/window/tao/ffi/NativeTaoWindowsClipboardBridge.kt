@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the Win32 clipboard (`platform/windows/clipboard.rs`, over the
@@ -17,6 +18,7 @@ import dev.nucleusframework.core.runtime.Platform
  * throwing when the clipboard is unavailable (held open by another process for
  * more than ~50 ms, or no window-station access).
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoWindowsClipboardBridge {
     /**
      * True on Windows once `nucleus_tao` is loaded (initialising this object

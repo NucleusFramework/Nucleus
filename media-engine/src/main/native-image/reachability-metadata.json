@@ -1,0 +1,13 @@
+{
+  "reflection": [
+    {
+      "type": "java.lang.Runnable",
+      "methods": [
+        {
+          "name": "run",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

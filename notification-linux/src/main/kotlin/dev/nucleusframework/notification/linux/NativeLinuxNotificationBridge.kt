@@ -3,6 +3,7 @@ package dev.nucleusframework.notification.linux
 import dev.nucleusframework.core.runtime.ActivationToken
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.core.runtime.NucleusUiThread
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 
 private const val LIBRARY_NAME = "nucleus_notification_linux"
@@ -80,6 +81,7 @@ internal object NativeLinuxNotificationBridge {
     // ---- Callbacks from native (signal handlers) -----------------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onNotificationClosed(
         id: Int,
         reason: Int,
@@ -91,6 +93,7 @@ internal object NativeLinuxNotificationBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onActionInvoked(
         id: Int,
         actionKey: String,
@@ -101,6 +104,7 @@ internal object NativeLinuxNotificationBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onActivationToken(
         id: Int,
         token: String,

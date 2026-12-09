@@ -4,6 +4,7 @@ package dev.nucleusframework.notification.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.core.runtime.NucleusUiThread
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
@@ -233,6 +234,7 @@ internal object NativeWindowsNotificationBridge {
 
     /** Called when a toast is successfully shown. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onToastShown(
         callbackId: Long,
         error: String?,
@@ -242,6 +244,7 @@ internal object NativeWindowsNotificationBridge {
 
     /** Called when toast data is updated. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onToastUpdated(
         callbackId: Long,
         error: String?,
@@ -251,6 +254,7 @@ internal object NativeWindowsNotificationBridge {
 
     /** Called when the user activates the toast (click or button). */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onToastActivated(
         tag: String,
         group: String,
@@ -268,6 +272,7 @@ internal object NativeWindowsNotificationBridge {
 
     /** Called when the toast is dismissed. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onToastDismissed(
         tag: String,
         group: String,
@@ -283,6 +288,7 @@ internal object NativeWindowsNotificationBridge {
 
     /** Called when the toast fails. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onToastFailed(
         tag: String,
         group: String,
@@ -297,6 +303,7 @@ internal object NativeWindowsNotificationBridge {
 
     /** Called with notification history. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onHistoryResult(
         callbackId: Long,
         tags: Array<String>,

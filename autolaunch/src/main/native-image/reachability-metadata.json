@@ -1,0 +1,20 @@
+{
+  "reflection": [
+    {
+      "type": "dev.nucleusframework.autolaunch.AutoLaunch",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "wasStartedAtLogin",
+          "parameterTypes": [
+            "java.lang.String[]"
+          ]
+        }
+      ]
+    }
+  ]
+}

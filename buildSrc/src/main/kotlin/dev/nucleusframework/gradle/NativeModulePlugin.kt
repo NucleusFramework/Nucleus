@@ -2,6 +2,7 @@ package dev.nucleusframework.gradle
 
 import org.apache.tools.ant.taskdefs.condition.Os
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -103,6 +104,56 @@ open class NativeModuleExtension(
     ) {
         nativeLibrariesManifest.configure {
             dependencyEntries.addAll(target.resourceDirs.flatMap { dir -> library.map { "nucleus/native/$dir/$it" } })
+        }
+    }
+
+    /**
+     * Generates the module's `reachability-metadata.json` from its `@NativeImageAccess`
+     * annotations (`graalvm-annotations`), merged into `src/main/native-image/reachability-metadata.json`
+     * when the module still needs hand-written entries there.
+     *
+     * The hand-written file must leave `src/main/resources/META-INF/native-image/`: two files at
+     * the same JAR path would collide.
+     */
+    fun reachabilityMetadata() {
+        val metadataPath = "dev.nucleusframework/nucleus.${project.name}"
+        val legacy =
+            listOf("main", "jvmMain")
+                .map { project.file("src/$it/resources/META-INF/native-image/$metadataPath/reachability-metadata.json") }
+                .firstOrNull(File::exists)
+        if (legacy != null) {
+            throw GradleException(
+                "${project.path}: move $legacy to src/main/native-image/ (it is merged into the generated metadata)",
+            )
+        }
+        val base = project.layout.projectDirectory.file("src/main/native-image/reachability-metadata.json")
+        val generate =
+            project.tasks.register<GenerateReachabilityMetadataTask>("generateReachabilityMetadata") {
+                description = "Generates the GraalVM reachability metadata from @NativeImageAccess"
+                group = "build"
+                this.metadataPath.set(metadataPath)
+                if (base.asFile.exists()) baseMetadata.set(base)
+                outputDir.set(project.layout.buildDirectory.dir("generated/nucleus-reachability-metadata"))
+            }
+        project.plugins.withType<JavaPlugin>().configureEach {
+            val main =
+                project.extensions
+                    .getByType<JavaPluginExtension>()
+                    .sourceSets
+                    .named(SourceSet.MAIN_SOURCE_SET_NAME)
+            generate.configure { classes.from(main.map { it.output.classesDirs }) }
+            main.configure { resources.srcDir(generate) }
+        }
+        // No Kotlin Gradle plugin on this classpath: the `jvm` target's classes are taken from
+        // their compile task by name.
+        project.pluginManager.withPlugin(KOTLIN_MULTIPLATFORM_PLUGIN_ID) {
+            generate.configure {
+                classes.from(project.tasks.named("compileKotlinJvm").map { it.outputs.files })
+            }
+            project.tasks
+                .withType<ProcessResources>()
+                .matching { it.name == KMP_PROCESS_RESOURCES_TASK_NAME }
+                .configureEach { from(generate) }
         }
     }
 

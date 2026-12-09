@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to the Linux touch + touchpad-gesture helper for the Tao backend.
@@ -34,6 +35,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * — the same encoding the rest of the Tao pointer pipeline uses
  * ([events.rs::CURSOR_FIXED_SCALE]).
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoLinuxTouchBridge {
     private const val LIBRARY_NAME = "nucleus_tao"
 
@@ -60,6 +62,7 @@ internal object NativeTaoLinuxTouchBridge {
          *                 zero means no timestamp is available.
          */
         @Suppress("LongParameterList", "FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onTouchEvent(
             handle: Long,
             eventType: Int,
@@ -78,6 +81,7 @@ internal object NativeTaoLinuxTouchBridge {
          * Wayland-only on Linux.
          */
         @Suppress("LongParameterList", "FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onTrackpadGesture(
             handle: Long,
             kind: Int,

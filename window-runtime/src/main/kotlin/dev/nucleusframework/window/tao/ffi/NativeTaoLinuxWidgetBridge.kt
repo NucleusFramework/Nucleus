@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_linux_widget"
 
@@ -15,6 +16,7 @@ private const val LIBRARY_NAME = "nucleus_tao_linux_widget"
  * Tao event-loop thread = Compose dispatcher thread).
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeTaoLinuxWidgetBridge {
     val isLoaded: Boolean =
         NativeLibraryLoader.load(
@@ -113,6 +115,7 @@ internal object NativeTaoLinuxWidgetBridge {
 
     /** Receives the toplevel GtkWindow's `draw` signal — see [nativeConnectToplevelDraw]. */
     interface ToplevelDrawCallback {
+        @NativeImageAccess(jni = true)
         fun onToplevelDraw()
     }
 
@@ -152,6 +155,7 @@ internal object NativeTaoLinuxWidgetBridge {
      */
     interface OverlayInputCallback {
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onEvent(
             type: Int,
             xLogical: Int,

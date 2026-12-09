@@ -1,0 +1,14 @@
+public abstract interface annotation class dev/nucleusframework/graalvm/annotations/NativeImageAccess : java/lang/annotation/Annotation {
+	public abstract fun jni ()Z
+	public abstract fun members ()[Ldev/nucleusframework/graalvm/annotations/NativeImageAccess$Member;
+}
+
+public final class dev/nucleusframework/graalvm/annotations/NativeImageAccess$Member : java/lang/Enum {
+	public static final field CONSTRUCTORS Ldev/nucleusframework/graalvm/annotations/NativeImageAccess$Member;
+	public static final field FIELDS Ldev/nucleusframework/graalvm/annotations/NativeImageAccess$Member;
+	public static final field METHODS Ldev/nucleusframework/graalvm/annotations/NativeImageAccess$Member;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/graalvm/annotations/NativeImageAccess$Member;
+	public static fun values ()[Ldev/nucleusframework/graalvm/annotations/NativeImageAccess$Member;
+}
+

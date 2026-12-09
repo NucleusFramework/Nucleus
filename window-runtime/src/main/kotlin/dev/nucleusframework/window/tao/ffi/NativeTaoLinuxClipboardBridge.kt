@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_linux_clipboard"
 
@@ -26,6 +27,7 @@ private const val LIBRARY_NAME = "nucleus_tao_linux_clipboard"
  * main thread (= Tao event-loop thread = Compose's `Dispatchers.Main`).
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeTaoLinuxClipboardBridge {
     val isLoaded: Boolean =
         NativeLibraryLoader.load(
@@ -50,6 +52,7 @@ internal object NativeTaoLinuxClipboardBridge {
      */
     interface BytesCallback {
         /** Called once, on the GTK main thread. */
+        @NativeImageAccess(jni = true)
         fun onBytes(bytes: ByteArray?)
     }
 

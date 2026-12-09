@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowExceptionHandler
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.WindowTransparencyMode
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.MacOSStyle
@@ -654,6 +655,7 @@ internal class TaoComposeSceneHost(
      */
     private inner class OutboundDragPump :
         dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge.DragPump {
+        @NativeImageAccess(jni = true)
         override fun pump() {
             // Schedule before draining, so the frame runs in this very drain
             // instead of waiting for the next tick.
@@ -690,6 +692,7 @@ internal class TaoComposeSceneHost(
             dev.nucleusframework.window.tao.dnd.TaoSceneDnD
                 .InboundState()
 
+        @NativeImageAccess(jni = true)
         override fun onDragData(
             nsView: Long,
             files: Array<String>?,
@@ -702,6 +705,7 @@ internal class TaoComposeSceneHost(
             )
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragEnter(
             nsView: Long,
             x: Int,
@@ -724,6 +728,7 @@ internal class TaoComposeSceneHost(
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragOver(
             nsView: Long,
             x: Int,
@@ -739,6 +744,7 @@ internal class TaoComposeSceneHost(
                 dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge.DROP_EFFECT_NONE
             }
 
+        @NativeImageAccess(jni = true)
         override fun onDragLeave(nsView: Long) {
             dev.nucleusframework.window.tao.TaoDnDDiagnostics
                 .log("onDragLeave")
@@ -746,6 +752,7 @@ internal class TaoComposeSceneHost(
                 .onDragLeave(node())
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDrop(
             nsView: Long,
             x: Int,

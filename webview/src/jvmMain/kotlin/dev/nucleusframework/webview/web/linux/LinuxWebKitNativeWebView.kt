@@ -3,6 +3,8 @@ package dev.nucleusframework.webview.web.linux
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import dev.nucleusframework.core.runtime.NucleusApp
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.permission.WebPermissionRequest
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewError
@@ -20,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * stays empty ([isCreated] is false).
  */
 @Suppress("TooManyFunctions") // One override per NativeWebView member, plus the Linux-only calls.
+@NativeImageAccess(members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal class LinuxWebKitNativeWebView(
     customUserAgent: String? = null,
     dataDirectory: String? = null,

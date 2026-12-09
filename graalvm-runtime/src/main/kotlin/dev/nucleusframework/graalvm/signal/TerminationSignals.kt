@@ -1,6 +1,7 @@
 package dev.nucleusframework.graalvm.signal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import kotlin.system.exitProcess
 
 /**
@@ -28,6 +29,7 @@ internal object TerminationSignals {
 
     /** Called from native code; never returns. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onTerminationSignal(signal: Int) {
         val status = SIGNAL_EXIT_BASE + signal
         try {

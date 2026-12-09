@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_windows_native_view"
 
@@ -14,12 +15,14 @@ private const val LIBRARY_NAME = "nucleus_tao_windows_native_view"
  *
  * Threading: every entry point must run on the owner HWND's UI thread.
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoWindowsOverlayBridge {
     val isLoaded: Boolean = NativeLibraryLoader.load(LIBRARY_NAME, NativeTaoWindowsOverlayBridge::class.java)
 
     interface OverlayEventCallback {
         /** [type] = 1 down, 2 up, 3 move. [button] = 0 none, 1 primary, 2 secondary, 3 middle. */
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onPointerEvent(
             type: Int,
             x: Float,
@@ -30,6 +33,7 @@ internal object NativeTaoWindowsOverlayBridge {
 
         /** WHEEL_DELTA-normalized scroll units. */
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onScroll(
             x: Float,
             y: Float,
@@ -41,6 +45,7 @@ internal object NativeTaoWindowsOverlayBridge {
     interface OverlayKeyCallback {
         /** [type] = 1 down, 2 up. Returns true if consumed. */
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onKeyEvent(
             type: Int,
             vkCode: Int,

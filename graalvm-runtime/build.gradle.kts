@@ -17,6 +17,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     compileOnly("org.graalvm.nativeimage:svm:25.0.5.1")
     implementation(project(":core-runtime"))
     implementation(project(":linux-hidpi"))
@@ -39,6 +40,7 @@ tasks.test {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_locale", "Compiles the CoreFoundation locale JNI bridge into macOS dylibs (arm64 + x64)")
 }
 

@@ -1,6 +1,7 @@
 package dev.nucleusframework.securestorage
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_secure_storage"
 
@@ -16,6 +17,7 @@ private const val ACCESSIBILITY_SHIFT = 8
  * One Kotlin wrapper per `external` entry point, hence the function count.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeSecureStorageBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeSecureStorageBridge::class.java)
 
