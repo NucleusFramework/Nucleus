@@ -2,6 +2,8 @@ package dev.nucleusframework.pdf
 
 import dev.nucleusframework.pdf.internal.PdfiumEngine
 import dev.nucleusframework.pdf.internal.PdfiumOpenException
+import dev.nucleusframework.pdf.internal.execute
+import dev.nucleusframework.pdf.internal.executeBytes
 import dev.nucleusframework.pdfium.PdfiumMemory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -10,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 
 /**
  * The one thread every [PdfDocument] calls PDFium from. PDFium is not thread-safe, and neither
@@ -17,29 +20,24 @@ import kotlinx.coroutines.withContext
  * enough: two documents rendering at once corrupt FreeType's heap.
  *
  * Calls to the raw `dev.nucleusframework.pdfium` functions made alongside [PdfDocument]s must
- * run here too (`withContext(PdfiumDispatcher) { … }`).
+ * run here too (`withContext(PdfiumDispatcher) { … }`, or [withPdfiumHandles]).
  */
 public val PdfiumDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
 /** Runs the fire-and-forget closes on [PdfiumDispatcher]. */
 private val closeScope = CoroutineScope(SupervisorJob() + PdfiumDispatcher)
 
-/**
- * A PDFium document on JVM, Android and iOS: the shared [PdfiumEngine], only ever touched on
- * [PdfiumDispatcher].
- */
-public actual class PdfDocument private constructor(
-    private val engine: PdfiumEngine,
-) : AutoCloseable {
-    public actual val pageCount: Int = engine.pageCount
+private suspend inline fun <T> onPdfium(crossinline block: () -> T): T = withContext(PdfiumDispatcher) { block() }
 
-    public actual val metadata: PdfMetadata = engine.metadata
+/** A PDFium document on JVM, Android and iOS: the shared [PdfiumEngine], only touched on [PdfiumDispatcher]. */
+internal class DirectPdfBackend(
+    val engine: PdfiumEngine,
+) : PdfBackend {
+    override val id: Int = engine.id
 
-    /** The size of page [pageIndex] in points; zero for a page that does not exist or a closed document. */
-    public actual suspend fun pageSize(pageIndex: Int): PageSize = onPdfium { engine.pageSize(pageIndex) }
+    override suspend fun pageSize(pageIndex: Int): PageSize = onPdfium { engine.pageSize(pageIndex) }
 
-    /** Page [pageIndex] at [widthPx] × [heightPx] pixels, or null when it cannot be rendered. */
-    public actual suspend fun renderPage(
+    override suspend fun renderPage(
         pageIndex: Int,
         widthPx: Int,
         heightPx: Int,
@@ -51,13 +49,14 @@ public actual class PdfDocument private constructor(
             val pixels = PdfiumMemory.alloc(size)
             if (pixels == 0L) return@onPdfium null
             try {
+                val full = quality == RenderQuality.FULL
                 if (!engine.render(
                         pageIndex,
                         pixels,
                         widthPx,
                         heightPx,
                         widthPx * BYTES_PER_PIXEL,
-                        quality == RenderQuality.FULL,
+                        full,
                         rgba = true,
                     )
                 ) {
@@ -70,70 +69,91 @@ public actual class PdfDocument private constructor(
         }
     }
 
-    /**
-     * Renders page [pageIndex] straight into memory [render] owns, with no copy: [render] gets a
-     * function that draws the page at an address (`pixels`, `stride` bytes per row, R,G,B,A when
-     * `rgba`, else B,G,R,A) and returns whether it did. Runs on [PdfiumDispatcher]; null when the
-     * document is closed.
-     */
-    @InternalNucleusPdfApi
-    public suspend fun <T : Any> renderPageInto(
-        pageIndex: Int,
-        widthPx: Int,
-        heightPx: Int,
-        quality: RenderQuality,
-        render: (draw: (pixels: Long, stride: Int, rgba: Boolean) -> Boolean) -> T?,
-    ): T? =
-        onPdfium {
-            if (engine.isClosed) return@onPdfium null
-            render { pixels, stride, rgba ->
-                engine.render(pageIndex, pixels, widthPx, heightPx, stride, quality == RenderQuality.FULL, rgba)
-            }
-        }
+    override suspend fun pageText(pageIndex: Int): String = onPdfium { engine.pageText(pageIndex) }
 
-    /** The text of page [pageIndex], as PDFium extracts it; empty when there is none. */
-    public actual suspend fun pageText(pageIndex: Int): String = onPdfium { engine.pageText(pageIndex) }
+    override suspend fun pageTextLayout(pageIndex: Int): PageTextLayout = onPdfium { engine.pageTextLayout(pageIndex) }
 
-    /** The characters and line rectangles of page [pageIndex] with their boxes. */
-    public actual suspend fun pageTextLayout(pageIndex: Int): PageTextLayout =
-        onPdfium { engine.pageTextLayout(pageIndex) }
+    override suspend fun pageLinks(pageIndex: Int): PageLinks = onPdfium { engine.pageLinks(pageIndex) }
 
-    /** The links of page [pageIndex]: annotations and URLs detected in the text. */
-    public actual suspend fun pageLinks(pageIndex: Int): PageLinks = onPdfium { engine.pageLinks(pageIndex) }
+    override suspend fun call(request: PdfRequest): JsonElement = onPdfium { engine.execute(request) }
 
-    actual override fun close() {
+    override suspend fun callBytes(request: PdfRequest): ByteArray? = onPdfium { engine.executeBytes(request) }
+
+    override fun close() {
         closeScope.launch { engine.close() }
     }
+}
 
-    private suspend inline fun <T> onPdfium(crossinline block: () -> T): T = withContext(PdfiumDispatcher) { block() }
-
-    internal companion object {
-        suspend fun open(
-            bytes: ByteArray,
-            password: String?,
-        ): PdfDocument {
-            // withContext drops its result when the caller is cancelled while the block runs:
-            // the document the PDFium thread opened must then be closed here, or the native
-            // document and its copy of the bytes leak. Hence the capture inside the block.
-            var opened: PdfDocument? = null
-            try {
-                return withContext(PdfiumDispatcher) {
-                    val engine =
-                        try {
-                            PdfiumEngine.open(bytes, password)
-                        } catch (
-                            @Suppress("SwallowedException") e: PdfiumOpenException,
-                        ) {
-                            // The code is all there is to it: mapped to the public exceptions.
-                            throw openError(e.code)
-                        }
-                    PdfDocument(engine).also { opened = it }
-                }
-            } catch (e: CancellationException) {
-                opened?.close()
-                throw e
-            }
+/**
+ * Renders page [pageIndex] straight into memory [render] owns, with no copy: [render] gets a
+ * function that draws the page at an address (`pixels`, `stride` bytes per row, R,G,B,A when
+ * `rgba`, else B,G,R,A) and returns whether it did. Runs on [PdfiumDispatcher]; null when the
+ * document is closed.
+ */
+@InternalNucleusPdfApi
+public suspend fun <T : Any> PdfDocument.renderPageInto(
+    pageIndex: Int,
+    widthPx: Int,
+    heightPx: Int,
+    quality: RenderQuality,
+    render: (draw: (pixels: Long, stride: Int, rgba: Boolean) -> Boolean) -> T?,
+): T? {
+    val engine = (backend as DirectPdfBackend).engine
+    return onPdfium {
+        if (engine.isClosed) return@onPdfium null
+        render { pixels, stride, rgba ->
+            engine.render(pageIndex, pixels, widthPx, heightPx, stride, quality == RenderQuality.FULL, rgba)
         }
+    }
+}
+
+/**
+ * Runs [block] on [PdfiumDispatcher] with this document's raw PDFium handles, for the generated
+ * `dev.nucleusframework.pdfium` functions [PdfDocument] does not wrap: `document` is its
+ * `FPDF_DOCUMENT`, `form` its `FPDF_FORMHANDLE` (0 when PDFium refused the form environment).
+ * Both are 0 once the document is closed. Do not close them, nor keep them past [block]; pages
+ * [block] loads are its own to close. Call [refreshAfterRawEdit] after changing pages.
+ */
+public suspend fun <T> PdfDocument.withPdfiumHandles(block: (document: Long, form: Long) -> T): T {
+    val engine = (backend as DirectPdfBackend).engine
+    return onPdfium { block(engine.doc, if (engine.isClosed) 0L else engine.form) }
+}
+
+/**
+ * Drops every page the document has cached and reads its page count again: what raw calls in
+ * [withPdfiumHandles] that add, remove or change pages need before the next render.
+ */
+public suspend fun PdfDocument.refreshAfterRawEdit() {
+    val engine = (backend as DirectPdfBackend).engine
+    val count =
+        onPdfium {
+            if (!engine.isClosed) engine.pagesChanged()
+            engine.pageCount
+        }
+    syncPageCount(count)
+}
+
+private suspend fun wrap(open: () -> PdfiumEngine): PdfDocument {
+    // withContext drops its result when the caller is cancelled while the block runs: the
+    // document the PDFium thread opened must then be closed here, or the native document and its
+    // copy of the bytes leak. Hence the capture inside the block.
+    var opened: PdfDocument? = null
+    try {
+        return withContext(PdfiumDispatcher) {
+            val engine =
+                try {
+                    open()
+                } catch (
+                    @Suppress("SwallowedException") e: PdfiumOpenException,
+                ) {
+                    // The code is all there is to it: mapped to the public exceptions.
+                    throw openError(e.code)
+                }
+            PdfDocument(DirectPdfBackend(engine), engine.pageCount, engine.metadata).also { opened = it }
+        }
+    } catch (e: CancellationException) {
+        opened?.close()
+        throw e
     }
 }
 
@@ -141,6 +161,9 @@ public actual class PdfDocument private constructor(
 public actual suspend fun openPdfDocument(
     bytes: ByteArray,
     password: String?,
-): PdfDocument = PdfDocument.open(bytes, password)
+): PdfDocument = wrap { PdfiumEngine.open(bytes, password) }
+
+/** A new, empty document. */
+public actual suspend fun createPdfDocument(): PdfDocument = wrap { PdfiumEngine.create() }
 
 private const val BYTES_PER_PIXEL = 4

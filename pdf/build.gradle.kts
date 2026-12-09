@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 // See docs/internals/pdf.md.
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinxSerialization)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.vanniktechMavenPublish)
 }
@@ -108,6 +109,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            // The public model types are @Serializable: one shape for the web worker's JSON.
+            api(libs.kotlinx.serialization.json)
             implementation(libs.coroutines.core)
         }
         named("directMain") {
@@ -126,6 +129,10 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.coroutines.android)
+        }
+        jsTest.dependencies {
+            // PdfiumRawWebTest: the raw bindings on the page's own pdfium.wasm.
+            implementation(project(":pdfium"))
         }
         webMain {
             resources.srcDir(layout.buildDirectory.dir("generated/pdfiumWeb/resources"))
@@ -203,7 +210,12 @@ val generatePdfiumWeb =
                 |export function initPdfium(config) {
                 |    return new Promise((resolve, reject) => {
                 |        const Module = Object.assign({}, config, {
-                |            onRuntimeInitialized() { resolve(Module); },
+                |            onRuntimeInitialized() {
+                |                // Function pointers PDFium hands over (TimerCallback, a font info's methods) are
+                |                // called through the table; the glue keeps its accessor to itself.
+                |                Module.getWasmTableEntry = (0, eval)('getWasmTableEntry');
+                |                resolve(Module);
+                |            },
                 |            onAbort(reason) { reject(new Error('pdfium aborted: ' + reason)); },
                 |        });
                 |        globalThis.Module = Module;

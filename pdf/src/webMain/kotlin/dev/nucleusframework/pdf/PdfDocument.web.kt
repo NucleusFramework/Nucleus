@@ -3,6 +3,7 @@
 
 package dev.nucleusframework.pdf
 
+import kotlinx.serialization.json.JsonElement
 import org.khronos.webgl.ArrayBuffer
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.js.ExperimentalWasmJsInterop
@@ -14,19 +15,17 @@ import kotlin.js.ExperimentalWasmJsInterop
  * render is in flight. Everything here is a thin [awaitTyped] bridge from Kotlin suspension
  * onto the RPC promises the worker returns.
  */
-public actual class PdfDocument internal constructor(
+internal class WebPdfBackend(
     private val docPtr: Int,
-    public actual val pageCount: Int,
-    public actual val metadata: PdfMetadata,
-) : AutoCloseable {
-    /** The size of page [pageIndex] in points; zero for a page that does not exist or a closed document. */
-    public actual suspend fun pageSize(pageIndex: Int): PageSize {
+) : PdfBackend {
+    override val id: Int get() = docPtr
+
+    override suspend fun pageSize(pageIndex: Int): PageSize {
         val r = pageSize(docPtr, pageIndex).awaitTyped<PageSizeResult>()
         return PageSize(r.widthPoints, r.heightPoints)
     }
 
-    /** Page [pageIndex] at [widthPx] × [heightPx] pixels, or null when it cannot be rendered. */
-    public actual suspend fun renderPage(
+    override suspend fun renderPage(
         pageIndex: Int,
         widthPx: Int,
         heightPx: Int,
@@ -36,13 +35,7 @@ public actual class PdfDocument internal constructor(
         return PdfBitmap(widthPx, heightPx, pixels.toByteArray())
     }
 
-    /**
-     * Renders page [pageIndex] into a buffer the worker transferred (no copy on the way):
-     * [widthPx] × [heightPx] pixels, B,G,R,A, no row padding. Null when the page cannot be
-     * rendered.
-     */
-    @InternalNucleusPdfApi
-    public suspend fun renderPageBuffer(
+    suspend fun renderBuffer(
         pageIndex: Int,
         widthPx: Int,
         heightPx: Int,
@@ -68,12 +61,9 @@ public actual class PdfDocument internal constructor(
         }
     }
 
-    /** The text of page [pageIndex], as PDFium extracts it; empty when there is none. */
-    public actual suspend fun pageText(pageIndex: Int): String =
-        pageText(docPtr, pageIndex).awaitTyped<TextResult>().text
+    override suspend fun pageText(pageIndex: Int): String = pageText(docPtr, pageIndex).awaitTyped<TextResult>().text
 
-    /** The characters and line rectangles of page [pageIndex] with their boxes. */
-    public actual suspend fun pageTextLayout(pageIndex: Int): PageTextLayout {
+    override suspend fun pageTextLayout(pageIndex: Int): PageTextLayout {
         val r = pageTextLayout(docPtr, pageIndex).awaitTyped<TextLayoutResult>()
         val size = PageSize(r.widthPoints, r.heightPoints)
         val rectBoxes = r.rectBoxes.toSharedFloatArray()
@@ -83,8 +73,7 @@ public actual class PdfDocument internal constructor(
         return PageTextLayout(pageIndex, size, rectBoxes, rectTexts, charCodepoints, charBoxes)
     }
 
-    /** The links of page [pageIndex]: annotations and URLs detected in the text. */
-    public actual suspend fun pageLinks(pageIndex: Int): PageLinks {
+    override suspend fun pageLinks(pageIndex: Int): PageLinks {
         val r = pageLinks(docPtr, pageIndex).awaitTyped<PageLinksResult>()
         val size = PageSize(r.widthPoints, r.heightPoints)
         val boxes = r.boxes.toSharedFloatArray()
@@ -106,7 +95,22 @@ public actual class PdfDocument internal constructor(
         return buildPageLinks(pageIndex, size, annotationLinks, webLinks)
     }
 
-    actual override fun close() {
+    override suspend fun call(request: PdfRequest): JsonElement {
+        val text =
+            callWorker(
+                docPtr,
+                PdfRequest.json.encodeToString(PdfRequest.serializer(), request),
+            ).awaitTyped<CallResult>().json
+        return PdfRequest.json.parseToJsonElement(text)
+    }
+
+    override suspend fun callBytes(request: PdfRequest): ByteArray? =
+        callWorkerBytes(docPtr, PdfRequest.json.encodeToString(PdfRequest.serializer(), request))
+            .awaitTyped<BytesResult>()
+            .bytes
+            ?.toByteArray()
+
+    override fun close() {
         // Fire-and-forget; the worker closes the document and frees its bytes.
         closeDocument(docPtr)
     }
@@ -122,6 +126,19 @@ public actual class PdfDocument internal constructor(
         const val FPDF_REVERSE_BYTE_ORDER: Int = 0x10
     }
 }
+
+/**
+ * Renders page [pageIndex] into a buffer the worker transferred (no copy on the way):
+ * [widthPx] × [heightPx] pixels, B,G,R,A, no row padding. Null when the page cannot be
+ * rendered.
+ */
+@InternalNucleusPdfApi
+public suspend fun PdfDocument.renderPageBuffer(
+    pageIndex: Int,
+    widthPx: Int,
+    heightPx: Int,
+    quality: RenderQuality,
+): ArrayBuffer? = (backend as WebPdfBackend).renderBuffer(pageIndex, widthPx, heightPx, quality)
 
 /** Opens [bytes] as a PDF document; see the common declaration for the errors it throws. */
 public actual suspend fun openPdfDocument(
@@ -142,8 +159,16 @@ public actual suspend fun openPdfDocument(
         ) {
             throw e.toOpenException()
         }
+    return r.toDocument()
+}
+
+/** A new, empty document, in the worker. */
+public actual suspend fun createPdfDocument(): PdfDocument = createDocument().awaitTyped<OpenResult>().toDocument()
+
+private fun OpenResult.toDocument(): PdfDocument {
+    val r = this
     return PdfDocument(
-        docPtr = r.doc,
+        backend = WebPdfBackend(r.doc),
         pageCount = r.pageCount,
         metadata =
             PdfMetadata(

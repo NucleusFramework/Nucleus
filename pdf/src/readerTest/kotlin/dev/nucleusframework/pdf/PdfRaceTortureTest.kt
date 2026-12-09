@@ -232,8 +232,11 @@ class PdfRaceTortureTest {
             assertFailsWith<PdfPasswordException> { openPdfDocument(EncryptedPdf.bytes, null) }
             assertFailsWith<PdfPasswordException> { openPdfDocument(EncryptedPdf.bytes, "") }
             repeat(Torture.iterations(20)) {
-                val wrong = EncryptedPdf.PASSWORD.dropLast(1) + random.nextInt(0, 0x10000).toChar()
-                if (wrong != EncryptedPdf.PASSWORD) {
+                val last = random.nextInt(0, 0x10000).toChar()
+                val wrong = EncryptedPdf.PASSWORD.dropLast(1) + last
+                // A standard handler up to R4 compares Latin-1 bytes: PDFium narrows a character to
+                // its low byte, so U+xx74 opens a document whose password ends in 't' (0x74).
+                if (last.code and 0xFF != EncryptedPdf.PASSWORD.last().code) {
                     assertFailsWith<PdfPasswordException> { openPdfDocument(EncryptedPdf.bytes, wrong) }
                 }
             }

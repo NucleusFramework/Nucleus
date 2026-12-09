@@ -18,8 +18,6 @@ import dev.nucleusframework.pdfium.FPDFBitmap_BGRA
 import dev.nucleusframework.pdfium.FPDFBitmap_CreateEx
 import dev.nucleusframework.pdfium.FPDFBitmap_Destroy
 import dev.nucleusframework.pdfium.FPDFBitmap_FillRect
-import dev.nucleusframework.pdfium.FPDFDOC_ExitFormFillEnvironment
-import dev.nucleusframework.pdfium.FPDFDOC_InitFormFillEnvironment
 import dev.nucleusframework.pdfium.FPDFDest_GetDestPageIndex
 import dev.nucleusframework.pdfium.FPDFLink_CloseWebLinks
 import dev.nucleusframework.pdfium.FPDFLink_CountRects
@@ -43,6 +41,7 @@ import dev.nucleusframework.pdfium.FPDFText_LoadPage
 import dev.nucleusframework.pdfium.FPDF_ANNOT
 import dev.nucleusframework.pdfium.FPDF_CloseDocument
 import dev.nucleusframework.pdfium.FPDF_ClosePage
+import dev.nucleusframework.pdfium.FPDF_CreateNewDocument
 import dev.nucleusframework.pdfium.FPDF_ERR_FORMAT
 import dev.nucleusframework.pdfium.FPDF_FFLDraw
 import dev.nucleusframework.pdfium.FPDF_GetLastError
@@ -82,11 +81,24 @@ internal class PdfiumOpenException(
  * links, a failed render.
  */
 internal class PdfiumEngine private constructor(
-    private var doc: Long,
-    private val form: Long,
+    doc: Long,
     private val bytes: Long,
 ) {
-    val pageCount: Int = FPDF_GetPageCount(doc).coerceAtLeast(0)
+    /** `FPDF_DOCUMENT`; 0 once closed. */
+    var doc: Long = doc
+        private set
+
+    /** This document's id in [byId], how requests name it (the web's worker, imports). */
+    val id: Int = nextId++
+
+    /** The form fill environment (`FPDF_FORMHANDLE`), with its callbacks' state. */
+    internal val forms: PdfiumForms = PdfiumForms(this)
+
+    val form: Long get() = forms.handle
+
+    /** Changes when pages are inserted, deleted or imported. */
+    var pageCount: Int = FPDF_GetPageCount(doc).coerceAtLeast(0)
+        private set
 
     val metadata: PdfMetadata =
         PdfMetadata(
@@ -107,7 +119,13 @@ internal class PdfiumEngine private constructor(
      */
     private val openPages = LinkedHashMap<Int, Page>()
 
-    private class Page(
+    private fun start() {
+        byId[id] = this
+        forms.open()
+    }
+
+    internal class Page(
+        val index: Int,
         val handle: Long,
     ) {
         /** Loaded on the first text call, closed with the page. */
@@ -144,10 +162,7 @@ internal class PdfiumEngine private constructor(
             FPDF_RenderPageBitmap(bitmap, page.handle, 0, 0, width, height, 0, flags)
             // Widget appearances (fields, signatures) live in the form layer, drawn on top.
             if (annotations && form != 0L) {
-                if (!page.formLoaded) {
-                    FORM_OnAfterLoadPage(page.handle, form)
-                    page.formLoaded = true
-                }
+                formPage(page)
                 FPDF_FFLDraw(form, bitmap, page.handle, 0, 0, width, height, 0, flags)
             }
         } finally {
@@ -237,14 +252,38 @@ internal class PdfiumEngine private constructor(
         openPages.values.forEach(::closePage)
         openPages.clear()
         // The form environment dereferences its document: it goes first.
-        if (form != 0L) FPDFDOC_ExitFormFillEnvironment(form)
+        forms.close()
         FPDF_CloseDocument(doc)
         doc = 0L
+        byId.remove(id)
         // PDFium read the bytes lazily for the document's whole life.
-        PdfiumMemory.free(bytes)
+        if (bytes != 0L) PdfiumMemory.free(bytes)
     }
 
-    private fun page(pageIndex: Int): Page? {
+    /** The loaded page whose handle is [handle], for the form callbacks. */
+    internal fun openPageIndex(handle: Long): Int = openPages.values.firstOrNull { it.handle == handle }?.index ?: -1
+
+    /** Makes sure the form layer knows [page] (needed before drawing or sending it events). */
+    internal fun formPage(page: Page) {
+        if (!page.formLoaded && form != 0L) {
+            FORM_OnAfterLoadPage(page.handle, form)
+            page.formLoaded = true
+        }
+    }
+
+    /** Drops page [pageIndex] from the cache: the next use reloads it, its text and links. */
+    internal fun invalidatePage(pageIndex: Int) {
+        openPages.remove(pageIndex)?.let(::closePage)
+    }
+
+    /** After pages moved: every cached page is closed and the count read again. */
+    internal fun pagesChanged() {
+        openPages.values.forEach(::closePage)
+        openPages.clear()
+        pageCount = FPDF_GetPageCount(doc).coerceAtLeast(0)
+    }
+
+    internal fun page(pageIndex: Int): Page? {
         if (doc == 0L || pageIndex !in 0 until pageCount) return null
         openPages.remove(pageIndex)?.let { page ->
             openPages[pageIndex] = page // Most recently used last.
@@ -252,7 +291,7 @@ internal class PdfiumEngine private constructor(
         }
         val handle = FPDF_LoadPage(doc, pageIndex)
         if (handle == 0L) return null
-        val page = Page(handle)
+        val page = Page(pageIndex, handle)
         openPages[pageIndex] = page
         if (openPages.size > OPEN_PAGES) {
             val eldest = openPages.keys.first()
@@ -267,15 +306,15 @@ internal class PdfiumEngine private constructor(
         FPDF_ClosePage(page.handle)
     }
 
-    private fun textPage(page: Page): Long {
+    internal fun textPage(page: Page): Long {
         if (page.text == 0L) page.text = FPDFText_LoadPage(page.handle)
         return page.text
     }
 
-    private fun sizeOf(page: Page): PageSize =
+    internal fun sizeOf(page: Page): PageSize =
         PageSize(FPDF_GetPageWidthF(page.handle), FPDF_GetPageHeightF(page.handle))
 
-    private fun metaText(tag: String): String? {
+    internal fun metaText(tag: String): String? {
         val tagPointer = PdfiumMemory.allocUtf8(tag)
         try {
             val bytes = FPDF_GetMetaText(doc, tagPointer, 0L, 0L)
@@ -345,7 +384,7 @@ internal class PdfiumEngine private constructor(
     }
 
     /** A URI action's target: a NUL-terminated 7-bit ASCII byte string, per the PDF specification. */
-    private fun uriPath(action: Long): String? {
+    internal fun uriPath(action: Long): String? {
         val bytes = FPDFAction_GetURIPath(doc, action, 0L, 0L)
         if (bytes <= 1L || bytes > Int.MAX_VALUE) return null
         return PdfiumMemory.withAlloc(bytes.toInt()) { buffer ->
@@ -404,33 +443,34 @@ internal class PdfiumEngine private constructor(
 
     internal companion object {
         private const val BYTES_PER_PIXEL = 4
-        private const val UTF16 = 2
+        const val UTF16 = 2
         private const val OPEN_PAGES = 4
 
         /** Room for 4 doubles, or an int + a pointer + an FS_RECTF. */
-        private const val SCRATCH = 32
+        const val SCRATCH = 32
 
         /** `FPDFBitmap_FillRect`'s color, 0xAARRGGBB: opaque white. */
         private const val WHITE = 0xFFFFFFFFL
 
-        /** Bytes for an `FPDF_FORMFILLINFO`, generously: version 2 is ~45 pointers. */
-        private const val FORM_FILL_INFO_SIZE = 1024
+        private var initialized = false
+        private var nextId = 1
 
-        /**
-         * Read-only widget rendering needs no callback: PDFium accepts an all-null info struct
-         * (version 2). It must outlive every form handle and holds no per-document state, so
-         * there is one, never freed.
-         */
-        private var formFillInfo = 0L
+        /** The open documents, by [id]. */
+        val byId: MutableMap<Int, PdfiumEngine> = HashMap()
 
-        private fun ensureInitialized() {
-            if (formFillInfo != 0L) return
+        fun ensureInitialized() {
+            if (initialized) return
             PdfiumLibrary.ensureLoaded()
             FPDF_InitLibrary()
-            val info = PdfiumMemory.alloc(FORM_FILL_INFO_SIZE)
-            check(info != 0L) { "Out of native memory" }
-            PdfiumMemory.setInt(info, 2) // FPDF_FORMFILLINFO.version
-            formFillInfo = info
+            initialized = true
+        }
+
+        /** A new, empty document (`FPDF_CreateNewDocument`). */
+        fun create(): PdfiumEngine {
+            ensureInitialized()
+            val doc = FPDF_CreateNewDocument()
+            check(doc != 0L) { "PDFium could not create a document" }
+            return PdfiumEngine(doc, 0L).also { it.start() }
         }
 
         /**
@@ -458,8 +498,7 @@ internal class PdfiumEngine private constructor(
                 PdfiumMemory.free(bytes)
                 throw PdfiumOpenException(code)
             }
-            val form = FPDFDOC_InitFormFillEnvironment(doc, formFillInfo)
-            return PdfiumEngine(doc, form, bytes)
+            return PdfiumEngine(doc, bytes).also { it.start() }
         }
 
         /**
@@ -467,10 +506,10 @@ internal class PdfiumEngine private constructor(
          * text, or right before the terminator, is a real character (a <00> glyph), and dropping
          * it would shift every index after it.
          */
-        private fun withoutTerminator(text: String): String = if (text.endsWith('\u0000')) text.dropLast(1) else text
+        fun withoutTerminator(text: String): String = if (text.endsWith('\u0000')) text.dropLast(1) else text
 
         /** Reads [into].size little-endian doubles at [pointer], with one copy. */
-        private fun readDoubles(
+        fun readDoubles(
             pointer: Long,
             into: DoubleArray,
         ) {

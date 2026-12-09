@@ -3,10 +3,14 @@
 
 package dev.nucleusframework.pdf.worker
 
+import dev.nucleusframework.pdf.PdfRequest
 import dev.nucleusframework.pdf.internal.PdfiumEngine
 import dev.nucleusframework.pdf.internal.PdfiumOpenException
+import dev.nucleusframework.pdf.internal.execute
+import dev.nucleusframework.pdf.internal.executeBytes
 import dev.nucleusframework.pdfium.PdfiumMemory
 import dev.nucleusframework.pdfium.PdfiumWasm
+import kotlinx.serialization.json.JsonNull
 import kotlin.js.Promise
 
 // The Web Worker behind every web PdfDocument (pdfium_worker.mjs): this module's own js build,
@@ -36,8 +40,8 @@ public fun main() {
     }
 }
 
-private val documents = HashMap<Int, PdfiumEngine>()
-private var nextDocument = 1
+/** The open documents: PdfiumEngine's own registry, so imports find their source by id. */
+private val documents: MutableMap<Int, PdfiumEngine> get() = PdfiumEngine.byId
 
 private fun answer(request: dynamic) {
     val id = request.id
@@ -63,11 +67,12 @@ private fun handle(
     transfer: MutableList<dynamic>,
 ): dynamic {
     if (op == "open") return open(args)
+    if (op == "create") return describe(PdfiumEngine.create())
     val document = documents[args.doc as Int]
     val pageIndex = (args.pageIndex ?: 0) as Int
     return when (op) {
         "close" -> {
-            documents.remove(args.doc as Int)?.close()
+            documents[args.doc as Int]?.close() // removes itself from the registry
             js("({})")
         }
         "pageSize" -> pageSize(document, pageIndex)
@@ -75,6 +80,17 @@ private fun handle(
         "text" -> obj("text", document?.pageText(pageIndex) ?: "")
         "layout" -> layout(document, pageIndex, transfer)
         "links" -> links(document, pageIndex, transfer)
+        "call" -> {
+            val request = PdfRequest.json.decodeFromString(PdfRequest.serializer(), args.json as String)
+            obj("json", (document?.execute(request) ?: JsonNull).toString())
+        }
+        "callBytes" -> {
+            val request = PdfRequest.json.decodeFromString(PdfRequest.serializer(), args.json as String)
+            val bytes = document?.executeBytes(request)
+            val buffer = bytes?.asDynamic()?.buffer
+            if (buffer != null) transfer.add(buffer)
+            obj("bytes", buffer)
+        }
         else -> throw IllegalArgumentException("unknown op: $op")
     }
 }
@@ -90,9 +106,11 @@ private fun open(args: dynamic): dynamic {
             // PdfDocument.web.kt maps the code back to the exceptions of the other platforms.
             throw IllegalStateException("PDFium refused to open document (err=${e.code})")
         }
-    val id = nextDocument++
-    documents[id] = engine
-    val result = obj("doc", id)
+    return describe(engine)
+}
+
+private fun describe(engine: PdfiumEngine): dynamic {
+    val result = obj("doc", engine.id)
     result.pageCount = engine.pageCount
     result.title = engine.metadata.title
     result.author = engine.metadata.author

@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 // its own linked executable (its resources would depend on its own link). See docs/internals/pdf.md.
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinxSerialization)
 }
 
 val pdf = rootProject.layout.projectDirectory.dir("pdf/src")
@@ -28,6 +29,7 @@ kotlin {
             kotlin.exclude("**/dev/nucleusframework/pdf/PdfDocument.kt")
             dependencies {
                 implementation(project(":pdfium"))
+                implementation(libs.kotlinx.serialization.json)
             }
         }
     }
