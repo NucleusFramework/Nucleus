@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.nucleusframework.mediaplayer.subtitle.ComposeSubtitleLayer
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleFileLayer
 import androidx.compose.foundation.text.BasicText as Text
 
 /**
@@ -27,12 +27,11 @@ internal fun VideoSurfaceLayout(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         video()
         if (playerState.hasMedia && playerState.subtitlesEnabled && playerState.currentSubtitleTrack != null) {
-            ComposeSubtitleLayer(
+            SubtitleFileLayer(
                 currentTimeMs = (playerState.currentTime * MILLIS).toLong(),
-                durationMs = (playerState.duration * MILLIS).toLong(),
                 isPlaying = playerState.isPlaying,
                 subtitleTrack = playerState.currentSubtitleTrack,
-                subtitlesEnabled = playerState.subtitlesEnabled,
+                videoAspectRatio = playerState.aspectRatio,
                 textStyle = playerState.subtitleTextStyle,
                 backgroundColor = playerState.subtitleBackgroundColor,
             )

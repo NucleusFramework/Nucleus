@@ -5,73 +5,40 @@ import com.kdroid.androidcontextprovider.ContextProvider
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * Android implementation of the loadSubtitleContent function.
- * Loads subtitle content from a local file or a remote URL.
- *
- * @param src The source URI of the subtitle file
- * @return The content of the subtitle file as a string
- */
-private val androidVideoLogger = TaggedLogger("AndroidSubtitleLoader")
+private val androidSubtitleLogger = TaggedLogger("AndroidSubtitleLoader")
 
-internal actual suspend fun loadSubtitleContent(src: String): String =
+/**
+ * Reads a subtitle file from an HTTP(S) URL, a `content:` or `file:` URI or a path; empty when
+ * it fails.
+ */
+internal actual suspend fun loadSubtitleBytes(src: String): ByteArray =
     withContext(Dispatchers.IO) {
         try {
             when {
-                // Handle HTTP/HTTPS URLs
                 src.startsWith("http://") || src.startsWith("https://") -> {
-                    val url = URL(src)
-                    val connection = url.openConnection() as HttpURLConnection
-                    connection.connectTimeout = 10000
-                    connection.readTimeout = 10000
-
-                    val reader = BufferedReader(InputStreamReader(connection.inputStream))
-                    val content = reader.use { it.readText() }
-                    connection.disconnect()
-                    content
-                }
-
-                // Handle content:// URIs
-                src.startsWith("content://") -> {
-                    val context = ContextProvider.getContext()
-                    val uri = Uri.parse(src)
-                    context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                        inputStream.bufferedReader().use { it.readText() }
-                    } ?: ""
-                }
-
-                // Handle file:// URIs or local file paths
-                else -> {
-                    val context = ContextProvider.getContext()
-                    val uri =
-                        if (src.startsWith("file://")) {
-                            Uri.parse(src)
-                        } else {
-                            Uri.fromFile(java.io.File(src))
-                        }
-
+                    val connection = URL(src).openConnection() as HttpURLConnection
+                    connection.connectTimeout = TIMEOUT_MS
+                    connection.readTimeout = TIMEOUT_MS
                     try {
-                        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                            inputStream.bufferedReader().use { it.readText() }
-                        } ?: ""
-                    } catch (e: Exception) {
-                        // Fallback to direct file access if content resolver fails
-                        try {
-                            java.io.File(src).readText()
-                        } catch (e2: Exception) {
-                            androidVideoLogger.e { "Failed to load subtitle file: ${e2.message}" }
-                            ""
-                        }
+                        connection.inputStream.use { it.readBytes() }
+                    } finally {
+                        connection.disconnect()
                     }
                 }
+                src.startsWith("content://") || src.startsWith("file://") -> {
+                    val resolver = ContextProvider.getContext().contentResolver
+                    resolver.openInputStream(Uri.parse(src))?.use { it.readBytes() } ?: ByteArray(0)
+                }
+                else -> File(src).readBytes()
             }
         } catch (e: Exception) {
-            androidVideoLogger.e { "Error loading subtitle content: ${e.message}" }
-            ""
+            androidSubtitleLogger.e { "Failed to load subtitle file $src: ${e.message}" }
+            ByteArray(0)
         }
     }
+
+private const val TIMEOUT_MS = 10_000

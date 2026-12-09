@@ -9,7 +9,7 @@ Full license texts are in [`licenses/`](licenses/):
 
 | File | Applies to |
 |------|------------|
-| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`) |
+| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`), AndroidX Media3 (derived source in `media-player`) |
 | [`licenses/LICENSE-MIT-accesskit.txt`](licenses/LICENSE-MIT-accesskit.txt) | AccessKit crates (MIT option) |
 | [`licenses/LICENSE-BSD-3-Clause-angle.txt`](licenses/LICENSE-BSD-3-Clause-angle.txt) | ANGLE runtime libraries and EGL/KHR headers |
 | [`licenses/LICENSE-MIT-robius.txt`](licenses/LICENSE-MIT-robius.txt) | `robius-share` (derived source in `share`), `robius-authentication` (derived source in `authentication`) |
@@ -20,7 +20,7 @@ Full license texts are in [`licenses/`](licenses/):
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
-`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview`, the desktop JAR of
+`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview`, the desktop JAR of `nucleus.media-player`, the desktop JAR of
 `nucleus.pdfium` and the AAR of `nucleus.pdfium-android` (PDFium's notices only, under
 `META-INF/licenses/pdfium/`) and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
@@ -253,6 +253,28 @@ PDFium links third-party libraries whose notices travel with it, one file each i
 [`licenses/pdfium/`](licenses/pdfium/): Abseil, AGG 2.3, fast_float, FreeType, ICU, Little CMS,
 libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf, zlib, and on Android Catapult,
 cpu_features and libunwind. `pdfium-binaries.txt` is the MIT license of bblanchon's build scripts.
+
+---
+
+## 12. AndroidX Media3 subtitle parsers — derived source (Apache-2.0)
+
+The subtitle parsers of `media-player` are Kotlin ports of Media3's, under the
+`dev.nucleusframework.mediaplayer.subtitle` package:
+
+| Nucleus path | Derived from (Media3 1.10.1) |
+|--------------|------------------------------|
+| `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/Ssa*.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/ssa/**` |
+| `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/Ttml*.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/ttml/**` |
+| `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/PgsParser.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/pgs/PgsParser.java` |
+| `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/Cea608Decoder.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/cea/Cea608Decoder.java` |
+
+Changes: translated to Kotlin common code (no Android types: our own cue, span and layout model,
+a small XML reader in place of `XmlPullParser`), one cue per event instead of time slices, the
+`.sup` and Scenarist SCC file framing added, image (TTML), ruby and vertical text dropped.
+
+- Project: AndroidX Media — https://github.com/androidx/media
+- License: Apache-2.0 — [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt)
+- Copyright (C) The Android Open Source Project
 
 ---
 

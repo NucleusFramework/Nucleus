@@ -118,8 +118,8 @@ public object SrtParser {
     public suspend fun loadFromUrl(url: String): SubtitleCueList =
         withContext(Dispatchers.Default) {
             try {
-                // Use the platform-specific loadSubtitleContent function to fetch the content
-                val content = loadSubtitleContent(url)
+                // Fetch the file with the platform loader, then decode its text
+                val content = decodeSubtitleText(loadSubtitleBytes(url))
                 parse(content)
             } catch (e: Exception) {
                 SubtitleCueList() // Return empty list on error
