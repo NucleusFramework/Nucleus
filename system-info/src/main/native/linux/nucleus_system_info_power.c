@@ -63,6 +63,7 @@ typedef struct _GUnixFDList     GUnixFDList;
 #define G_DBUS_CALL_FLAGS_NONE 0
 #define G_DBUS_SIGNAL_FLAGS_NONE 0
 #define CALL_TIMEOUT_MS 2000
+#define G_IO_ERROR_TIMED_OUT 24
 
 typedef void (*GDBusSignalCallback)(GDBusConnection *, const char *, const char *,
                                     const char *, const char *, GVariant *, gpointer);
@@ -99,6 +100,7 @@ typedef struct {
     const GVariantType *(*variant_type_checked)(const char *);
     void (*object_unref)(gpointer);
     void (*error_free)(GError *);
+    guint32 (*io_error_quark)(void);
     GMainContext *(*main_context_new)(void);
     void (*main_context_unref)(GMainContext *);
     void (*main_context_push_thread_default)(GMainContext *);
@@ -148,6 +150,7 @@ static void loadGio(void) {
     LOAD(variant_type_checked, "g_variant_type_checked_")
     LOAD(object_unref, "g_object_unref")
     LOAD(error_free, "g_error_free")
+    LOAD(io_error_quark, "g_io_error_quark")
     LOAD(main_context_new, "g_main_context_new")
     LOAD(main_context_unref, "g_main_context_unref")
     LOAD(main_context_push_thread_default, "g_main_context_push_thread_default")
@@ -234,9 +237,12 @@ static int ensureGio(void) {
 #define DELAY_CAP_MS         30000
 #define PORTAL_QUERY_END_MS  4000
 
-static GVariant *call(GDBusConnection *conn, const char *name, const char *path,
-                      const char *iface, const char *method, GVariant *params,
-                      const char *reply_type) {
+// A synchronous call; when it fails, *timed_out (if given) says whether only the reply was
+// missing, i.e. the peer may still act on the call later.
+static GVariant *callTimed(GDBusConnection *conn, const char *name, const char *path,
+                           const char *iface, const char *method, GVariant *params,
+                           const char *reply_type, int *timed_out) {
+    if (timed_out) *timed_out = 0;
     if (!conn) {
         // A floating parameter tuple would leak: sink it, then drop it.
         if (params) gio.variant_unref(gio.variant_ref_sink(params));
@@ -246,8 +252,19 @@ static GVariant *call(GDBusConnection *conn, const char *name, const char *path,
     GVariant *result = gio.call_sync(conn, name, path, iface, method, params,
                                      reply_type ? gio.variant_type_checked(reply_type) : NULL,
                                      G_DBUS_CALL_FLAGS_NONE, CALL_TIMEOUT_MS, NULL, &error);
-    if (!result && error) gio.error_free(error);
+    if (!result && error) {
+        if (timed_out) {
+            *timed_out = error->domain == gio.io_error_quark() && error->code == G_IO_ERROR_TIMED_OUT;
+        }
+        gio.error_free(error);
+    }
     return result;
+}
+
+static GVariant *call(GDBusConnection *conn, const char *name, const char *path,
+                      const char *iface, const char *method, GVariant *params,
+                      const char *reply_type) {
+    return callTimed(conn, name, path, iface, method, params, reply_type, NULL);
 }
 
 // Properties.Get; returns the inner value (caller unrefs) or NULL.
@@ -746,8 +763,13 @@ static void startPortalMonitor(Monitor *m) {
                                                   onPortalResponse, m, NULL);
     GVariant *params = gio.variant_new_parsed(
         "(%s, {'handle_token': <%s>, 'session_handle_token': <%s>})", "", token, token);
-    GVariant *result = call(m->src.session, PORTAL_BUS, PORTAL_PATH, PORTAL_INHIBIT, "CreateMonitor",
-                            params, "(o)");
+    int timed_out = 0;
+    GVariant *result = callTimed(m->src.session, PORTAL_BUS, PORTAL_PATH, PORTAL_INHIBIT, "CreateMonitor",
+                                 params, "(o)", &timed_out);
+    // Only the reply was late: the portal may still create the monitor and answer through the
+    // Response we listen to, so the request stays pending and stop() closes it (a slow portal
+    // otherwise kept a monitor nobody would close).
+    if (!result && timed_out) return;
     if (!result) {
         gio.signal_unsubscribe(m->src.session, m->portal_response_sub);
         m->portal_response_sub = 0;
