@@ -22,11 +22,17 @@ private val logger = TaggedLogger("HeaderProxy")
  * keeps the original path under a per-source prefix, so the relative URLs an HLS playlist holds
  * (its variants, segments, keys) resolve to the proxy too and carry the headers; absolute URLs to
  * another host bypass it. Byte ranges, status codes and the body pass through untouched.
+ *
+ * It also gives an extensionless manifest URL the extension Media Foundation recognizes its
+ * format by ([uriFor]'s `manifestExtension`): the proxied manifest path gets it, and the proxy
+ * maps that one path back to the original.
  */
 internal object HeaderProxy {
     private class Route(
         val origin: String, // scheme://host[:port]
         val headers: Map<String, String>,
+        val alias: String? = null, // the manifest's proxied path, with the extension added
+        val aliased: String? = null, // the manifest's original path
     )
 
     private val routes = ConcurrentHashMap<String, Route>()
@@ -46,18 +52,27 @@ internal object HeaderProxy {
         }
     }
 
-    /** [uri] itself without headers or when it is not HTTP; otherwise its URL through the proxy. */
+    /**
+     * [uri] itself when it is not HTTP, or has no headers and needs no [manifestExtension];
+     * otherwise its URL through the proxy. With [manifestExtension] (`.m3u8`, `.mpd`), a path
+     * that does not end with it gets it in the proxied URL.
+     */
     fun uriFor(
         uri: String,
         headers: Map<String, String>,
+        manifestExtension: String? = null,
     ): String {
-        if (headers.isEmpty() || !(uri.startsWith("http://", true) || uri.startsWith("https://", true))) return uri
+        if (!(uri.startsWith("http://", true) || uri.startsWith("https://", true))) return uri
         val target = URI(uri)
+        val path = target.rawPath.orEmpty()
+        val extension = manifestExtension?.takeUnless { path.endsWith(it, ignoreCase = true) }
+        if (headers.isEmpty() && extension == null) return uri
         val origin = "${target.scheme}://${target.rawAuthority}"
         val key = "r${nextRoute.incrementAndGet()}"
-        routes[key] = Route(origin, headers)
+        val alias = extension?.let { path + it }
+        routes[key] = Route(origin, headers, alias, path.takeIf { alias != null })
         val query = target.rawQuery?.let { "?$it" }.orEmpty()
-        return "http://127.0.0.1:${server.address.port}/$key${target.rawPath}$query"
+        return "http://127.0.0.1:${server.address.port}/$key${alias ?: path}$query"
     }
 
     private fun forward(exchange: HttpExchange) {
@@ -72,7 +87,8 @@ internal object HeaderProxy {
             exchange.requestURI.rawQuery
                 ?.let { "?$it" }
                 .orEmpty()
-        val target = URI(route.origin + "/" + path.substringAfter('/', "") + query)
+        val rest = "/" + path.substringAfter('/', "")
+        val target = URI(route.origin + (if (rest == route.alias) route.aliased else rest) + query)
         val request = HttpRequest.newBuilder(target).method(exchange.requestMethod, HttpRequest.BodyPublishers.noBody())
         exchange.requestHeaders.getFirst("Range")?.let { request.header("Range", it) }
         route.headers.forEach { (name, value) -> request.setHeader(name, value) }
