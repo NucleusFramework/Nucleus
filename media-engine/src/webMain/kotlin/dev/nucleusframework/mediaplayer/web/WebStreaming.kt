@@ -121,7 +121,12 @@ public object WebStreaming {
         uri: String,
         format: AdaptiveFormat?,
     ): WebStreamingPlayer? {
-        if (format == null) return players.firstOrNull { it.handles(uri) }
+        // Containers no module handles (Matroska, FLV, …) go through the built-in remuxer.
+        if (format ==
+            null
+        ) {
+            return players.firstOrNull { it.handles(uri) } ?: DemuxedMsePlayer.takeIf { it.handles(uri) }
+        }
         return players.firstOrNull { it.format == format }
     }
 }

@@ -1,10 +1,11 @@
 # Windows: subtitle tracks of Matroska files, then Ogg / FLV (plan)
 
 The Windows remainder of PR #1068 (`feat/media-rich-subtitles`, base `nucleus-3.1`), for an agent
-working **on a Windows machine**. The macOS / iOS side and everything shared are done and verified;
+working **on a Windows machine**. The macOS / iOS side, the web (MSE remux, `DemuxedMsePlayer`) and
+everything shared are done and verified;
 none of the Windows side below has been written or run. Read first: `CLAUDE.md`,
 [`media-player.md`](media-player.md) (sections "Subtitle files", "Styled in-stream cues",
-"Demuxed containers (macOS, iOS)", "Windows"), and `engine/demuxed/` in `media-engine`.
+"Demuxed containers (macOS, iOS, web)", "Windows"), and `engine/demuxed/` in `media-engine`.
 
 ## Where things are
 

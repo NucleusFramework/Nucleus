@@ -114,22 +114,25 @@ internal class ClosedCaptions {
         ): ByteArray? {
             var out: ByteArray? = null
             for (range in NalUnitUtil.splitAnnexB(sample)) {
-                if (range.isEmpty()) continue
-                val first = sample[range.first].toInt() and 0xFF
-                val headerSize: Int
-                if (hevc) {
-                    if ((first shr 1) and 0x3F != NAL_HEVC_PREFIX_SEI) continue
-                    headerSize = 2
-                } else {
-                    if (first and 0x1F != NAL_H264_SEI) continue
-                    headerSize = 1
-                }
-                if (range.last + 1 - range.first <= headerSize) continue
-                val rbsp = unescape(sample, range.first + headerSize, range.last + 1)
-                val found = readSeiMessages(rbsp) ?: continue
+                val found = seiCcData(sample, range, hevc) ?: continue
                 out = out?.plus(found) ?: found
             }
             return out
+        }
+
+        /** The caption `cc_data` of NAL unit [range] of [sample] when it is a SEI, or null. */
+        private fun seiCcData(
+            sample: ByteArray,
+            range: IntRange,
+            hevc: Boolean,
+        ): ByteArray? {
+            if (range.isEmpty()) return null
+            val first = sample[range.first].toInt() and 0xFF
+            val isSei =
+                if (hevc) (first shr 1) and 0x3F == NAL_HEVC_PREFIX_SEI else first and 0x1F == NAL_H264_SEI
+            val headerSize = if (hevc) 2 else 1
+            if (!isSei || range.last + 1 - range.first <= headerSize) return null
+            return readSeiMessages(unescape(sample, range.first + headerSize, range.last + 1))
         }
 
         /** The caption `cc_data` of the SEI messages in [rbsp]. */

@@ -74,7 +74,7 @@ What every player does, whatever the platform. `PlayerContractTest` checks each 
 4. Each platform has a runner that executes the same list:
    - desktop: `./gradlew :media-player:jvmTest --tests '*MediaPlayerDesktopSuite*' -PmediaE2e=true` (each scenario in its own JVM running a real `nucleusApplication`; the screen read back through `screen-capture`; a loopback HTTP server with ranges for the network scenarios);
    - Android: `examples/media-player-android-conformance` (`PixelCopy` read-back, loopback HTTP server, players mixing audio so another app cannot pause them, results on logcat tag `MediaConformance`): `./gradlew :examples:media-player-android-conformance:installDebug`, then `adb shell am start -n dev.nucleusframework.mediaplayer.androidconformance/.ConformanceActivity [--es scenario <name>]`;
-   - web: `./gradlew :media-player:wasmJsBrowserTest -PmediaWebE2e=true [-PmediaScenario=<prefix>]` (Chrome headless through Karma; real `VideoPlayerSurface`s in a `ComposeViewport`, read back from Compose's own canvas, so the frame checked is the one the page shows, where it shows it).
+   - web: `./gradlew :media-player:wasmJsBrowserTest -PmediaWebE2e=true [-PmediaScenario=<prefix>] [-PmediaWebHeadful=true]` (Chrome headless through Karma, a visible Chrome with the last flag, needed on macOS, where headless Chrome reads no frame back; real `VideoPlayerSurface`s in a `ComposeViewport`, read back from Compose's own canvas, so the frame checked is the one the page shows, where it shows it).
 5. A skipped check (no read-back, a field the platform does not report, no composition to remount in) is printed as `SKIP`, never counted as passed.
 6. A platform conforms when its runner is green. A new engine or a fix lands with its runner's output.
 
@@ -184,7 +184,7 @@ Checked against the original tracker (Windows, Android, web). "Scenario" means a
 - **HLS** (see HLS): the asset of a playlist has no tracks; the item's (`AVPlayerItemTrack.assetTrack`, those of the variant playing) and its duration (indefinite when live, so 0) are read instead, the size from `presentationSize` while the track does not know it. Frames need no frame rate here (the paused position is the drawn frame's own time).
 - `NUCLEUS_MEDIA_TRACE=1` prints every engine event on stderr.
 
-## Demuxed containers (macOS, iOS)
+## Demuxed containers (macOS, iOS, web)
 
 AVFoundation plays MP4 / MOV, MP3, AAC, WAV, FLAC and HLS, and refuses Matroska / WebM, Ogg and FLV. For those, Apple platforms use a second engine, picked per item by `RoutingPlaybackEngine` (`engine/demuxed/ContainerRouting.kt`): an item without an adaptive `format` goes to it when its path ends in `.mkv` `.mka` `.mk3d` `.webm` `.ogg` `.oga` `.ogv` `.opus` `.flv`, or when a local file without such an extension starts with the EBML, `OggS` or `FLV\x01` magic. Everything else stays AVPlayer's.
 
@@ -199,6 +199,49 @@ AVFoundation plays MP4 / MOV, MP3, AAC, WAV, FLAC and HLS, and refuses Matroska 
 - **Tracks**: every audio track (`a:<id>`, language and label from the container; the default one selected), text tracks (`t:<id>`, decoded by `DemuxedText`: SSA / ASS through `SsaParser` with the script header Matroska keeps in CodecPrivate (styles, positions, inline tags), PGS through `PgsParser.parseSample`, each display set ending the one before, SubRip and WebVTT as plain text; VobSub and DVB are listed and show nothing), the video track. CEA-608 (CC1) and CEA-708 (service 1) captions carried in H.264 / H.265 SEI (`GA94` `cc_data`) are read by `ClosedCaptions` from every video sample, queued by presentation time and fed to the decoders as playback reaches them (B-frames do not scramble them); a channel becomes a track (`t:cc1`, `t:cea708-1`) once its first data arrives. All of it reaches `onStyledCues`. Switching audio reconfigures the decoder and seeks to where playback is.
 - **Leaks**: macOS renderers are registry ids counted in `nLiveSessions()` with the AVPlayer sessions; `release()` waits for the frames in flight (`VTDecompressionSessionWaitForAsynchronousFrames`), so none arrives after it returns.
 - **Conformance**: `ContainerConformance.kt` runs the core scenarios again on remuxed fixtures (`media-player/fixtures/generator/gen_containers.sh`: the same H.264 / AAC streams copied into MKV and FLV, a lossless VP9 + Opus WebM, Opus / Vorbis / FLAC in Ogg): `mkv-*` (open, seeks to the frame, pause, end, loop, rate, drift, audio-only, portrait, missing / corrupt file, reopen, stop, dispose, long seek, recovery, cadence), `flv-*`, `webm-*`, `ogg-audio-format-opus` / `-flac`.
+
+### Web: the same containers through MSE
+
+Browsers play WebM (and Ogg, Safari aside) but neither Matroska nor FLV; none lists or shows a
+container's subtitle tracks, and Chrome's own WebM player keeps Matroska's millisecond times, so a
+seek to the end of a frame showed the next one (`webm-seek-paused-frame-exact` failed natively).
+`DemuxedMsePlayer` (`webMain/.../web/`), built in as the fallback of `WebStreaming.playerFor` (no
+module to load), plays `.mkv` `.mka` `.mk3d` `.webm` `.flv` always, and Ogg where `canPlayType`
+refuses it, the way flv.js and mpegts.js do:
+
+- **Bytes**: `WebRangeSource` fetches the file by HTTP range, 1 MiB chunks kept in memory (48 at
+  most, the farthest behind dropped first); a server answering 200 (no ranges, a `blob:` URL) gives
+  the whole body. The demuxer reads synchronously, so a read where nothing is loaded throws
+  `NeedDataException`: before each sample the stream loads 6 MiB from where the last read ended;
+  a miss during `prepare` (Matroska's Cues at the end of the file) fetches the bytes and prepares
+  again; a miss midway restarts from a seek point (`MseRemuxer.restart`: no GOP or audio batch
+  goes out twice). Bytes cross to JavaScript as latin-1 strings, the one form both web targets pass
+  cheaply.
+- **Remux** (`MseRemuxer` + `Fmp4Writer`, common, tested on the JVM with ffmpeg decoding the
+  output to the exact frame count): fragmented MP4, one SourceBuffer per track; video a GOP per
+  fragment, presentation times within 1 ms of the frame grid put on it (the container's rate,
+  else the common rate nearest the first GOP's spacing), decode times the GOP's sorted
+  presentation times (the containers store none) with signed composition offsets (`trun`
+  version 1); audio every 0.5 s, AAC frames laid end to end
+  (Matroska and FLV round times to the millisecond). H.264 (`avcC` from the parameter sets), VP9
+  (`vpcC` from the key frame), AV1 (`av1C`); AAC, MP3, Opus (`dOps` from `OpusHead`), FLAC
+  (`dfLa`). HEVC, VP8, Vorbis, AC-3, or a type `MediaSource.isTypeSupported` refuses, go to the
+  element itself (`onUnsupported`), which plays what it can, as before.
+- **Playback** stays the element's: clock, rate, pitch, loops, the end (`endOfStream`). The pump
+  keeps 30 s buffered ahead and evicts what is 40 s behind; a seek outside the buffered ranges
+  aborts the appends, clears both buffers and demuxes again from the seek point.
+- **Tracks and cues**: the tracks are those of the demuxed engine (`v:` / `a:` / `t:<id>`, `t:cc1`
+  / `t:cea708-1`). Every text track is decoded as it is read (`DemuxedText`), so switching shows
+  the cues already read at once; CEA-608 / 708 come from the H.264 SEI as each GOP goes out. Cues
+  are ticked every 40 ms on `currentTime` and sent through `onStyledCues`. Another audio track:
+  `SourceBuffer.changeType` when the codec differs, then a resync at the playhead. Safari's
+  `ManagedMediaSource` is used where `MediaSource` is missing (iOS 17.1+).
+- **Conformance**: the web runner runs the container scenarios (`mkv-*`, `flv-*`, `webm-*`,
+  `ogg-*`, 40) like Apple's: all pass in Chrome 158 on macOS (a visible window: headless Chrome on
+  macOS reads no frame back, MP4 included, so run it there with `-PmediaWebHeadful=true`). The
+  whole web suite on that machine: 131 of 132, `multi-players` failing with or without this
+  path (the sixth player falls outside the visible window). Not run: Safari / `ManagedMediaSource`,
+  Firefox, Chrome on Windows.
 
 ## Linux
 

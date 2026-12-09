@@ -72,6 +72,7 @@ kotlin {
                         .asFile.absolutePath,
                 )
                 environment("NUCLEUS_MEDIA_SCENARIO", providers.gradleProperty("mediaScenario").orNull ?: "")
+                environment("NUCLEUS_MEDIA_HEADFUL", providers.gradleProperty("mediaWebHeadful").orNull ?: "")
             }
         }
         // The runner composes real surfaces: the test bundle must carry Skiko's runtime, which
@@ -191,16 +192,5 @@ mavenPublishing {
     publishToMavenCentral()
     if (project.hasProperty("signingInMemoryKey")) {
         signAllPublications()
-    }
-}
-
-// The subtitle parsers are derived from AndroidX Media3 (Apache-2.0): its notice travels with
-// the binaries — see THIRD_PARTY_NOTICES.md §12.
-tasks.named<Jar>("jvmJar") {
-    metaInf {
-        from(rootProject.file("THIRD_PARTY_NOTICES.md"))
-        from(rootProject.file("licenses")) {
-            into("licenses")
-        }
     }
 }

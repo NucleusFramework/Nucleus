@@ -122,6 +122,12 @@ internal class Demuxer private constructor(
         return point.timeUs
     }
 
+    /** The byte position [seekTo] ([timeUs]) reads from first. */
+    fun seekPosition(timeUs: Long): Long {
+        val map = output.seekMap
+        return if (map != null && map.isSeekable) map.getSeekPoints(timeUs).first.position else 0
+    }
+
     fun release() {
         extractor.release()
         source.close()

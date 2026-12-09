@@ -118,8 +118,9 @@ internal fun containerScenarios(base: List<PlayerConformance.Scenario>): List<Pl
         }
     } + mkvTrackScenarios
 
-/** The platforms whose demuxed engine these scenarios were run on (the Apple ones). */
-private val ConformanceHost.playsDemuxed: Boolean get() = platform == "macos" || platform.startsWith("ios")
+/** The platforms these scenarios were run on: Apple's demuxed engine, the web's MSE remuxer. */
+private val ConformanceHost.playsDemuxed: Boolean
+    get() = platform == "macos" || platform.startsWith("ios") || platform == "wasm-browser"
 
 /**
  * Tracks of a Matroska file (`tracks-6s.mkv`): English (default) and French AAC, an English

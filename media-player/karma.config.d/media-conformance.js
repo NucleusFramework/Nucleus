@@ -13,7 +13,8 @@ if (fixtures) {
     config.proxies = Object.assign(config.proxies || {}, { '/fixtures/': '/absolute' + unix + '/' });
 }
 config.customLaunchers = Object.assign(config.customLaunchers || {}, {
-    ChromeHeadlessMedia: { base: 'ChromeHeadless', flags: ['--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] },
+    // -PmediaWebHeadful=true: a visible Chrome (headless Chrome on macOS reads no frame back).
+    ChromeHeadlessMedia: { base: process.env.NUCLEUS_MEDIA_HEADFUL === 'true' ? 'Chrome' : 'ChromeHeadless', flags: ['--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] },
 });
 config.browsers = ['ChromeHeadlessMedia'];
 // /fixtures/auth/<fixture>: the fixture, only with the conformance header (the headers-* scenarios).
