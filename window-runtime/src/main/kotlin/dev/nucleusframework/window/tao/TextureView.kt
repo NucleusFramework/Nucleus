@@ -54,6 +54,10 @@ public sealed interface TextureViewSource
  * The texture must be `R8G8B8A8_UNORM` (or a compatible RGBA8 format)
  * with premultiplied alpha; [widthPx]/[heightPx] must match the D3D
  * texture size exactly.
+ *
+ * On graphics recovery, the view imports into the replacement rendering context.
+ * The producer still owns the D3D11 device: if that device was lost, the application
+ * must recreate its shared texture and pass a new source to [TextureView].
  */
 public fun nucleusD3D11SharedTextureSource(
     sharedHandle: Long,

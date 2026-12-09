@@ -86,7 +86,7 @@ internal class WindowsNativeViewBlendingOverlay(
     /** Flat x,y,w,h snapshot of [rects], rebuilt by [flushRegions]. */
     private var clipRectsFlat: FloatArray = FloatArray(0)
 
-    val isInUse: Boolean get() = attachCount > 0 || overlay != 0L
+    val rendererCount: Int get() = if (rendererToken in host.popupRenderers) 1 else 0
 
     fun retain() {
         if (attachCount == 0) ensureOverlay()
@@ -129,6 +129,25 @@ internal class WindowsNativeViewBlendingOverlay(
     }
 
     fun destroyOverlay() {
+        releaseSurface()
+        rects.clear()
+        clipRectsFlat = FloatArray(0)
+    }
+
+    /** Keep the registered NativeViews and their regions while replacing the GPU surface. */
+    fun releaseGraphics(): () -> Unit {
+        releaseSurface()
+        return ::rebuildGraphics
+    }
+
+    private fun rebuildGraphics() {
+        if (attachCount == 0) return
+
+        ensureOverlay()
+        check(overlay != 0L) { "Failed to rebuild the NativeView blending overlay" }
+    }
+
+    private fun releaseSurface() {
         val handle = overlay
         if (handle == 0L) return
         host.unregisterOwnerMoveListener(moveListenerToken)
@@ -140,8 +159,6 @@ internal class WindowsNativeViewBlendingOverlay(
             NativeTaoWindowsOverlayBridge.nativeReleaseOverlay(handle)
         }
         overlay = 0
-        rects.clear()
-        clipRectsFlat = FloatArray(0)
         host.hostContextDirtied = true
     }
 

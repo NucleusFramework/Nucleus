@@ -20,7 +20,7 @@ internal interface WindowsGraphicsRecoveryHost : GraphicsRecoveryHost {
 internal object WindowsGraphicsRecovery {
     private val hosts = linkedSetOf<WindowsGraphicsRecoveryHost>()
     private val logger = Logger.getLogger(WindowsGraphicsRecovery::class.java.name)
-    private var recoveryPending = false
+    private var pendingRecovery: Any? = null
 
     fun register(host: WindowsGraphicsRecoveryHost) {
         hosts.add(host)
@@ -32,18 +32,24 @@ internal object WindowsGraphicsRecovery {
 
     fun deviceLost(host: WindowsGraphicsRecoveryHost) {
         host.stopGraphics()
-        if (recoveryPending || TaoApplication.graphicsRecoveryFailed) return
+        if (pendingRecovery != null || TaoApplication.graphicsRecoveryFailed) return
 
-        recoveryPending = true
+        val attempt = Any()
+        pendingRecovery = attempt
         TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
-            recoverDisplay()
+            if (pendingRecovery === attempt) recoverDisplay(attempt)
         }
     }
 
-    private fun recoverDisplay() {
+    /** Discards callbacks queued by the event loop that is ending. */
+    fun cancelPending() {
+        pendingRecovery = null
+    }
+
+    private fun recoverDisplay(attempt: Any) {
         val participants = hosts.toList()
         if (participants.isEmpty()) {
-            recoveryPending = false
+            cancelPending()
             return
         }
 
@@ -56,7 +62,7 @@ internal object WindowsGraphicsRecovery {
             return
         }
 
-        finishDisplayRecovery(participants, System.nanoTime() + TimeUnit.SECONDS.toNanos(10))
+        finishDisplayRecovery(attempt, participants, System.nanoTime() + TimeUnit.SECONDS.toNanos(10))
     }
 
     private fun resetRenderers(participants: List<WindowsGraphicsRecoveryHost>): Boolean {
@@ -70,12 +76,15 @@ internal object WindowsGraphicsRecovery {
     }
 
     private fun finishDisplayRecovery(
+        attempt: Any,
         participants: List<WindowsGraphicsRecoveryHost>,
         deadlineNanos: Long,
     ) {
+        if (pendingRecovery !== attempt) return
+
         val liveHosts = participants.filter { it in hosts }
         if (liveHosts.isEmpty()) {
-            recoveryPending = false
+            cancelPending()
             return
         }
 
@@ -84,7 +93,7 @@ internal object WindowsGraphicsRecovery {
         if (alphaFailure != null && System.nanoTime() < deadlineNanos) {
             DelayScheduler.schedule({
                 TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
-                    finishDisplayRecovery(participants, deadlineNanos)
+                    finishDisplayRecovery(attempt, participants, deadlineNanos)
                 }
             }, 200, TimeUnit.MILLISECONDS)
             return
@@ -100,7 +109,7 @@ internal object WindowsGraphicsRecovery {
     }
 
     private fun complete(recovered: Boolean) {
-        recoveryPending = false
+        cancelPending()
         TaoApplication.reportGraphicsDeviceLost(recovered)
     }
 }

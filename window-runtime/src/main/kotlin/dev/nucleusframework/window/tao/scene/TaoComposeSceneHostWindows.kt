@@ -2456,13 +2456,16 @@ internal class TaoComposeSceneHostWindows(
                 override fun requestRedraw() = outer.window.requestRedraw()
 
                 override fun <T> withContextCurrent(block: () -> T): T? {
-                    // Read live: 0 once the host detached, which keeps a late
-                    // caller off a freed attachment (the Linux twin's rule).
+                    // A retained context from before recovery must not bind the new attachment.
                     val handle = outer.attachmentHandle
-                    if (handle == 0L) return null
+                    if (outer.directContext !== ctx || handle == 0L) return null
+
                     return preservingAngleBinding {
-                        NativeTaoGlBridge.nativeMakeCurrent(handle)
-                        block()
+                        if (NativeTaoGlBridge.nativeMakeCurrent(handle) == NativeTaoGlBridge.EGL_SUCCESS) {
+                            block()
+                        } else {
+                            null
+                        }
                     }
                 }
             }
@@ -3053,13 +3056,10 @@ internal class TaoComposeSceneHostWindows(
 
     override val windowEglAttachment: Long get() = attachmentHandle
 
-    override fun canRecoverGraphics(): Boolean {
-        val context = directContext ?: return false
-        return attachmentHandle != 0L &&
-            popupRenderers.size == liveNativePopupLayers.size &&
-            !nativeViewBlending.isInUse &&
-            !hasWindowsTextureImports(context)
-    }
+    override fun canRecoverGraphics(): Boolean =
+        directContext != null &&
+            attachmentHandle != 0L &&
+            popupRenderers.size == liveNativePopupLayers.size + nativeViewBlending.rendererCount
 
     private fun rebuildRenderer(surfaceHwnd: Long) {
         mirrorWanted = false
@@ -3078,9 +3078,13 @@ internal class TaoComposeSceneHostWindows(
     override fun releaseGraphics(): () -> Unit {
         val surfaceHwnd = NativeTaoGlBridge.nativeRenderSurfaceHandle(attachmentHandle)
         liveNativePopupLayers.toList().forEach { it.releasePanelForGraphicsRecovery() }
+        val rebuildOverlay = nativeViewBlending.releaseGraphics()
         directContext?.abandon()
         releaseDirectContext()
-        return { rebuildRenderer(surfaceHwnd) }
+        return {
+            rebuildRenderer(surfaceHwnd)
+            rebuildOverlay()
+        }
     }
 
     override fun onEglDisplayReset() {

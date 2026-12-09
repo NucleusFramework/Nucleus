@@ -708,6 +708,8 @@ public object TaoApplication {
     }
 
     internal fun resetGraphicsDeviceLoss() {
+        if (Platform.Current == Platform.Windows) WindowsGraphicsRecovery.cancelPending()
+
         pendingGraphicsRecovery = null
         graphicsRecoveryFailed = false
         graphicsDeviceLostHandler = null

@@ -34,7 +34,6 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoGlBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
-import dev.nucleusframework.window.tao.hasWindowsTextureImports
 import dev.nucleusframework.window.tao.releaseWindowsTextureImports
 import dev.nucleusframework.window.tao.scene.LocalTaoWindowsTextureHost
 import dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows
@@ -232,12 +231,13 @@ internal class TaoStandalonePopupHost :
                 override fun requestRedraw() = outer.scheduleRender()
 
                 override fun <T> withContextCurrent(block: () -> T): T? {
-                    // Read live: 0 after dispose, which keeps a late caller off
-                    // a freed panel. During the panel's own render pass the
+                    // Reject retained contexts before binding a restored panel.
+                    // During the panel's own render pass the
                     // enclosing preservingAngleBinding makes the inner save a
                     // no-op and the re-make-current idempotent.
                     val panelHandle = outer.panel
-                    if (panelHandle == 0L) return null
+                    if (outer.directContext !== ctx || panelHandle == 0L) return null
+
                     return preservingAngleBinding {
                         if (!PopupNativeBridgeWindows.nativeMakeCurrent(panelHandle)) {
                             null
@@ -374,10 +374,7 @@ internal class TaoStandalonePopupHost :
         directContext = null
     }
 
-    override fun canRecoverGraphics(): Boolean {
-        val context = directContext ?: return false
-        return panel != 0L && !hasWindowsTextureImports(context)
-    }
+    override fun canRecoverGraphics(): Boolean = panel != 0L && directContext != null
 
     override fun stopGraphics() {
         graphicsDeviceLost = true
