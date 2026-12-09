@@ -71,7 +71,13 @@ internal class DemuxedPlaybackSession(
     rendererFactory: (SampleRendererListener) -> SampleRenderer,
     ioDispatcher: CoroutineDispatcher,
     override val videoOutput: Any?,
+    /** Where `NUCLEUS_MEDIA_TRACE=1` sends the session's events, or null. */
+    private val trace: ((String) -> Unit)? = null,
 ) : PlaybackSession {
+    private inline fun trace(message: () -> String) {
+        trace?.invoke("[demuxed] ${message()}")
+    }
+
     private val scope = CoroutineScope(SupervisorJob())
     private val control = Dispatchers.Default.limitedParallelism(1)
     private val commands = Channel<() -> Unit>(Channel.UNLIMITED)
@@ -474,6 +480,7 @@ internal class DemuxedPlaybackSession(
     }
 
     private fun endOfStream() {
+        trace { "reader ended gen=$generation" }
         readerEnded = true
         if (durationUs <= 0) {
             // No duration in the container: the end is where the samples end.
@@ -522,8 +529,12 @@ internal class DemuxedPlaybackSession(
             if (!collecting && frames.size + inFlight >= MAX_FRAMES) return
             val sample = videoQueue.removeFirst()
             if (needKeyFrame) {
-                if (!sample.isKeyFrame) continue
+                if (!sample.isKeyFrame) {
+                    trace { "skip non-key video ${sample.timeUs}" }
+                    continue
+                }
                 needKeyFrame = false
+                trace { "first key frame gen=$generation at ${sample.timeUs}" }
             }
             if (!videoConfigured) {
                 val config = DemuxedTracks.videoConfig(track.format!!, sample.data)
@@ -583,6 +594,7 @@ internal class DemuxedPlaybackSession(
             val frame = d.frame
             if (frame == null) {
                 logger.w { "decode failed: ${d.error}" }
+                trace { "decode failed gen=$generation: ${d.error}" }
                 dropped++
                 continue
             }
@@ -631,6 +643,7 @@ internal class DemuxedPlaybackSession(
         val reportIt = report || seek?.report == true
         seek = SeekState(targetUs, reportIt)
         lastSeekProgressAt = nowMs()
+        trace { "seek gen=$generation target=$targetUs report=$reportIt" }
     }
 
     /** Re-reads from where playback is (a track change). */
@@ -679,6 +692,7 @@ internal class DemuxedPlaybackSession(
 
     private fun landSeek(s: SeekState) {
         val target = s.targetUs
+
         if (videoTrack != null) {
             if (s.collecting && nowMs() - lastSeekProgressAt < SEEK_TIMEOUT_MS) return
             val wanted = if (s.bestUs != NO_FRAME) s.bestUs else frames.firstOrNull()?.presentationUs
@@ -689,8 +703,13 @@ internal class DemuxedPlaybackSession(
                 // A frame the decoder did not produce: the closest one it did.
                 val fallback = frames.lastOrNull { it.presentationUs <= target } ?: frames.firstOrNull()
                 if (fallback == null && nowMs() - lastSeekProgressAt < SEEK_TIMEOUT_MS) return
+                trace {
+                    "seek fallback target=$target best=${s.bestUs} inFlight=$inFlight " +
+                        "frames=${frames.map { it.presentationUs }} queue=${videoQueue.size} ended=$readerEnded"
+                }
                 fallback?.let { landOn(it) }
             } else {
+                trace { "seek lands on ${match.presentationUs} (target $target)" }
                 landOn(match)
             }
         }
@@ -721,7 +740,11 @@ internal class DemuxedPlaybackSession(
         val audioReady =
             audioTrack == null || audioQueuedUntilUs >= at + AUDIO_PRIME_US ||
                 (readerEnded && audioQueue.isEmpty()) || audioQueuedUntilUs >= durationUs
-        if (!audioReady) return
+        if (!audioReady) {
+            trace { "clock waits: queued=$audioQueuedUntilUs at=$at audioQueue=${audioQueue.size} ended=$readerEnded" }
+            return
+        }
+        trace { "clock starts at $at" }
         renderer.setClock(at, rate)
         clockRunning = true
     }

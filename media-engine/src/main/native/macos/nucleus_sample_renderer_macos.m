@@ -171,6 +171,9 @@ static OSStatus converterInput(AudioConverterRef converter, UInt32 *packets, Aud
         _rid = rid;
         _withVideo = video;
         _sync = [AVSampleBufferRenderSynchronizer new];
+        // The session primes the sound itself and keeps only so much ahead of a stopped clock:
+        // a rate change held until AVFoundation deems that enough would never come.
+        if (@available(macOS 11.3, *)) _sync.delaysRateChangeUntilHasSufficientMediaData = NO;
         _effects = audioEffectsCreate();
         _volume = 1.0f;
         _preservesPitch = YES;
@@ -329,6 +332,17 @@ static OSStatus converterInput(AudioConverterRef converter, UInt32 *packets, Aud
             break;
         case A_FLAC:
             in.mFormatID = kAudioFormatFLAC;
+            if (cookie.length >= 8 + 14) {
+                // STREAMINFO (after "fLaC" and its block header): the maximum block size is a
+                // packet's frames, the bits per sample the source flag; AudioToolbox needs both.
+                const uint8_t *si = (const uint8_t *)cookie.bytes + 8;
+                in.mFramesPerPacket = (UInt32)(si[2] << 8 | si[3]);
+                const int bits = ((si[12] & 1) << 4 | si[13] >> 4) + 1;
+                in.mFormatFlags = bits <= 16 ? kAppleLosslessFormatFlag_16BitSourceData
+                                  : bits <= 20 ? kAppleLosslessFormatFlag_20BitSourceData
+                                  : bits <= 24 ? kAppleLosslessFormatFlag_24BitSourceData
+                                               : kAppleLosslessFormatFlag_32BitSourceData;
+            }
             if (cookie.length > 4) {
                 // 'dfLa' (FLACSpecificBox): version and flags, then the metadata blocks after "fLaC".
                 NSMutableData *box = [NSMutableData dataWithLength:4];

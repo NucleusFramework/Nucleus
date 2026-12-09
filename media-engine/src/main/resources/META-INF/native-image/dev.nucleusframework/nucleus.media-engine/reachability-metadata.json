@@ -15,6 +15,13 @@
             "jniAccessible": true
         },
         {
+            "type": "dev.nucleusframework.mediaplayer.macos.MacSampleBridge",
+            "allDeclaredFields": true,
+            "allDeclaredMethods": true,
+            "allDeclaredConstructors": true,
+            "jniAccessible": true
+        },
+        {
             "type": "dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge",
             "allDeclaredFields": true,
             "allDeclaredMethods": true,

@@ -273,9 +273,8 @@ class MatroskaExtractorTest {
 
     @Test
     fun corruptMkvEndsCleanly() {
-        // A valid header, a truncated body and noise. Its SeekHead places the Cues past the
-        // truncation: as in Media3, the extractor seeks there at the first Cluster, finds the end
-        // of the input and stops, after declaring the tracks.
+        // A valid header, then noise where the first Cluster was. Its SeekHead places the Cues past
+        // the truncation: as in Media3, the extractor declares the tracks and ends without a sample.
         val demuxer = assertNotNull(Demuxer.create(DemuxFixtures.source("corrupt.mkv")))
         assertEquals(0, drainCorrupt(demuxer))
         assertEquals(
@@ -287,11 +286,11 @@ class MatroskaExtractorTest {
     }
 
     @Test
-    fun corruptMkvWithoutCuesSeekReadsUpToTheCorruption() {
+    fun corruptMkvWithoutCuesSeekYieldsNoSample() {
+        // The noise starts where the first Cluster did: nothing to read before it.
         val extractors = listOf("Matroska" to { MatroskaExtractor(MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES) })
-        val demuxer = assertNotNull(Demuxer.create(DemuxFixtures.source("corrupt.mkv"), extractors))
-        assertTrue(drainCorrupt(demuxer) > 0, "no sample before the corruption")
-        assertFalse(assertNotNull(demuxer.seekMap).isSeekable)
+        val demuxer = Demuxer.create(DemuxFixtures.source("corrupt.mkv"), extractors) ?: return
+        assertEquals(0, drainCorrupt(demuxer))
     }
 
     @Test

@@ -15,6 +15,15 @@ import kotlinx.coroutines.Dispatchers
  * macOS, for the containers AVPlayer refuses (Matroska / WebM, Ogg, FLV): demuxed in Kotlin,
  * decoded by VideoToolbox and AudioToolbox ([MacSampleRenderer]).
  */
+// NUCLEUS_MEDIA_TRACE=1: the sessions' events through java.util.logging (INFO), as the natives print theirs.
+private val TRACE: ((String) -> Unit)? =
+    if (System.getenv("NUCLEUS_MEDIA_TRACE") == "1") {
+        val log = java.util.logging.Logger.getLogger("dev.nucleusframework.mediaplayer.demuxed")
+        ({ message: String -> log.info(message) })
+    } else {
+        null
+    }
+
 internal class MacDemuxedEngine(
     private val videoSink: (() -> DesktopVideoSink)?,
 ) : PlaybackEngine {
@@ -36,6 +45,7 @@ internal class MacDemuxedEngine(
             rendererFactory = { MacSampleRenderer.create(it, sink) },
             ioDispatcher = Dispatchers.IO,
             videoOutput = sink,
+            trace = TRACE,
         )
     }
 }
