@@ -24,6 +24,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_energy_manager_jni.h"
 #include <sys/resource.h>
 #include <mach/mach.h>
 #include <mach/task_policy.h>

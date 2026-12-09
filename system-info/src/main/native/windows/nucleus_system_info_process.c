@@ -6,6 +6,7 @@
 #include <tlhelp32.h>
 #include <psapi.h>
 #include <winternl.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_PROCS 8192
 

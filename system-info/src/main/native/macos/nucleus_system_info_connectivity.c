@@ -18,6 +18,7 @@
 
 #include <Network/Network.h>
 #include <dispatch/dispatch.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Codes mirrored in ConnectivityMonitor.kt (connectivityInfoOf).
 #define METERED_UNKNOWN 0

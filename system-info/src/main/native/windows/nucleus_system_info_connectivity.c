@@ -25,6 +25,7 @@
 #include <objbase.h>
 #include <ocidl.h>
 #include <netlistmgr.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Codes mirrored in ConnectivityMonitor.kt (connectivityInfoOf).
 #define METERED_UNKNOWN 0

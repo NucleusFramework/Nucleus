@@ -22,6 +22,7 @@
 
 #define _GNU_SOURCE /* RTLD_DEFAULT */
 #include <jni.h>
+#include "../jni/nucleus_linux_hidpi_jni.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -12,6 +12,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_media_control_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <gio/gio.h>
 #include <string.h>

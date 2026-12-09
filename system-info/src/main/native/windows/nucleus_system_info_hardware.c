@@ -2,6 +2,7 @@
 // Sources: GetSystemFirmwareTable (RSMB provider)
 
 #include "nucleus_system_info_common.h"
+#include "../jni/nucleus_system_info_jni.h"
 
 // SMBIOS structures
 #pragma pack(push, 1)

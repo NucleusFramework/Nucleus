@@ -3,6 +3,7 @@
 
 #include "nucleus_system_info_common.h"
 #include <ctype.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_CPUS 1024
 

@@ -21,6 +21,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_native_proxy_jni.h"
 #include <dlfcn.h>
 #include <errno.h>
 #include <poll.h>

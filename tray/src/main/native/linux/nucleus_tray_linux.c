@@ -22,6 +22,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_tray_jni.h"
 #include <errno.h>
 #include <poll.h>
 #include <pthread.h>

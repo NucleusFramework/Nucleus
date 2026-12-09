@@ -3,6 +3,7 @@
 #include "nucleus_system_info_common.h"
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 JNIEXPORT jlong JNICALL
 Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeIdleTimeSeconds(

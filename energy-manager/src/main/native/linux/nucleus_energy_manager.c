@@ -20,6 +20,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_energy_manager_jni.h"
 #include <sys/resource.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>

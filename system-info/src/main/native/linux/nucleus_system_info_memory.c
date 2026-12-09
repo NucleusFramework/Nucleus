@@ -2,6 +2,7 @@
 // Sources: /proc/meminfo
 
 #include "nucleus_system_info_common.h"
+#include "../jni/nucleus_system_info_jni.h"
 
 // Parse a value in kB from /proc/meminfo for the given key
 static long long parse_meminfo_kb(const char *contents, const char *key) {

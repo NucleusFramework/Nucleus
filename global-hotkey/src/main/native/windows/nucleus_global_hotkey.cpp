@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "../jni/nucleus_global_hotkey_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <windows.h>
 #include <string>

@@ -395,6 +395,7 @@ def c_cast_in(p, i):
 def write_jni(module, functions, notice):
     headers = sorted({f["header"] for f in functions})
     out = ["/* " + notice + " */", "/* JNI forwarders of PdfiumJni (src/directMain/generated). */", "#include <jni.h>",
+           '#include "../jni/nucleus_pdfium_jni.h"',
            "#include <stdint.h>", ""] + ['#include "%s"' % h for h in headers] + [""]
     for f in functions:
         params = "".join(", %s p%d" % (JNI[p["kind"]], i) for i, p in enumerate(f["params"]))
@@ -825,7 +826,8 @@ def write_callbacks_c(module, records, signatures, notice):
     cls = "Java_" + (PACKAGE.replace(".", "_") + "_PdfiumCallbackJni")
     out = ["/* " + notice + " */",
            "/* C trampolines of the PDFium callbacks: each one upcalls PdfiumCallbackJni.c<N> (jniMain). */",
-           "#include <jni.h>", "#include <stdint.h>", '#include "nucleus_jni.h"', ""] + \
+           "#include <jni.h>", '#include "../jni/nucleus_pdfium_jni.h"', "#include <stdint.h>",
+           '#include "nucleus_jni.h"', ""] + \
           ['#include "%s"' % h for h in headers] + ["",
            "static JavaVM* g_vm;", "static jclass g_class;", "static jmethodID g_methods[%d];" % len(signatures), "",
            "static JNIEnv* callback_env(void) {",

@@ -3,6 +3,7 @@
 
 #include "nucleus_system_info_common.h"
 #include <psapi.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 static BOOL get_mem_status(MEMORYSTATUSEX *ms) {
     ms->dwLength = sizeof(*ms);

@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import <ServiceManagement/ServiceManagement.h>
 #include <jni.h>
+#include "../jni/nucleus_service_management_macos_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 
 // ============================================================================

@@ -6,6 +6,7 @@
 #include <net/if.h>
 #include <net/if_dl.h>
 #include <net/if_types.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_NETWORKS 128
 

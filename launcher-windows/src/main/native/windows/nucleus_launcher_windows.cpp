@@ -36,6 +36,7 @@
 #include <windows.data.xml.dom.h>
 
 #include <jni.h>
+#include "../jni/nucleus_launcher_windows_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 
 #include <string>

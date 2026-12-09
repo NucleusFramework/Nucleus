@@ -7,6 +7,7 @@
 #include "webview_internal.h"
 
 #include <shlwapi.h>
+#include "../jni/nucleus_webview_jni.h"
 
 using Microsoft::WRL::Callback;
 

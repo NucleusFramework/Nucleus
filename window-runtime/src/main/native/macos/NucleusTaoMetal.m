@@ -29,6 +29,7 @@
 #include <math.h>
 #import <jni.h>
 #include "../../../../../native-common/nucleus_jni.h"
+#include "../jni/nucleus_window_runtime_jni.h"
 
 // Diagnostic logging for the title-bar / fullscreen / menu-bar paths. Off by
 // default (no-op) so production apps stay silent; opt in by launching with

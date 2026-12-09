@@ -5,6 +5,7 @@
 #include <sys/utsname.h>
 #include <sys/sysinfo.h>
 #include <time.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Parse a value from /etc/os-release for the given key (e.g., "NAME", "VERSION_ID")
 static char *parse_os_release(const char *key) {

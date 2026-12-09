@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <map>
 #include <unordered_map>
+#include "../jni/nucleus_webview_jni.h"
 
 using Microsoft::WRL::Callback;
 

@@ -11,6 +11,7 @@
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 #include <jni.h>
+#include "../jni/nucleus_launcher_macos_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <string.h>
 

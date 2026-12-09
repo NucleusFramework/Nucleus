@@ -31,6 +31,7 @@
 #include <windows.foundation.h>
 
 #include <jni.h>
+#include "../jni/nucleus_autolaunch_jni.h"
 
 #include <cstdio>
 #include <string>
@@ -319,54 +320,6 @@ Java_dev_nucleusframework_autolaunch_windows_NativeAutoLaunchBridge_nativeMsixRe
         StartupTaskState newState;
         if (FAILED(op->GetResults(&newState))) return -1;
         return (int)newState;
-    });
-}
-
-// ============================================================================
-// Startup activation detection (MSIX packaged desktop)
-// ============================================================================
-//
-// Windows.ApplicationModel.AppInstance.GetActivatedEventArgs() returns the
-// activation context for packaged apps (including full-trust packaged desktop
-// since Windows 10 v1809). When the process was launched by a
-// `windows.startupTask` extension, Kind == ActivationKind::StartupTask.
-//
-// Must be called early in process startup — the activation args are consumed
-// by the first call and subsequent queries return the same object, but other
-// frameworks (rarely) may interfere.
-
-extern "C" JNIEXPORT jint JNICALL
-Java_dev_nucleusframework_autolaunch_windows_NativeAutoLaunchBridge_nativeIsStartupActivation(
-    JNIEnv *env, jclass clazz) {
-    (void)env; (void)clazz;
-
-    return runOnMtaThread([]() -> int {
-        ComPtr<IAppInstanceStatics> statics;
-        HStringWrapper cls(L"Windows.ApplicationModel.AppInstance");
-        HRESULT hr = RoGetActivationFactory(cls.Get(), IID_PPV_ARGS(&statics));
-        if (FAILED(hr)) {
-            alLog("RoGetActivationFactory(AppInstance) failed", hr);
-            return -10;
-        }
-
-        ComPtr<IActivatedEventArgs> args;
-        hr = statics->GetActivatedEventArgs(&args);
-        if (FAILED(hr)) {
-            alLog("GetActivatedEventArgs failed", hr);
-            return -11;
-        }
-        if (!args) {
-            alLog("GetActivatedEventArgs returned null (not a UWP-style activation)", 0);
-            return 0;
-        }
-
-        ActivationKind kind;
-        if (FAILED(args->get_Kind(&kind))) {
-            alLog("get_Kind failed", hr);
-            return -12;
-        }
-        alLog("ActivationKind", (long)kind);
-        return (kind == ActivationKind_StartupTask) ? 1 : 0;
     });
 }
 

@@ -53,6 +53,7 @@
 #include <winnetwk.h>
 #include <initguid.h>
 #include <ioevent.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_DISKS 128
 #define MAX_DISK_EXTENTS 16

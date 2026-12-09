@@ -6,6 +6,7 @@
 #include <sys/types.h>
 #include <ctype.h>
 #include <time.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_PROCS 8192
 

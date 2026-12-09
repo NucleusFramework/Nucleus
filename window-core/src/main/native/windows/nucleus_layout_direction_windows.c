@@ -14,6 +14,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_window_core_jni.h"
 #include <windows.h>
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {

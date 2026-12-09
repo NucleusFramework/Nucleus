@@ -11,6 +11,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_darkmode_detector_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <dbus/dbus.h>
 #include <pthread.h>

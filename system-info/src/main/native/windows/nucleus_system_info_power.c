@@ -38,6 +38,7 @@
 #include <powerbase.h>
 #include <powersetting.h>
 #include <wtsapi32.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Codes mirrored in PowerMonitor.kt (POWER_SLOT_*, POWER_EVENT_*) and the PowerSource /
 // PowerCapability ordinals.

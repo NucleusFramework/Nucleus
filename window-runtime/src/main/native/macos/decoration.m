@@ -37,6 +37,7 @@
 
 #import <Cocoa/Cocoa.h>
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include <math.h>
 
 // Resolves the primary screen — the one that owns the (0,0) origin of AppKit's

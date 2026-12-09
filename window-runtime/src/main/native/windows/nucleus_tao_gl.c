@@ -47,6 +47,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include <windows.h>
 
 /* ANGLE EGL entry points are resolved at runtime via GetProcAddress; we only

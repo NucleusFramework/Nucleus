@@ -13,6 +13,7 @@
  * Linked libraries: -ldl -lpthread
  */
 #include <jni.h>
+#include "../jni/nucleus_window_core_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <locale.h>
 #include <stdlib.h>

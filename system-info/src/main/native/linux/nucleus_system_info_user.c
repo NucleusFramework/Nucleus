@@ -4,6 +4,7 @@
 #include "nucleus_system_info_common.h"
 #include <pwd.h>
 #include <grp.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_USERS 1024
 

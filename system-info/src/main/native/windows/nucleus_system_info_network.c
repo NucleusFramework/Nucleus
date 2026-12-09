@@ -6,6 +6,7 @@
 #include "nucleus_system_info_common.h"
 #include <iphlpapi.h>
 #include <netioapi.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_NETWORKS 128
 

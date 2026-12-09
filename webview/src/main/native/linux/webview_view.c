@@ -1,6 +1,7 @@
 #include "webview_internal.h"
 
 #include <string.h>
+#include "../jni/nucleus_webview_jni.h"
 
 /* ── Registry ─────────────────────────────────────────────────────────── */
 

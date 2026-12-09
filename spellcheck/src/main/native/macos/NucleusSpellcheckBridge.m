@@ -12,6 +12,7 @@
 
 #import <Cocoa/Cocoa.h>
 #include <jni.h>
+#include "../jni/nucleus_spellcheck_jni.h"
 #include <stdlib.h>
 
 static NSLock *spell_lock(void) {

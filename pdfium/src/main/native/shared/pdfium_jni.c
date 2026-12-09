@@ -7,6 +7,7 @@
  * between the Java array and native memory.
  */
 #include <jni.h>
+#include "../jni/nucleus_pdfium_jni.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

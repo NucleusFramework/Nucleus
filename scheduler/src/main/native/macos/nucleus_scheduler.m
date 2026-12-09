@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #include <jni.h>
+#include "../jni/nucleus_scheduler_jni.h"
 
 // SMJobCopyDictionary is deprecated but has no replacement for dynamic user agents.
 // SMAppService (macOS 13+) only supports plists bundled inside the app bundle,

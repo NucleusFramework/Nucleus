@@ -23,6 +23,7 @@
 #define INITGUID
 
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <windows.h>
 #include <objbase.h>

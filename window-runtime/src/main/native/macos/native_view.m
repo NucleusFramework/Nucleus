@@ -36,6 +36,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <math.h>
 #include <stdatomic.h>

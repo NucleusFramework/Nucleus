@@ -4,6 +4,7 @@
 #include <jsc/jsc.h>
 #include <cairo.h>
 #include <string.h>
+#include "../jni/nucleus_webview_jni.h"
 
 #define BRIDGE(name) Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_##name
 

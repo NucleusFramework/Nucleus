@@ -11,6 +11,7 @@
 
 #import <Cocoa/Cocoa.h>
 #include <jni.h>
+#include "../jni/nucleus_taskbar_progress_jni.h"
 
 /* State constants — must match TaskbarProgress.State.flag values */
 #define STATE_NO_PROGRESS   0x00

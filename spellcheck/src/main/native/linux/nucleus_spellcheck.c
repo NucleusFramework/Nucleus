@@ -9,6 +9,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_spellcheck_jni.h"
 #include <dlfcn.h>
 #include <iconv.h>
 #include <stdint.h>

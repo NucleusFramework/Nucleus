@@ -22,6 +22,7 @@
 #include <spellcheck.h>
 
 #include <jni.h>
+#include "../jni/nucleus_spellcheck_jni.h"
 
 #include <mutex>
 #include <new>

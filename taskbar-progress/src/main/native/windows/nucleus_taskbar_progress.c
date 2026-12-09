@@ -13,6 +13,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_taskbar_progress_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <windows.h>
 

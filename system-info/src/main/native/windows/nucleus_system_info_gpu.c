@@ -9,6 +9,7 @@
 #include <d3d11.h>
 #include <initguid.h>
 #include <math.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // IDXGIFactory1 GUID
 DEFINE_GUID(IID_IDXGIFactory1_local,

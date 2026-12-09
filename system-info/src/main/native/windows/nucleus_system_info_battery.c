@@ -6,6 +6,7 @@
 #include <batclass.h>
 #include <devguid.h>
 #include <math.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Link against setupapi for SetupDi* functions
 #pragma comment(lib, "setupapi.lib")

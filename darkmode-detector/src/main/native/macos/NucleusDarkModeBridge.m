@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #include <jni.h>
+#include "../jni/nucleus_darkmode_detector_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 
 // Cached JavaVM pointer, set in JNI_OnLoad

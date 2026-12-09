@@ -1,5 +1,6 @@
 #include "webview_internal.h"
 #include <math.h>
+#include "../jni/nucleus_webview_jni.h"
 
 #define BRIDGE(name) Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_##name
 

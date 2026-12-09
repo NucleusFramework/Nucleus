@@ -32,6 +32,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <time.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // ---------------------------------------------------------------------------
 // Minimal GLib / GIO declarations

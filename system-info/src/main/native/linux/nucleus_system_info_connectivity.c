@@ -26,6 +26,7 @@
 
 #include <dlfcn.h>
 #include <pthread.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // ---------------------------------------------------------------------------
 // Minimal GLib / GIO declarations

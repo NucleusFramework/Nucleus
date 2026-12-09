@@ -4,6 +4,7 @@
 #include <dirent.h>
 #include <math.h>
 #include <limits.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Path to power supply sysfs directory
 #define POWER_SUPPLY_DIR "/sys/class/power_supply"
