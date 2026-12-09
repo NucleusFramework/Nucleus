@@ -233,6 +233,7 @@ private fun configureSettings(
             textZoom = it.textZoom
             useWideViewPort = it.useWideViewPort
             domStorageEnabled = it.domStorageEnabled
+            mediaPlaybackRequiresUserGesture = it.mediaPlaybackRequiresUserGesture
         }
     }
 }

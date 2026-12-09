@@ -61,8 +61,7 @@ internal class DesktopWebView(
         when (val native = nativeWebView) {
             is LinuxWebKitNativeWebView -> native.loadHtml(html, baseUrl)
             is MacOsWebKitNativeWebView -> native.loadHtml(html, baseUrl)
-            // WebView2 loads HTML as a data: URL, which has no base URL to honour.
-            is WindowsWebView2NativeWebView -> native.loadHtml(html)
+            is WindowsWebView2NativeWebView -> native.loadHtml(html, baseUrl)
             else -> nativeWebView.loadHtml(html)
         }
     }

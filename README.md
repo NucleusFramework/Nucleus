@@ -302,6 +302,7 @@ Each module is published independently to Maven Central — use them together or
 | `nucleus.media-dash` | MPEG-DASH streaming (Media3 on Android, dash.js on the web; native on Windows and Linux) |
 | `nucleus.media-smoothstreaming` | Smooth Streaming (Media3 on Android, dash.js on the web, GStreamer on Linux) |
 | `nucleus.media-session` | Binds a player to the system media session (Media3 `MediaSession`, `media-control`, Now Playing, `navigator.mediaSession`) |
+| `nucleus.youtube-player` | YouTube video surface, Kotlin Multiplatform — the IFrame Player API, controls hidden, in `nucleus.webview`, driven from Kotlin |
 | `nucleus.menu-macos` | Native macOS menu bar |
 | `nucleus.spellcheck` | OS spell check (Hunspell / NSSpellChecker / Windows Spell Checking) |
 | `nucleus.freedesktop-icons` | Type-safe freedesktop icon naming constants |

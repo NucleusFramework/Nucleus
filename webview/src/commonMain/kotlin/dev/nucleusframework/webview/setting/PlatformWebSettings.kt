@@ -12,7 +12,13 @@ public sealed class PlatformWebSettings {
         var textZoom: Int = 100,
         var useWideViewPort: Boolean = false,
         var domStorageEnabled: Boolean = false,
-    ) : PlatformWebSettings()
+    ) : PlatformWebSettings() {
+        /**
+         * `WebSettings.mediaPlaybackRequiresUserGesture`: when true (Android's default), media
+         * started by a script without a user gesture does not play. Read when the WebView is created.
+         */
+        public var mediaPlaybackRequiresUserGesture: Boolean = true
+    }
 
     /** Options of the desktop engines (WebView2, WKWebView, WebKitGTK), ignored on other platforms. */
     public data class DesktopWebSettings(
@@ -37,7 +43,19 @@ public sealed class PlatformWebSettings {
         var opaque: Boolean = false,
         var backgroundColor: Color? = null,
         var isInspectable: Boolean = false,
-    ) : PlatformWebSettings()
+    ) : PlatformWebSettings() {
+        /**
+         * `WKWebViewConfiguration.allowsInlineMediaPlayback`: when false (the iPhone's default), a
+         * video goes fullscreen as soon as it plays. Read when the WebView is created.
+         */
+        public var allowsInlineMediaPlayback: Boolean = false
+
+        /**
+         * When true (WebKit's default), media started by a script without a user gesture does not
+         * play (`mediaTypesRequiringUserActionForPlayback`). Read when the WebView is created.
+         */
+        public var mediaPlaybackRequiresUserAction: Boolean = true
+    }
 
     /** Options of the `iframe` hosting the page on wasmJs, ignored on other platforms. */
     public data class WasmJSWebSettings(

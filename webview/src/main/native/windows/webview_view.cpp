@@ -254,6 +254,10 @@ static void hookEvents(WebView *v) {
                 /* Internal documents are never offered to the listeners. */
                 bool internal = url.rfind(L"about:", 0) == 0 || url.rfind(L"data:", 0) == 0 ||
                                 url.rfind(L"blob:", 0) == 0 || url.rfind(WEBVIEW_SERVED_ORIGIN, 0) == 0;
+                /* A loadHtml page served at its base URL is internal too. */
+                for (auto &page : w->servedPages) {
+                    if (page.first == url) internal = true;
+                }
                 if (!url.empty() && !internal && !webview_on_navigate(h, url)) {
                     args->put_Cancel(TRUE);
                     return S_OK;
@@ -348,6 +352,9 @@ static void hookEvents(WebView *v) {
                 for (auto &page : w->servedPages) {
                     if (page.first == url) body = page.second;
                 }
+                /* A base URL whose page is gone (evicted) is a real address again: the network
+                 * answers it. Only our own made-up origin gets a 404. */
+                if (!body && url.rfind(WEBVIEW_SERVED_ORIGIN, 0) != 0) return S_OK;
                 ComPtr<IStream> stream;
                 if (body) {
                     stream.Attach(SHCreateMemStream(reinterpret_cast<const BYTE *>(body->data()),
