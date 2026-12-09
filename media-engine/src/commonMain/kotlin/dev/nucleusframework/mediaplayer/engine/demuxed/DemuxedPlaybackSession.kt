@@ -17,11 +17,11 @@ import dev.nucleusframework.mediaplayer.demux.Format
 import dev.nucleusframework.mediaplayer.demux.MimeTypes
 import dev.nucleusframework.mediaplayer.demux.ParserException
 import dev.nucleusframework.mediaplayer.demux.RandomAccessSource
-import dev.nucleusframework.mediaplayer.demux.mkv.MatroskaText
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -159,7 +159,11 @@ internal class DemuxedPlaybackSession(
     private var frameDurationUs = 0L
     private val firstVideoTimes = ArrayList<Long>()
     private var cues: List<Cue> = emptyList()
-    private var shownCues: List<String> = emptyList()
+    private var shownCues: List<SubtitleCue> = emptyList()
+    private var textDecoder: DemuxedText? = null
+    private val captions = ClosedCaptions()
+    private var captionChannel: ClosedCaptions.Channel? = null
+    private var offeredChannels = 0
     private var lastSeekProgressAt = 0L
     private var ticks = 0L
 
@@ -203,12 +207,19 @@ internal class DemuxedPlaybackSession(
 
     override fun selectTrack(id: String) =
         post {
+            ClosedCaptions.Channel.entries.firstOrNull { captionTrackId(it) == id }?.let {
+                selectCaptions(it)
+                reportTracks()
+                return@post
+            }
             val track = allTracks.firstOrNull { trackId(it) == id } ?: return@post
             when (track.type) {
                 C.TRACK_TYPE_AUDIO -> if (track != audioTrack) switchAudio(track)
                 C.TRACK_TYPE_TEXT ->
                     if (track != textTrack) {
                         textTrack = track
+                        textDecoder = DemuxedText(track.format!!)
+                        captionChannel = null
                         resync()
                     }
                 else -> Unit // one video track: nothing to choose
@@ -216,12 +227,22 @@ internal class DemuxedPlaybackSession(
             reportTracks()
         }
 
+    private fun selectCaptions(channel: ClosedCaptions.Channel) {
+        textTrack = null
+        textDecoder = null
+        cues = emptyList()
+        captionChannel = channel
+        updateCues(force = true)
+    }
+
     override fun clearTrackSelection(type: TrackType) =
         post {
             when (type) {
                 TrackType.AUDIO -> defaultAudioTrack?.let { if (it != audioTrack) switchAudio(it) }
                 TrackType.TEXT -> {
                     textTrack = null
+                    textDecoder = null
+                    captionChannel = null
                     cues = emptyList()
                     updateCues(force = true)
                 }
@@ -526,6 +547,13 @@ internal class DemuxedPlaybackSession(
             videoTrack?.id -> {
                 if (firstVideoTimes.size < FRAME_RATE_SAMPLES) firstVideoTimes += sample.timeUs
                 videoQueue.addLast(sample)
+                if (videoCodec == VideoCodec.H264 || videoCodec == VideoCodec.HEVC) {
+                    captions.onVideoSample(sample.data, snap(sample.timeUs), hevc = videoCodec == VideoCodec.HEVC)
+                    if (captions.channels.size != offeredChannels) {
+                        offeredChannels = captions.channels.size
+                        reportTracks()
+                    }
+                }
             }
             audioTrack?.id -> audioQueue.addLast(sample)
             textTrack?.id -> addCue(sample)
@@ -555,10 +583,19 @@ internal class DemuxedPlaybackSession(
     }
 
     private fun addCue(sample: DemuxedSample) {
-        val mime = textTrack?.format?.sampleMimeType ?: return
-        val (durationUs, text) = MatroskaText.decode(mime, sample.data) ?: return
-        val end = if (durationUs == C.TIME_UNSET) sample.timeUs + DEFAULT_CUE_US else sample.timeUs + durationUs
-        if (cues.none { it.startUs == sample.timeUs && it.text == text }) cues = cues + Cue(sample.timeUs, end, text)
+        val decoder = textDecoder ?: return
+        val (end, cue) = decoder.decode(sample.data, sample.timeUs) ?: (null to null)
+        if (decoder.samplesEndPrevious) {
+            for (open in cues) {
+                if (open.startUs < sample.timeUs &&
+                    open.endUs > sample.timeUs
+                ) {
+                    open.endUs = sample.timeUs
+                }
+            }
+        }
+        if (end == null || cue == null) return
+        if (cues.none { it.startUs == sample.timeUs && it.cue == cue }) cues = cues + Cue(sample.timeUs, end, cue)
     }
 
     private fun endOfStream() {
@@ -731,6 +768,7 @@ internal class DemuxedPlaybackSession(
         spanStartUs = targetUs
         maxReadUs = targetUs
         cues = emptyList()
+        captions.flush()
         updateCues(force = false)
         // A newer seek replaces one in flight; a reported one stays reported.
         val reportIt = report || seek?.report == true
@@ -854,12 +892,20 @@ internal class DemuxedPlaybackSession(
     }
 
     private fun updateCues(force: Boolean) {
-        if (textTrack == null && !force) return
         val now = positionUsShared
-        val active = cues.filter { now >= it.startUs && now < it.endUs }.map { it.text }
+        // The decoders follow playback whether a caption track is shown or not.
+        captions.advance(now)
+        val channel = captionChannel
+        if (textTrack == null && channel == null && !force) return
+        val active =
+            if (channel != null) {
+                captions.cues(channel)
+            } else {
+                cues.filter { now >= it.startUs && now < it.endUs }.map { it.cue }
+            }
         if (force || active != shownCues) {
             shownCues = active
-            listener.onCues(active)
+            listener.onStyledCues(active)
         }
     }
 
@@ -892,9 +938,20 @@ internal class DemuxedPlaybackSession(
                     bitrate = f.averageBitrate.coerceAtLeast(0),
                     selected = t == videoTrack || t == audioTrack || t == textTrack,
                 )
-            },
+            } +
+                captions.channels.map { channel ->
+                    MediaTrack(
+                        id = captionTrackId(channel),
+                        type = TrackType.TEXT,
+                        label = if (channel == ClosedCaptions.Channel.CEA608) "CC1" else "CEA-708",
+                        selected = channel == captionChannel,
+                    )
+                },
         )
     }
+
+    private fun captionTrackId(channel: ClosedCaptions.Channel): String =
+        if (channel == ClosedCaptions.Channel.CEA608) "t:cc1" else "t:cea708-1"
 
     private fun trackId(track: DemuxedTrack): String =
         when (track.type) {
@@ -933,8 +990,8 @@ internal class DemuxedPlaybackSession(
 
     private class Cue(
         val startUs: Long,
-        val endUs: Long,
-        val text: String,
+        var endUs: Long,
+        val cue: SubtitleCue,
     )
 
     private class SeekState(

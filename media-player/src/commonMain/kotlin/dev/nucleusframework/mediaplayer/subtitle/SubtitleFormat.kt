@@ -42,12 +42,12 @@ internal fun parseSubtitles(
     bytes: ByteArray,
 ): SubtitleCueList =
     when (detectSubtitleFormat(src, bytes)) {
-        SubtitleFormat.PGS -> PgsParser.parse(bytes)
+        SubtitleFormat.PGS -> SubtitleDecoders.pgs(bytes)
         SubtitleFormat.SRT -> SrtParser.parse(decodeSubtitleText(bytes))
         SubtitleFormat.WEBVTT -> WebVttParser.parse(decodeSubtitleText(bytes))
-        SubtitleFormat.SSA -> SsaParser.parse(decodeSubtitleText(bytes))
-        SubtitleFormat.TTML -> TtmlParser.parse(decodeSubtitleText(bytes))
-        SubtitleFormat.SCC -> SccParser.parse(decodeSubtitleText(bytes))
+        SubtitleFormat.SSA -> SubtitleDecoders.ssa(decodeSubtitleText(bytes))
+        SubtitleFormat.TTML -> SubtitleDecoders.ttml(decodeSubtitleText(bytes))
+        SubtitleFormat.SCC -> SubtitleDecoders.scc(decodeSubtitleText(bytes))
     }
 
 private const val SNIFF_BYTES = 512

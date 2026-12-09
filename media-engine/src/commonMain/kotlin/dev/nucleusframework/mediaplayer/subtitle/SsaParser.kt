@@ -22,7 +22,8 @@ internal const val DEFAULT_SUBTITLE_HEIGHT_FRACTION: Float = 0.0533f
 /**
  * Parses SSA / ASS subtitles: `[Script Info]` play resolution, `[V4+ Styles]` (and legacy
  * `[V4 Styles]`) and the `Dialogue:` lines of `[Events]`, with the `\pos`, `\move`, `\an` and
- * `\a` overrides. Other override tags are dropped. Each dialogue line gives one cue, in file order;
+ * `\a` overrides, and the inline `\b`, `\i`, `\u`, `\s`, `\c`, `\fs`, `\fn` and `\r` as spans.
+ * Other override tags are dropped. Each dialogue line gives one cue, in file order;
  * cues that overlap in time are all shown together by the renderer.
  */
 internal object SsaParser {

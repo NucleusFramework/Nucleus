@@ -639,6 +639,15 @@ public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleCueList {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleDecoders {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/subtitle/SubtitleDecoders;
+	public final fun pgs ([B)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public final fun scc (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public final fun ssa (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+	public final fun ttml (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/subtitle/SubtitleCueList;
+}
+
 public final class dev/nucleusframework/mediaplayer/subtitle/SubtitleLayout {
 	public static final field $stable I
 	public static final field Companion Ldev/nucleusframework/mediaplayer/subtitle/SubtitleLayout$Companion;

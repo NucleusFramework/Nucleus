@@ -26,6 +26,7 @@ internal object PgsParser {
     private const val SEGMENT_TYPE_END = 0x80
 
     private const val SEGMENT_HEADER_SIZE = 13
+    private const val SAMPLE_SEGMENT_HEADER_SIZE = 3
     private const val PTS_TICKS_PER_MS = 90L
 
     /** How long the last cue of a file stays up when no display set ends it. */
@@ -43,6 +44,33 @@ internal object PgsParser {
             cues += SubtitleCue(startTime = start, endTime = end, text = "", layout = cue.layout, bitmap = cue.bitmap)
         }
         return SubtitleCueList(cues)
+    }
+
+    /**
+     * Decodes one display set stored as a container sample (Matroska `S_HDMV/PGS`): its segments
+     * with no `.sup` header, each a type byte, a 2-byte size and the payload. Returns the cue it
+     * shows (times 0), or null when it shows nothing (it then only ends the previous one).
+     */
+    fun parseSample(bytes: ByteArray): SubtitleCue? {
+        val reader = ByteReader(bytes)
+        val builder = CueBuilder()
+        while (reader.bytesLeft >= SAMPLE_SEGMENT_HEADER_SIZE) {
+            val type = reader.readUnsignedByte()
+            val size = reader.readUnsignedShort()
+            val payloadEnd = reader.position + size
+            if (payloadEnd > reader.limit) break
+            val segment = ByteReader(bytes, start = reader.position, limit = payloadEnd)
+            when (type) {
+                SEGMENT_TYPE_COMPOSITION -> builder.parseCompositionSegment(segment, size)
+                SEGMENT_TYPE_PALETTE -> builder.parsePaletteSegment(segment, size)
+                SEGMENT_TYPE_OBJECT -> builder.parseObjectSegment(segment, size)
+                SEGMENT_TYPE_END -> break
+                else -> Unit
+            }
+            reader.position = payloadEnd
+        }
+        val cue = builder.build() ?: return null
+        return SubtitleCue(startTime = 0, endTime = 0, text = "", layout = cue.layout, bitmap = cue.bitmap)
     }
 
     private class DisplaySet(

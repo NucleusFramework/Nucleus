@@ -29,13 +29,18 @@ import androidx.compose.ui.window.rememberWindowState
 import dev.nucleusframework.application.Window
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.mediaplayer.SubtitleTrack
+import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerState
 import dev.nucleusframework.mediaplayer.VideoPlayerSurface
 import dev.nucleusframework.mediaplayer.rememberVideoPlayerState
 
+private const val TRACK_PREFIX = "track:"
 private const val DEFAULT_URL = "https://media.w3.org/2010/05/sintel/trailer.mp4"
 
-/** Opens the first argument (a path or URL), or a public trailer, with the subtitle file of the second if any. */
+/**
+ * Opens the first argument (a path or URL), or a public trailer, with the subtitle file of the
+ * second if any, or its `track:N`: the media's own N-th subtitle track (from 0).
+ */
 fun main(args: Array<String>) {
     val initial = args.firstOrNull() ?: DEFAULT_URL
     val subtitles = args.getOrNull(1)
@@ -61,7 +66,14 @@ private fun PlayerScreen(
     var source by remember { mutableStateOf(initial) }
     LaunchedEffect(Unit) {
         player.openUri(initial)
-        subtitles?.let { player.selectSubtitleTrack(SubtitleTrack(label = "Subtitles", language = "", src = it)) }
+        subtitles?.takeUnless { it.startsWith(TRACK_PREFIX) }?.let {
+            player.selectSubtitleTrack(SubtitleTrack(label = "Subtitles", language = "", src = it))
+        }
+    }
+    val textTrack = subtitles?.takeIf { it.startsWith(TRACK_PREFIX) }?.removePrefix(TRACK_PREFIX)?.toIntOrNull()
+    val textTracks = player.tracks.filter { it.type == TrackType.TEXT }
+    LaunchedEffect(textTrack, textTracks.size) {
+        textTracks.getOrNull(textTrack ?: return@LaunchedEffect)?.takeUnless { it.selected }?.let(player::selectTrack)
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
