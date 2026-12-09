@@ -28,7 +28,12 @@ common. Below it sits `internal expect class PdfDocument`, with two `actual`s:
 - **`webMain`** (js, wasmJs): kept as imported. PDFium runs in a Web Worker
   (`pdfium_worker.mjs` + bblanchon's `pdfium.wasm`) so parsing and rendering never block the UI
   thread, which a single-threaded browser main thread cannot afford. Rejections carry
-  `FPDF_GetLastError` as `(err=N)`, mapped to the same typed errors as the native path.
+  `FPDF_GetLastError` as `(err=N)`, mapped to the same typed errors as the native path (any
+  other code is an `IllegalStateException`, as in `PdfDocument.pdfium.kt`; error 5, an
+  unsupported security handler, came out as a raw JS `Error`). The PDF bytes are copied into a
+  fresh `ArrayBuffer` before they are transferred to the worker, on js too: there a `ByteArray`
+  *is* an `Int8Array`, and transferring its own buffer detached the caller's array, so opening
+  the same bytes again (a retry with the password) failed with "already detached".
 
 ## Threading
 
@@ -66,7 +71,8 @@ possible while PDFium is process-global.
   as PDFium gives them; the fuzzer checks the text is the layout minus those, in order.
 - PDFium indexes characters in UTF-16 units: `PageTextLayout.codepoint` gives each surrogate of
   a non-BMP character as its own entry, which keeps layout indices on the text.
-- A damaged document can link past its last page: such a GoTo target becomes -1 in C.
+- A damaged document can link past its last page: such a GoTo target becomes -1, in C and in
+  the web worker (the browser fuzz found the worker passing page 7 of 3 on).
 - The web worker refuses sizes whose buffer it cannot allocate (`_malloc` returned 0, and the
   fill that followed overwrote the start of the wasm heap).
 
@@ -122,12 +128,15 @@ from NucleusFramework/pdfium-binaries (`ios-static-<build>`).
 
 ## Tests
 
-`src/skiaTest` (`jvmTest`, `iosSimulatorArm64Test`) runs the same suite on both paths against
+`src/readerTest` (`jvmTest`, `iosSimulatorArm64Test`, `jsBrowserTest`, `wasmJsBrowserTest`: the
+`reader` group, every target but Android) runs the same suite on all three paths against
 PDFs built in memory (`TestPdfs.kt`: exact xref offsets; `EncryptedPdf.kt`, a real AES-128
 document Core Graphics encrypted): metadata (non-BMP title), page sizes, text and geometry,
 non-BMP text, annotation / GoTo / web links, rendered pixels, typed open errors, passwords,
-`PdfReaderState` error mapping, a closed document. The web tests are disabled (no browser on the
-build machines); the Android path is compiled but has no instrumented test.
+`PdfReaderState` error mapping, a closed document. The web tests need a Chrome, so `preMerge`
+skips them: run them with `-PpdfWebE2e=true` (`karma.config.d/pdfium.js` serves the worker,
+its runtime and `pdfium.wasm` at the page root, where the glue looks for them). The Android path
+is compiled but has no instrumented test.
 
 ### Torture
 
@@ -135,7 +144,7 @@ Oracles come from the documents, never from the library: every page of a `Colore
 with a color derived from (document, page) and says `doc <id> page <p>`, so a rendered pixel or
 an extracted string tells which document and page answered.
 
-- `PdfRaceTortureTest` (`skiaTest`: JVM and iOS, real threads): 16 workers on 6 documents at once
+- `PdfRaceTortureTest` (`readerTest`: JVM and iOS on real threads, js and wasmJs in the browser): 16 workers on 6 documents at once
   (pixels, text, layout, sizes, links all from the right document), close racing every
   operation, `PdfReaderState` replacing its document under 8 readers (it must never throw, and
   never return foreign pixels), cancellation storms (the serial PDFium thread must still
@@ -169,6 +178,9 @@ an extracted string tells which document and page answered.
   - `replay` (`-PpdfReplay=<file>`): times every operation on one input, with the text and
     layout side by side.
 - `PdfFuzzIosTest` (iOS): the same fuzzer in process, 300 inputs (a native crash ends the run).
+- `PdfFuzzWebTest` (js, wasmJs, `-PpdfWebE2e=true`): the same fuzzer against the worker's PDFium,
+  300 inputs. The seed cannot be passed into the page; `kotlin.random` is the same generator
+  everywhere, so a printed seed replays on the JVM.
 
 Seeds are printed (`[torture] pdf-reader <scenario> seed=…`); replay with `-PpdfSeed=<seed>`,
 scale every scenario with `-PpdfIterations=<n>`, on iOS with `SIMCTL_CHILD_NUCLEUS_PDF_TORTURE_SEED`

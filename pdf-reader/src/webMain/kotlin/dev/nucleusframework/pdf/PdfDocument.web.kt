@@ -111,9 +111,9 @@ internal actual suspend fun openPdfDocument(
     bytes: ByteArray,
     password: String?,
 ): PdfDocument {
-    // On wasmJs this is a bulk copy into a JS ArrayBuffer, on jsMain it's a zero-copy
-    // reinterpretation (ByteArray IS Int8Array). Either way we transfer ownership to
-    // the worker — the main thread has no further use for the bytes.
+    // A copy into a fresh JS ArrayBuffer on both targets (on jsMain too, though ByteArray IS
+    // an Int8Array there): that buffer is transferred to the worker, which detaches it, and the
+    // caller's bytes must survive (PdfReaderState reopens them with a password).
     val buffer = bytes.toJsArrayBuffer()
     val r =
         try {
@@ -140,18 +140,24 @@ internal actual suspend fun openPdfDocument(
     )
 }
 
-/** Maps the worker's "(err=N)" rejection (FPDF_GetLastError) to the exception PdfReaderState expects. */
+/**
+ * Maps the worker's "(err=N)" rejection (FPDF_GetLastError) to the exceptions the native path
+ * throws: any other PDFium refusal (e.g. 5, an unsupported security handler) is an
+ * IllegalStateException there too, not a raw JS Error.
+ */
 private fun Throwable.toOpenException(): Throwable =
     when (
-        OPEN_ERROR
-            .find(message.orEmpty())
-            ?.groupValues
-            ?.get(1)
-            ?.toIntOrNull()
+        val code =
+            OPEN_ERROR
+                .find(message.orEmpty())
+                ?.groupValues
+                ?.get(1)
+                ?.toIntOrNull()
     ) {
         FPDF_ERR_PASSWORD -> PdfPasswordException()
         FPDF_ERR_FORMAT -> PdfFormatException()
-        else -> this
+        null -> this
+        else -> IllegalStateException("PDFium could not open the document (error $code)")
     }
 
 private val OPEN_ERROR = Regex("""\(err=(\d+)\)""")

@@ -66,16 +66,28 @@ kotlin {
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { it.linkNucleusPdf() }
 
-    // Web: its tests need a browser, which the build machines do not provide.
+    // Web: its tests need a Chrome, which preMerge does not ask the build machines for: opt in
+    // with -PpdfWebE2e=true (karma.config.d/pdfium.js serves the worker and pdfium.wasm).
+    val webE2e = providers.gradleProperty("pdfWebE2e").orNull == "true"
     js {
         // ES modules so the glue's `import` works the same on js and wasmJs.
         useEsModules()
-        browser { testTask { enabled = false } }
+        browser {
+            testTask {
+                enabled = webE2e
+                useKarma { useChromeHeadless() }
+            }
+        }
     }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        browser { testTask { enabled = false } }
+        browser {
+            testTask {
+                enabled = webE2e
+                useKarma { useChromeHeadless() }
+            }
+        }
         compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }
     }
 
@@ -94,6 +106,13 @@ kotlin {
                     withJvm()
                     group("ios")
                 }
+            }
+            // Every target that runs the shared suite (readerTest) on the same internal
+            // PdfDocument contract: all but Android, whose natives need a device.
+            group("reader") {
+                withJvm()
+                group("ios")
+                group("web")
             }
         }
     }

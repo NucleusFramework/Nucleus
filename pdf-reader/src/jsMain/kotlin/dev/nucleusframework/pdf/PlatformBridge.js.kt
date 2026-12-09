@@ -14,7 +14,10 @@ import kotlin.js.Promise
 // FloatArray ⇄ Float32Array, IntArray ⇄ Int32Array and ByteArray ⇄ Int8Array share
 // runtime representation on Kotlin/JS (IR) — reinterpret directly, no copy.
 
-internal actual fun ByteArray.toJsArrayBuffer(): ArrayBuffer = this.unsafeCast<Int8Array>().buffer
+// A copy: the buffer is transferred to the worker, which detaches it. The ByteArray's own buffer
+// would leave the caller's array empty, and opening the same bytes again (a retry with the
+// password) failed with "ArrayBuffer at index 0 is already detached".
+internal actual fun ByteArray.toJsArrayBuffer(): ArrayBuffer = Int8Array(this.unsafeCast<Int8Array>()).buffer
 
 internal actual fun Float32Array.toSharedFloatArray(): FloatArray = this.unsafeCast<FloatArray>()
 

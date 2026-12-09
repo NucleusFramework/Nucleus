@@ -351,6 +351,8 @@ function pageLinks({ doc, pageIndex }) {
                     let dest = M._FPDFLink_GetDest(doc, link);
                     if (!dest && type === PDFACTION_GOTO && action) dest = M._FPDFAction_GetDest(doc, action);
                     if (dest) destPage = M._FPDFDest_GetDestPageIndex(doc, dest);
+                    // A damaged document can link past its last page (as nucleus_pdf.c does).
+                    if (destPage >= M._FPDF_GetPageCount(doc)) destPage = -1;
                 }
                 if (uri == null && destPage < 0) continue; // nothing actionable
                 boxes.push(left, bottom, right, top);
