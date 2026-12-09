@@ -9,7 +9,7 @@ Full license texts are in [`licenses/`](licenses/):
 
 | File | Applies to |
 |------|------------|
-| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`), AndroidX Media3 (derived source in `media-player`) |
+| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`), AndroidX Media3 (derived source in `media-engine` and `media-player`) |
 | [`licenses/LICENSE-MIT-accesskit.txt`](licenses/LICENSE-MIT-accesskit.txt) | AccessKit crates (MIT option) |
 | [`licenses/LICENSE-BSD-3-Clause-angle.txt`](licenses/LICENSE-BSD-3-Clause-angle.txt) | ANGLE runtime libraries and EGL/KHR headers |
 | [`licenses/LICENSE-MIT-robius.txt`](licenses/LICENSE-MIT-robius.txt) | `robius-share` (derived source in `share`), `robius-authentication` (derived source in `authentication`) |
@@ -20,7 +20,7 @@ Full license texts are in [`licenses/`](licenses/):
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
-`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview`, the desktop JAR of `nucleus.media-player`, the desktop JAR of
+`nucleus.microsoft-store`, the desktop JARs of `nucleus.webview`, `nucleus.media-engine` and `nucleus.media-player`, the desktop JAR of
 `nucleus.pdfium` and the AAR of `nucleus.pdfium-android` (PDFium's notices only, under
 `META-INF/licenses/pdfium/`) and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
@@ -256,7 +256,28 @@ cpu_features and libunwind. `pdfium-binaries.txt` is the MIT license of bblancho
 
 ---
 
-## 12. AndroidX Media3 subtitle parsers — derived source (Apache-2.0)
+## 12. AndroidX Media3 — derived source (Apache-2.0)
+
+### Extractors
+
+`media-engine` plays Matroska / WebM, Ogg and FLV on macOS and iOS (containers AVFoundation
+refuses) by demuxing them in Kotlin: Media3's extractors and the reader utilities they need are
+ported from Java to common Kotlin, under `dev.nucleusframework.mediaplayer.demux`. Decoding is the
+OS's (VideoToolbox, AudioToolbox); no Media3 decoder or binary is shipped.
+
+| Nucleus path | Derived from (Media3 1.10.1) |
+|--------------|------------------------------|
+| `media-engine/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/demux/*.kt` (`ParsableByteArray`, `ParsableBitArray`, `Extractor`, `ExtractorInput`, `TrackOutput`, `SeekMap`, `Format`, `AvcConfig`, `HevcConfig`, `NalUnitUtil`, constants) | `libraries/common/src/main/java/androidx/media3/common/**`, `libraries/container/src/main/java/androidx/media3/container/**`, `libraries/extractor/src/main/java/androidx/media3/extractor/*.java` |
+| `media-engine/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/demux/mkv/**` | `libraries/extractor/src/main/java/androidx/media3/extractor/mkv/**` |
+| `media-engine/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/demux/ogg/**` (with `VorbisUtil`, `OpusUtil`, the FLAC readers) | `libraries/extractor/src/main/java/androidx/media3/extractor/ogg/**`, `…/extractor/{VorbisUtil,VorbisBitArray,OpusUtil,FlacStreamMetadata,FlacMetadataReader,FlacFrameReader,FlacSeekTableSeekMap}.java` |
+| `media-engine/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/demux/flv/**` | `libraries/extractor/src/main/java/androidx/media3/extractor/flv/**`, `…/extractor/AacUtil.java` |
+
+Changes: translated to Kotlin for every target (no JVM API), cut down to what the extractors use
+(no `ExtractorsFactory`, DRM, Dolby Vision, TrueHD rechunking or subtitle transcoding), and the
+additions described in [`docs/internals/media-player.md`](docs/internals/media-player.md)
+("Demuxed containers"). Each file names the Media3 source it follows.
+
+### Subtitle parsers
 
 The subtitle parsers of `media-player` are Kotlin ports of Media3's, under the
 `dev.nucleusframework.mediaplayer.subtitle` package:

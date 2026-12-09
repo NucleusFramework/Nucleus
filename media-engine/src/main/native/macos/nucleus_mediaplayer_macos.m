@@ -28,6 +28,8 @@
 #include <stdlib.h>
 
 #include "audio_effects.h"
+#include "frame_target.h"
+#include "sample_renderer.h"
 #include "nucleus_jni.h"
 
 // Event codes shared with NativeMediaEvents (Kotlin).
@@ -112,56 +114,11 @@ static BOOL trace(void) {
         }                                           \
     } while (0)
 
-// ---- Metal, shared by every session ------------------------------------------------------------
+// ---- Shared with the sample renderer (nucleus_sample_renderer_macos.m) -------------------------
 
-// One full-screen triangle; the fragment maps a displayed coordinate back to the stored frame
-// through the inverse of the track's rotation (preferredTransform), centred on the picture.
-static NSString *const kShader =
-    @"#include <metal_stdlib>\n"
-     "using namespace metal;\n"
-     "struct V { float4 position [[position]]; float2 uv; };\n"
-     "vertex V vs(uint id [[vertex_id]]) {\n"
-     "  float2 p = float2((id << 1) & 2, id & 2);\n"
-     "  V v; v.position = float4(p * 2.0 - 1.0, 0.0, 1.0); v.uv = float2(p.x, 1.0 - p.y); return v;\n"
-     "}\n"
-     "fragment half4 fs(V in [[stage_in]], texture2d<half> frame [[texture(0)]],\n"
-     "                  constant float4 &m [[buffer(0)]]) {\n"
-     "  constexpr sampler s(coord::normalized, filter::nearest, address::clamp_to_edge);\n"
-     "  float2 d = in.uv - 0.5;\n"
-     "  float2 src = float2(m.x * d.x + m.y * d.y, m.z * d.x + m.w * d.y) + 0.5;\n"
-     "  return half4(frame.sample(s, src).rgb, 1.0h);\n"
-     "}\n";
+JNIEnv *nmEnv(void) { return env(); }
 
-static id<MTLDevice> g_device;
-static id<MTLCommandQueue> g_commands;
-static id<MTLRenderPipelineState> g_pipeline;
-
-static BOOL ensureMetal(void) {
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-        if (!device) return;
-        NSError *error = nil;
-        id<MTLLibrary> library = [device newLibraryWithSource:kShader options:nil error:&error];
-        if (!library) {
-            TRACE("shader: %s", error.localizedDescription.UTF8String);
-            return;
-        }
-        MTLRenderPipelineDescriptor *desc = [MTLRenderPipelineDescriptor new];
-        desc.vertexFunction = [library newFunctionWithName:@"vs"];
-        desc.fragmentFunction = [library newFunctionWithName:@"fs"];
-        desc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;  // what TextureView imports
-        id<MTLRenderPipelineState> pipeline = [device newRenderPipelineStateWithDescriptor:desc error:&error];
-        if (!pipeline) {
-            TRACE("pipeline: %s", error.localizedDescription.UTF8String);
-            return;
-        }
-        g_device = device;
-        g_commands = [device newCommandQueue];
-        g_pipeline = pipeline;
-    });
-    return g_pipeline != nil;
-}
+BOOL nmTrace(void) { return trace(); }
 
 // ---- Error classification ----------------------------------------------------------------------
 
@@ -396,11 +353,8 @@ static NMSession *find(jlong sid) {
     BOOL _effectsInstalled;
 
     // Displayed picture.
-    float _matrix[4];  // displayed -> stored, centred normalised coordinates
     int _displayWidth, _displayHeight;
-    CVMetalTextureCacheRef _textureCache;
-    IOSurfaceRef _surface;
-    id<MTLTexture> _target;
+    NMFrameTarget *_frames;  // nil for audio only
 }
 
 - (instancetype)initWithId:(jlong)sid {
@@ -417,10 +371,6 @@ static NMSession *find(jlong sid) {
         _preservesPitch = YES;
         _variant = -1;
         _effects = audioEffectsCreate();
-        _matrix[0] = 1;
-        _matrix[1] = 0;
-        _matrix[2] = 0;
-        _matrix[3] = 1;
         atomic_fetch_add(&g_live, 1);
     }
     return self;
@@ -473,11 +423,11 @@ static NMSession *find(jlong sid) {
         return;
     }
     if (!_audioOnly) {
-        if (!ensureMetal()) {
+        _frames = [NMFrameTarget new];
+        if (!_frames) {
             [self fail:ERR_UNKNOWN message:@"No Metal device"];
             return;
         }
-        CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, g_device, nil, &_textureCache);
     }
 
     // Precise timing: exact durations and frame-exact seeks on every container.
@@ -701,12 +651,7 @@ static long long millisDown(CMTime t) {
         const float b = t.b > 0.5 ? 1 : t.b < -0.5 ? -1 : 0;
         const float c = t.c > 0.5 ? 1 : t.c < -0.5 ? -1 : 0;
         const float d = t.d > 0.5 ? 1 : t.d < -0.5 ? -1 : 0;
-        if (fabsf(a * d - b * c) == 1) {
-            _matrix[0] = a;
-            _matrix[1] = b;
-            _matrix[2] = c;
-            _matrix[3] = d;
-        }
+        if (fabsf(a * d - b * c) == 1) [_frames setMatrixA:a b:b c:c d:d];
         if (video.nominalFrameRate > 0) fps = video.nominalFrameRate;
     }
     _displayWidth = width;
@@ -1001,38 +946,6 @@ static NSString *field(NSString *s) {
 
 // ---- Frames (queue) ----
 
-- (BOOL)ensureTargetWidth:(int)w height:(int)h announced:(BOOL *)changed {
-    if (_surface && (int)IOSurfaceGetWidth(_surface) == w && (int)IOSurfaceGetHeight(_surface) == h) return YES;
-    if (_surface) {
-        CFRelease(_surface);
-        _surface = NULL;
-        _target = nil;
-    }
-    NSDictionary *props = @{
-        (id)kIOSurfaceWidth : @(w),
-        (id)kIOSurfaceHeight : @(h),
-        (id)kIOSurfaceBytesPerElement : @4,
-        (id)kIOSurfaceBytesPerRow : @(IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, (size_t)w * 4)),
-        (id)kIOSurfacePixelFormat : @((int)'BGRA'),
-    };
-    _surface = IOSurfaceCreate((__bridge CFDictionaryRef)props);
-    if (!_surface) return NO;
-    MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                    width:(NSUInteger)w
-                                                                                   height:(NSUInteger)h
-                                                                                mipmapped:NO];
-    desc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-    desc.storageMode = MTLStorageModeShared;
-    _target = [g_device newTextureWithDescriptor:desc iosurface:_surface plane:0];
-    if (!_target) {
-        CFRelease(_surface);
-        _surface = NULL;
-        return NO;
-    }
-    *changed = YES;
-    return YES;
-}
-
 - (void)tick {
     if (_released || _errored || !_ready || !_player) return;
     if (!_playing && !_idle && CACurrentMediaTime() > _activeUntil) {
@@ -1060,8 +973,9 @@ static NSString *field(NSString *s) {
     JNIEnv *e = env();
     if (!e || _released) return;
     if (announced) {
-        (*e)->CallStaticVoidMethod(e, g_bridge, g_onTexture, _sid, (jlong)(intptr_t)_surface,
-                                   (jint)IOSurfaceGetWidth(_surface), (jint)IOSurfaceGetHeight(_surface));
+        IOSurfaceRef surface = _frames.surface;
+        (*e)->CallStaticVoidMethod(e, g_bridge, g_onTexture, _sid, (jlong)(intptr_t)surface,
+                                   (jint)IOSurfaceGetWidth(surface), (jint)IOSurfaceGetHeight(surface));
         nucleus_jni_clear_exception(e);
     }
     (*e)->CallStaticVoidMethod(e, g_bridge, g_onFrame, _sid);
@@ -1069,43 +983,15 @@ static NSString *field(NSString *s) {
 }
 
 - (BOOL)draw:(CVPixelBufferRef)buffer announced:(BOOL *)announced {
-    const size_t bw = CVPixelBufferGetWidth(buffer), bh = CVPixelBufferGetHeight(buffer);
-    // The stored frame through the rotation: a quarter turn swaps the sides.
-    const BOOL swaps = _matrix[0] == 0;
-    const int w = (int)(swaps ? bh : bw), h = (int)(swaps ? bw : bh);
+    int w, h;
+    [_frames displaySizeOf:buffer width:&w height:&h];
     if (w != _displayWidth || h != _displayHeight) {
         // An adaptive stream switched resolution.
         _displayWidth = w;
         _displayHeight = h;
         [self event:EV_VIDEO_SIZE value:((jlong)w << 32) | (jlong)h];
     }
-    if (![self ensureTargetWidth:w height:h announced:announced]) return NO;
-
-    CVMetalTextureRef frame = NULL;
-    if (CVMetalTextureCacheCreateTextureFromImage(kCFAllocatorDefault, _textureCache, buffer, nil,
-                                                  MTLPixelFormatBGRA8Unorm, bw, bh, 0, &frame) != kCVReturnSuccess ||
-        !frame) {
-        return NO;
-    }
-    id<MTLTexture> source = CVMetalTextureGetTexture(frame);
-    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = _target;
-    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    id<MTLCommandBuffer> commands = [g_commands commandBuffer];
-    id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
-    [encoder setRenderPipelineState:g_pipeline];
-    [encoder setFragmentTexture:source atIndex:0];
-    // M^T, row-major: src = M^T d.
-    const float inverse[4] = {_matrix[0], _matrix[1], _matrix[2], _matrix[3]};
-    [encoder setFragmentBytes:inverse length:sizeof inverse atIndex:0];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-    [encoder endEncoding];
-    [commands commit];
-    // TextureView copies the surface when it draws: it must hold the whole frame by onFrame.
-    [commands waitUntilCompleted];
-    CFRelease(frame);
-    return commands.status == MTLCommandBufferStatusCompleted;
+    return [_frames draw:buffer announced:announced];
 }
 
 // ---- Transport (queue) ----
@@ -1247,12 +1133,9 @@ static NSString *field(NSString *s) {
         self->_player = nil;
         self->_item = nil;
         self->_output = nil;
-        self->_target = nil;
         // The JVM's TextureViewSource holds its own reference to the surface.
-        if (self->_surface) CFRelease(self->_surface);
-        self->_surface = NULL;
-        if (self->_textureCache) CFRelease(self->_textureCache);
-        self->_textureCache = NULL;
+        [self->_frames invalidate];
+        self->_frames = nil;
         atomic_fetch_sub(&g_live, 1);
     });
 }
@@ -1293,6 +1176,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     }
     pthread_key_create(&g_detachKey, detachThread);
     g_sessions = [NSMutableDictionary dictionary];
+    if (!nmSampleRendererOnLoad(e)) return JNI_ERR;
     return JNI_VERSION_1_8;
 }
 
@@ -1521,5 +1405,5 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridg
 
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nLiveSessions(JNIEnv *e,
                                                                                             jclass cls) {
-    return atomic_load(&g_live);
+    return atomic_load(&g_live) + nmSampleRendererLive();
 }
