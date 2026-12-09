@@ -303,8 +303,10 @@ class LinuxPowerE2ETest {
         stress.await("THREADS 0", 10_000)
         // No inhibitor fd, eventfd or bus socket left behind by 300 monitor generations.
         stress.await("FDS (0|-\\d+) \\{\\}", 1_000)
-        assertEquals("sleep=0 shutdown=0", fake.inhibitors())
-        assertEquals("requests=0 sessions=0", fake.value("portal-open"), "every portal monitor closed")
+        // A Close that timed out on a loaded runner still lands: wait for it, do not sample once
+        // (this read "sessions=1" on CI).
+        fake.awaitInhibitors("sleep=0 shutdown=0")
+        fake.awaitValue("portal-open", "requests=0 sessions=0") { "every portal monitor closed" }
     }
 
     // A portal too slow to reply to CreateMonitor within the call timeout still creates the

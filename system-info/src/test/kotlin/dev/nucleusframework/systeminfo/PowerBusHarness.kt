@@ -102,14 +102,26 @@ internal class PowerBusHarness : AutoCloseable {
             expected: String,
             timeoutMs: Long = COMMAND_TIMEOUT_MS,
             context: () -> String = { "" },
+        ) = awaitValue("inhibitors", expected, timeoutMs, context)
+
+        /**
+         * Polls [value] of [line] until it reads [expected]; fails with the last reading. For
+         * what the probe releases with a D-Bus call: a call that timed out on a loaded machine
+         * (2 s) still reaches the fake, after the probe has moved on.
+         */
+        fun awaitValue(
+            line: String,
+            expected: String,
+            timeoutMs: Long = COMMAND_TIMEOUT_MS,
+            context: () -> String = { "" },
         ) {
             val deadline = System.currentTimeMillis() + timeoutMs
-            var last = inhibitors()
+            var last = value(line)
             while (last != expected && System.currentTimeMillis() < deadline) {
                 Thread.sleep(INHIBITOR_POLL_MS)
-                last = inhibitors()
+                last = value(line)
             }
-            if (last != expected) fail("inhibitors: expected <$expected>, actual <$last>. ${context()}")
+            if (last != expected) fail("$line: expected <$expected>, actual <$last>. ${context()}")
         }
     }
 
