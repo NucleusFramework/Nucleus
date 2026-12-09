@@ -6,8 +6,7 @@ import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.Runnable
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
@@ -22,7 +21,7 @@ import kotlin.coroutines.CoroutineContext
  * conflating the two leads to silent state splits and false negatives in
  * AndroidX Lifecycle's thread checker.
  *
- * Implements [Delay] (via a daemon [ScheduledExecutorService] that re-posts
+ * Implements [Delay] (via a daemon [ScheduledThreadPoolExecutor] that re-posts
  * resume callbacks through [dispatch]) so that `DefaultDelay` routes all
  * process-wide `delay()` calls back onto the Tao main thread instead of
  * silently parking them when the Tao runtime is the resolved
@@ -100,9 +99,14 @@ internal object ImmediateTaoMainDispatcher : TaoMainCoroutineDispatcher() {
  * itself only schedules — it never runs user code.
  */
 internal object DelayScheduler {
-    private val executor: ScheduledExecutorService =
-        Executors.newSingleThreadScheduledExecutor { r ->
+    private val executor: ScheduledThreadPoolExecutor =
+        ScheduledThreadPoolExecutor(1) { r ->
             Thread(r, "Nucleus-Tao-Delay").apply { isDaemon = true }
+        }.apply {
+            // A cancelled delay or timeout leaves the queue now, not at its deadline: a cancelled far-deadline
+            // delay on Dispatchers.Main would otherwise stay queued forever (Swing's timers and Android's
+            // removeCallbacks drop a cancelled post at once too).
+            removeOnCancelPolicy = true
         }
 
     fun schedule(
@@ -110,4 +114,7 @@ internal object DelayScheduler {
         delay: Long,
         unit: TimeUnit,
     ) = executor.schedule(command, delay, unit)
+
+    /** Tasks waiting in the queue, cancelled ones included. For tests. */
+    internal val queuedTaskCount: Int get() = executor.queue.size
 }
