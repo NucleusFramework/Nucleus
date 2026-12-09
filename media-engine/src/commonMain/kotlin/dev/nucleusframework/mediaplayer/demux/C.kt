@@ -209,25 +209,6 @@ internal object DemuxUtil {
         return if (stayInBounds) maxOf(0, index) else index
     }
 
-    /**
-     * `java.util.Arrays.binarySearch` for common code (the stdlib's `LongArray.binarySearch` is
-     * JVM-only): the index of [value], else `-(insertion point) - 1`.
-     */
-    private fun LongArray.binarySearch(value: Long): Int {
-        var low = 0
-        var high = size - 1
-        while (low <= high) {
-            val mid = (low + high) ushr 1
-            val midValue = this[mid]
-            when {
-                midValue < value -> low = mid + 1
-                midValue > value -> high = mid - 1
-                else -> return mid
-            }
-        }
-        return -(low + 1)
-    }
-
     fun binarySearchCeil(
         array: LongArray,
         value: Long,
