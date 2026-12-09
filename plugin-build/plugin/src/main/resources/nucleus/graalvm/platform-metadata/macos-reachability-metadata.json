@@ -643,9 +643,6 @@
       ]
     },
     {
-      "type": "org.jetbrains.skiko.SkiaLayer"
-    },
-    {
       "type": "sun.awt.AWTAutoShutdown",
       "jniAccessible": true,
       "methods": [

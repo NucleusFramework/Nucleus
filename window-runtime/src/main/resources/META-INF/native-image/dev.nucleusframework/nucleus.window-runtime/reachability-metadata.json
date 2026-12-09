@@ -557,11 +557,15 @@
             ]
         },
         {
-            "type": "dev.nucleusframework.window.tao.clipboard.TaoLinuxClipboard$ResumeOnBytes",
+            "type": "dev.nucleusframework.window.tao.clipboard.TaoLinuxAwtClipboard$ResumeOnBytes",
             "jniAccessible": true,
             "methods": [
                 { "name": "onBytes", "parameterTypes": ["byte[]"] }
             ]
+        },
+        {
+            "type": "dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge",
+            "jniAccessible": true
         },
         {
             "type": "dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge",
@@ -613,6 +617,10 @@
             "methods": [
                 { "name": "pump", "parameterTypes": [] }
             ]
+        },
+        {
+            "type": "dev.nucleusframework.window.tao.ffi.NativeTaoMacOsClipboardBridge",
+            "jniAccessible": true
         },
         {
             "type": "dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge",
@@ -740,7 +748,6 @@
         { "type": "java.awt.dnd.DropTargetContext" },
         { "type": "java.awt.dnd.DropTargetDragEvent", "allDeclaredConstructors": true, "allDeclaredMethods": true },
         { "type": "java.awt.dnd.DropTargetDropEvent", "allDeclaredConstructors": true, "allDeclaredMethods": true },
-        { "type": "javax.swing.JPanel", "allDeclaredConstructors": true },
         {
             "type": "androidx.lifecycle.MainDispatcherChecker",
             "condition": { "typeReached": "androidx.lifecycle.MainDispatcherChecker" },

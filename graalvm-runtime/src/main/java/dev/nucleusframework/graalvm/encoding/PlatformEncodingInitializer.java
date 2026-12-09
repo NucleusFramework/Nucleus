@@ -24,6 +24,11 @@ import org.graalvm.nativeimage.Platform;
  * <em>its</em> {@code InitializeEncoding}. Must run before any AWT/font {@code System.loadLibrary}.
  * Native-image only.
  *
+ * <p>The plugin now ships native-image's own {@code libjava.dylib} shim when the toolchain writes one:
+ * the AWT libraries then reach the image's static libjava and this call finds no
+ * {@code InitializeEncoding} to call, so it does nothing. It still matters for a toolchain that
+ * writes no shim, where the JDK's full libjava is bundled as before.
+ *
  * @see <a href="https://github.com/oracle/graal/issues/8475">oracle/graal#8475</a>
  */
 public final class PlatformEncodingInitializer {

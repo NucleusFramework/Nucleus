@@ -11,13 +11,19 @@ private const val LIBRARY_NAME = "nucleus_tao_linux_clipboard"
  * unlike `java.awt.Toolkit.getSystemClipboard()`, which is always X11 on
  * Linux. See issue #582.
  *
- * Text, PNG images and `file://` URI lists all cross the boundary as **byte
- * arrays**: `GetStringUTFChars` produces modified UTF-8, which mangles every
- * non-BMP character (emoji), and images are binary to begin with. URI lists
- * and target lists are newline-separated UTF-8.
+ * Format-agnostic, like the Win32 and NSPasteboard bridges: a write publishes
+ * the text targets plus any number of (MIME target, bytes) pairs as one
+ * selection, a read returns the target list, the text, the raw bytes of one
+ * target, an image as PNG or the URI list. The codecs are Kotlin
+ * (`TaoLinuxClipboardFormats.kt`).
  *
- * Threading: every entry point must run on the GTK main thread (= Tao
- * event-loop thread = Compose's `Dispatchers.Main`).
+ * Payloads cross the boundary as **byte arrays**: `GetStringUTFChars`
+ * produces modified UTF-8, which mangles every non-BMP character (emoji), and
+ * images are binary to begin with. Target lists and URI lists are
+ * newline-separated UTF-8.
+ *
+ * Threading: every entry point but [nativeOwnedGeneration] must run on the GTK
+ * main thread (= Tao event-loop thread = Compose's `Dispatchers.Main`).
  */
 @Suppress("TooManyFunctions")
 internal object NativeTaoLinuxClipboardBridge {
@@ -52,24 +58,25 @@ internal object NativeTaoLinuxClipboardBridge {
 
     // ── Write ───────────────────────────────────────────────────────────
 
-    /** Takes ownership of the selection and serves [utf8] from this process. */
-    @JvmStatic
-    external fun nativeSetTextUtf8(utf8: ByteArray): Boolean
-
     /**
-     * Publishes [png] as an image. GdkPixbuf decodes it once natively, which
-     * is what lets GTK offer (and convert to) `image/bmp`, `image/jpeg` and
-     * `image/tiff` as well.
+     * Takes the selection with every target at once: GTK's text targets
+     * (UTF8_STRING, STRING, text/plain…, converted by GTK) when [textUtf8] is
+     * not null, then each of [targets] served as the matching raw [blobs].
+     * Returns the write's serial (> 0), or 0 when nothing was published.
      */
     @JvmStatic
-    external fun nativeSetImagePng(png: ByteArray): Boolean
+    external fun nativeWrite(
+        textUtf8: ByteArray?,
+        targets: Array<String>,
+        blobs: Array<ByteArray>,
+    ): Long
 
     /**
-     * Publishes newline-separated `file://` URIs as `text/uri-list` plus
-     * `x-special/gnome-copied-files`, the target GTK file managers paste from.
+     * The serial [nativeWrite] returned while that write still owns the
+     * selection, 0 once another client took it or it was cleared. Any thread.
      */
     @JvmStatic
-    external fun nativeSetUriListUtf8(uriList: ByteArray): Boolean
+    external fun nativeOwnedGeneration(): Long
 
     /** Drops our ownership of the selection; no-op when another app owns it. */
     @JvmStatic
@@ -80,40 +87,45 @@ internal object NativeTaoLinuxClipboardBridge {
     // *synchronously*, when this process owns the selection. A false return
     // means the request never reached GTK and the callback will not fire.
 
+    /** The MIME / atom names the selection advertises, newline-separated. */
+    @JvmStatic
+    external fun nativeRequestTargetsUtf8(callback: BytesCallback): Boolean
+
+    /** The best text target, converted to UTF-8 by GTK. */
     @JvmStatic
     external fun nativeRequestTextUtf8(callback: BytesCallback): Boolean
+
+    /** The raw bytes of [target] (`text/html`, `text/rtf`, `image/png`…). */
+    @JvmStatic
+    external fun nativeRequestContents(
+        target: String,
+        callback: BytesCallback,
+    ): Boolean
 
     /** Whatever image the clipboard holds, re-encoded to PNG by GdkPixbuf. */
     @JvmStatic
     external fun nativeRequestImagePng(callback: BytesCallback): Boolean
 
+    /** `text/uri-list`, newline-separated. */
     @JvmStatic
     external fun nativeRequestUriListUtf8(callback: BytesCallback): Boolean
 
-    /**
-     * The MIME names the selection currently advertises, newline-separated.
-     * Cheap next to the content itself, so it is what decides which flavors a
-     * clip entry exposes.
-     */
-    @JvmStatic
-    external fun nativeRequestTargetsUtf8(callback: BytesCallback): Boolean
-
     // ── Synchronous reads ───────────────────────────────────────────────
     // GTK spins a nested main loop until the owner answers. Only legal on the
-    // GTK main thread, and only for callers that cannot suspend: a
-    // `Transferable` read from arbitrary code, or the deprecated
-    // `ClipboardManager`.
+    // GTK main thread, and only for callers that cannot suspend.
+
+    @JvmStatic
+    external fun nativeWaitForTargetsUtf8(): ByteArray?
 
     @JvmStatic
     external fun nativeWaitForTextUtf8(): ByteArray?
+
+    @JvmStatic
+    external fun nativeWaitForContents(target: String): ByteArray?
 
     @JvmStatic
     external fun nativeWaitForImagePng(): ByteArray?
 
     @JvmStatic
     external fun nativeWaitForUriListUtf8(): ByteArray?
-
-    /** Whether the selection currently offers text. Also spins a nested main loop. */
-    @JvmStatic
-    external fun nativeHasText(): Boolean
 }

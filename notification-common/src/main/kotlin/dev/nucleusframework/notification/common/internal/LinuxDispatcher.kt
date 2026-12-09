@@ -90,6 +90,7 @@ internal class LinuxDispatcher private constructor() : PlatformDispatcher {
         }
 
         val opts = notification.linux
+        val sound = linuxSoundHintsFor(notification)
         val hints =
             NotificationHints(
                 urgency = opts?.urgency,
@@ -97,6 +98,9 @@ internal class LinuxDispatcher private constructor() : PlatformDispatcher {
                 imagePath = notification.largeImage?.let { FreedesktopIcon.Custom(it) },
                 resident = opts?.resident,
                 transient = opts?.transient,
+                soundName = sound.soundName,
+                soundFile = sound.soundFile,
+                suppressSound = sound.suppressSound,
             )
 
         val linuxNotification =

@@ -46,6 +46,34 @@ dependencies {
 
 apply(from = "build-config.gradle.kts")
 
+// Real foundation-desktop + skiko-awt jars (with their dependencies) for AwtToolkitFreeTransformTest,
+// at the Compose version of the root catalog, FileKit's dialogs jar, plus kotlinx-coroutines-swing
+// (aligned on the same coroutines version), which the test leaves out to check the no-Dispatchers.Main
+// fallback. The other bytecode-patcher fixtures live in :nucleus-packaging's test-analysis-libraries.
+val awtFreeComposeVersion =
+    rootDir
+        .resolve("../gradle/libs.versions.toml")
+        .takeIf { it.isFile }
+        ?.readLines()
+        ?.firstNotNullOfOrNull { Regex("""^compose\s*=\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }
+        ?: (project.findProperty("compose.version")?.toString() ?: "1.10.0")
+val testAwtToolkitFreeLibraries: Configuration =
+    configurations.create("testAwtToolkitFreeLibraries") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
+dependencies {
+    testAwtToolkitFreeLibraries("org.jetbrains.compose.foundation:foundation-desktop:$awtFreeComposeVersion")
+    testAwtToolkitFreeLibraries("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    // FileKit's Swing fallback patch, at the version of the root catalog (gradle/libs.versions.toml).
+    testAwtToolkitFreeLibraries("io.github.vinceglb:filekit-dialogs-jvm:0.17.1")
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("test.awtfree.classpath", testAwtToolkitFreeLibraries.asPath)
+}
+
 lighthouse {
     enableUnusedDependencyCheck.set(false)
 }

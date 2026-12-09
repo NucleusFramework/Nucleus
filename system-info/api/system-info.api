@@ -13,8 +13,13 @@ public final class dev/nucleusframework/systeminfo/SystemInfo {
 	public final fun memoryInfo ()Ldev/nucleusframework/systeminfo/model/MemoryInfo;
 	public final fun motherboard ()Ldev/nucleusframework/systeminfo/model/MotherboardInfo;
 	public final fun networks ()Ljava/util/List;
+	public final fun onBeforeShutdown (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
+	public final fun onBeforeSuspend (Lkotlin/jvm/functions/Function0;)Ljava/lang/AutoCloseable;
 	public final fun onEjectRequest (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 	public final fun osInfo ()Ldev/nucleusframework/systeminfo/model/OsInfo;
+	public final fun powerEventsFlow ()Lkotlinx/coroutines/flow/Flow;
+	public final fun powerState ()Ldev/nucleusframework/systeminfo/model/PowerState;
+	public final fun powerStateFlow ()Lkotlinx/coroutines/flow/Flow;
 	public final fun process (J)Ldev/nucleusframework/systeminfo/model/ProcessInfo;
 	public final fun processes ()Ljava/util/List;
 	public final fun product ()Ldev/nucleusframework/systeminfo/model/ProductInfo;
@@ -337,6 +342,89 @@ public final class dev/nucleusframework/systeminfo/model/OsInfo {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/systeminfo/model/PowerCapability : java/lang/Enum {
+	public static final field BATTERY_LOW Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field DISPLAY_STATE Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field LOW_POWER_MODE Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field POWER_SOURCE Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field SCREEN_LOCK Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field SHUTDOWN_EVENTS Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field SHUTDOWN_HANDLERS Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field SUSPEND_EVENTS Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field SUSPEND_HANDLERS Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static final field THERMAL_STATE Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/systeminfo/model/PowerCapability;
+	public static fun values ()[Ldev/nucleusframework/systeminfo/model/PowerCapability;
+}
+
+public abstract interface class dev/nucleusframework/systeminfo/model/PowerEvent {
+}
+
+public final class dev/nucleusframework/systeminfo/model/PowerEvent$Resumed : dev/nucleusframework/systeminfo/model/PowerEvent {
+	public fun <init> (Ljava/lang/Long;)V
+	public final fun component1 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/Long;)Ldev/nucleusframework/systeminfo/model/PowerEvent$Resumed;
+	public static synthetic fun copy$default (Ldev/nucleusframework/systeminfo/model/PowerEvent$Resumed;Ljava/lang/Long;ILjava/lang/Object;)Ldev/nucleusframework/systeminfo/model/PowerEvent$Resumed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSuspendedMillis ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/systeminfo/model/PowerEvent$ShutdownCancelled : dev/nucleusframework/systeminfo/model/PowerEvent {
+	public static final field INSTANCE Ldev/nucleusframework/systeminfo/model/PowerEvent$ShutdownCancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/systeminfo/model/PowerEvent$ShuttingDown : dev/nucleusframework/systeminfo/model/PowerEvent {
+	public static final field INSTANCE Ldev/nucleusframework/systeminfo/model/PowerEvent$ShuttingDown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/systeminfo/model/PowerEvent$Suspending : dev/nucleusframework/systeminfo/model/PowerEvent {
+	public static final field INSTANCE Ldev/nucleusframework/systeminfo/model/PowerEvent$Suspending;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/systeminfo/model/PowerSource : java/lang/Enum {
+	public static final field AC Ldev/nucleusframework/systeminfo/model/PowerSource;
+	public static final field BATTERY Ldev/nucleusframework/systeminfo/model/PowerSource;
+	public static final field UNKNOWN Ldev/nucleusframework/systeminfo/model/PowerSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/systeminfo/model/PowerSource;
+	public static fun values ()[Ldev/nucleusframework/systeminfo/model/PowerSource;
+}
+
+public final class dev/nucleusframework/systeminfo/model/PowerState {
+	public fun <init> (Ldev/nucleusframework/systeminfo/model/PowerSource;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/nucleusframework/systeminfo/model/ThermalState;Ljava/util/Set;)V
+	public final fun component1 ()Ldev/nucleusframework/systeminfo/model/PowerSource;
+	public final fun component2 ()Ljava/lang/Boolean;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Boolean;
+	public final fun component6 ()Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public final fun component7 ()Ljava/util/Set;
+	public final fun copy (Ldev/nucleusframework/systeminfo/model/PowerSource;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/nucleusframework/systeminfo/model/ThermalState;Ljava/util/Set;)Ldev/nucleusframework/systeminfo/model/PowerState;
+	public static synthetic fun copy$default (Ldev/nucleusframework/systeminfo/model/PowerState;Ldev/nucleusframework/systeminfo/model/PowerSource;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/nucleusframework/systeminfo/model/ThermalState;Ljava/util/Set;ILjava/lang/Object;)Ldev/nucleusframework/systeminfo/model/PowerState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapabilities ()Ljava/util/Set;
+	public final fun getPowerSource ()Ldev/nucleusframework/systeminfo/model/PowerSource;
+	public final fun getThermalState ()Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public fun hashCode ()I
+	public final fun isBatteryLow ()Ljava/lang/Boolean;
+	public final fun isDisplayOn ()Ljava/lang/Boolean;
+	public final fun isLowPowerMode ()Ljava/lang/Boolean;
+	public final fun isScreenLocked ()Ljava/lang/Boolean;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/systeminfo/model/ProcessInfo {
 	public fun <init> (JLjava/lang/String;Ljava/lang/String;JJFLjava/lang/String;JJLjava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()J
@@ -403,6 +491,16 @@ public final class dev/nucleusframework/systeminfo/model/RenderTier : java/lang/
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/systeminfo/model/RenderTier;
 	public static fun values ()[Ldev/nucleusframework/systeminfo/model/RenderTier;
+}
+
+public final class dev/nucleusframework/systeminfo/model/ThermalState : java/lang/Enum {
+	public static final field CRITICAL Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public static final field FAIR Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public static final field NOMINAL Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public static final field SERIOUS Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/systeminfo/model/ThermalState;
+	public static fun values ()[Ldev/nucleusframework/systeminfo/model/ThermalState;
 }
 
 public final class dev/nucleusframework/systeminfo/model/UserInfo {

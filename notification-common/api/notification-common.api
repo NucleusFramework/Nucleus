@@ -12,11 +12,15 @@ public final class dev/nucleusframework/notification/common/LinuxNotificationSco
 	public final fun getCategory ()Ljava/lang/String;
 	public final fun getExpireTimeout ()Ljava/lang/Integer;
 	public final fun getResident ()Ljava/lang/Boolean;
+	public final fun getSound ()Ldev/nucleusframework/notification/linux/NotificationSound;
+	public final fun getSoundFile ()Ljava/lang/String;
 	public final fun getTransient ()Ljava/lang/Boolean;
 	public final fun getUrgency ()Ldev/nucleusframework/notification/linux/Urgency;
 	public final fun setCategory (Ljava/lang/String;)V
 	public final fun setExpireTimeout (Ljava/lang/Integer;)V
 	public final fun setResident (Ljava/lang/Boolean;)V
+	public final fun setSound (Ldev/nucleusframework/notification/linux/NotificationSound;)V
+	public final fun setSoundFile (Ljava/lang/String;)V
 	public final fun setTransient (Ljava/lang/Boolean;)V
 	public final fun setUrgency (Ldev/nucleusframework/notification/linux/Urgency;)V
 }
@@ -24,9 +28,11 @@ public final class dev/nucleusframework/notification/common/LinuxNotificationSco
 public final class dev/nucleusframework/notification/common/MacNotificationScope {
 	public final fun getInterruptionLevel ()Ldev/nucleusframework/notification/InterruptionLevel;
 	public final fun getRelevanceScore ()Ljava/lang/Double;
+	public final fun getSound ()Ldev/nucleusframework/notification/NotificationSound;
 	public final fun getSubtitle ()Ljava/lang/String;
 	public final fun setInterruptionLevel (Ldev/nucleusframework/notification/InterruptionLevel;)V
 	public final fun setRelevanceScore (Ljava/lang/Double;)V
+	public final fun setSound (Ldev/nucleusframework/notification/NotificationSound;)V
 	public final fun setSubtitle (Ljava/lang/String;)V
 }
 
@@ -37,6 +43,7 @@ public final class dev/nucleusframework/notification/common/Notification {
 	public final fun getOnActivated ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnDismissed ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnFailed ()Lkotlin/jvm/functions/Function0;
+	public final fun getSilent ()Z
 	public final fun getSmallIcon ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun send ()Ldev/nucleusframework/notification/common/NotificationResult;
@@ -44,8 +51,10 @@ public final class dev/nucleusframework/notification/common/Notification {
 
 public final class dev/nucleusframework/notification/common/NotificationBuilder {
 	public final fun button (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun getSilent ()Z
 	public final fun linux (Lkotlin/jvm/functions/Function1;)V
 	public final fun macos (Lkotlin/jvm/functions/Function1;)V
+	public final fun setSilent (Z)V
 	public final fun windows (Lkotlin/jvm/functions/Function1;)V
 }
 
@@ -105,9 +114,15 @@ public final class dev/nucleusframework/notification/common/NotificationResult$S
 }
 
 public final class dev/nucleusframework/notification/common/WindowsNotificationScope {
+	public final fun getCustomSound ()Ljava/lang/String;
 	public final fun getDuration ()Ldev/nucleusframework/notification/windows/ToastDuration;
+	public final fun getLoopSound ()Ljava/lang/Boolean;
 	public final fun getScenario ()Ldev/nucleusframework/notification/windows/ToastScenario;
+	public final fun getSound ()Ldev/nucleusframework/notification/windows/ToastAudioSource;
+	public final fun setCustomSound (Ljava/lang/String;)V
 	public final fun setDuration (Ldev/nucleusframework/notification/windows/ToastDuration;)V
+	public final fun setLoopSound (Ljava/lang/Boolean;)V
 	public final fun setScenario (Ldev/nucleusframework/notification/windows/ToastScenario;)V
+	public final fun setSound (Ldev/nucleusframework/notification/windows/ToastAudioSource;)V
 }
 

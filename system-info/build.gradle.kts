@@ -73,3 +73,9 @@ mavenPublishing {
         signAllPublications()
     }
 }
+
+// Seeds of the power monkey (PowerMonitorMonkeyTest): -Dnucleus.systeminfo.powerMonkeySeed(s)=… on
+// the Gradle command line reaches the test JVM.
+tasks.withType<Test>().configureEach {
+    systemProperties(providers.systemPropertiesPrefixedBy("nucleus.systeminfo.").get())
+}

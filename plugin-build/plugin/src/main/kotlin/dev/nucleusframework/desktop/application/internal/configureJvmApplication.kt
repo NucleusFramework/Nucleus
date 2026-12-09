@@ -17,6 +17,7 @@ import dev.nucleusframework.packaging.AppPropertiesRequest
 import dev.nucleusframework.packaging.NucleusPackaging
 import dev.nucleusframework.packaging.RunJvmArgsRequest
 import dev.nucleusframework.packaging.TargetOs
+import dev.nucleusframework.desktop.application.internal.transforms.configureAwtToolkitFreeTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLayerDamageTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLcdTextDefaultTransform
 import dev.nucleusframework.desktop.application.internal.validation.validateMacBundleName
@@ -95,6 +96,11 @@ internal fun JvmApplicationContext.configureJvmApplication() {
     // LCD / ClearType text on Windows (#875): patch Compose's hardcoded
     // grayscale PlatformDefault at build time — see LcdTextDefaultTransform.
     configureLcdTextDefaultTransform(project)
+
+    // Keep Compose from starting the AWT toolkit (Skiko's SwingDispatcher
+    // behind postDelayed, the AWT MouseWheelEvent behind wheel scrolls) — see
+    // AwtToolkitFreeTransform.
+    configureAwtToolkitFreeTransform(project)
 
     // Partial redraw on the Tao backend (#755), opt-in through
     // nucleusOptimization: give Compose's render layers the content version

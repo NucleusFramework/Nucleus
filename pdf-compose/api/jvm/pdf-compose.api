@@ -1,0 +1,108 @@
+public abstract class dev/nucleusframework/pdf/PdfError {
+	public static final field $stable I
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getCause ()Ljava/lang/Throwable;
+	public fun getMessage ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfError$InvalidFormat : dev/nucleusframework/pdf/PdfError {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfError$InvalidFormat;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfError$InvalidFormat;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfError$InvalidFormat;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfError$Io : dev/nucleusframework/pdf/PdfError {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Ldev/nucleusframework/pdf/PdfError$Io;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfError$Io;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfError$Io;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCause ()Ljava/lang/Throwable;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfError$NativeFailure : dev/nucleusframework/pdf/PdfError {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Ldev/nucleusframework/pdf/PdfError$NativeFailure;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfError$NativeFailure;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfError$NativeFailure;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCause ()Ljava/lang/Throwable;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfError$PasswordRequired : dev/nucleusframework/pdf/PdfError {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfError$PasswordRequired;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfError$PasswordRequired;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfError$PasswordRequired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfPageKt {
+	public static final fun PdfPage-NpZTi58 (Ldev/nucleusframework/pdf/PdfReaderState;ILandroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;JZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/pdf/PdfReaderKt {
+	public static final fun PdfReader-jIwJxvA (Ldev/nucleusframework/pdf/PdfReaderState;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/PaddingValues;FZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/pdf/PdfReaderState {
+	public static final field $stable I
+	public static final field Companion Ldev/nucleusframework/pdf/PdfReaderState$Companion;
+	public static final field DEFAULT_CACHE_BYTES J
+	public static final field DEFAULT_THUMBNAIL_CACHE_BYTES J
+	public fun <init> ()V
+	public final fun dispose ()V
+	public final fun getError ()Ldev/nucleusframework/pdf/PdfError;
+	public final fun getMetadata ()Ldev/nucleusframework/pdf/PdfMetadata;
+	public final fun getPageCount ()I
+	public final fun getRenderScale ()F
+	public final fun isLoading ()Z
+	public final fun open ([BLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun open$default (Ldev/nucleusframework/pdf/PdfReaderState;[BLjava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun pageLinks (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageSize (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageText (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageTextLayout (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun prefetch (IILdev/nucleusframework/pdf/RenderQuality;)V
+	public static synthetic fun prefetch$default (Ldev/nucleusframework/pdf/PdfReaderState;IILdev/nucleusframework/pdf/RenderQuality;ILjava/lang/Object;)V
+	public final fun setRenderScale (F)V
+}
+
+public final class dev/nucleusframework/pdf/PdfReaderState$Companion {
+}
+
+public final class dev/nucleusframework/pdf/PdfReaderStateKt {
+	public static final fun rememberPdfReaderState (JJLandroidx/compose/runtime/Composer;II)Ldev/nucleusframework/pdf/PdfReaderState;
+}
+
+public final class dev/nucleusframework/pdf/PdfThumbnailKt {
+	public static final fun PdfThumbnail-ww6aTOc (Ldev/nucleusframework/pdf/PdfReaderState;ILandroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
+}
+

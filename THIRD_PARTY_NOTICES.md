@@ -15,11 +15,14 @@ Full license texts are in [`licenses/`](licenses/):
 | [`licenses/LICENSE-MIT-robius.txt`](licenses/LICENSE-MIT-robius.txt) | `robius-share` (derived source in `share`), `robius-authentication` (derived source in `authentication`) |
 | [`licenses/LICENSE-MIT-robius-speech.txt`](licenses/LICENSE-MIT-robius-speech.txt) | `robius-speech` (desktop binary, Kotlin ports in `speech-recognition`) |
 | [`licenses/LICENSE-MIT-tauri-plugin-iap.txt`](licenses/LICENSE-MIT-tauri-plugin-iap.txt) | `tauri-plugin-iap` (derived source in `microsoft-store`) |
+| [`licenses/pdfium/`](licenses/pdfium/) | PDFium binaries in `pdfium` / `pdf` / `pdfium-android` and the libraries built into them |
 
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
-`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview` and the
+`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview`, the desktop JAR of
+`nucleus.pdfium` and the AAR of `nucleus.pdfium-android` (PDFium's notices only, under
+`META-INF/licenses/pdfium/`) and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
 
 ---
@@ -226,6 +229,33 @@ WebKitGTK) and Wasm (IFrame) targets, and the fixes described in
 
 ---
 
+## 11. PDFium — shipped binary (BSD 3-Clause, with bundled third-party libraries)
+
+`pdfium`, `pdf` and `pdf-compose` render PDF documents with PDFium. The binaries are not built by this repository:
+they are the prebuilt releases of [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)
+(MIT build scripts, unmodified PDFium sources), pinned in
+`pdfium/src/main/native/shared/pdfium.version`, and, for iOS, a static build of the same
+release published by [NucleusFramework/pdfium-binaries](https://github.com/NucleusFramework/pdfium-binaries).
+They reach consumers as:
+
+| Artifact | PDFium binary |
+|----------|---------------|
+| `nucleus.pdfium` (desktop JAR) | `pdfium.dll` / `libpdfium.dylib` / `libpdfium.so` beside `nucleus_pdfium` |
+| `nucleus.pdfium-android` (AAR) | `libpdfium.so` per ABI |
+| `nucleus.pdfium` (iOS klib) | `libpdfium.a`, linked into the app |
+| `nucleus.pdf` (js / wasmJs klib) | `pdfium.wasm` and its emscripten glue |
+
+- Project: PDFium — https://pdfium.googlesource.com/pdfium/
+- License: BSD 3-Clause — [`licenses/pdfium/pdfium.txt`](licenses/pdfium/pdfium.txt)
+- Copyright 2014 The PDFium Authors
+
+PDFium links third-party libraries whose notices travel with it, one file each in
+[`licenses/pdfium/`](licenses/pdfium/): Abseil, AGG 2.3, fast_float, FreeType, ICU, Little CMS,
+libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf, zlib, and on Android Catapult,
+cpu_features and libunwind. `pdfium-binaries.txt` is the MIT license of bblanchon's build scripts.
+
+---
+
 ## Build-time tools (not redistributed)
 
 These are resolved on the build machine and are **not** shipped inside any Nucleus artifact. They
@@ -248,7 +278,9 @@ are listed for transparency, not as a redistribution notice.
 (predominantly MIT and Apache-2.0). The authoritative, version-exact list is
 `window-runtime/src/main/native/Cargo.lock`; regenerate a per-crate license inventory with
 `cargo license` or `cargo about` from `window-runtime/src/main/native/`. Sections 2 and 3
-above cover the crates Nucleus has forked and therefore redistributes as source.
+above cover the crates Nucleus has forked and therefore redistributes as source. One exception
+to MIT / Apache-2.0: on Windows, `clipboard-win` and its `error-code` dependency are under the Boost
+Software License 1.0, which requires no notice for copies in machine-executable object code only.
 
 `libnucleus_location` (`nucleus.location`) likewise statically links its crate tree (`jni`,
 `windows`, `objc2` / `objc2-core-location`, `zbus`, …), all MIT and/or Apache-2.0; the list is

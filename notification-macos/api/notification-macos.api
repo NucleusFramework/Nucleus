@@ -332,6 +332,7 @@ public abstract class dev/nucleusframework/notification/NotificationSound {
 }
 
 public final class dev/nucleusframework/notification/NotificationSound$CriticalNamed : dev/nucleusframework/notification/NotificationSound {
+	public fun <init> (Ldev/nucleusframework/notification/SystemSound;F)V
 	public fun <init> (Ljava/lang/String;F)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()F
@@ -370,6 +371,7 @@ public final class dev/nucleusframework/notification/NotificationSound$DefaultCr
 }
 
 public final class dev/nucleusframework/notification/NotificationSound$Named : dev/nucleusframework/notification/NotificationSound {
+	public fun <init> (Ldev/nucleusframework/notification/SystemSound;)V
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/notification/NotificationSound$Named;
@@ -503,6 +505,27 @@ public final class dev/nucleusframework/notification/ShowPreviewsSetting : java/
 
 public final class dev/nucleusframework/notification/ShowPreviewsSetting$Companion {
 	public final fun fromRawValue (I)Ldev/nucleusframework/notification/ShowPreviewsSetting;
+}
+
+public final class dev/nucleusframework/notification/SystemSound : java/lang/Enum {
+	public static final field BASSO Ldev/nucleusframework/notification/SystemSound;
+	public static final field BLOW Ldev/nucleusframework/notification/SystemSound;
+	public static final field BOTTLE Ldev/nucleusframework/notification/SystemSound;
+	public static final field FROG Ldev/nucleusframework/notification/SystemSound;
+	public static final field FUNK Ldev/nucleusframework/notification/SystemSound;
+	public static final field GLASS Ldev/nucleusframework/notification/SystemSound;
+	public static final field HERO Ldev/nucleusframework/notification/SystemSound;
+	public static final field MORSE Ldev/nucleusframework/notification/SystemSound;
+	public static final field PING Ldev/nucleusframework/notification/SystemSound;
+	public static final field POP Ldev/nucleusframework/notification/SystemSound;
+	public static final field PURR Ldev/nucleusframework/notification/SystemSound;
+	public static final field SOSUMI Ldev/nucleusframework/notification/SystemSound;
+	public static final field SUBMARINE Ldev/nucleusframework/notification/SystemSound;
+	public static final field TINK Ldev/nucleusframework/notification/SystemSound;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFileName ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/notification/SystemSound;
+	public static fun values ()[Ldev/nucleusframework/notification/SystemSound;
 }
 
 public final class dev/nucleusframework/notification/TextInputNotificationAction : dev/nucleusframework/notification/NotificationAction {

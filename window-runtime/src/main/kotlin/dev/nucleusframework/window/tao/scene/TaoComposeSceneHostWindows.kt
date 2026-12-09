@@ -35,6 +35,7 @@ import dev.nucleusframework.window.tao.TaoPointerScrollEvent
 import dev.nucleusframework.window.tao.TaoTouchEvent
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.clearContentMeasurer
+import dev.nucleusframework.window.tao.clipboard.ProvideTaoClipboard
 import dev.nucleusframework.window.tao.dispatch.DelayScheduler
 import dev.nucleusframework.window.tao.event.ProvideTaoWindowsScrollConfig
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationEvent
@@ -1037,11 +1038,15 @@ internal class TaoComposeSceneHostWindows(
                 // Stock Compose Desktop Windows wheel behavior; only the
                 // lines-per-notch factor is reapplied (see TaoWindowsScrollConfig).
                 ProvideTaoWindowsScrollConfig {
-                    TaoTextToolbarHost(textToolbar) {
-                        CompositionLocalProvider(
-                            LocalDensity provides Density(scaleState.value),
-                        ) {
-                            content()
+                    // Win32 clipboard instead of AWT's, which starts the AWT
+                    // toolkit on the first copy or paste.
+                    ProvideTaoClipboard(windowsOwnerHwnd = { hwnd }) {
+                        TaoTextToolbarHost(textToolbar) {
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(scaleState.value),
+                            ) {
+                                content()
+                            }
                         }
                     }
                 }

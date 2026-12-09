@@ -43,6 +43,7 @@ SOURCES=(
     "$SCRIPT_DIR/nucleus_system_info_battery.c"
     "$SCRIPT_DIR/nucleus_system_info_idle.c"
     "$SCRIPT_DIR/nucleus_system_info_connectivity.c"
+    "$SCRIPT_DIR/nucleus_system_info_power.m"
 )
 
 COMMON_FLAGS=(
@@ -50,10 +51,13 @@ COMMON_FLAGS=(
     -I"$JNI_INCLUDE" -I"$JNI_INCLUDE_DARWIN"
     -O2
     -fvisibility=hidden
+    -fobjc-arc
     -framework IOKit
     -framework CoreFoundation
     -framework DiskArbitration
     -framework Network
+    -framework Foundation
+    -framework CoreGraphics
 )
 
 mkdir -p "$OUT_DIR_ARM64" "$OUT_DIR_X64"

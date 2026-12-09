@@ -35,11 +35,9 @@ internal object CoreGraalvmPackaging {
             "libfreetype.so",
             "libjava.so",
             "libjavajpeg.so",
-            "libjawt.so",
             "libjsound.so",
             "liblcms.so",
             "libmlib_image.so",
-            "libsplashscreen.so",
         )
 
     /** AWT/Java2D dynamic libraries copied into `Contents/MacOS/` inside the macOS `.app` bundle. */
@@ -51,12 +49,10 @@ internal object CoreGraalvmPackaging {
             "libfreetype.dylib",
             "libjava.dylib",
             "libjavajpeg.dylib",
-            "libjawt.dylib",
             "libjsound.dylib",
             "liblcms.dylib",
             "libmlib_image.dylib",
             "libosxapp.dylib",
-            "libsplashscreen.dylib",
         )
 
     /** AWT/Java2D DLLs copied beside the Windows native image `.exe`. */
@@ -70,21 +66,44 @@ internal object CoreGraalvmPackaging {
             "freetype.dll",
             "lcms.dll",
             "mlib_image.dll",
-            "splashscreen.dll",
             "javaaccessbridge.dll",
+            // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the executable's
+            // directory: without it AWT dies at startup.
             "jawt.dll",
         )
 
-    /** Copies platform AWT/JVM/fontconfig companion libraries from [graalHome] into [distDir]. */
+    /** native-image's `libjava` / `libjvm` shims, per OS, preferred over the JDK libraries of the same name. */
+    private fun nativeImageJdkShims(os: OS): List<String> =
+        when (os) {
+            OS.Linux -> listOf("libjava.so", "libjvm.so")
+            OS.MacOS -> listOf("libjava.dylib", "libjvm.dylib")
+            OS.Windows -> listOf("java.dll", "jvm.dll")
+        }
+
+    /**
+     * Copies platform AWT/JVM/fontconfig companion libraries from [graalHome] into [distDir].
+     *
+     * When [nativeImageOutputDir] (the directory native-image compiled the executable into) holds
+     * native-image's own `libjava` / `libjvm` shims, they replace the JDK libraries of the same name.
+     * The JDK's AWT libraries link against `libjava` and `libjvm`; the shims (tens of KB) export
+     * exactly the JNU / JNI / `JVM_IsStaticallyLinked` entry points those libraries import and
+     * forward them to the image's static copies, whereas the JDK's full `libjava` imports ~150
+     * `JVM_*` symbols and drags in the whole HotSpot `libjvm` (15–20 MB) a native image never runs.
+     * A toolchain that writes no shim keeps the JDK library.
+     */
     fun copyGuiCompanionLibs(
         graalHome: File,
         distDir: File,
         os: OS = currentOS,
+        nativeImageOutputDir: File? = null,
     ) {
         when (os) {
             OS.Linux -> copyLinuxCompanionLibs(graalHome, distDir)
             OS.MacOS -> copyMacCompanionLibs(graalHome, distDir)
             OS.Windows -> copyWindowsCompanionLibs(graalHome, distDir)
+        }
+        if (nativeImageOutputDir != null) {
+            copyListedFiles(nativeImageOutputDir, distDir, nativeImageJdkShims(os))
         }
     }
 
@@ -95,10 +114,6 @@ internal object CoreGraalvmPackaging {
         val libDir = graalHome.resolve("lib")
         copyListedFiles(libDir, distDir, LINUX_AWT_LIBS)
         libDir.resolve("server/libjvm.so").takeIf { it.isFile }?.copyTo(distDir.resolve("libjvm.so"), overwrite = true)
-        libDir.resolve("libjawt.so").takeIf { it.isFile }?.copyTo(
-            distDir.resolve("lib/libjawt.so").apply { parentFile?.mkdirs() },
-            overwrite = true,
-        )
         libDir.resolve("fontconfig.bfc").takeIf { it.isFile }?.copyTo(
             distDir.resolve("lib/fontconfig.bfc").apply { parentFile?.mkdirs() },
             overwrite = true,
@@ -115,10 +130,6 @@ internal object CoreGraalvmPackaging {
             .resolve("server/libjvm.dylib")
             .takeIf { it.isFile }
             ?.copyTo(distDir.resolve("libjvm.dylib"), overwrite = true)
-        libDir.resolve("libjawt.dylib").takeIf { it.isFile }?.copyTo(
-            distDir.resolve("lib/libjawt.dylib").apply { parentFile?.mkdirs() },
-            overwrite = true,
-        )
     }
 
     private fun copyWindowsCompanionLibs(
@@ -128,10 +139,6 @@ internal object CoreGraalvmPackaging {
         val binDir = graalHome.resolve("bin")
         copyListedFiles(binDir, distDir, WINDOWS_AWT_DLLS)
         binDir.resolve("server/jvm.dll").takeIf { it.isFile }?.copyTo(distDir.resolve("jvm.dll"), overwrite = true)
-        binDir.resolve("jawt.dll").takeIf { it.isFile }?.copyTo(
-            distDir.resolve("bin/jawt.dll").apply { parentFile?.mkdirs() },
-            overwrite = true,
-        )
         graalHome.resolve("lib/fontconfig.bfc").takeIf { it.isFile }?.copyTo(
             distDir.resolve("lib/fontconfig.bfc").apply { parentFile?.mkdirs() },
             overwrite = true,

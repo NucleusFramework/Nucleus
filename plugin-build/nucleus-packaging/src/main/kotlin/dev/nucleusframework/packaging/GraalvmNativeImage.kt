@@ -1384,7 +1384,12 @@ private object GraalvmDistributableStaging {
 
         val headless = config.graalvm.headless
         if (!headless) {
-            CoreGraalvmPackaging.copyGuiCompanionLibs(request.graalvmHome, distDir, os = internalOs)
+            CoreGraalvmPackaging.copyGuiCompanionLibs(
+                request.graalvmHome,
+                distDir,
+                os = internalOs,
+                nativeImageOutputDir = request.compiledBinary.parentFile,
+            )
         }
         if (shipsSkikoBesideExecutable(internalOs, headless)) {
             CoreGraalvmPackaging.extractSkikoAndIcuForGraalvm(

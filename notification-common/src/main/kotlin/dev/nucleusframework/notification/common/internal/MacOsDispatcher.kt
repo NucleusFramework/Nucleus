@@ -125,6 +125,7 @@ internal class MacOsDispatcher private constructor() : PlatformDispatcher {
                 attachments = attachments,
                 interruptionLevel = opts?.interruptionLevel ?: InterruptionLevel.ACTIVE,
                 relevanceScore = opts?.relevanceScore ?: 0.0,
+                sound = macSoundFor(notification),
             )
 
         val request =

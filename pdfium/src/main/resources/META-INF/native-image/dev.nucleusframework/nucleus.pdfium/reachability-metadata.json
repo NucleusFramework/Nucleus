@@ -1,0 +1,14 @@
+{
+  "reflection": [
+    {
+      "type": "dev.nucleusframework.pdfium.PdfiumJni",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "dev.nucleusframework.pdfium.PdfiumMemory",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    }
+  ]
+}

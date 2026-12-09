@@ -10,12 +10,15 @@ import dev.nucleusframework.systeminfo.model.MemoryInfo
 import dev.nucleusframework.systeminfo.model.MotherboardInfo
 import dev.nucleusframework.systeminfo.model.NetworkInterfaceInfo
 import dev.nucleusframework.systeminfo.model.OsInfo
+import dev.nucleusframework.systeminfo.model.PowerEvent
+import dev.nucleusframework.systeminfo.model.PowerState
 import dev.nucleusframework.systeminfo.model.ProcessInfo
 import dev.nucleusframework.systeminfo.model.ProductInfo
 import dev.nucleusframework.systeminfo.model.RenderTier
 import dev.nucleusframework.systeminfo.model.UserInfo
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 
 @Suppress("TooManyFunctions")
@@ -71,6 +74,17 @@ internal interface PlatformSystemInfo {
 
     // Platforms without a pre-eject hook never call the handler.
     fun ejectRequests(handler: (DiskInfo) -> Boolean): AutoCloseable = AutoCloseable { }
+
+    // Platforms without a power monitor report nothing and never call the handlers.
+    fun powerState(): PowerState? = null
+
+    fun powerStateChanges(): Flow<PowerState> = emptyFlow()
+
+    fun powerEvents(): Flow<PowerEvent> = emptyFlow()
+
+    fun beforeSuspend(handler: () -> Unit): AutoCloseable = AutoCloseable { }
+
+    fun beforeShutdown(handler: () -> Unit): AutoCloseable = AutoCloseable { }
 }
 
 /**

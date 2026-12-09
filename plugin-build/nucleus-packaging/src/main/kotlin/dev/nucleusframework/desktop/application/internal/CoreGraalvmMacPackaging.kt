@@ -59,7 +59,12 @@ internal object CoreGraalvmMacPackaging {
 
         val headless = config.graalvm.headless
         if (!headless) {
-            CoreGraalvmPackaging.copyGuiCompanionLibs(graalHome, macosDir, os = OS.MacOS)
+            CoreGraalvmPackaging.copyGuiCompanionLibs(
+                graalHome,
+                macosDir,
+                os = OS.MacOS,
+                nativeImageOutputDir = compiledBinary.parentFile,
+            )
             graalHome
                 .resolve("lib/fontconfig.properties.src")
                 .takeIf { it.isFile }
@@ -80,16 +85,20 @@ internal object CoreGraalvmMacPackaging {
         }
 
         stripMacOsDylibs(macosDir, logger)
+        // MacOS/lib holds Skiko, which ships with its local symbol table (~2.4 MB on arm64).
+        stripMacOsDylibs(macosLibDir, logger)
 
         val minVersion = config.graalvm.macOS.minimumSystemVersion
         val sdkVersion = config.graalvm.macOS.macOsSdkVersion
         patchMacOsBuildVersions(listOf(macosDir, macosLibDir), minVersion, sdkVersion, logger)
 
         val dylibs =
-            macosDir
-                .listFiles { file -> file.isFile && file.extension == "dylib" }
-                ?.sortedBy { it.name }
-                .orEmpty()
+            listOf(macosDir, macosLibDir).flatMap { dir ->
+                dir
+                    .listFiles { file -> file.isFile && file.extension == "dylib" }
+                    ?.sortedBy { it.name }
+                    .orEmpty()
+            }
         if (dylibs.isNotEmpty()) {
             execChecked(
                 exec,
