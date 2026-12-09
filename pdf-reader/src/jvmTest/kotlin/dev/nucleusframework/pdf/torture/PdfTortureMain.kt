@@ -154,8 +154,8 @@ private suspend fun leak(
     suspend fun cycle() {
         val doc = openPdfDocument(pdf.bytes, null)
         try {
-            doc.renderPage(0, 256, 256, RenderQuality.FULL)
-            doc.renderPage(2, 64, 64, RenderQuality.PREVIEW)
+            doc.renderPage(0, 256, 256, RenderQuality.FULL)?.asSkiaBitmap()?.close()
+            doc.renderPage(2, 64, 64, RenderQuality.PREVIEW)?.asSkiaBitmap()?.close()
             doc.pageText(1)
             doc.pageTextLayout(1)
             doc.pageLinks(0)
@@ -228,8 +228,10 @@ private suspend fun leak(
     // Control: written 256 x 256 Skia bitmaps (written, or their pages never become resident),
     // dropped without close, no PDFium at all. They are freed by Skia's cleaner after a GC, and
     // nothing forces a GC while the Java heap barely moves: the RSS climbs, then the allocator
-    // keeps its high-water mark. Measured (+150 MB for 1200) and not judged: it primes that
-    // plateau, so the phases after it measure what PDFium and nucleus_pdf keep, not Skia's GC.
+    // keeps its high-water mark. Measured (+150 MB for 1200) and not judged. It does not prime
+    // a plateau on Linux (+154 MB at 1x, +454 MB at 3x: glibc hands the pages back and the next
+    // drop climbs again), so every judged phase closes its bitmaps: they measure what PDFium and
+    // nucleus_pdf keep, never when Skia's cleaner runs.
     phase("control-unclosed-bitmaps", 600 * scale, judged = false) { rounds ->
         repeat(rounds) {
             org.jetbrains.skia.Bitmap().apply {
@@ -253,7 +255,7 @@ private suspend fun leak(
     for (quality in RenderQuality.entries) {
         phase("render-${quality.name.lowercase()}", 600 * scale) { rounds ->
             val doc = openPdfDocument(pdf.bytes, null)
-            repeat(rounds) { doc.renderPage(it % 3, 256, 256, quality) }
+            repeat(rounds) { doc.renderPage(it % 3, 256, 256, quality)?.asSkiaBitmap()?.close() }
             doc.close()
         }
     }

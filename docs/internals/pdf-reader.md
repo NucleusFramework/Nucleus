@@ -157,11 +157,15 @@ an extracted string tells which document and page answered.
   - `leak`: resident memory from the OS (`ps`; private bytes on Windows), each phase warmed up
     with its own work first so the allocator's high-water mark is not taken for a leak, then
     judged on growth (< 96 MB): open / close, renders straight into a native buffer through the
-    C API, renders kept and released, text and links, full cycles, cancelled opens, state
+    C API, renders (each bitmap closed), text and links, full cycles, cancelled opens, state
     dispose racing open. A first, unjudged phase drops written Skia bitmaps without closing
     them: Skia frees them after a GC, which nothing triggers while the Java heap barely moves,
-    so the RSS climbs to a plateau (+150 MB for 1200 bitmaps of 256 x 256) whatever PDFium
-    does. Measured without that priming, the render phases look like a leak; they are not.
+    so the RSS climbs (+150 MB for 1200 bitmaps of 256 x 256) whatever PDFium does. On macOS
+    it stays at that plateau, but not on Linux: glibc hands the pages back and the next drop
+    climbs again (+154 MB at 1x, +454 MB at `-PpdfIterations=3`), and judged phases that
+    dropped their bitmaps failed at random (`render-preview` +152 MB, `cycles` +170 MB, the
+    same +172 MB at 3x: a high-water mark, not a leak). So every judged phase closes its
+    bitmaps, and measures what PDFium and nucleus_pdf keep, never when Skia's cleaner runs.
   - `replay` (`-PpdfReplay=<file>`): times every operation on one input, with the text and
     layout side by side.
 - `PdfFuzzIosTest` (iOS): the same fuzzer in process, 300 inputs (a native crash ends the run).
