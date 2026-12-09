@@ -233,7 +233,8 @@ internal object LinuxMediaBridge {
         id: Long,
         encoded: String,
     ) {
-        sessions[id]?.onCues(encoded)
+        // Cues of a Pango markup stream come behind a marker; the session reads StyledCueCodec.
+        sessions[id]?.onCues(PangoMarkup.toCodec(encoded))
     }
 
     /** A timed metadata event playback reached: an ID3 frame of the stream, or a DASH event. */

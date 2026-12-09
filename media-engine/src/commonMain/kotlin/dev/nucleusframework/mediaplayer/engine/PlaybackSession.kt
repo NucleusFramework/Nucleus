@@ -8,6 +8,7 @@ import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 
 /**
  * The platform's side of the media player: one session per opened source.
@@ -184,6 +185,12 @@ internal interface SessionListener {
 
     /** The text of the selected subtitle track showing now; empty between cues. */
     fun onCues(cues: List<String>)
+
+    /**
+     * The cues of the selected subtitle track showing now, with their styles, layout or picture,
+     * for an engine that knows them; an engine that only has text calls [onCues].
+     */
+    fun onStyledCues(cues: List<SubtitleCue>)
 
     /** Playback reached a timed metadata event of the stream. */
     fun onTimedMetadata(metadata: TimedMetadata) {}

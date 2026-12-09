@@ -267,6 +267,7 @@ The subtitle parsers of `media-player` are Kotlin ports of Media3's, under the
 | `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/Ttml*.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/ttml/**` |
 | `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/PgsParser.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/pgs/PgsParser.java` |
 | `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/Cea608Decoder.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/cea/Cea608Decoder.java` |
+| `media-player/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/subtitle/Cea708Decoder.kt` | `libraries/extractor/src/main/java/androidx/media3/extractor/text/cea/Cea708Decoder.java` |
 
 Changes: translated to Kotlin common code (no Android types: our own cue, span and layout model,
 a small XML reader in place of `XmlPullParser`), one cue per event instead of time slices, the

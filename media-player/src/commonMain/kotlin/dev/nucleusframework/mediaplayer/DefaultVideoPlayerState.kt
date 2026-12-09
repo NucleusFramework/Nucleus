@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import dev.nucleusframework.mediaplayer.util.DEFAULT_ASPECT_RATIO
 import io.github.vinceglb.filekit.PlatformFile
 
@@ -129,6 +130,7 @@ public open class DefaultVideoPlayerState internal constructor(
 
     final override val tracks: List<MediaTrack> get() = playback.tracks
     final override val cues: List<String> get() = playback.cues
+    final override val subtitleCues: List<SubtitleCue> get() = playback.subtitleCues
 
     override fun selectTrack(track: MediaTrack): Unit = playback.selectTrack(track)
 

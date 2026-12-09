@@ -6,6 +6,8 @@ import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
+import dev.nucleusframework.mediaplayer.subtitle.StyledCueCodec
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import org.w3c.dom.HTMLVideoElement
 
 /**
@@ -50,6 +52,11 @@ public interface WebStreamEvents {
     /** The text of the selected subtitle track showing now. */
     public fun onCues(cues: List<String>) {}
 
+    /** The cues of the selected subtitle track showing now, styled and positioned. */
+    public fun onStyledCues(cues: List<SubtitleCue>) {
+        onCues(cues.map { it.text })
+    }
+
     /** Playback reached a timed metadata event of the stream. */
     public fun onTimedMetadata(metadata: TimedMetadata) {}
 }
@@ -93,7 +100,7 @@ public fun decodeStreamTracks(encoded: String): List<MediaTrack> =
         )
     }
 
-/** Cues as a streaming player's JavaScript writes them: their texts split by U+0001. */
+/** Cue texts as a streaming player's JavaScript writes them, split by U+0001 ([StyledCueCodec] reads styles too). */
 @InternalMediaPlayerApi
 public fun decodeStreamCues(encoded: String): List<String> =
     if (encoded.isEmpty()) emptyList() else encoded.split('\u0001')

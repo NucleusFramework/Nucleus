@@ -5,6 +5,7 @@ package dev.nucleusframework.mediaplayer.ios
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
@@ -20,6 +21,7 @@ import platform.AVFoundation.AVMetadataItem
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemLegibleOutput
 import platform.AVFoundation.AVPlayerItemLegibleOutputPushDelegateProtocol
+import platform.AVFoundation.AVPlayerItemLegibleOutputTextStylingResolutionSourceAndRulesOnly
 import platform.AVFoundation.AVPlayerItemMetadataOutput
 import platform.AVFoundation.AVPlayerItemMetadataOutputPushDelegateProtocol
 import platform.AVFoundation.AVPlayerItemTrack
@@ -36,6 +38,7 @@ import platform.AVFoundation.preferredPeakBitRate
 import platform.AVFoundation.removeOutput
 import platform.AVFoundation.selectMediaOption
 import platform.AVFoundation.stringValue
+import platform.AVFoundation.textStylingResolution
 import platform.AVFoundation.variants
 import platform.CoreGraphics.CGSizeMake
 import platform.CoreMedia.CMTime
@@ -64,9 +67,9 @@ internal class IosTracks(
     private var textOptions: List<AVMediaSelectionOption> = emptyList()
     private var variant = -1
     private var legible: AVPlayerItemLegibleOutput? = null
-    private val legibleDelegate = LegibleDelegate { strings -> cues(strings) }
+    private val legibleDelegate = LegibleDelegate { shown -> cues(shown) }
     private var reported: List<MediaTrack>? = null
-    private var reportedCues: List<String>? = null
+    private var reportedCues: List<SubtitleCue>? = null
     private var currentItem: AVPlayerItem? = null
 
     /** An adaptive stream (variants or selection groups): no audio mix applies to it. */
@@ -233,6 +236,8 @@ internal class IosTracks(
             AVPlayerItemLegibleOutput().also {
                 // Our cues are drawn by the surface: the player draws none.
                 it.suppressesPlayerRendering = true
+                // Styles from the file only: the player's own subtitle style stands for the user's.
+                it.textStylingResolution = AVPlayerItemLegibleOutputTextStylingResolutionSourceAndRulesOnly
                 it.setDelegate(legibleDelegate, dispatch_get_main_queue())
                 item.addOutput(it)
             }
@@ -241,12 +246,12 @@ internal class IosTracks(
     private fun textSelected(item: AVPlayerItem): Boolean =
         textGroup?.let { item.currentMediaSelection.selectedMediaOptionInMediaSelectionGroup(it) } != null
 
-    private fun cues(strings: List<String>) {
+    private fun cues(cues: List<SubtitleCue>) {
         val item = currentItem
-        val shown = if (item != null && textSelected(item)) strings else emptyList()
+        val shown = if (item != null && textSelected(item)) cues else emptyList()
         if (shown == reportedCues) return
         reportedCues = shown
-        listener.onCues(shown)
+        listener.onStyledCues(shown)
     }
 }
 
@@ -259,7 +264,7 @@ private fun AVMediaSelectionGroup?.offered(): List<AVMediaSelectionOption> =
         .filter { !it.hasMediaCharacteristic("public.machine-generated") }
 
 private class LegibleDelegate(
-    private val onStrings: (List<String>) -> Unit,
+    private val onCues: (List<SubtitleCue>) -> Unit,
 ) : NSObject(),
     AVPlayerItemLegibleOutputPushDelegateProtocol {
     override fun legibleOutput(
@@ -268,13 +273,7 @@ private class LegibleDelegate(
         nativeSampleBuffers: List<*>,
         forItemTime: CValue<CMTime>,
     ) {
-        onStrings(
-            didOutputAttributedStrings.mapNotNull {
-                (it as? NSAttributedString)?.string?.trim()?.takeIf(
-                    String::isNotEmpty,
-                )
-            },
-        )
+        onCues(didOutputAttributedStrings.mapNotNull { (it as? NSAttributedString)?.toSubtitleCue() })
     }
 }
 

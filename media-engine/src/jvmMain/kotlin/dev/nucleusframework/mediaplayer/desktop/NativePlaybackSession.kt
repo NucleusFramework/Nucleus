@@ -9,6 +9,7 @@ import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.subtitle.StyledCueCodec
 
 /**
  * Event codes the desktop natives report through `onEvent` (`mediaplayer_windows.cpp`,
@@ -199,7 +200,7 @@ internal abstract class NativePlaybackSession(
 
     /** The active cues' text, split by U+0001. */
     fun onCues(encoded: String) {
-        if (!released) listener.onCues(if (encoded.isEmpty()) emptyList() else encoded.split('\u0001'))
+        if (!released) listener.onStyledCues(StyledCueCodec.decode(encoded))
     }
 }
 

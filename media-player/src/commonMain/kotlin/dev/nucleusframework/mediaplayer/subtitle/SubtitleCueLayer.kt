@@ -107,19 +107,20 @@ private fun PositionedCue(
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
+        val bitmap = cue.bitmap
         val boxWidth =
             when {
                 layout.size != SubtitleLayout.UNSET -> (layout.size * width).roundToInt()
-                cue.bitmap != null -> cue.bitmap.width.coerceAtMost(width)
+                bitmap != null -> bitmap.width.coerceAtMost(width)
                 else -> (width * DEFAULT_WIDTH_FRACTION).roundToInt()
             }.coerceIn(1, width)
         val childConstraints =
-            if (cue.bitmap != null) {
+            if (bitmap != null) {
                 val bitmapHeight =
                     if (layout.bitmapHeight != SubtitleLayout.UNSET) {
                         (layout.bitmapHeight * height).roundToInt()
                     } else {
-                        (boxWidth.toFloat() * cue.bitmap.height / cue.bitmap.width).roundToInt()
+                        (boxWidth.toFloat() * bitmap.height / bitmap.width).roundToInt()
                     }
                 Constraints.fixed(boxWidth, bitmapHeight.coerceIn(1, height))
             } else {

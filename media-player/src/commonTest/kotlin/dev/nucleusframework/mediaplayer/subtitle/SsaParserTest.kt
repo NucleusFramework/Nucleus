@@ -153,7 +153,7 @@ class SsaParserTest {
     }
 
     @Test
-    fun handlesLineBreaksAndStripsOtherOverrides() {
+    fun handlesLineBreaksAndInlineItalic() {
         val content =
             """
             [Events]
@@ -163,8 +163,39 @@ class SsaParserTest {
 
         val cue = SsaParser.parse(content).cues.single()
         assertEquals("Line one\nLine two\nthree\u00A0four", cue.text)
-        assertTrue(cue.spans.isEmpty())
+        assertEquals(listOf(SubtitleSpan(0, cue.text.length, italic = true)), cue.spans)
         assertEquals(SubtitleLayout.Default, cue.layout)
+    }
+
+    @Test
+    fun appliesInlineStyleOverridesPerRun() {
+        val content =
+            """
+            [Script Info]
+            PlayResY: 288
+
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Italic, Alignment
+            Style: Default,Arial,20,&H00FFFFFF,0,0,2
+
+            [Events]
+            Format: Layer, Start, End, Style, Text
+            """.trimIndent() +
+                "\nDialogue: 0,0:00:00.00,0:00:01.00,Default," +
+                "a {\\b1}bold{\\b0} {\\i1\\c&H0000FF&}red\\Nit{\\r} {\\bord2\\blur1}end"
+
+        val cue = SsaParser.parse(content).cues.single()
+
+        assertEquals("a bold red\nit end", cue.text)
+        val bold = cue.spans.single { it.bold }
+        assertEquals(2 to 6, bold.start to bold.end)
+        val red = cue.spans.single { it.italic }
+        assertEquals(7 to 13, red.start to red.end)
+        assertEquals(0xFFFF0000.toInt(), red.color)
+        // Every run keeps the style's colour and size; tags we do not draw change nothing.
+        assertTrue(cue.spans.all { it.relativeSize != null })
+        assertEquals(0xFFFFFFFF.toInt(), cue.spans.last().color)
+        assertFalse(cue.spans.last().italic)
     }
 
     @Test

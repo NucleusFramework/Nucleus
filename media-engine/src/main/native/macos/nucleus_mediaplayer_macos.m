@@ -208,6 +208,112 @@ static jint classify(NSError *error) {
     return ERR_UNKNOWN;
 }
 
+// ---- Styled cues ---------------------------------------------------------------------------------
+
+// The CMTextMarkup attributes of a legible output's cue, written in StyledCueCodec's format (see
+// its KDoc): U+001F between fields, U+001E between spans, UTF-16 offsets. A cue with no style and
+// no placement stays its plain text.
+
+static NSString *cueColor(id value) {
+    if (![value isKindOfClass:NSArray.class] || [value count] != 4) return @"";
+    uint32_t argb = 0;
+    for (id c in (NSArray *)value) {
+        if (![c isKindOfClass:NSNumber.class]) return @"";
+        double v = fmin(fmax([c doubleValue], 0.0), 1.0);
+        argb = (argb << 8) | (uint32_t)lround(v * 255.0);
+    }
+    return [NSString stringWithFormat:@"%x", argb];
+}
+
+static BOOL cueFlag(id value) { return [value isKindOfClass:NSNumber.class] && [value boolValue]; }
+
+// A percentage attribute as a fraction, or "" when absent.
+static NSString *cueFraction(id value) {
+    if (![value isKindOfClass:NSNumber.class]) return @"";
+    return [NSString stringWithFormat:@"%g", [value doubleValue] / 100.0];
+}
+
+static NSString *cueAlignment(id value) {
+    if (![value isKindOfClass:NSString.class]) return @"m";
+    if ([value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_Start] ||
+        [value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_Left])
+        return @"s";
+    if ([value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_End] ||
+        [value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_Right])
+        return @"e";
+    return @"m";
+}
+
+// Returns nil for a cue with no visible text.
+static NSString *encodeCue(NSAttributedString *s) {
+    NSMutableString *raw = [s.string mutableCopy];
+    // The codec's separators never reach the text; a space keeps the offsets.
+    for (NSString *sep in @[ @"\x01", @"\x1f", @"\x1e" ]) {
+        [raw replaceOccurrencesOfString:sep withString:@" " options:0 range:NSMakeRange(0, raw.length)];
+    }
+    NSCharacterSet *ws = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+    NSUInteger start = 0, end = raw.length;
+    while (start < end && [ws characterIsMember:[raw characterAtIndex:start]]) start++;
+    while (end > start && [ws characterIsMember:[raw characterAtIndex:end - 1]]) end--;
+    if (start == end) return nil;
+    NSString *text = [raw substringWithRange:NSMakeRange(start, end - start)];
+
+    NSString *const kFg = (__bridge NSString *)kCMTextMarkupAttribute_ForegroundColorARGB;
+    NSString *const kCharBg = (__bridge NSString *)kCMTextMarkupAttribute_CharacterBackgroundColorARGB;
+    NSString *const kBg = (__bridge NSString *)kCMTextMarkupAttribute_BackgroundColorARGB;
+    NSString *const kBold = (__bridge NSString *)kCMTextMarkupAttribute_BoldStyle;
+    NSString *const kItalic = (__bridge NSString *)kCMTextMarkupAttribute_ItalicStyle;
+    NSString *const kUnderline = (__bridge NSString *)kCMTextMarkupAttribute_UnderlineStyle;
+    NSString *const kSize = (__bridge NSString *)kCMTextMarkupAttribute_RelativeFontSize;
+    NSString *const kFont = (__bridge NSString *)kCMTextMarkupAttribute_FontFamilyName;
+    NSString *const kLine = (__bridge NSString *)kCMTextMarkupAttribute_OrthogonalLinePositionPercentageRelativeToWritingDirection;
+    NSString *const kPosition = (__bridge NSString *)kCMTextMarkupAttribute_TextPositionPercentageRelativeToWritingDirection;
+    NSString *const kWidth = (__bridge NSString *)kCMTextMarkupAttribute_WritingDirectionSizePercentage;
+    NSString *const kAlign = (__bridge NSString *)kCMTextMarkupAttribute_Alignment;
+
+    // Placement applies to the whole cue: the first range that sets it wins.
+    __block id line = nil, position = nil, width = nil, align = nil, window = nil;
+    NSMutableArray<NSString *> *spans = [NSMutableArray array];
+    [s enumerateAttributesInRange:NSMakeRange(0, s.length)
+                          options:0
+                       usingBlock:^(NSDictionary<NSAttributedStringKey, id> *attrs, NSRange range, BOOL *stop) {
+                           if (!line) line = attrs[kLine];
+                           if (!position) position = attrs[kPosition];
+                           if (!width) width = attrs[kWidth];
+                           if (!align) align = attrs[kAlign];
+                           if (!window) window = attrs[kBg];
+                           NSInteger from = MAX((NSInteger)range.location, (NSInteger)start) - (NSInteger)start;
+                           NSInteger to = MIN((NSInteger)NSMaxRange(range), (NSInteger)end) - (NSInteger)start;
+                           if (to <= from) return;
+                           int flags = (cueFlag(attrs[kBold]) ? 1 : 0) | (cueFlag(attrs[kItalic]) ? 2 : 0) |
+                                       (cueFlag(attrs[kUnderline]) ? 4 : 0);
+                           NSString *color = cueColor(attrs[kFg]);
+                           NSString *background = cueColor(attrs[kCharBg]);
+                           id size = attrs[kSize];
+                           NSString *relative = [size isKindOfClass:NSNumber.class] && [size doubleValue] > 0
+                                                    ? [NSString stringWithFormat:@"%g", [size doubleValue] / 100.0]
+                                                    : @"";
+                           // A size of 100 % is the player's own size.
+                           if ([relative isEqualToString:@"1"]) relative = @"";
+                           id font = attrs[kFont];
+                           NSString *family = [font isKindOfClass:NSString.class] ? font : @"";
+                           if (!flags && !color.length && !background.length && !relative.length && !family.length) return;
+                           [spans addObject:[NSString stringWithFormat:@"%ld,%ld,%d,%@,%@,%@,%@", (long)from, (long)to,
+                                                                       flags, color, background, relative, family]];
+                       }];
+    NSString *windowColor = cueColor(window);
+    NSString *alignment = cueAlignment(align);
+    NSString *lineValue = cueFraction(line), *positionValue = cueFraction(position), *sizeValue = cueFraction(width);
+    if (!spans.count && !lineValue.length && !positionValue.length && !sizeValue.length && !windowColor.length &&
+        [alignment isEqualToString:@"m"])
+        return text;
+    // text, line, line type, line anchor, position, position anchor, size, alignment, window, spans
+    return [@[
+        text, lineValue, @"f", @"s", positionValue, @"m", sizeValue, alignment, windowColor,
+        [spans componentsJoinedByString:@"\x1e"]
+    ] componentsJoinedByString:@"\x1f"];
+}
+
 // ---- Sessions ------------------------------------------------------------------------------------
 
 static void *kStatusContext = &kStatusContext;
@@ -668,6 +774,8 @@ static NSArray<AVMediaSelectionOption *> *offered(AVMediaSelectionGroup *group) 
         _legibleOutput = [[AVPlayerItemLegibleOutput alloc] init];
         // Our cues are drawn by the surface; the player draws none.
         _legibleOutput.suppressesPlayerRendering = YES;
+        // Styles from the file only: the player's own subtitle style stands for the user's.
+        _legibleOutput.textStylingResolution = AVPlayerItemLegibleOutputTextStylingResolutionSourceAndRulesOnly;
         [_legibleOutput setDelegate:self queue:_queue];
         [_item addOutput:_legibleOutput];
     }
@@ -779,6 +887,7 @@ static NSString *field(NSString *s) {
     [_item removeOutput:_legibleOutput];
     _legibleOutput = [[AVPlayerItemLegibleOutput alloc] init];
     _legibleOutput.suppressesPlayerRendering = YES;
+    _legibleOutput.textStylingResolution = AVPlayerItemLegibleOutputTextStylingResolutionSourceAndRulesOnly;
     [_legibleOutput setDelegate:self queue:_queue];
     [_item addOutput:_legibleOutput];
 }
@@ -807,8 +916,8 @@ static NSString *field(NSString *s) {
     }
     NSMutableArray<NSString *> *cues = [NSMutableArray array];
     for (NSAttributedString *s in strings) {
-        NSString *text = [s.string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if (text.length) [cues addObject:text];
+        NSString *cue = encodeCue(s);
+        if (cue) [cues addObject:cue];
     }
     [self reportCues:cues];
 }

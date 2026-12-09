@@ -36,6 +36,10 @@ internal object SsaParser {
     /** The alignment ASS applies when neither the style nor an override sets one. */
     private const val DEFAULT_ALIGNMENT = 2
 
+    // An override tag and its argument, up to the next tag: \b1, \1c&HFF&, \fnArial, \r.
+    private val INLINE_TAG = Regex("""\\(1c|c|fs|fn|b|i|u|s|r)(?![a-z])([^\\]*)""")
+    private val INLINE_STYLE_TAG = Regex("""\\(1c|c|fs|fn|b|i|u|s|r)(?![a-z])""")
+    private const val BOLD_WEIGHT = 700
     private val TIMECODE = Regex("""(?:(\d+):)?(\d+):(\d+)[:.](\d+)""")
 
     private enum class Section { NONE, SCRIPT_INFO, STYLES, LEGACY_STYLES, EVENTS }
@@ -141,19 +145,119 @@ internal object SsaParser {
         val style = if (format.styleIndex >= 0) styles[values[format.styleIndex].trim()] else null
         val rawText = values[format.textIndex]
         val overrides = SsaOverrides.parseFromDialogue(rawText)
-        val text =
-            SsaOverrides
-                .stripStyleOverrides(rawText)
-                .replace("\\N", "\n")
-                .replace("\\n", "\n")
-                .replace("\\h", "\u00A0")
+        val (text, inlineSpans) = inlineStyled(rawText, style, screen)
+        val spans = inlineSpans ?: listOfNotNull(style?.let { styleSpan(it, text.length, screen) })
         return SubtitleCue(
             startTime = start,
             endTime = end,
             text = text,
-            spans = listOfNotNull(style?.let { styleSpan(it, text.length, screen) }),
+            spans = spans,
             layout = layout(style, overrides, screen),
         )
+    }
+
+    /**
+     * The cue text with the escapes resolved and, when the text sets inline styles (`\b`, `\i`,
+     * `\u`, `\s`, `\c` / `\1c`, `\fs`, `\fn`, `\r`), one span per run of text with the
+     * style in force there (null spans when it sets none: the cue style is one span).
+     */
+    private fun inlineStyled(
+        rawText: String,
+        style: SsaStyle?,
+        screen: Screen,
+    ): Pair<String, List<SubtitleSpan>?> {
+        val base = InlineStyle.of(style)
+        var current = base
+        var styled = false
+        val text = StringBuilder()
+        val spans = mutableListOf<SubtitleSpan>()
+        var index = 0
+        while (index < rawText.length) {
+            val open = rawText.indexOf('{', index)
+            val close = if (open >= 0) rawText.indexOf('}', open) else -1
+            val runEnd = if (close >= 0) open else rawText.length
+            val start = text.length
+            text.append(unescape(rawText.substring(index, runEnd)))
+            if (text.length > start) spans += current.span(start, text.length, screen)
+            if (close < 0) break
+            val block = rawText.substring(open + 1, close)
+            val next = current.apply(block, base)
+            if (next != current || INLINE_STYLE_TAG.containsMatchIn(block)) styled = true
+            current = next
+            index = close + 1
+        }
+        val plain = text.toString()
+        return plain to if (styled) spans.filter { it != SubtitleSpan(it.start, it.end) } else null
+    }
+
+    private fun unescape(text: String): String = text.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", "\u00A0")
+
+    /** The character style an SSA cue has at one point of its text. */
+    private data class InlineStyle(
+        val bold: Boolean,
+        val italic: Boolean,
+        val underline: Boolean,
+        val strikeout: Boolean,
+        val color: Int?,
+        val background: Int?,
+        val fontSize: Float?,
+        val fontName: String?,
+    ) {
+        fun span(
+            start: Int,
+            end: Int,
+            screen: Screen,
+        ) = SubtitleSpan(
+            start = start,
+            end = end,
+            bold = bold,
+            italic = italic,
+            underline = underline,
+            strikethrough = strikeout,
+            color = color,
+            backgroundColor = background,
+            relativeSize = fontSize?.let { it / screen.height / DEFAULT_SUBTITLE_HEIGHT_FRACTION },
+            fontFamily = fontName,
+        )
+
+        /** This style after the override tags of one `{...}` block; `\r` goes back to [base]. */
+        fun apply(
+            block: String,
+            base: InlineStyle,
+        ): InlineStyle {
+            var style = this
+            for (match in INLINE_TAG.findAll(block)) {
+                val (name, value) = match.destructured
+                val flag = value.trim().toIntOrNull()
+                style =
+                    when (name) {
+                        "b" -> style.copy(bold = flag?.let { it == 1 || it >= BOLD_WEIGHT } ?: base.bold)
+                        "i" -> style.copy(italic = flag?.let { it == 1 } ?: base.italic)
+                        "u" -> style.copy(underline = flag?.let { it == 1 } ?: base.underline)
+                        "s" -> style.copy(strikeout = flag?.let { it == 1 } ?: base.strikeout)
+                        "c", "1c" -> style.copy(color = parseSsaColor(value) ?: base.color)
+                        "fs" -> style.copy(fontSize = value.trim().toFloatOrNull()?.takeIf { it > 0f } ?: base.fontSize)
+                        "fn" -> style.copy(fontName = value.trim().ifEmpty { null } ?: base.fontName)
+                        "r" -> base
+                        else -> style
+                    }
+            }
+            return style
+        }
+
+        companion object {
+            fun of(style: SsaStyle?) =
+                InlineStyle(
+                    bold = style?.bold ?: false,
+                    italic = style?.italic ?: false,
+                    underline = style?.underline ?: false,
+                    strikeout = style?.strikeout ?: false,
+                    color = style?.primaryColor,
+                    background = style?.outlineColor?.takeIf { style.borderStyle == SSA_BORDER_STYLE_BOX },
+                    fontSize = style?.fontSize,
+                    fontName = style?.fontName,
+                )
+        }
     }
 
     /** Parses `H:MM:SS.cc` (hours optional) into milliseconds; the last field is centiseconds. */

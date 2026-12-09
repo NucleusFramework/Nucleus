@@ -9,6 +9,7 @@ import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import dev.nucleusframework.mediaplayer.util.formatTime
 import dev.nucleusframework.mediaplayer.util.getUri
@@ -307,6 +308,15 @@ public class MediaPlaybackState internal constructor(
         private set
 
     /**
+     * The cues of the selected subtitle track showing now, as [cues] but with what the engine
+     * knows of their styles, placement and pictures (image subtitles have an empty text):
+     * Android, macOS, iOS, Linux and the web report them; a cue the engine only knows as text
+     * has no span and the default layout. Their times are not set (they show now).
+     */
+    public var subtitleCues: List<SubtitleCue> by mutableStateOf(emptyList())
+        private set
+
+    /**
      * Plays [track]: that audio language, that video variant (no longer adaptive: see
      * [clearTrackSelection]), those subtitles ([cues]).
      */
@@ -318,8 +328,13 @@ public class MediaPlaybackState internal constructor(
     /** Back to the engine's choice for [type]: adaptive video, the default audio, no subtitles. */
     public fun clearTrackSelection(type: TrackType) {
         if (disposed) return
-        if (type == TrackType.TEXT) cues = emptyList()
+        if (type == TrackType.TEXT) showCues(emptyList())
         post { session?.takeIf { ready }?.clearTrackSelection(type) }
+    }
+
+    private fun showCues(shown: List<SubtitleCue>) {
+        subtitleCues = shown.filter { it.bitmap != null || it.text.isNotBlank() }
+        cues = shown.mapNotNull { cue -> cue.text.takeIf { it.isNotEmpty() } }
     }
 
     /** Whether [next] has an item to go to. */
@@ -603,7 +618,7 @@ public class MediaPlaybackState internal constructor(
         videoWidth = 0
         videoHeight = 0
         tracks = emptyList()
-        cues = emptyList()
+        showCues(emptyList())
         isLive = false
         seekableStartMs = 0L
         seekableEndMs = 0L
@@ -961,7 +976,9 @@ public class MediaPlaybackState internal constructor(
 
         override fun onTracks(tracks: List<MediaTrack>) = current { this@MediaPlaybackState.tracks = tracks }
 
-        override fun onCues(cues: List<String>) = current { this@MediaPlaybackState.cues = cues }
+        override fun onCues(cues: List<String>) = current { showCues(cues.map { SubtitleCue(0, 0, it) }) }
+
+        override fun onStyledCues(cues: List<SubtitleCue>) = current { showCues(cues) }
 
         override fun onTimedMetadata(metadata: TimedMetadata) =
             current { onTimedMetadata?.let { cb -> callbackScope.launch { cb(metadata) } } }
