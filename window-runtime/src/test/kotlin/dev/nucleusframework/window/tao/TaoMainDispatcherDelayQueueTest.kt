@@ -9,12 +9,12 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * A cancelled `delay` / `withTimeout` on `Dispatchers.Main` must leave [DelayScheduler]'s queue at once.
+ * A cancelled `delay` / `withTimeout` on `Dispatchers.Main` must leave [DelayScheduler]'s queue at once: a cancelled
+ * far-deadline delay on `Dispatchers.Main` would otherwise stay queued forever.
  *
- * `RectManagerEdtGuard` pins Compose's RectManager debounce deadline to `Long.MAX_VALUE / 1024` ms, and RectManager
- * re-arms (`postDelayed`, i.e. a `Dispatchers.Main` timeout) and cancels that dispatch on every layout pass. While
- * the scheduler kept cancelled tasks until their deadline, none of them ever left: about a thousand a second in an
- * idle window, 3.2 million (over 200 MB) after a few hours, then `OutOfMemoryError`.
+ * The test disposes timeouts as far out as `RectManagerEdtGuard`'s pinned deadline (`Long.MAX_VALUE / 1024` ms).
+ * Stock Compose never sends RectManager's `postDelayed` here (it runs on skiko's Swing dispatcher), but an app
+ * that re-arms and cancels such a delay on every frame on `Dispatchers.Main` kept every one of them until then.
  */
 class TaoMainDispatcherDelayQueueTest {
     @Test
@@ -42,7 +42,7 @@ class TaoMainDispatcherDelayQueueTest {
     private companion object {
         const val TIMEOUTS = 10_000
 
-        /** `RectManagerEdtGuard.INERT_DEADLINE_MILLIS`. */
+        /** As far out as `RectManagerEdtGuard.INERT_DEADLINE_MILLIS`. */
         const val UNREACHABLE_DEADLINE_MILLIS = Long.MAX_VALUE / 1024
     }
 }

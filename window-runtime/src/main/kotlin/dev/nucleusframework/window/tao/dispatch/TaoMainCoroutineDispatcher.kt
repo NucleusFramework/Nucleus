@@ -103,9 +103,9 @@ internal object DelayScheduler {
         ScheduledThreadPoolExecutor(1) { r ->
             Thread(r, "Nucleus-Tao-Delay").apply { isDaemon = true }
         }.apply {
-            // A cancelled delay or timeout leaves the queue now, not at its deadline. RectManagerEdtGuard pins
-            // Compose's RectManager deadline out of reach, and RectManager re-arms and cancels that dispatch on
-            // every layout pass: kept until their deadline, none of those tasks ever left.
+            // A cancelled delay or timeout leaves the queue now, not at its deadline: a cancelled far-deadline
+            // delay on Dispatchers.Main would otherwise stay queued forever (Swing's timers and Android's
+            // removeCallbacks drop a cancelled post at once too).
             removeOnCancelPolicy = true
         }
 
