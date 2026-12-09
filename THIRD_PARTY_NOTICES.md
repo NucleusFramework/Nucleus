@@ -9,7 +9,7 @@ Full license texts are in [`licenses/`](licenses/):
 
 | File | Applies to |
 |------|------------|
-| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`) |
+| [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt) | Gradle plugin (derived), `tao`, AccessKit crates (Apache option), `compose-webview-multiplatform` (derived source in `webview`), AndroidX Media3 (ported logic in `media-engine`) |
 | [`licenses/LICENSE-MIT-accesskit.txt`](licenses/LICENSE-MIT-accesskit.txt) | AccessKit crates (MIT option) |
 | [`licenses/LICENSE-BSD-3-Clause-angle.txt`](licenses/LICENSE-BSD-3-Clause-angle.txt) | ANGLE runtime libraries and EGL/KHR headers |
 | [`licenses/LICENSE-MIT-robius.txt`](licenses/LICENSE-MIT-robius.txt) | `robius-share` (derived source in `share`), `robius-authentication` (derived source in `authentication`) |
@@ -20,7 +20,7 @@ Full license texts are in [`licenses/`](licenses/):
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
-`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview`, the desktop JAR of
+`nucleus.microsoft-store`, the desktop JARs of `nucleus.webview` and `nucleus.media-engine`, the desktop JAR of
 `nucleus.pdfium` and the AAR of `nucleus.pdfium-android` (PDFium's notices only, under
 `META-INF/licenses/pdfium/`) and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
@@ -253,6 +253,28 @@ PDFium links third-party libraries whose notices travel with it, one file each i
 [`licenses/pdfium/`](licenses/pdfium/): Abseil, AGG 2.3, fast_float, FreeType, ICU, Little CMS,
 libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf, zlib, and on Android Catapult,
 cpu_features and libunwind. `pdfium-binaries.txt` is the MIT license of bblanchon's build scripts.
+
+---
+
+## 12. AndroidX Media3 — ported logic (Apache-2.0)
+
+`MediaDownloads` stores DASH and Smooth Streaming streams on the desktop and the web with a
+crawler of ours that addresses segments as Media3 does. No Media3 source is copied; the behaviour
+of these classes is ported to Kotlin in
+`media-engine/src/commonMain/kotlin/dev/nucleusframework/mediaplayer/offline/AdaptiveManifests.kt`:
+
+| Behaviour | Media3 source |
+|-----------|---------------|
+| Inheritance of `SegmentBase` / `SegmentList` / `SegmentTemplate` across Period, AdaptationSet and Representation, `SegmentTimeline` repeats, segment counts of a duration-based template | `exoplayer-dash`: `DashManifestParser`, `SegmentBase` |
+| URL template identifiers (`$RepresentationID$`, `$Number$`, `$Time$`, `$Bandwidth$`, `$$`, `%0<width>d`) | `exoplayer-dash`: `UrlTemplate` |
+| ISO 8601 durations (average months and years) | `common`: `Util.parseXsDuration` |
+| Smooth Streaming chunk start times (`t` / `d` / `r`), URL placeholders, the `.ism[l][/Manifest]` test | `exoplayer-smoothstreaming`: `SsManifestParser`, `SsManifest.StreamElement`, `SsMediaSource` |
+
+The Android target uses Media3 itself (a dependency, not redistributed source).
+
+- Project: AndroidX Media3 — https://github.com/androidx/media
+- License: Apache-2.0 — [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt)
+- Copyright (C) The Android Open Source Project
 
 ---
 

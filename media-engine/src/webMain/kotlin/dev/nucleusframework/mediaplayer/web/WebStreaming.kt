@@ -118,3 +118,19 @@ public object WebStreaming {
         return players.firstOrNull { it.format == format }
     }
 }
+
+/**
+ * Where [dev.nucleusframework.mediaplayer.MediaDownloads] keeps stored media on the web: Cache
+ * Storage [CACHE], each name keyed under [ORIGIN] (`<ORIGIN>/<id>/<name>`). A streaming module
+ * answers a request under [ORIGIN] from that cache (a stored DASH or Smooth Streaming stream plays
+ * from its manifest's key), the query of the request folded into the key as `%3F<query>`, `/`
+ * and `?` in it encoded.
+ */
+@InternalMediaPlayerApi
+public object WebOffline {
+    /** The origin of every stored name's key; never fetched from the network. */
+    public const val ORIGIN: String = "https://nucleus-offline.invalid"
+
+    /** The Cache Storage cache holding the stored files. */
+    public const val CACHE: String = "nucleus-media-downloads"
+}
