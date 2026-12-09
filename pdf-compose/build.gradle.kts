@@ -37,7 +37,7 @@ kotlin {
     }
 
     android {
-        namespace = "dev.nucleusframework.pdf"
+        namespace = "dev.nucleusframework.pdf.compose"
         compileSdk = 37
         minSdk = 24
         withHostTest {}

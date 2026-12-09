@@ -52,6 +52,18 @@ internal class PdfRenderCache(
         evictIfNeeded(protect = key)
     }
 
+    /** Drops every render of page [pageIndex]. */
+    fun removePage(pageIndex: Int) {
+        val iter = entries.entries.iterator()
+        while (iter.hasNext()) {
+            val entry = iter.next()
+            if (entry.key.pageIndex != pageIndex) continue
+            val bytes = bytesOf(entry.value)
+            iter.remove()
+            currentBytes -= bytes
+        }
+    }
+
     fun clear() {
         entries.clear()
         currentBytes = 0L

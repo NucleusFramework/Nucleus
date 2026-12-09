@@ -2,17 +2,14 @@ package dev.nucleusframework.pdf
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -39,16 +36,13 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
@@ -76,6 +70,11 @@ import kotlin.math.roundToInt
  * ([PdfLink.uri]) open through [LocalUriHandler]. Internal GoTo links ([PdfLink.destPageIndex])
  * are only actionable through [onLinkClick] — [PdfReader] wires them to scroll to the target
  * page; standalone [PdfPage] usages must handle them in the callback.
+ *
+ * When [formsEnabled] is true (the default), the page's form fields can be filled in place
+ * (see [PdfReaderState.formEvent]); when [searchHighlights] is true, the matches of
+ * [PdfReaderState.search] on the page are highlighted. The page renders again by itself when
+ * an edit through [PdfReaderState] changes it.
  */
 @OptIn(FlowPreview::class)
 @Composable
@@ -88,32 +87,49 @@ public fun PdfPage(
     selectableText: Boolean = false,
     linksEnabled: Boolean = true,
     onLinkClick: ((PdfLink) -> Boolean)? = null,
+    formsEnabled: Boolean = true,
+    searchHighlights: Boolean = true,
 ) {
+    // Changes when the page's pixels or the document's pages change (forms, annotations, edits).
+    val revision = state.pageRevision(pageIndex)
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var pageSize by remember(pageIndex, state.pageCount) { mutableStateOf<PageSize?>(null) }
+    var pageSize by remember(pageIndex, state.pageCount, state.documentRevision) { mutableStateOf<PageSize?>(null) }
     var bitmap by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
-    var textLayout by remember(pageIndex, selectableText, state.pageCount) {
+    var textLayout by remember(pageIndex, selectableText, state.pageCount, state.documentRevision) {
         mutableStateOf<PageTextLayout?>(null)
     }
 
-    LaunchedEffect(pageIndex, state.pageCount) {
+    LaunchedEffect(pageIndex, state.pageCount, revision) {
         pageSize = state.pageSize(pageIndex)
     }
 
     if (selectableText) {
-        LaunchedEffect(pageIndex, state.pageCount) {
+        LaunchedEffect(pageIndex, state.pageCount, revision) {
             textLayout = state.pageTextLayout(pageIndex)
         }
     }
 
-    var links by remember(pageIndex, linksEnabled, state.pageCount) { mutableStateOf<PageLinks?>(null) }
+    var widgets by remember(
+        pageIndex,
+        formsEnabled,
+        state.documentRevision,
+    ) { mutableStateOf(emptyList<PdfAnnotation>()) }
+    if (formsEnabled) {
+        LaunchedEffect(pageIndex, state.pageCount, revision) {
+            widgets = state.formWidgets(pageIndex)
+        }
+    }
+
+    var links by remember(pageIndex, linksEnabled, state.pageCount, state.documentRevision) {
+        mutableStateOf<PageLinks?>(null)
+    }
     if (linksEnabled) {
-        LaunchedEffect(pageIndex, state.pageCount) {
+        LaunchedEffect(pageIndex, state.pageCount, revision) {
             links = state.pageLinks(pageIndex)
         }
     }
 
-    LaunchedEffect(pageIndex, state.pageCount) {
+    LaunchedEffect(pageIndex, state.pageCount, revision) {
         snapshotFlow { size }
             .filter { it.width > 0 && it.height > 0 }
             .distinctUntilChanged()
@@ -163,65 +179,51 @@ public fun PdfPage(
                 contentScale = contentScale,
             )
         }
-        val pl = textLayout
-        if (selectableText && pl != null && pl.charCount > 0) {
-            TextSelectionLayer(layout = pl, modifier = Modifier.fillMaxSize())
-        }
-        val lks = links
-        if (linksEnabled && lks != null && lks.links.isNotEmpty()) {
-            // Above the selection layer so link clicks win over selection anchoring.
-            LinkLayer(links = lks, onLinkClick = onLinkClick, modifier = Modifier.fillMaxSize())
-        }
+        val ps = pageSize
+        PageOverlays(
+            state = state,
+            pageIndex = pageIndex,
+            pageSize = ps,
+            searchHighlights = searchHighlights,
+            textLayout = if (selectableText) textLayout else null,
+            links = if (linksEnabled) links else null,
+            widgets = if (formsEnabled) widgets else emptyList(),
+            onLinkClick = onLinkClick,
+        )
     }
 }
 
-/**
- * Clickable regions over the page's links. Each link is an invisible [Box] positioned at
- * the link rect (PDF points → container px), with a hand cursor on desktop and click
- * semantics for accessibility. Using `clickable` (instead of raw pointer handling) keeps
- * the scroll interplay correct: a touch scroll started on a link still scrolls the list.
- */
+/** Search matches, text selection, links and form fields over the rendered page (forms on top). */
 @Composable
-private fun LinkLayer(
-    links: PageLinks,
+private fun PageOverlays(
+    state: PdfReaderState,
+    pageIndex: Int,
+    pageSize: PageSize?,
+    searchHighlights: Boolean,
+    textLayout: PageTextLayout?,
+    links: PageLinks?,
+    widgets: List<PdfAnnotation>,
     onLinkClick: ((PdfLink) -> Boolean)?,
-    modifier: Modifier = Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
-    BoxWithConstraints(modifier) {
-        val density = LocalDensity.current
-        val containerW = with(density) { maxWidth.roundToPx() }.toFloat()
-        val containerH = with(density) { maxHeight.roundToPx() }.toFloat()
-        val pageW = links.pageSize.widthPoints
-        val pageH = links.pageSize.heightPoints
-        if (pageW <= 0f || pageH <= 0f || containerW <= 0f || containerH <= 0f) return@BoxWithConstraints
-        val scaleX = containerW / pageW
-        val scaleY = containerH / pageH
-
-        for (link in links.links) {
-            val leftPx = link.left * scaleX
-            val topPx = containerH - link.top * scaleY
-            val widthPx = (link.right - link.left) * scaleX
-            val heightPx = (link.top - link.bottom) * scaleY
-            if (widthPx <= 0f || heightPx <= 0f) continue
-            Box(
-                Modifier
-                    .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
-                    .size(
-                        width = with(density) { widthPx.toDp() },
-                        height = with(density) { heightPx.toDp() },
-                    ).pointerHoverIcon(PointerIcon.Hand)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClickLabel = link.uri,
-                    ) {
-                        if (onLinkClick?.invoke(link) != true) {
-                            link.uri?.let { uri -> runCatching { uriHandler.openUri(uri) } }
-                        }
-                    },
-            )
-        }
+    val matches = if (searchHighlights) state.searchResults.filter { it.pageIndex == pageIndex } else emptyList()
+    if (pageSize != null && matches.isNotEmpty()) {
+        SearchHighlightLayer(
+            matches,
+            state.searchResults.getOrNull(state.currentSearchResult),
+            pageSize,
+            Modifier.fillMaxSize(),
+        )
+    }
+    if (textLayout != null && textLayout.charCount > 0) {
+        TextSelectionLayer(layout = textLayout, modifier = Modifier.fillMaxSize())
+    }
+    if (links != null && links.links.isNotEmpty()) {
+        // Above the selection layer so link clicks win over selection anchoring.
+        LinkLayer(links = links, onLinkClick = onLinkClick, modifier = Modifier.fillMaxSize())
+    }
+    if (pageSize != null && widgets.isNotEmpty()) {
+        // Topmost: a widget under a link or selectable text still takes the press.
+        FormLayer(state, pageIndex, widgets, pageSize, Modifier.fillMaxSize())
     }
 }
 

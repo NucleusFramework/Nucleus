@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import dev.nucleusframework.pdf.InternalNucleusPdfApi
 import dev.nucleusframework.pdf.PdfDocument
 import dev.nucleusframework.pdf.RenderQuality
+import dev.nucleusframework.pdf.renderPageInto
 
 /**
  * Allocates a [width] × [height] bitmap, lets [render] write its pixels in place (pointer, row

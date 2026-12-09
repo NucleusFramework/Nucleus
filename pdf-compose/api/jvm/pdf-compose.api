@@ -64,12 +64,16 @@ public final class dev/nucleusframework/pdf/PdfError$PasswordRequired : dev/nucl
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/pdf/PdfOutlineKt {
+	public static final fun PdfOutline--b7W0Lw (Ldev/nucleusframework/pdf/PdfReaderState;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/PaddingValues;FLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/nucleusframework/pdf/PdfPageKt {
-	public static final fun PdfPage-NpZTi58 (Ldev/nucleusframework/pdf/PdfReaderState;ILandroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;JZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PdfPage-Hzv_svQ (Ldev/nucleusframework/pdf/PdfReaderState;ILandroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;JZZLkotlin/jvm/functions/Function1;ZZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/nucleusframework/pdf/PdfReaderKt {
-	public static final fun PdfReader-jIwJxvA (Ldev/nucleusframework/pdf/PdfReaderState;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/PaddingValues;FZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PdfReader-_-WMjBM (Ldev/nucleusframework/pdf/PdfReaderState;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/PaddingValues;FZLkotlin/jvm/functions/Function1;ZZZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/nucleusframework/pdf/PdfReaderState {
@@ -78,20 +82,45 @@ public final class dev/nucleusframework/pdf/PdfReaderState {
 	public static final field DEFAULT_CACHE_BYTES J
 	public static final field DEFAULT_THUMBNAIL_CACHE_BYTES J
 	public fun <init> ()V
+	public final fun clearSearch ()V
 	public final fun dispose ()V
+	public final fun edit (Ljava/util/Collection;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun edit$default (Ldev/nucleusframework/pdf/PdfReaderState;Ljava/util/Collection;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun formEvent (ILdev/nucleusframework/pdf/PdfFormEvent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun formWidgets (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCurrentSearchResult ()I
+	public final fun getDocumentRevision ()I
 	public final fun getError ()Ldev/nucleusframework/pdf/PdfError;
+	public final fun getFocusedFormField ()Lkotlin/Pair;
 	public final fun getMetadata ()Ldev/nucleusframework/pdf/PdfMetadata;
+	public final fun getOutline ()Ljava/util/List;
 	public final fun getPageCount ()I
+	public final fun getPdfDocument ()Ldev/nucleusframework/pdf/PdfDocument;
 	public final fun getRenderScale ()F
+	public final fun getRequestedPage ()I
+	public final fun getSearchResults ()Ljava/util/List;
+	public final fun goToPage (I)V
+	public final fun invalidatePage (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun isLoading ()Z
+	public final fun isModified ()Z
+	public final fun markText (Ldev/nucleusframework/pdf/PdfSearchMatch;Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfColor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun markText$default (Ldev/nucleusframework/pdf/PdfReaderState;Ldev/nucleusframework/pdf/PdfSearchMatch;Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfColor;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun nextSearchResult ()Ldev/nucleusframework/pdf/PdfSearchMatch;
+	public final fun onPageRequestHandled ()V
 	public final fun open ([BLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun open$default (Ldev/nucleusframework/pdf/PdfReaderState;[BLjava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun pageLinks (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageRevision (I)I
 	public final fun pageSize (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pageText (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pageTextLayout (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun prefetch (IILdev/nucleusframework/pdf/RenderQuality;)V
 	public static synthetic fun prefetch$default (Ldev/nucleusframework/pdf/PdfReaderState;IILdev/nucleusframework/pdf/RenderQuality;ILjava/lang/Object;)V
+	public final fun previousSearchResult ()Ldev/nucleusframework/pdf/PdfSearchMatch;
+	public final fun save (Ldev/nucleusframework/pdf/PdfSaveOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun save$default (Ldev/nucleusframework/pdf/PdfReaderState;Ldev/nucleusframework/pdf/PdfSaveOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun search (Ljava/lang/String;ZZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun search$default (Ldev/nucleusframework/pdf/PdfReaderState;Ljava/lang/String;ZZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun setRenderScale (F)V
 }
 

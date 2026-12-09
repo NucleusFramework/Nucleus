@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,6 +67,44 @@ public class PdfReaderState internal constructor(
     /** Render scale multiplier applied to point-sized dimensions (1f = 72dpi). */
     public var renderScale: Float by mutableStateOf(1f)
 
+    /** The open document, for everything this state does not wrap; null when none is open. */
+    public val pdfDocument: PdfDocument? get() = document
+
+    /** The outline (table of contents) of the open document, read when it was opened. */
+    public var outline: List<PdfBookmark> by mutableStateOf(emptyList())
+        private set
+
+    /** The matches of the last [search], in reading order; [PdfReader] highlights them. */
+    public var searchResults: List<PdfSearchMatch> by mutableStateOf(emptyList())
+        private set
+
+    /** The index in [searchResults] of the current match ([PdfReader] scrolls to it), or -1. */
+    public var currentSearchResult: Int by mutableStateOf(-1)
+        private set
+
+    /** The page [goToPage] asked for, which [PdfReader] scrolls to; -1 when none is pending. */
+    public var requestedPage: Int by mutableStateOf(-1)
+        private set
+
+    /** The focused form field, as (page, annotation index), or null. */
+    public var focusedFormField: Pair<Int, Int>? by mutableStateOf(null)
+        private set
+
+    /** Whether the document was edited (form values, annotations, pages) since it was opened. */
+    public var isModified: Boolean by mutableStateOf(false)
+        private set
+
+    /** Bumped per page when its pixels change (form input, annotations), so it renders again. */
+    private val pageRevisions = mutableStateMapOf<Int, Int>()
+
+    /** Bumped when the pages themselves change (inserted, deleted, moved): every page reloads. */
+    public var documentRevision: Int by mutableStateOf(0)
+        private set
+
+    /** The render generation of page [pageIndex]: changes whenever it must be drawn again. */
+    public fun pageRevision(pageIndex: Int): Int =
+        documentRevision * PAGE_REVISION_STRIDE + (pageRevisions[pageIndex] ?: 0)
+
     /**
      * Opens [bytes] as a PDF, replacing the current document. Failures do not throw: they are
      * reported through [error] ([PdfError.PasswordRequired] when [password] is missing or wrong).
@@ -87,20 +126,28 @@ public class PdfReaderState internal constructor(
                 document = doc
                 pageCount = doc.pageCount
                 metadata = doc.metadata
+                outline = runCatching { doc.outline() }.getOrDefault(emptyList())
+                resetDocumentState()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: PdfPasswordException) {
                 error = PdfError.PasswordRequired()
                 pageCount = 0
                 metadata = PdfMetadata()
+                outline = emptyList()
+                resetDocumentState()
             } catch (e: PdfFormatException) {
                 error = PdfError.InvalidFormat()
                 pageCount = 0
                 metadata = PdfMetadata()
+                outline = emptyList()
+                resetDocumentState()
             } catch (t: Throwable) {
                 error = PdfError.NativeFailure(t.message ?: "Unable to open PDF", t)
                 pageCount = 0
                 metadata = PdfMetadata()
+                outline = emptyList()
+                resetDocumentState()
             } finally {
                 isLoading = false
             }
@@ -192,6 +239,142 @@ public class PdfReaderState internal constructor(
         return doc.pageLinks(pageIndex)
     }
 
+    // ------------------------------------------------------------ navigation and search
+
+    /** Asks [PdfReader] to scroll to page [pageIndex]. */
+    public fun goToPage(pageIndex: Int) {
+        if (pageIndex in 0 until pageCount) requestedPage = pageIndex
+    }
+
+    /** Called by [PdfReader] once it scrolled to [requestedPage]. */
+    public fun onPageRequestHandled() {
+        requestedPage = -1
+    }
+
+    /**
+     * Finds [query] in the whole document into [searchResults] and makes the first match the
+     * current one (scrolled to). An empty [query] clears the results.
+     */
+    public suspend fun search(
+        query: String,
+        matchCase: Boolean = false,
+        wholeWord: Boolean = false,
+    ): List<PdfSearchMatch> {
+        val doc = document
+        val matches = if (doc == null || query.isEmpty()) emptyList() else doc.search(query, matchCase, wholeWord)
+        searchResults = matches
+        currentSearchResult = if (matches.isEmpty()) -1 else 0
+        matches.firstOrNull()?.let { goToPage(it.pageIndex) }
+        return matches
+    }
+
+    /** Makes the next match (wrapping around) current and scrolls to it; null when there is none. */
+    public fun nextSearchResult(): PdfSearchMatch? = moveSearch(1)
+
+    /** Makes the previous match current and scrolls to it. */
+    public fun previousSearchResult(): PdfSearchMatch? = moveSearch(-1)
+
+    /** Clears [searchResults]. */
+    public fun clearSearch() {
+        searchResults = emptyList()
+        currentSearchResult = -1
+    }
+
+    private fun moveSearch(step: Int): PdfSearchMatch? {
+        val results = searchResults
+        if (results.isEmpty()) return null
+        currentSearchResult = ((currentSearchResult + step) % results.size + results.size) % results.size
+        return results[currentSearchResult].also { goToPage(it.pageIndex) }
+    }
+
+    // ------------------------------------------------------------ forms
+
+    /**
+     * Sends [event] to the form of page [pageIndex] (what [PdfPage] does when forms are
+     * enabled), then redraws the pages PDFium invalidated.
+     */
+    public suspend fun formEvent(
+        pageIndex: Int,
+        event: PdfFormEvent,
+    ): PdfFormEventResult? {
+        val doc = document ?: return null
+        val result = doc.formEvent(pageIndex, event)
+        focusedFormField = if (result.focusedAnnotationIndex >= 0) pageIndex to result.focusedAnnotationIndex else null
+        if (result.changed) isModified = true
+        val dirty = result.invalidatedPages.toMutableSet()
+        // A handled event can change the page's pixels without PDFium invalidating it (a check
+        // box toggled on release, the caret): draw it again.
+        if (result.changed || result.handled) dirty += pageIndex
+        dirty.forEach { invalidatePage(it) }
+        if (result.goToPage >= 0) goToPage(result.goToPage)
+        return result
+    }
+
+    /** The form field widgets of page [pageIndex] (annotations with a [PdfAnnotation.formField]). */
+    public suspend fun formWidgets(pageIndex: Int): List<PdfAnnotation> {
+        val doc = document ?: return emptyList()
+        if (pageIndex !in 0 until pageCount) return emptyList()
+        return doc.annotations(pageIndex).filter { it.formField != null }
+    }
+
+    // ------------------------------------------------------------ editing
+
+    /**
+     * Runs [block] on the open document to change it (annotations, form values, pages), then
+     * redraws: the pages in [pages], or every page when null (pages inserted, deleted, moved).
+     * Null when no document is open.
+     */
+    public suspend fun <R> edit(
+        pages: Collection<Int>? = null,
+        block: suspend (PdfDocument) -> R,
+    ): R? {
+        val doc = document ?: return null
+        val result = block(doc)
+        isModified = true
+        if (pages == null) {
+            pageCount = doc.pageCount
+            cacheMutex.withLock { cache.clear() }
+            thumbCacheMutex.withLock { thumbCache.clear() }
+            pageRevisions.clear()
+            documentRevision++
+            outline = runCatching { doc.outline() }.getOrDefault(outline)
+        } else {
+            pages.forEach { invalidatePage(it) }
+        }
+        return result
+    }
+
+    /** Highlights [match] (see [PdfDocument.markText]); its annotation index, or -1. */
+    public suspend fun markText(
+        match: PdfSearchMatch,
+        type: PdfAnnotationType = PdfAnnotationType.HIGHLIGHT,
+        color: PdfColor = PdfColor.HIGHLIGHT,
+    ): Int = edit(listOf(match.pageIndex)) { it.markText(match, type, color) } ?: -1
+
+    /** The document as a PDF file, with its edits and form values; null when none is open. */
+    public suspend fun save(options: PdfSaveOptions = PdfSaveOptions()): ByteArray? {
+        val bytes = document?.save(options) ?: return null
+        if (!options.incremental) isModified = false
+        return bytes
+    }
+
+    /** Drops the renders of page [pageIndex] so it is drawn again. */
+    public suspend fun invalidatePage(pageIndex: Int) {
+        cacheMutex.withLock { cache.removePage(pageIndex) }
+        thumbCacheMutex.withLock { thumbCache.removePage(pageIndex) }
+        pageRevisions[pageIndex] = (pageRevisions[pageIndex] ?: 0) + 1
+    }
+
+    private fun resetDocumentState() {
+        searchResults = emptyList()
+        currentSearchResult = -1
+        requestedPage = -1
+        focusedFormField = null
+        isModified = false
+        pageRevisions.clear()
+        documentRevision++
+    }
+
     /** Closes the document and frees the caches. The state cannot be used afterwards. */
     public fun dispose() {
         scope
@@ -223,6 +406,8 @@ public class PdfReaderState internal constructor(
          * caches ~40 thumbs — plenty to cover a visible strip plus scroll momentum.
          */
         public const val DEFAULT_THUMBNAIL_CACHE_BYTES: Long = 12L * 1024 * 1024
+
+        private const val PAGE_REVISION_STRIDE = 1 shl 20
     }
 }
 

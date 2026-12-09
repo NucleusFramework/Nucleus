@@ -8,6 +8,7 @@ import dev.nucleusframework.pdf.InternalNucleusPdfApi
 import dev.nucleusframework.pdf.PdfDocument
 import dev.nucleusframework.pdf.RenderQuality
 import dev.nucleusframework.pdf.passToSkiko
+import dev.nucleusframework.pdf.renderPageBuffer
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.Image
