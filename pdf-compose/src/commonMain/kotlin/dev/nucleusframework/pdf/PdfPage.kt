@@ -55,8 +55,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Render a PDF page with a progressive two-tier strategy (preview → full) and an optional
- * pixel-precise text-selection overlay.
+ * Render a PDF page (showing a render of it already at hand, at another size or as a thumbnail,
+ * until its own arrives) with an optional pixel-precise text-selection overlay.
  *
  * When [selectableText] is true, an invisible selection layer is laid on top of the rendered
  * bitmap. Unlike Compose's built-in `SelectionContainer` (which uses its own font metrics),
@@ -92,6 +92,8 @@ public fun PdfPage(
 ) {
     // Changes when the page's pixels or the document's pages change (forms, annotations, edits).
     val revision = state.pageRevision(pageIndex)
+    // Changes when its text, links or widgets may have too (edits; not form input).
+    val contentRevision = state.pageContentRevision(pageIndex)
     var size by remember { mutableStateOf(IntSize.Zero) }
     var pageSize by remember(pageIndex, state.pageCount, state.documentRevision) { mutableStateOf<PageSize?>(null) }
     var bitmap by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
@@ -99,12 +101,12 @@ public fun PdfPage(
         mutableStateOf<PageTextLayout?>(null)
     }
 
-    LaunchedEffect(pageIndex, state.pageCount, revision) {
+    LaunchedEffect(pageIndex, state.pageCount, contentRevision) {
         pageSize = state.pageSize(pageIndex)
     }
 
     if (selectableText) {
-        LaunchedEffect(pageIndex, state.pageCount, revision) {
+        LaunchedEffect(pageIndex, state.pageCount, contentRevision) {
             textLayout = state.pageTextLayout(pageIndex)
         }
     }
@@ -115,7 +117,7 @@ public fun PdfPage(
         state.documentRevision,
     ) { mutableStateOf(emptyList<PdfAnnotation>()) }
     if (formsEnabled) {
-        LaunchedEffect(pageIndex, state.pageCount, revision) {
+        LaunchedEffect(pageIndex, state.pageCount, contentRevision) {
             widgets = state.formWidgets(pageIndex)
         }
     }
@@ -124,32 +126,25 @@ public fun PdfPage(
         mutableStateOf<PageLinks?>(null)
     }
     if (linksEnabled) {
-        LaunchedEffect(pageIndex, state.pageCount, revision) {
+        LaunchedEffect(pageIndex, state.pageCount, contentRevision) {
             links = state.pageLinks(pageIndex)
         }
     }
 
     LaunchedEffect(pageIndex, state.pageCount, revision) {
+        // The first size renders at once (a page scrolled in, a page drawn again after a form
+        // key); only the sizes after it, a resize or a zoom in progress, wait to settle.
+        var settled = false
         snapshotFlow { size }
             .filter { it.width > 0 && it.height > 0 }
             .distinctUntilChanged()
-            .debounce(DEBOUNCE_MS)
+            .debounce { if (settled) DEBOUNCE_MS else 0L }
             .collectLatest { currentSize ->
+                settled = true
                 val ps = pageSize ?: state.pageSize(pageIndex)?.also { pageSize = it } ?: return@collectLatest
                 val fullWidth = currentSize.width.coerceIn(1, MAX_RENDER_WIDTH)
                 val fullHeight = max(1, (fullWidth / ps.aspectRatio).roundToInt())
-                if (bitmap == null) {
-                    val previewWidth = (fullWidth / 4).coerceAtLeast(120)
-                    val previewHeight = max(1, (previewWidth / ps.aspectRatio).roundToInt())
-                    val preview =
-                        state.renderPage(
-                            pageIndex = pageIndex,
-                            widthPx = previewWidth,
-                            heightPx = previewHeight,
-                            quality = RenderQuality.PREVIEW,
-                        )
-                    if (preview != null) bitmap = preview
-                }
+                if (bitmap == null) state.placeholder(pageIndex)?.let { bitmap = it }
                 val full =
                     state.renderPage(
                         pageIndex = pageIndex,
@@ -205,7 +200,7 @@ private fun PageOverlays(
     widgets: List<PdfAnnotation>,
     onLinkClick: ((PdfLink) -> Boolean)?,
 ) {
-    val matches = if (searchHighlights) state.searchResults.filter { it.pageIndex == pageIndex } else emptyList()
+    val matches = if (searchHighlights) state.searchResultsByPage[pageIndex].orEmpty() else emptyList()
     if (pageSize != null && matches.isNotEmpty()) {
         SearchHighlightLayer(
             matches,

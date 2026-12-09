@@ -1,12 +1,22 @@
 package dev.nucleusframework.pdf
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 
 /**
  * An operation of [PdfDocument] beyond rendering and text: one shape for every platform. JVM,
- * Android and iOS run it on the PDFium dispatcher; the web sends it, as JSON, to the worker,
- * which runs the same code (`PdfiumEngine.execute`). The result comes back as JSON too.
+ * Android and iOS run it on the PDFium dispatcher and get the typed result back as it is; only
+ * the web serializes: it sends the request, as JSON, to the worker, which runs the same code
+ * (`PdfiumEngine.execute`) and answers with the result as JSON ([resultSerializer]).
  */
 @Serializable
 internal sealed interface PdfRequest {
@@ -149,14 +159,16 @@ internal sealed interface PdfRequest {
     ) : PdfRequest
 
     @Serializable
-    data class AddImage(
+    class AddImage(
         val pageIndex: Int,
         val rect: PdfRect,
         val width: Int,
         val height: Int,
-        /** R,G,B,A, base64: JSON has no bytes. */
-        val rgbaBase64: String,
-    ) : PdfRequest
+        /** R,G,B,A; base64 only when sent to the web's worker (JSON has no bytes). */
+        @Serializable(with = Base64Bytes::class) val rgba: ByteArray,
+    ) : PdfRequest {
+        override fun toString(): String = "AddImage(pageIndex=$pageIndex, rect=$rect, ${width}x$height)"
+    }
 
     /** Answered with bytes. */
     @Serializable
@@ -179,3 +191,49 @@ internal sealed interface PdfRequest {
             }
     }
 }
+
+/** A byte array as a base64 string, the shape JSON can carry. */
+private object Base64Bytes : KSerializer<ByteArray> {
+    override val descriptor = PrimitiveSerialDescriptor("dev.nucleusframework.pdf.Base64Bytes", PrimitiveKind.STRING)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: ByteArray,
+    ) = encoder.encodeString(Base64.encode(value))
+
+    override fun deserialize(decoder: Decoder): ByteArray = Base64.decode(decoder.decodeString())
+}
+
+/**
+ * The shape of [request]'s result, for the web's JSON answers (the other platforms never
+ * serialize it). Page edits answer with a [PdfRequest.Edited].
+ */
+@Suppress("UNCHECKED_CAST", "CyclomaticComplexMethod") // One branch per request type.
+internal fun PdfRequest.resultSerializer(): KSerializer<Any?> =
+    when (this) {
+        PdfRequest.Info -> PdfDocumentInfo.serializer()
+        PdfRequest.Outline -> ListSerializer(PdfBookmark.serializer())
+        is PdfRequest.PageLabel -> String.serializer().nullable
+        is PdfRequest.Search -> ListSerializer(PdfSearchMatch.serializer())
+        PdfRequest.Attachments -> ListSerializer(PdfAttachment.serializer())
+        PdfRequest.Signatures -> ListSerializer(PdfSignature.serializer())
+        is PdfRequest.PageRotation, is PdfRequest.AddAnnotation -> Int.serializer()
+        is PdfRequest.Annotations -> ListSerializer(PdfAnnotation.serializer())
+        is PdfRequest.UpdateAnnotation,
+        is PdfRequest.RemoveAnnotation,
+        is PdfRequest.SetFormFieldText,
+        is PdfRequest.SetFormFieldChecked,
+        is PdfRequest.SelectFormFieldOption,
+        -> Boolean.serializer()
+        is PdfRequest.FormEvent -> PdfFormEventResult.serializer()
+        is PdfRequest.RotatePage,
+        is PdfRequest.DeletePage,
+        is PdfRequest.InsertBlankPage,
+        is PdfRequest.MovePages,
+        is PdfRequest.ImportPages,
+        is PdfRequest.FlattenPage,
+        is PdfRequest.AddText,
+        is PdfRequest.AddImage,
+        -> PdfRequest.Edited.serializer()
+        is PdfRequest.AttachmentBytes, is PdfRequest.Save -> throw IllegalArgumentException("$this answers with bytes")
+    } as KSerializer<Any?>

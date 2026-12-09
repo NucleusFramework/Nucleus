@@ -32,8 +32,8 @@ import dev.nucleusframework.pdfium.FPDFLink_LoadWebLinks
 import dev.nucleusframework.pdfium.FPDFText_ClosePage
 import dev.nucleusframework.pdfium.FPDFText_CountChars
 import dev.nucleusframework.pdfium.FPDFText_CountRects
-import dev.nucleusframework.pdfium.FPDFText_GetBoundedText
 import dev.nucleusframework.pdfium.FPDFText_GetCharBox
+import dev.nucleusframework.pdfium.FPDFText_GetCharOrigin
 import dev.nucleusframework.pdfium.FPDFText_GetRect
 import dev.nucleusframework.pdfium.FPDFText_GetText
 import dev.nucleusframework.pdfium.FPDFText_GetUnicode
@@ -48,6 +48,7 @@ import dev.nucleusframework.pdfium.FPDF_GetLastError
 import dev.nucleusframework.pdfium.FPDF_GetMetaText
 import dev.nucleusframework.pdfium.FPDF_GetPageCount
 import dev.nucleusframework.pdfium.FPDF_GetPageHeightF
+import dev.nucleusframework.pdfium.FPDF_GetPageSizeByIndexF
 import dev.nucleusframework.pdfium.FPDF_GetPageWidthF
 import dev.nucleusframework.pdfium.FPDF_InitLibrary
 import dev.nucleusframework.pdfium.FPDF_LoadMemDocument64
@@ -134,7 +135,21 @@ internal class PdfiumEngine private constructor(
         var links: Pair<List<PdfLink>, List<PdfLink>>? = null
     }
 
-    fun pageSize(pageIndex: Int): PageSize = page(pageIndex)?.let { sizeOf(it) } ?: PageSize(0f, 0f)
+    /**
+     * The size of page [pageIndex], read from the page tree without loading the page (a load
+     * parses its content: as long as a render), unless it is loaded already.
+     */
+    fun pageSize(pageIndex: Int): PageSize {
+        if (doc == 0L || pageIndex !in 0 until pageCount) return PageSize(0f, 0f)
+        openPages[pageIndex]?.let { return sizeOf(it) }
+        return PdfiumMemory.withAlloc(FS_SIZEF_BYTES) { size ->
+            if (FPDF_GetPageSizeByIndexF(doc, pageIndex, size) == 0) {
+                PageSize(0f, 0f)
+            } else {
+                PageSize(PdfiumMemory.getFloat(size), PdfiumMemory.getFloat(size + 4))
+            }
+        }
+    }
 
     /**
      * Renders page [pageIndex] on a white background into [width] × [height] pixels at
@@ -195,8 +210,27 @@ internal class PdfiumEngine private constructor(
         if (text == 0L) return PageTextLayout(pageIndex, size, FloatArray(0), emptyArray(), IntArray(0), FloatArray(0))
         return PdfiumMemory.withAlloc(SCRATCH) { scratch ->
             val box = DoubleArray(4)
+            val charCount = FPDFText_CountChars(text).coerceAtLeast(0)
+            val codepoints = IntArray(charCount)
+            val charBoxes = FloatArray(charCount * 4)
+            val originY = FloatArray(charCount)
+            for (index in 0 until charCount) {
+                codepoints[index] = FPDFText_GetUnicode(text, index)
+                // left, right, bottom, top
+                if (FPDFText_GetCharBox(text, index, scratch, scratch + 8, scratch + 16, scratch + 24) != 0) {
+                    readDoubles(scratch, box)
+                    charBoxes[index * 4] = box[0].toFloat()
+                    charBoxes[index * 4 + 1] = box[2].toFloat()
+                    charBoxes[index * 4 + 2] = box[1].toFloat()
+                    charBoxes[index * 4 + 3] = box[3].toFloat()
+                }
+                if (FPDFText_GetCharOrigin(text, index, scratch, scratch + 8) != 0) {
+                    originY[index] = PdfiumMemory.getDouble(scratch + 8).toFloat()
+                }
+            }
             val rectCount = FPDFText_CountRects(text, 0, -1).coerceAtLeast(0)
             val rectBoxes = FloatArray(rectCount * 4)
+            val rectText = PdfiumRectText(codepoints, charBoxes, originY)
             val rectTexts =
                 Array(rectCount) { index ->
                     // left, top, right, bottom
@@ -208,21 +242,17 @@ internal class PdfiumEngine private constructor(
                     rectBoxes[index * 4 + 1] = box[3].toFloat()
                     rectBoxes[index * 4 + 2] = box[2].toFloat()
                     rectBoxes[index * 4 + 3] = box[1].toFloat()
-                    boundedText(text, box[0], box[1], box[2], box[3])
+                    rectText.text(
+                        rectBoxes[index * 4],
+                        rectBoxes[index * 4 + 1],
+                        rectBoxes[index * 4 + 2],
+                        rectBoxes[
+                            index *
+                                4 +
+                                3,
+                        ],
+                    )
                 }
-            val charCount = FPDFText_CountChars(text).coerceAtLeast(0)
-            val codepoints = IntArray(charCount)
-            val charBoxes = FloatArray(charCount * 4)
-            for (index in 0 until charCount) {
-                codepoints[index] = FPDFText_GetUnicode(text, index)
-                // left, right, bottom, top
-                if (FPDFText_GetCharBox(text, index, scratch, scratch + 8, scratch + 16, scratch + 24) == 0) continue
-                readDoubles(scratch, box)
-                charBoxes[index * 4] = box[0].toFloat()
-                charBoxes[index * 4 + 1] = box[2].toFloat()
-                charBoxes[index * 4 + 2] = box[1].toFloat()
-                charBoxes[index * 4 + 3] = box[3].toFloat()
-            }
             PageTextLayout(pageIndex, size, rectBoxes, rectTexts, codepoints, charBoxes)
         }
     }
@@ -258,6 +288,7 @@ internal class PdfiumEngine private constructor(
         byId.remove(id)
         // PDFium read the bytes lazily for the document's whole life.
         if (bytes != 0L) PdfiumMemory.free(bytes)
+        if (byId.isEmpty()) freePixelBuffer()
     }
 
     /** The loaded page whose handle is [handle], for the form callbacks. */
@@ -306,6 +337,36 @@ internal class PdfiumEngine private constructor(
         FPDF_ClosePage(page.handle)
     }
 
+    /**
+     * Runs [block] with the text page of page [pageIndex] (nothing when it does not load), for a
+     * pass over many pages (search): a page already loaded is used as it is, any other is loaded
+     * for [block] only, so the pass does not push the pages a reader shows out of [openPages].
+     */
+    internal inline fun withTextPage(
+        pageIndex: Int,
+        block: (text: Long) -> Unit,
+    ) {
+        if (doc == 0L || pageIndex !in 0 until pageCount) return
+        openPages[pageIndex]?.let { page ->
+            textPage(page).takeIf { it != 0L }?.let(block)
+            return
+        }
+        val handle = FPDF_LoadPage(doc, pageIndex)
+        if (handle == 0L) return
+        try {
+            val text = FPDFText_LoadPage(handle)
+            if (text != 0L) {
+                try {
+                    block(text)
+                } finally {
+                    FPDFText_ClosePage(text)
+                }
+            }
+        } finally {
+            FPDF_ClosePage(handle)
+        }
+    }
+
     internal fun textPage(page: Page): Long {
         if (page.text == 0L) page.text = FPDFText_LoadPage(page.handle)
         return page.text
@@ -325,22 +386,6 @@ internal class PdfiumEngine private constructor(
             }
         } finally {
             PdfiumMemory.free(tagPointer)
-        }
-    }
-
-    private fun boundedText(
-        text: Long,
-        left: Double,
-        top: Double,
-        right: Double,
-        bottom: Double,
-    ): String {
-        val length = FPDFText_GetBoundedText(text, left, top, right, bottom, 0L, 0)
-        if (length <= 0) return ""
-        return PdfiumMemory.withAlloc((length + 1) * UTF16) { units ->
-            // Returns the units written, terminator excluded.
-            val written = FPDFText_GetBoundedText(text, left, top, right, bottom, units, length + 1)
-            PdfiumMemory.readUtf16(units, written.coerceIn(0, length))
         }
     }
 
@@ -449,10 +494,48 @@ internal class PdfiumEngine private constructor(
         /** Room for 4 doubles, or an int + a pointer + an FS_RECTF. */
         const val SCRATCH = 32
 
+        /** `sizeof(FS_SIZEF)`: two floats. */
+        private const val FS_SIZEF_BYTES = 8
+
         /** `FPDFBitmap_FillRect`'s color, 0xAARRGGBB: opaque white. */
         private const val WHITE = 0xFFFFFFFFL
 
         private var initialized = false
+
+        /** [pixelBuffer]'s buffer and its size. */
+        private var pixels = 0L
+        private var pixelsSize = 0
+
+        /**
+         * Renders a [PdfBitmap][dev.nucleusframework.pdf.PdfBitmap] or the web's worker copies out
+         * at once go through here: one buffer of at least [size] bytes, not zeroed, reused (PDFium
+         * runs on one thread). A fresh 8.7 MB buffer per page cost 0.2 ms to map and as much to
+         * zero (calloc; more in wasm, which zeroes by hand) before the fill overwrote it. Kept
+         * up to [KEEP_PIXEL_BYTES] (see [releasePixelBuffer]), freed with the last document.
+         * 0 when out of memory.
+         */
+        fun pixelBuffer(size: Int): Long {
+            if (size > pixelsSize) {
+                freePixelBuffer()
+                pixels = PdfiumMemory.alloc(size)
+                pixelsSize = if (pixels == 0L) 0 else size
+            }
+            return pixels
+        }
+
+        /** After a render through [pixelBuffer]: an unusually large buffer is not kept. */
+        fun releasePixelBuffer() {
+            if (pixelsSize > KEEP_PIXEL_BYTES) freePixelBuffer()
+        }
+
+        private fun freePixelBuffer() {
+            PdfiumMemory.free(pixels)
+            pixels = 0L
+            pixelsSize = 0
+        }
+
+        /** 32 MiB: a 2 400 × 3 400 render, a page at 300 dpi or full screen on a 4K display. */
+        private const val KEEP_PIXEL_BYTES = 32 shl 20
         private var nextId = 1
 
         /** The open documents, by [id]. */
@@ -508,17 +591,34 @@ internal class PdfiumEngine private constructor(
          */
         fun withoutTerminator(text: String): String = if (text.endsWith('\u0000')) text.dropLast(1) else text
 
-        /** Reads [into].size little-endian doubles at [pointer], with one copy. */
+        /**
+         * [unicode] as PDFium's FX_UTF16Encode writes it: a pair above the BMP, else its low
+         * 16 bits; nothing for 0.
+         */
+        fun appendUtf16(
+            out: StringBuilder,
+            unicode: Int,
+        ) {
+            if (unicode == 0) return
+            if (unicode in 0x10000..0x10FFFF) {
+                val v = unicode - 0x10000
+                out.append((0xD800 + (v ushr 10)).toChar())
+                out.append((0xDC00 + (v and 0x3FF)).toChar())
+            } else {
+                out.append((unicode and 0xFFFF).toChar())
+            }
+        }
+
+        /**
+         * Reads [into].size doubles at [pointer], with no allocation: a typed read each (a JNI
+         * call on JVM and Android, a load on iOS, a cached DataView on the web, where a byte
+         * copy made a typed array per character of a text layout).
+         */
         fun readDoubles(
             pointer: Long,
             into: DoubleArray,
         ) {
-            val bytes = PdfiumMemory.readBytes(pointer, into.size * 8)
-            for (i in into.indices) {
-                var bits = 0L
-                for (b in 7 downTo 0) bits = (bits shl 8) or (bytes[i * 8 + b].toLong() and 0xFF)
-                into[i] = Double.fromBits(bits)
-            }
+            for (i in into.indices) into[i] = PdfiumMemory.getDouble(pointer + i * Double.SIZE_BYTES)
         }
     }
 }

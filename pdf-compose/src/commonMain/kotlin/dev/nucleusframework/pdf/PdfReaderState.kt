@@ -11,14 +11,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.nucleusframework.pdf.internal.renderImageBitmap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * State of a PDF reader: the open document, its page count, metadata and error, and the render
@@ -78,6 +81,10 @@ public class PdfReaderState internal constructor(
     public var searchResults: List<PdfSearchMatch> by mutableStateOf(emptyList())
         private set
 
+    /** [searchResults] by page, grouped once per search rather than filtered by every page on every frame. */
+    internal var searchResultsByPage: Map<Int, List<PdfSearchMatch>> by mutableStateOf(emptyMap())
+        private set
+
     /** The index in [searchResults] of the current match ([PdfReader] scrolls to it), or -1. */
     public var currentSearchResult: Int by mutableStateOf(-1)
         private set
@@ -97,6 +104,26 @@ public class PdfReaderState internal constructor(
     /** Bumped per page when its pixels change (form input, annotations), so it renders again. */
     private val pageRevisions = mutableStateMapOf<Int, Int>()
 
+    /**
+     * Bumped per page when more than its pixels changed ([edit]: annotations, text, links), so
+     * its text, links and form widgets are read again too. Typing in a form field changes
+     * pixels only: reading the rest again on every key was wasted work.
+     */
+    private val pageContentRevisions = mutableStateMapOf<Int, Int>()
+
+    /** Renders running, by page and width bucket, so two requests for one render share it. */
+    private val rendersInFlight = HashMap<PdfRenderCache.Key, CompletableDeferred<RenderOutcome>>()
+
+    /** Per page, bumped by [invalidatePage] under [cacheMutex]: a render started before is stale. */
+    private val renderGenerations = HashMap<Int, Int>()
+
+    /** Bumped when every render is dropped ([clearRenders]), under [cacheMutex]. */
+    private var renderEpoch = 0
+
+    /** What a render of [pageIndex] must still match to be cached (under [cacheMutex]). */
+    private fun renderGeneration(pageIndex: Int): Long =
+        (renderEpoch.toLong() shl Int.SIZE_BITS) or (renderGenerations[pageIndex] ?: 0).toLong()
+
     /** Bumped when the pages themselves change (inserted, deleted, moved): every page reloads. */
     public var documentRevision: Int by mutableStateOf(0)
         private set
@@ -104,6 +131,10 @@ public class PdfReaderState internal constructor(
     /** The render generation of page [pageIndex]: changes whenever it must be drawn again. */
     public fun pageRevision(pageIndex: Int): Int =
         documentRevision * PAGE_REVISION_STRIDE + (pageRevisions[pageIndex] ?: 0)
+
+    /** The content generation of page [pageIndex]: changes when its text, links or widgets may have. */
+    internal fun pageContentRevision(pageIndex: Int): Int =
+        documentRevision * PAGE_REVISION_STRIDE + (pageContentRevisions[pageIndex] ?: 0)
 
     /**
      * Opens [bytes] as a PDF, replacing the current document. Failures do not throw: they are
@@ -120,7 +151,7 @@ public class PdfReaderState internal constructor(
             try {
                 document?.close()
                 document = null
-                cacheMutex.withLock { cache.clear() }
+                cacheMutex.withLock { clearRenders() }
                 thumbCacheMutex.withLock { thumbCache.clear() }
                 val doc = openPdfDocument(bytes, password)
                 document = doc
@@ -156,6 +187,11 @@ public class PdfReaderState internal constructor(
     /** Page dimensions in points, or null if the document isn't open or the index is out of range. */
     public suspend fun pageSize(pageIndex: Int): PageSize? = document?.pageSize(pageIndex)
 
+    /**
+     * Page [pageIndex] at [widthPx] × [heightPx]: from the cache, or rendered once however many
+     * ask for it at the same time (the page on screen and a prefetch of it share one render).
+     * A render the page was invalidated during is not cached. Only FULL renders are cached.
+     */
     internal suspend fun renderPage(
         pageIndex: Int,
         widthPx: Int,
@@ -164,18 +200,53 @@ public class PdfReaderState internal constructor(
     ): ImageBitmap? {
         val doc = document ?: return null
         if (widthPx <= 0 || heightPx <= 0 || pageIndex !in 0 until pageCount) return null
-        // Only FULL renders are cached — PREVIEW is a transient low-res placeholder used to
-        // bootstrap the page while the full render is in flight, and is replaced on the next
-        // frame. Caching it would just double the footprint per page for no reuse.
-        if (quality == RenderQuality.FULL) {
-            cacheMutex.withLock { cache.get(pageIndex, widthPx) }?.let { return it }
+        if (quality != RenderQuality.FULL) return doc.renderImageBitmap(pageIndex, widthPx, heightPx, quality)
+        while (true) {
+            var shared: CompletableDeferred<RenderOutcome>? = null
+            var own: CompletableDeferred<RenderOutcome>? = null
+            var generation = 0L
+            val key = PdfRenderCache.Key(pageIndex, PdfRenderCache.quantize(widthPx))
+            cacheMutex.withLock {
+                cache.get(pageIndex, widthPx)?.let { return it }
+                generation = renderGeneration(pageIndex)
+                shared = rendersInFlight[key]
+                if (shared == null) own = CompletableDeferred<RenderOutcome>().also { rendersInFlight[key] = it }
+            }
+            shared?.let { running ->
+                when (val outcome = running.await()) {
+                    is RenderOutcome.Done -> return outcome.bitmap
+                    RenderOutcome.Abandoned -> return@let // its owner was cancelled: render here
+                }
+            } ?: run {
+                val mine = checkNotNull(own)
+                var outcome: RenderOutcome = RenderOutcome.Abandoned
+                try {
+                    val rendered = doc.renderImageBitmap(pageIndex, widthPx, heightPx, quality)
+                    outcome = RenderOutcome.Done(rendered)
+                    cacheMutex.withLock {
+                        // Not cached when the page changed while it rendered: the next request draws it again.
+                        if (rendered != null && renderGeneration(pageIndex) == generation) {
+                            cache.put(pageIndex, widthPx, rendered)
+                        }
+                    }
+                    return rendered
+                } finally {
+                    withContext(NonCancellable) {
+                        cacheMutex.withLock { if (rendersInFlight[key] === mine) rendersInFlight.remove(key) }
+                    }
+                    mine.complete(outcome)
+                }
+            }
         }
-        val rendered = doc.renderImageBitmap(pageIndex, widthPx, heightPx, quality) ?: return null
-        if (quality == RenderQuality.FULL) {
-            cacheMutex.withLock { cache.put(pageIndex, widthPx, rendered) }
-        }
-        return rendered
     }
+
+    /**
+     * Something to show for page [pageIndex] until its render arrives, for free: a render of it
+     * at another width, or its thumbnail. (A low-resolution render was drawn first before: on a
+     * scanned page it cost 70 % of the full one, image decoding included, for 13 ms sooner.)
+     */
+    internal suspend fun placeholder(pageIndex: Int): ImageBitmap? =
+        cacheMutex.withLock { cache.anyWidth(pageIndex) } ?: thumbCacheMutex.withLock { thumbCache.anyWidth(pageIndex) }
 
     /**
      * Render a page into the thumbnail cache (kept separate so sidebar scrolling doesn't
@@ -201,6 +272,7 @@ public class PdfReaderState internal constructor(
         quality: RenderQuality = RenderQuality.FULL,
     ) {
         if (widthPx <= 0) return
+        if (quality != RenderQuality.FULL) return // only FULL renders are cached
         scope.launch {
             val doc = document ?: return@launch
             if (pageIndex !in 0 until pageCount) return@launch
@@ -208,10 +280,9 @@ public class PdfReaderState internal constructor(
             try {
                 val ps = doc.pageSize(pageIndex)
                 val heightPx = (widthPx / ps.aspectRatio).toInt().coerceAtLeast(1)
-                val rendered = doc.renderImageBitmap(pageIndex, widthPx, heightPx, quality) ?: return@launch
-                if (quality == RenderQuality.FULL) {
-                    cacheMutex.withLock { cache.put(pageIndex, widthPx, rendered) }
-                }
+                renderPage(pageIndex, widthPx, heightPx, quality)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 // Prefetch is opportunistic — drop failures.
             }
@@ -263,6 +334,7 @@ public class PdfReaderState internal constructor(
         val doc = document
         val matches = if (doc == null || query.isEmpty()) emptyList() else doc.search(query, matchCase, wholeWord)
         searchResults = matches
+        searchResultsByPage = matches.groupBy { it.pageIndex }
         currentSearchResult = if (matches.isEmpty()) -1 else 0
         matches.firstOrNull()?.let { goToPage(it.pageIndex) }
         return matches
@@ -277,6 +349,7 @@ public class PdfReaderState internal constructor(
     /** Clears [searchResults]. */
     public fun clearSearch() {
         searchResults = emptyList()
+        searchResultsByPage = emptyMap()
         currentSearchResult = -1
     }
 
@@ -333,13 +406,17 @@ public class PdfReaderState internal constructor(
         isModified = true
         if (pages == null) {
             pageCount = doc.pageCount
-            cacheMutex.withLock { cache.clear() }
+            cacheMutex.withLock { clearRenders() }
             thumbCacheMutex.withLock { thumbCache.clear() }
             pageRevisions.clear()
+            pageContentRevisions.clear()
             documentRevision++
             outline = runCatching { doc.outline() }.getOrDefault(outline)
         } else {
-            pages.forEach { invalidatePage(it) }
+            pages.forEach {
+                invalidatePage(it)
+                pageContentRevisions[it] = (pageContentRevisions[it] ?: 0) + 1
+            }
         }
         return result
     }
@@ -360,18 +437,31 @@ public class PdfReaderState internal constructor(
 
     /** Drops the renders of page [pageIndex] so it is drawn again. */
     public suspend fun invalidatePage(pageIndex: Int) {
-        cacheMutex.withLock { cache.removePage(pageIndex) }
+        cacheMutex.withLock {
+            cache.removePage(pageIndex)
+            renderGenerations[pageIndex] = (renderGenerations[pageIndex] ?: 0) + 1
+            rendersInFlight.keys.removeAll { it.pageIndex == pageIndex }
+        }
         thumbCacheMutex.withLock { thumbCache.removePage(pageIndex) }
         pageRevisions[pageIndex] = (pageRevisions[pageIndex] ?: 0) + 1
     }
 
+    /** Empties the render cache; renders still running are not cached (under [cacheMutex]). */
+    private fun clearRenders() {
+        cache.clear()
+        rendersInFlight.clear()
+        renderEpoch++
+    }
+
     private fun resetDocumentState() {
         searchResults = emptyList()
+        searchResultsByPage = emptyMap()
         currentSearchResult = -1
         requestedPage = -1
         focusedFormField = null
         isModified = false
         pageRevisions.clear()
+        pageContentRevisions.clear()
         documentRevision++
     }
 
@@ -383,7 +473,7 @@ public class PdfReaderState internal constructor(
                     disposed = true
                     document?.close()
                     document = null
-                    cacheMutex.withLock { cache.clear() }
+                    cacheMutex.withLock { clearRenders() }
                     thumbCacheMutex.withLock { thumbCache.clear() }
                 }
             }.invokeOnCompletion { scope.cancel() }
@@ -409,6 +499,15 @@ public class PdfReaderState internal constructor(
 
         private const val PAGE_REVISION_STRIDE = 1 shl 20
     }
+}
+
+/** How a shared render ended: its bitmap (null when the page cannot be drawn), or abandoned by a cancelled owner. */
+private sealed interface RenderOutcome {
+    class Done(
+        val bitmap: ImageBitmap?,
+    ) : RenderOutcome
+
+    data object Abandoned : RenderOutcome
 }
 
 /**

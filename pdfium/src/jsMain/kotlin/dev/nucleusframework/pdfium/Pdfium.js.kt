@@ -66,18 +66,29 @@ public actual object PdfiumLibrary {
 }
 
 /**
- * wasm32: pointers are 32-bit offsets into the module's linear memory. Views are made per call:
- * the memory's ArrayBuffer is replaced whenever it grows.
+ * wasm32: pointers are 32-bit offsets into the module's linear memory. The memory's ArrayBuffer
+ * is replaced whenever it grows: the DataView over it is made again only then (one per call was
+ * an allocation per field read, several per character in a text layout).
  */
 @Suppress("TooManyFunctions") // One accessor per C type: a table, not a design smell.
 public actual object PdfiumMemory {
     public actual val pointerSize: Int = 4
 
+    private var viewBuffer: ArrayBuffer? = null
+    private var cachedView: DataView? = null
+
     private fun heap(): ArrayBuffer =
         PdfiumWasm.module.HEAPU8.buffer
             .unsafeCast<ArrayBuffer>()
 
-    private fun view(): DataView = DataView(heap())
+    private fun view(): DataView {
+        val buffer = heap()
+        cachedView?.let { if (viewBuffer === buffer) return it }
+        return DataView(buffer).also {
+            viewBuffer = buffer
+            cachedView = it
+        }
+    }
 
     /** Allocates [size] zeroed bytes; 0 when [size] is not positive. */
     public actual fun alloc(size: Int): Long =

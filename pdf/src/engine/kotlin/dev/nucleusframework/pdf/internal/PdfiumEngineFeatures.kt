@@ -336,26 +336,29 @@ internal fun PdfiumEngine.search(
         PdfiumMemory.withAlloc(PdfiumEngine.SCRATCH) { scratch ->
             val pages = fromPage.coerceAtLeast(0)..toPage.coerceAtMost(pageCount - 1)
             for (pageIndex in pages.takeWhile { matches.size < limit }) {
-                val text = page(pageIndex)?.let { textPage(it) } ?: 0L
-                val find = if (text == 0L) 0L else FPDFText_FindStart(text, what, flags.toLong(), 0)
-                if (find == 0L) continue
-                try {
-                    while (matches.size < limit && FPDFText_FindNext(find) != 0) {
-                        val start = FPDFText_GetSchResultIndex(find)
-                        val count = FPDFText_GetSchCount(find)
-                        val rects =
-                            (0 until FPDFText_CountRects(text, start, count).coerceAtLeast(0)).mapNotNull { r ->
-                                // left, top, right, bottom
-                                if (FPDFText_GetRect(text, r, scratch, scratch + 8, scratch + 16, scratch + 24) == 0) {
-                                    return@mapNotNull null
+                withTextPage(pageIndex) { text ->
+                    val find = FPDFText_FindStart(text, what, flags.toLong(), 0)
+                    if (find == 0L) return@withTextPage
+                    try {
+                        while (matches.size < limit && FPDFText_FindNext(find) != 0) {
+                            val start = FPDFText_GetSchResultIndex(find)
+                            val count = FPDFText_GetSchCount(find)
+                            val rects =
+                                (0 until FPDFText_CountRects(text, start, count).coerceAtLeast(0)).mapNotNull { r ->
+                                    // left, top, right, bottom
+                                    if (FPDFText_GetRect(text, r, scratch, scratch + 8, scratch + 16, scratch + 24) ==
+                                        0
+                                    ) {
+                                        return@mapNotNull null
+                                    }
+                                    readDoubles(scratch, box)
+                                    PdfRect(box[0].toFloat(), box[3].toFloat(), box[2].toFloat(), box[1].toFloat())
                                 }
-                                readDoubles(scratch, box)
-                                PdfRect(box[0].toFloat(), box[3].toFloat(), box[2].toFloat(), box[1].toFloat())
-                            }
-                        matches += PdfSearchMatch(pageIndex, start, count, rects)
+                            matches += PdfSearchMatch(pageIndex, start, count, rects)
+                        }
+                    } finally {
+                        FPDFText_FindClose(find)
                     }
-                } finally {
-                    FPDFText_FindClose(find)
                 }
             }
         }

@@ -2,8 +2,8 @@ package dev.nucleusframework.pdf
 
 import dev.nucleusframework.pdf.internal.PdfiumEngine
 import dev.nucleusframework.pdf.internal.PdfiumOpenException
-import dev.nucleusframework.pdf.internal.execute
 import dev.nucleusframework.pdf.internal.executeBytes
+import dev.nucleusframework.pdf.internal.run
 import dev.nucleusframework.pdfium.PdfiumMemory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonElement
 
 /**
  * The one thread every [PdfDocument] calls PDFium from. PDFium is not thread-safe, and neither
@@ -46,7 +45,7 @@ internal class DirectPdfBackend(
         if (widthPx <= 0 || heightPx <= 0 || widthPx.toLong() * heightPx * BYTES_PER_PIXEL > Int.MAX_VALUE) return null
         val size = widthPx * heightPx * BYTES_PER_PIXEL
         return onPdfium {
-            val pixels = PdfiumMemory.alloc(size)
+            val pixels = PdfiumEngine.pixelBuffer(size)
             if (pixels == 0L) return@onPdfium null
             try {
                 val full = quality == RenderQuality.FULL
@@ -64,7 +63,7 @@ internal class DirectPdfBackend(
                 }
                 PdfBitmap(widthPx, heightPx, ByteArray(size).also { PdfiumMemory.read(pixels, it) })
             } finally {
-                PdfiumMemory.free(pixels)
+                PdfiumEngine.releasePixelBuffer()
             }
         }
     }
@@ -75,7 +74,8 @@ internal class DirectPdfBackend(
 
     override suspend fun pageLinks(pageIndex: Int): PageLinks = onPdfium { engine.pageLinks(pageIndex) }
 
-    override suspend fun call(request: PdfRequest): JsonElement = onPdfium { engine.execute(request) }
+    override suspend fun call(request: PdfRequest): Any? =
+        onPdfium { if (engine.isClosed) null else engine.run(request) }
 
     override suspend fun callBytes(request: PdfRequest): ByteArray? = onPdfium { engine.executeBytes(request) }
 

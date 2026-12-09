@@ -10,7 +10,6 @@ import dev.nucleusframework.pdf.internal.execute
 import dev.nucleusframework.pdf.internal.executeBytes
 import dev.nucleusframework.pdfium.PdfiumMemory
 import dev.nucleusframework.pdfium.PdfiumWasm
-import kotlinx.serialization.json.JsonNull
 import kotlin.js.Promise
 
 // The Web Worker behind every web PdfDocument (pdfium_worker.mjs): this module's own js build,
@@ -82,7 +81,7 @@ private fun handle(
         "links" -> links(document, pageIndex, transfer)
         "call" -> {
             val request = PdfRequest.json.decodeFromString(PdfRequest.serializer(), args.json as String)
-            obj("json", (document?.execute(request) ?: JsonNull).toString())
+            obj("json", document?.execute(request) ?: "null")
         }
         "callBytes" -> {
             val request = PdfRequest.json.decodeFromString(PdfRequest.serializer(), args.json as String)
@@ -144,7 +143,7 @@ private fun render(
     val flags = args.flags as Int
     require(w > 0 && h > 0 && w.toLong() * h * 4 <= Int.MAX_VALUE) { "invalid bitmap size ${w}x$h" }
     val size = w * h * 4
-    val pixels = PdfiumMemory.alloc(size)
+    val pixels = PdfiumEngine.pixelBuffer(size)
     check(pixels != 0L) { "out of memory for a ${w}x$h bitmap" }
     try {
         val annotations = flags and FPDF_ANNOT != 0
@@ -159,7 +158,7 @@ private fun render(
         transfer.add(buffer)
         return obj("pixels", buffer)
     } finally {
-        PdfiumMemory.free(pixels)
+        PdfiumEngine.releasePixelBuffer()
     }
 }
 

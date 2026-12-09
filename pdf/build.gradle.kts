@@ -288,6 +288,12 @@ tasks.named<Test>("jvmTest") {
             .get()
             .asFile.absolutePath,
     )
+    // Benchmark (PdfBenchmarkTest): -PpdfBench=<file.pdf|fixture> [-PpdfBenchRounds=n] [-PpdfBenchJfr=<out.jfr>].
+    systemProperty("nucleus.pdf.bench", providers.gradleProperty("pdfBench").orNull ?: "")
+    systemProperty("nucleus.pdf.bench.rounds", providers.gradleProperty("pdfBenchRounds").orNull ?: "")
+    providers.gradleProperty("pdfBenchJfr").orNull?.let {
+        jvmArgs("-XX:StartFlightRecording=filename=$it,settings=profile")
+    }
     maxHeapSize = "2g"
 }
 

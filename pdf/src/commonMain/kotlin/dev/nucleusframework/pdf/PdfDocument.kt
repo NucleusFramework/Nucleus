@@ -1,10 +1,5 @@
 package dev.nucleusframework.pdf
 
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlin.io.encoding.Base64
-
 /**
  * What a [PdfDocument] runs on: PDFium on its dispatcher (JVM, Android, iOS) or in the web
  * worker. Every operation answers like an empty page once the document is closed.
@@ -28,8 +23,8 @@ internal interface PdfBackend {
 
     suspend fun pageLinks(pageIndex: Int): PageLinks
 
-    /** [request]'s JSON result; [JsonNull] once closed. */
-    suspend fun call(request: PdfRequest): JsonElement
+    /** [request]'s typed result (see [PdfRequest.resultSerializer]); null once the document is closed. */
+    suspend fun call(request: PdfRequest): Any?
 
     /** The bytes [request] answers with, or null. */
     suspend fun callBytes(request: PdfRequest): ByteArray?
@@ -115,7 +110,17 @@ public class PdfDocument internal constructor(
         limit: Int = DEFAULT_SEARCH_LIMIT,
     ): List<PdfSearchMatch> {
         if (query.isEmpty() || pages.isEmpty()) return emptyList()
-        return query(PdfRequest.Search(query, matchCase, wholeWord, pages.first, pages.last, limit), emptyList())
+        // In batches of pages: one request for a whole book held PDFium's thread for half a
+        // second, and no page could render meanwhile.
+        val matches = ArrayList<PdfSearchMatch>()
+        var from = pages.first
+        while (from <= pages.last && matches.size < limit) {
+            val to = minOf(pages.last, from + SEARCH_BATCH_PAGES - 1)
+            matches +=
+                query(PdfRequest.Search(query, matchCase, wholeWord, from, to, limit - matches.size), emptyList())
+            from = to + 1
+        }
+        return matches
     }
 
     /** The embedded files. */
@@ -272,7 +277,7 @@ public class PdfDocument internal constructor(
         pageIndex: Int,
         rect: PdfRect,
         image: PdfBitmap,
-    ): Boolean = edit(PdfRequest.AddImage(pageIndex, rect, image.width, image.height, Base64.encode(image.pixels)))
+    ): Boolean = edit(PdfRequest.AddImage(pageIndex, rect, image.width, image.height, image.pixels))
 
     // ------------------------------------------------------------ save
 
@@ -289,18 +294,15 @@ public class PdfDocument internal constructor(
         pageCount = count
     }
 
-    private suspend inline fun <reified T> query(
+    // The backend answers with the type PdfRequest.resultSerializer names for the request.
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T> query(
         request: PdfRequest,
         closed: T,
-    ): T {
-        val result = backend.call(request)
-        return if (result is JsonNull) closed else PdfRequest.json.decodeFromJsonElement(result)
-    }
+    ): T = (backend.call(request) ?: closed) as T
 
     private suspend fun edit(request: PdfRequest): Boolean {
-        val result = backend.call(request)
-        if (result is JsonNull) return false
-        val edited = PdfRequest.json.decodeFromJsonElement<PdfRequest.Edited>(result)
+        val edited = backend.call(request) as PdfRequest.Edited? ?: return false
         pageCount = edited.pageCount
         return edited.ok
     }
@@ -326,3 +328,6 @@ public expect suspend fun openPdfDocument(
 
 /** A new, empty document, to fill with [PdfDocument.insertBlankPage], [PdfDocument.importPages], ... */
 public expect suspend fun createPdfDocument(): PdfDocument
+
+/** ~10-20 ms of a text-heavy book per request: renders get PDFium's thread in between. */
+private const val SEARCH_BATCH_PAGES = 16

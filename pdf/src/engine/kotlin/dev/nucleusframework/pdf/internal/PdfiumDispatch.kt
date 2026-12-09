@@ -2,50 +2,34 @@ package dev.nucleusframework.pdf.internal
 
 import dev.nucleusframework.pdf.PdfRequest
 import dev.nucleusframework.pdf.PdfRequest.Companion.json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlin.io.encoding.Base64
+import dev.nucleusframework.pdf.resultSerializer
 
 /**
- * Runs [request] on this document; the result as JSON. Requests answered with bytes go through
- * [executeBytes]. Called on PDFium's thread (JVM, Android, iOS) or in the web worker.
+ * Runs [request] on this document and returns its result as the typed value
+ * [PdfRequest.resultSerializer] describes (a [PdfRequest.Edited] for page edits). JVM, Android
+ * and iOS hand that value straight back to [dev.nucleusframework.pdf.PdfDocument]: no JSON on
+ * the way. Requests answered with bytes go through [executeBytes]. Called on PDFium's thread.
  */
 @Suppress("CyclomaticComplexMethod") // One branch per request type.
-internal fun PdfiumEngine.execute(request: PdfRequest): JsonElement {
-    if (isClosed) return JsonNull
-    return when (request) {
-        PdfRequest.Info -> json.encodeToJsonElement(info())
-        PdfRequest.Outline -> json.encodeToJsonElement(outline())
-        is PdfRequest.PageLabel -> json.encodeToJsonElement(pageLabel(request.pageIndex))
+internal fun PdfiumEngine.run(request: PdfRequest): Any? =
+    when (request) {
+        PdfRequest.Info -> info()
+        PdfRequest.Outline -> outline()
+        is PdfRequest.PageLabel -> pageLabel(request.pageIndex)
         is PdfRequest.Search ->
-            json.encodeToJsonElement(
-                search(
-                    request.query,
-                    request.matchCase,
-                    request.wholeWord,
-                    request.fromPage,
-                    request.toPage,
-                    request.limit,
-                ),
-            )
-        PdfRequest.Attachments -> json.encodeToJsonElement(attachments())
-        PdfRequest.Signatures -> json.encodeToJsonElement(signatures())
-        is PdfRequest.PageRotation -> json.encodeToJsonElement(pageRotation(request.pageIndex))
-        is PdfRequest.Annotations -> json.encodeToJsonElement(annotations(request.pageIndex))
-        is PdfRequest.AddAnnotation -> json.encodeToJsonElement(addAnnotation(request.pageIndex, request.spec))
-        is PdfRequest.UpdateAnnotation ->
-            json.encodeToJsonElement(updateAnnotation(request.pageIndex, request.index, request.update))
-        is PdfRequest.RemoveAnnotation -> json.encodeToJsonElement(removeAnnotation(request.pageIndex, request.index))
-        is PdfRequest.SetFormFieldText ->
-            json.encodeToJsonElement(setFormFieldText(request.pageIndex, request.index, request.value))
-        is PdfRequest.SetFormFieldChecked ->
-            json.encodeToJsonElement(setFormFieldChecked(request.pageIndex, request.index, request.checked))
+            search(request.query, request.matchCase, request.wholeWord, request.fromPage, request.toPage, request.limit)
+        PdfRequest.Attachments -> attachments()
+        PdfRequest.Signatures -> signatures()
+        is PdfRequest.PageRotation -> pageRotation(request.pageIndex)
+        is PdfRequest.Annotations -> annotations(request.pageIndex)
+        is PdfRequest.AddAnnotation -> addAnnotation(request.pageIndex, request.spec)
+        is PdfRequest.UpdateAnnotation -> updateAnnotation(request.pageIndex, request.index, request.update)
+        is PdfRequest.RemoveAnnotation -> removeAnnotation(request.pageIndex, request.index)
+        is PdfRequest.SetFormFieldText -> setFormFieldText(request.pageIndex, request.index, request.value)
+        is PdfRequest.SetFormFieldChecked -> setFormFieldChecked(request.pageIndex, request.index, request.checked)
         is PdfRequest.SelectFormFieldOption ->
-            json.encodeToJsonElement(
-                selectFormFieldOption(request.pageIndex, request.index, request.option, request.selected),
-            )
-        is PdfRequest.FormEvent -> json.encodeToJsonElement(formEvent(request.pageIndex, request.event))
+            selectFormFieldOption(request.pageIndex, request.index, request.option, request.selected)
+        is PdfRequest.FormEvent -> formEvent(request.pageIndex, request.event)
         is PdfRequest.RotatePage -> edited(rotatePage(request.pageIndex, request.quarterTurns))
         is PdfRequest.DeletePage -> edited(deletePage(request.pageIndex))
         is PdfRequest.InsertBlankPage -> edited(insertBlankPage(request.at, request.width, request.height))
@@ -68,20 +52,18 @@ internal fun PdfiumEngine.execute(request: PdfRequest): JsonElement {
                 ),
             )
         is PdfRequest.AddImage ->
-            edited(
-                addImage(
-                    request.pageIndex,
-                    request.rect,
-                    request.width,
-                    request.height,
-                    Base64.decode(request.rgbaBase64),
-                ),
-            )
+            edited(addImage(request.pageIndex, request.rect, request.width, request.height, request.rgba))
         is PdfRequest.AttachmentBytes, is PdfRequest.Save -> throw IllegalArgumentException(
             "$request answers with bytes",
         )
     }
-}
+
+/**
+ * [run] for the web's worker: the result as JSON text, `null` once the document is closed.
+ * Written straight to a string, with no JSON tree in between.
+ */
+internal fun PdfiumEngine.execute(request: PdfRequest): String =
+    if (isClosed) "null" else json.encodeToString(request.resultSerializer(), run(request))
 
 /** Runs a request answered with bytes; null when PDFium could not produce them. */
 internal fun PdfiumEngine.executeBytes(request: PdfRequest): ByteArray? {
@@ -93,4 +75,4 @@ internal fun PdfiumEngine.executeBytes(request: PdfRequest): ByteArray? {
     }
 }
 
-private fun PdfiumEngine.edited(ok: Boolean): JsonElement = json.encodeToJsonElement(PdfRequest.Edited(ok, pageCount))
+private fun PdfiumEngine.edited(ok: Boolean): PdfRequest.Edited = PdfRequest.Edited(ok, pageCount)

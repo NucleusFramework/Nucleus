@@ -168,6 +168,61 @@ Found by `PdfReaderUiTest` (the reader in an `ImageComposeScene`, real presses a
 - PDFium does not invalidate a check box toggled on release: the state redraws the event's
   page after every handled event.
 
+## Performance
+
+The target is no time spent outside PDFium. Two benchmarks measure each layer, off by default and
+asserting nothing: `PdfBenchmarkTest` (`:pdf:jvmTest -PpdfBench=<file.pdf>`, `-PpdfBenchJfr=<file.jfr>`
+for a JFR profile) times every operation raw (PDFium called directly), through the engine and
+through the public API; `PdfReaderBenchmarkTest` (`:pdf-compose:jvmTest -PpdfBench=<file.pdf>`)
+opens `PdfReader` in an `ImageComposeScene`, jumps through 30 pages and reports the time to the
+first inked page and the CPU of the render workers. Once the work below was done, the reader's
+JFR profile holds only PDFium frames.
+
+What was found and changed (median of 12 pages, a text book and a scanned document):
+
+| | before | after |
+|---|---|---|
+| `pageSize` | 680 µs | 19 µs: `FPDF_GetPageSizeByIndexF`, no page load |
+| `pageTextLayout` | 12 ms | 1.7 ms: see below |
+| `annotations` | 1.1 ms | 0.7 ms |
+| reader, first page (book / scan) | 136 / 165 ms | 19 / 51 ms |
+| reader, worker CPU over 30 jumps (book / scan) | 185 / 1650 ms | 158 / 1285 ms |
+| wasmJs render of 1240 × 1754 | 44 ms | 16.6 ms (js: 9.8 ms) |
+| wasmJs open of a small PDF | 1.5 ms | 0.3 ms |
+
+- **No JSON off the web.** Requests ran through a JSON round trip on every platform; JVM,
+  Android and iOS now call the engine and get typed results (`PdfiumEngine.run`). Only the web
+  worker serializes (`execute`, written straight to a string, no `JsonElement` tree).
+- **Text layout.** `FPDFText_GetBoundedText` once per rect scans every character of the page
+  (O(rects × chars)). `PdfiumRectText` reads the characters' boxes once and answers each rect
+  from a grid, emulating `CPDF_TextPage::GetTextByPredicate` (spaces, line feeds, `\r\n` on a
+  y change); `PdfiumEngineTextTest` checks it against `GetBoundedText` on the fixtures, 300
+  fuzzed documents and, with `-PpdfBench`, a real book.
+- **No allocation per read.** `readDoubles` reads typed values (it allocated a `ByteArray` per
+  call); js caches its `DataView` until the wasm memory grows (one per field read before).
+- **Pixel buffer.** Renders reuse one PDFium buffer (kept up to 32 MiB, freed with the last
+  document). The `ByteArray` copy into `PdfBitmap` (+1.5 ms for 1240 × 1754) is the floor of an
+  API that hands out bytes; `renderPageInto` skips it.
+- **wasmJs copies.** The stdlib's `Int8Array.toByteArray()` crosses into JS once per byte; the
+  bridge copies in one block into Kotlin's linear memory and reads it there.
+- **Reader.** A FULL render is shared between the page and the prefetch (one in-flight render per
+  key, cached only if the page was not invalidated meanwhile); the first render of a page is not
+  debounced; the page shows the widest cached render (or its thumbnail) while the right size
+  renders; page size, layout, links and widgets reload only when the content changes, not on
+  every revision; search highlights are indexed per page.
+- **Search** runs in batches of 16 pages, so renders get PDFium's thread in between (one request
+  for a whole book held it for half a second); pages outside the 4 kept open are loaded for the
+  search only, so it does not push out the pages on screen.
+
+Tried and rejected:
+
+- **A preview render before the full one.** The scan: preview 31 ms, preview + full 57 ms, full
+  alone 44 ms; the book: 1.7, 4.5 and 3.4 ms. The preview delays the real page by its own cost;
+  even with `FPDF_RENDER_NO_SMOOTHIMAGE` / `NO_SMOOTHPATH` a scan preview still costs 21 ms
+  (image decoding is the floor). Removed: the full render comes first.
+- **8-byte loads in the wasmJs copy** (`loadLong` and shifts): 22 ms against 16.6 ms for a load
+  per byte.
+
 ## Threading
 
 PDFium is not thread-safe, and the FreeType instance it shares between documents is global: two

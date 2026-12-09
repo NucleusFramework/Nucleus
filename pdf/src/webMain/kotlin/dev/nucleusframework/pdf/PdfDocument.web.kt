@@ -3,7 +3,6 @@
 
 package dev.nucleusframework.pdf
 
-import kotlinx.serialization.json.JsonElement
 import org.khronos.webgl.ArrayBuffer
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.js.ExperimentalWasmJsInterop
@@ -95,13 +94,13 @@ internal class WebPdfBackend(
         return buildPageLinks(pageIndex, size, annotationLinks, webLinks)
     }
 
-    override suspend fun call(request: PdfRequest): JsonElement {
+    override suspend fun call(request: PdfRequest): Any? {
         val text =
             callWorker(
                 docPtr,
                 PdfRequest.json.encodeToString(PdfRequest.serializer(), request),
             ).awaitTyped<CallResult>().json
-        return PdfRequest.json.parseToJsonElement(text)
+        return if (text == "null") null else PdfRequest.json.decodeFromString(request.resultSerializer(), text)
     }
 
     override suspend fun callBytes(request: PdfRequest): ByteArray? =

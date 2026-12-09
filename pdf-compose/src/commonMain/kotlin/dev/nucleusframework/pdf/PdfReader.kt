@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +36,6 @@ public fun PdfReader(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val pages = (0 until state.pageCount).toList()
     // goToPage (outline, search, form actions): teleport, like an internal link.
     val requested = state.requestedPage
     LaunchedEffect(requested) {
@@ -52,7 +50,7 @@ public fun PdfReader(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(pageSpacing),
     ) {
-        items(pages, key = { it * PAGE_KEY_STRIDE + state.documentRevision % PAGE_KEY_STRIDE }) { pageIndex ->
+        items(state.pageCount, key = { it * PAGE_KEY_STRIDE + state.documentRevision % PAGE_KEY_STRIDE }) { pageIndex ->
             PdfPage(
                 state = state,
                 pageIndex = pageIndex,
