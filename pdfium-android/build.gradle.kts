@@ -3,8 +3,8 @@ import dev.nucleusframework.gradle.FetchArchiveTask
 import org.gradle.process.ExecOperations
 import javax.inject.Inject
 
-// Android runtime of :pdf-compose: libnucleus_pdf.so (the NucleusPdf C API, its JNI forwarders and
-// the android.graphics.Bitmap helpers) and bblanchon's libpdfium.so, per ABI. A plain Android
+// Android runtime of :pdfium: libnucleus_pdfium.so (a JNI forwarder per PDFium function, PdfiumMemory
+// and the android.graphics.Bitmap helpers) and bblanchon's libpdfium.so, per ABI. A plain Android
 // library because AGP's multiplatform library plugin packages no native code.
 //
 // The .so files are built by a plain task calling the NDK's clang, then handed to AGP as a
@@ -25,7 +25,7 @@ val publishVersion =
 val minSdkVersion = 24
 
 configure<LibraryExtension> {
-    namespace = "dev.nucleusframework.pdf.natives"
+    namespace = "dev.nucleusframework.pdfium.natives"
     compileSdk = 37
     // The default NDK of GitHub's runner images, so CI never downloads one; overridable locally.
     ndkVersion = providers.gradleProperty("nucleus.android.ndkVersion").getOrElse("27.3.13750724")
@@ -54,7 +54,7 @@ val abis =
         AndroidAbi("x86", "i686-linux-android", "pdfium-android-x86"),
     )
 
-val sharedNative = rootProject.layout.projectDirectory.dir("pdf-compose/src/main/native/shared")
+val sharedNative = rootProject.layout.projectDirectory.dir("pdfium/src/main/native/shared")
 val pdfiumVersion = providers.fileContents(sharedNative.file("pdfium.version")).asText.map { it.trim() }
 
 val pdfiumReleases = "https://github.com/bblanchon/pdfium-binaries/releases/download"
@@ -72,7 +72,7 @@ val fetchTasks =
             }
     }
 
-/** Compiles libnucleus_pdf.so for every ABI with the NDK's clang, next to the ABI's libpdfium.so. */
+/** Compiles libnucleus_pdfium.so for every ABI with the NDK's clang, next to the ABI's libpdfium.so. */
 abstract class CompileNucleusPdfAndroid
     @Inject
     constructor(
@@ -146,7 +146,7 @@ abstract class CompileNucleusPdfAndroid
                                 "-Wl,--no-undefined",
                                 "-s",
                                 "-o",
-                                out.resolve("libnucleus_pdf.so").absolutePath,
+                                out.resolve("libnucleus_pdfium.so").absolutePath,
                             ),
                     )
                 }
@@ -157,13 +157,13 @@ abstract class CompileNucleusPdfAndroid
 val compileNucleusPdf =
     tasks.register<CompileNucleusPdfAndroid>("compileNucleusPdf") {
         group = "build"
-        description = "Compiles libnucleus_pdf.so for every Android ABI, beside libpdfium.so"
+        description = "Compiles libnucleus_pdfium.so for every Android ABI, beside libpdfium.so"
         sources.from(
-            sharedNative.file("nucleus_pdf.c"),
-            sharedNative.file("nucleus_pdf_jni.c"),
-            layout.projectDirectory.file("src/main/native/nucleus_pdf_android.c"),
+            sharedNative.file("pdfium_jni_generated.c"),
+            sharedNative.file("pdfium_jni.c"),
+            layout.projectDirectory.file("src/main/native/nucleus_pdfium_android.c"),
         )
-        // The header lives next to the sources (tracked through them).
+        // PDFium's headers come from the ABI's archive; nothing else is included.
         includeDir.set(sharedNative)
         pdfiumDirs.set(fetchTasks.mapValues { (_, task) -> task.flatMap { it.outputDir }.get().asFile })
         pdfiumArchives.from(fetchTasks.values)
@@ -213,8 +213,8 @@ mavenPublishing {
     coordinates("dev.nucleusframework", "nucleus.pdfium-android", publishVersion)
 
     pom {
-        name.set("Nucleus PDF Reader — Android natives")
-        description.set("libnucleus_pdf.so and PDFium's libpdfium.so per Android ABI, for nucleus.pdf-compose.")
+        name.set("Nucleus PDFium — Android natives")
+        description.set("libnucleus_pdfium.so and PDFium's libpdfium.so per Android ABI, for nucleus.pdfium.")
         url.set("https://github.com/NucleusFramework/Nucleus")
 
         licenses {

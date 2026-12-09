@@ -1,0 +1,140 @@
+public abstract interface annotation class dev/nucleusframework/pdf/InternalNucleusPdfApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/nucleusframework/pdf/PageLinks {
+	public static final field Companion Ldev/nucleusframework/pdf/PageLinks$Companion;
+	public final fun getLinks ()Ljava/util/List;
+	public final fun getPageIndex ()I
+	public final fun getPageSize ()Ldev/nucleusframework/pdf/PageSize;
+}
+
+public final class dev/nucleusframework/pdf/PageLinks$Companion {
+	public final fun getEmpty ()Ldev/nucleusframework/pdf/PageLinks;
+}
+
+public final class dev/nucleusframework/pdf/PageSize {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/nucleusframework/pdf/PageSize;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PageSize;FFILjava/lang/Object;)Ldev/nucleusframework/pdf/PageSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAspectRatio ()F
+	public final fun getHeightPoints ()F
+	public final fun getWidthPoints ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PageTextLayout {
+	public static final field Companion Ldev/nucleusframework/pdf/PageTextLayout$Companion;
+	public final fun bottom (I)F
+	public final fun charBottom (I)F
+	public final fun charLeft (I)F
+	public final fun charRight (I)F
+	public final fun charTop (I)F
+	public final fun codepoint (I)I
+	public final fun getCharCount ()I
+	public final fun getPageIndex ()I
+	public final fun getPageSize ()Ldev/nucleusframework/pdf/PageSize;
+	public final fun getRectCount ()I
+	public final fun left (I)F
+	public final fun right (I)F
+	public final fun text (I)Ljava/lang/String;
+	public final fun top (I)F
+}
+
+public final class dev/nucleusframework/pdf/PageTextLayout$Companion {
+	public final fun getEmpty ()Ldev/nucleusframework/pdf/PageTextLayout;
+}
+
+public final class dev/nucleusframework/pdf/PdfBitmap {
+	public static final field BYTES_PER_PIXEL I
+	public fun <init> (II[B)V
+	public final fun argb (II)I
+	public final fun getHeight ()I
+	public final fun getPixels ()[B
+	public final fun getWidth ()I
+}
+
+public final class dev/nucleusframework/pdf/PdfDocument : java/lang/AutoCloseable {
+	public synthetic fun <init> (Ldev/nucleusframework/pdf/internal/PdfiumEngine;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public final fun getMetadata ()Ldev/nucleusframework/pdf/PdfMetadata;
+	public final fun getPageCount ()I
+	public final fun pageLinks (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageSize (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageText (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageTextLayout (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun renderPage (IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun renderPage$default (Ldev/nucleusframework/pdf/PdfDocument;IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun renderPageInto (IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/pdf/PdfDocument_directKt {
+	public static final fun getPdfiumDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
+	public static final fun openPdfDocument ([BLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openPdfDocument$default ([BLjava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormatException : java/lang/Exception {
+	public fun <init> ()V
+}
+
+public final class dev/nucleusframework/pdf/PdfLink {
+	public fun <init> (FFFFLjava/lang/String;I)V
+	public synthetic fun <init> (FFFFLjava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()I
+	public final fun copy (FFFFLjava/lang/String;I)Ldev/nucleusframework/pdf/PdfLink;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfLink;FFFFLjava/lang/String;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getDestPageIndex ()I
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfMetadata {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfMetadata;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfMetadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getCreator ()Ljava/lang/String;
+	public final fun getKeywords ()Ljava/lang/String;
+	public final fun getProducer ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/pdf/PdfPasswordException : java/lang/Exception {
+	public fun <init> ()V
+}
+
+public final class dev/nucleusframework/pdf/RenderQuality : java/lang/Enum {
+	public static final field FULL Ldev/nucleusframework/pdf/RenderQuality;
+	public static final field PREVIEW Ldev/nucleusframework/pdf/RenderQuality;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/pdf/RenderQuality;
+	public static fun values ()[Ldev/nucleusframework/pdf/RenderQuality;
+}
+

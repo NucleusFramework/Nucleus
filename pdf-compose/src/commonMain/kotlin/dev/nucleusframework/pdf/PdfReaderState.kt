@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import dev.nucleusframework.pdf.internal.renderImageBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +123,7 @@ public class PdfReaderState internal constructor(
         if (quality == RenderQuality.FULL) {
             cacheMutex.withLock { cache.get(pageIndex, widthPx) }?.let { return it }
         }
-        val rendered = doc.renderPage(pageIndex, widthPx, heightPx, quality) ?: return null
+        val rendered = doc.renderImageBitmap(pageIndex, widthPx, heightPx, quality) ?: return null
         if (quality == RenderQuality.FULL) {
             cacheMutex.withLock { cache.put(pageIndex, widthPx, rendered) }
         }
@@ -141,7 +142,7 @@ public class PdfReaderState internal constructor(
         val doc = document ?: return null
         if (widthPx <= 0 || heightPx <= 0 || pageIndex !in 0 until pageCount) return null
         thumbCacheMutex.withLock { thumbCache.get(pageIndex, widthPx) }?.let { return it }
-        val rendered = doc.renderPage(pageIndex, widthPx, heightPx, RenderQuality.PREVIEW) ?: return null
+        val rendered = doc.renderImageBitmap(pageIndex, widthPx, heightPx, RenderQuality.PREVIEW) ?: return null
         thumbCacheMutex.withLock { thumbCache.put(pageIndex, widthPx, rendered) }
         return rendered
     }
@@ -160,7 +161,7 @@ public class PdfReaderState internal constructor(
             try {
                 val ps = doc.pageSize(pageIndex)
                 val heightPx = (widthPx / ps.aspectRatio).toInt().coerceAtLeast(1)
-                val rendered = doc.renderPage(pageIndex, widthPx, heightPx, quality) ?: return@launch
+                val rendered = doc.renderImageBitmap(pageIndex, widthPx, heightPx, quality) ?: return@launch
                 if (quality == RenderQuality.FULL) {
                     cacheMutex.withLock { cache.put(pageIndex, widthPx, rendered) }
                 }
