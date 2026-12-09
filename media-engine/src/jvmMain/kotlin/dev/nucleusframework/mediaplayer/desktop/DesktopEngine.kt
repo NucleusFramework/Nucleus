@@ -8,8 +8,10 @@ import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.engine.demuxed.RoutingPlaybackEngine
 import dev.nucleusframework.mediaplayer.linux.LinuxMediaBridge
 import dev.nucleusframework.mediaplayer.linux.LinuxPlaybackEngine
+import dev.nucleusframework.mediaplayer.macos.MacDemuxedEngine
 import dev.nucleusframework.mediaplayer.macos.MacMediaBridge
 import dev.nucleusframework.mediaplayer.macos.MacPlaybackEngine
 import dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge
@@ -37,7 +39,8 @@ public fun liveNativeMediaSessions(): Int =
 internal fun desktopEngine(videoSink: (() -> DesktopVideoSink)?): PlaybackEngine =
     when (Platform.Current) {
         Platform.Windows -> WindowsPlaybackEngine(videoSink)
-        Platform.MacOS -> MacPlaybackEngine(videoSink)
+        Platform.MacOS ->
+            RoutingPlaybackEngine(MacPlaybackEngine(videoSink), MacDemuxedEngine(videoSink), DemuxedSources::routes)
         Platform.Linux -> LinuxPlaybackEngine(videoSink)
         else -> UnsupportedEngine
     }
