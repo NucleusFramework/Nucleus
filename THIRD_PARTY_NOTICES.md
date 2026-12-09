@@ -15,11 +15,14 @@ Full license texts are in [`licenses/`](licenses/):
 | [`licenses/LICENSE-MIT-robius.txt`](licenses/LICENSE-MIT-robius.txt) | `robius-share` (derived source in `share`), `robius-authentication` (derived source in `authentication`) |
 | [`licenses/LICENSE-MIT-robius-speech.txt`](licenses/LICENSE-MIT-robius-speech.txt) | `robius-speech` (desktop binary, Kotlin ports in `speech-recognition`) |
 | [`licenses/LICENSE-MIT-tauri-plugin-iap.txt`](licenses/LICENSE-MIT-tauri-plugin-iap.txt) | `tauri-plugin-iap` (derived source in `microsoft-store`) |
+| [`licenses/pdfium/`](licenses/pdfium/) | PDFium binaries in `pdf-compose` / `pdfium-android` and the libraries built into them |
 
 The artifacts that redistribute third-party code ship this file and `licenses/` inside their JAR
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
-`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview` and the
+`nucleus.microsoft-store`, the desktop JAR of `nucleus.webview`, the desktop JAR of
+`nucleus.pdf-compose` and the AAR of `nucleus.pdfium-android` (PDFium's notices only, under
+`META-INF/licenses/pdfium/`) and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
 
 ---
@@ -223,6 +226,33 @@ WebKitGTK) and Wasm (IFrame) targets, and the fixes described in
 - Project: compose-webview-multiplatform — https://github.com/KevinnZou/compose-webview-multiplatform
 - License: Apache-2.0 — [`licenses/LICENSE-APACHE-2.0.txt`](licenses/LICENSE-APACHE-2.0.txt)
 - Copyright (c) KevinnZou and contributors
+
+---
+
+## 11. PDFium — shipped binary (BSD 3-Clause, with bundled third-party libraries)
+
+`pdf-compose` renders PDF documents with PDFium. The binaries are not built by this repository:
+they are the prebuilt releases of [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)
+(MIT build scripts, unmodified PDFium sources), pinned in
+`pdf-compose/src/main/native/shared/pdfium.version`, and, for iOS, a static build of the same
+release published by [NucleusFramework/pdfium-binaries](https://github.com/NucleusFramework/pdfium-binaries).
+They reach consumers as:
+
+| Artifact | PDFium binary |
+|----------|---------------|
+| `nucleus.pdf-compose` (desktop JAR) | `pdfium.dll` / `libpdfium.dylib` / `libpdfium.so` beside `nucleus_pdf` |
+| `nucleus.pdfium-android` (AAR) | `libpdfium.so` per ABI |
+| `nucleus.pdf-compose` (iOS klib) | `libpdfium.a`, linked into the app |
+| `nucleus.pdf-compose` (js / wasmJs klib) | `pdfium.wasm` and its emscripten glue |
+
+- Project: PDFium — https://pdfium.googlesource.com/pdfium/
+- License: BSD 3-Clause — [`licenses/pdfium/pdfium.txt`](licenses/pdfium/pdfium.txt)
+- Copyright 2014 The PDFium Authors
+
+PDFium links third-party libraries whose notices travel with it, one file each in
+[`licenses/pdfium/`](licenses/pdfium/): Abseil, AGG 2.3, fast_float, FreeType, ICU, Little CMS,
+libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf, zlib, and on Android Catapult,
+cpu_features and libunwind. `pdfium-binaries.txt` is the MIT license of bblanchon's build scripts.
 
 ---
 
