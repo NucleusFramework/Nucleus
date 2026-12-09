@@ -9,6 +9,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SHARED="$SCRIPT_DIR/../shared"
+NATIVE_COMMON="$SCRIPT_DIR/../../../../../native-common"
 OUTPUT_DIR="${NATIVE_LIBS_OUTPUT_DIR:-$SCRIPT_DIR/../../resources/nucleus/native}"
 
 if [ -z "${JAVA_HOME:-}" ] && command -v javac >/dev/null 2>&1; then
@@ -31,8 +32,8 @@ cp "$PDFIUM/lib/libpdfium.so" "$OUT_DIR/libpdfium.so"
 CC="${CC:-cc}"
 OUT="$OUT_DIR/libnucleus_pdfium.so"
 "$CC" -shared -fPIC -O2 -std=c11 -fvisibility=hidden -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers \
-    -I"$SHARED" -I"$PDFIUM/include" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
-    "$SHARED/pdfium_jni_generated.c" "$SHARED/pdfium_jni.c" \
+    -I"$SHARED" -I"$NATIVE_COMMON" -I"$PDFIUM/include" -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+    "$SHARED/pdfium_jni_generated.c" "$SHARED/pdfium_jni.c" "$SHARED/pdfium_callbacks_generated.c" \
     -L"$OUT_DIR" -lpdfium \
     -Wl,-rpath,'$ORIGIN' -Wl,--no-undefined -Wl,--as-needed \
     -o "$OUT"

@@ -6,6 +6,9 @@
     "TooManyFunctions",
     "MaxLineLength",
     "MagicNumber",
+    "CyclomaticComplexMethod",
+    "LongMethod",
+    "MatchingDeclarationName",
     "ktlint",
 )
 

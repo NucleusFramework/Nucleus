@@ -22,6 +22,10 @@ Outputs, under the module directory:
   src/directMain/generated/.../Pdfium.direct.kt   JVM + Android (JNI) and iOS (@SymbolName)
   src/jsMain/generated/.../Pdfium.js.kt           calls into pdfium.wasm's exports
   src/main/native/shared/pdfium_jni_generated.c   the JNI forwarders
+  src/commonMain/generated/.../PdfiumStructs.kt   every struct of the headers: layout + fields,
+                                                  and for the callback ones a Kotlin handler
+  src/{jniMain,iosMain,jsMain}/generated/.../PdfiumCallbacks.*.kt  the callback trampolines
+  src/main/native/shared/pdfium_callbacks_generated.c  the C trampolines JVM and Android upcall
   generator/bindings-report.md                    what was bound, what was not and why
 """
 import argparse
@@ -153,6 +157,11 @@ def header_constants(include_dir):
             m = re.match(r"#define\s+([A-Za-z_][A-Za-z0-9_]*)\s+\(?\s*(-?(?:0x[0-9A-Fa-f]+|\d+))[uUlL]*\s*\)?\s*(//.*)?$", line)
             if m and not m.group(1).endswith("_H_") and m.group(1) not in constants:
                 constants[m.group(1)] = (m.group(2), header)
+                continue
+            # Flags spelled as shifts: #define FPDF_INCREMENTAL (1 << 0)
+            m = re.match(r"#define\s+([A-Za-z_][A-Za-z0-9_]*)\s+\(\s*(\d+)\s*<<\s*(\d+)\s*\)\s*(//.*)?$", line)
+            if m and m.group(1) not in constants:
+                constants[m.group(1)] = (hex(int(m.group(2)) << int(m.group(3))), header)
     return constants
 
 
@@ -247,7 +256,13 @@ def main():
     write_direct(args.module, functions, notice)
     write_js(args.module, functions, notice)
     write_jni(args.module, functions, notice)
-    write_report(args.module, functions, skipped, constants, notice)
+    records, signatures = collect_structs(ast, types, args.include)
+    write_structs(args.module, records, signatures, notice)
+    write_callbacks_jni(args.module, signatures, notice)
+    write_callbacks_ios(args.module, signatures, notice)
+    write_callbacks_js(args.module, signatures, notice)
+    write_callbacks_c(args.module, records, signatures, notice)
+    write_report(args.module, functions, skipped, constants, notice, records, signatures)
     print("bound %d functions, skipped %d, %d constants" % (len(functions), len(skipped), len(constants)))
 
 
@@ -267,7 +282,8 @@ def write(path, text):
 
 KOTLIN_FILE_SUPPRESS = (
     '@file:Suppress(\n    "FunctionNaming",\n    "FunctionParameterNaming",\n    "LongParameterList",\n'
-    '    "TooManyFunctions",\n    "MaxLineLength",\n    "MagicNumber",\n    "ktlint",\n{extra})\n'
+    '    "TooManyFunctions",\n    "MaxLineLength",\n    "MagicNumber",\n    "CyclomaticComplexMethod",\n    "LongMethod",\n'
+    '    "MatchingDeclarationName",\n    "ktlint",\n{extra})\n'
 )
 
 
@@ -397,7 +413,7 @@ def write_jni(module, functions, notice):
     write(os.path.join(module, "src", "main", "native", "shared", "pdfium_jni_generated.c"), "\n".join(out))
 
 
-def write_report(module, functions, skipped, constants, notice):
+def write_report(module, functions, skipped, constants, notice, records, signatures):
     by_header = {}
     for f in functions:
         by_header.setdefault(f["header"], []).append(f["name"])
@@ -409,7 +425,576 @@ def write_report(module, functions, skipped, constants, notice):
     out += ["| %s | %d |" % (h, len(n)) for h, n in sorted(by_header.items())]
     missing_wasm = [f["name"] for f in functions if not f["wasm"]]
     out += ["", "Not exported by pdfium.wasm (throw on the web): " + (", ".join("`%s`" % n for n in missing_wasm) or "none"), ""]
+    out += ["## Structs", "", "| Struct | Fields | Callbacks | Not bridged |", "|---|---|---|---|"]
+    for r in records:
+        callbacks = [f for f in r["fields"] if f["kind"] == "FN"]
+        unsupported = [f["name"] for f in callbacks if f["signature"] is None]
+        out.append("| `%s` | %d | %d | %s |" % (r["name"], len(r["fields"]), len(callbacks) - len(unsupported),
+                                             ", ".join("`%s` (returns a struct by value)" % n for n in unsupported) or ""))
+    out += ["", "%d callback signatures bridged (C trampolines on JVM / Android, staticCFunction on iOS, "
+            "addFunction on js)." % len(signatures), ""]
     write(os.path.join(module, "generator", "bindings-report.md"), "\n".join(out))
+
+
+# ---------------------------------------------------------------------------------------------
+# Structs and callbacks
+# ---------------------------------------------------------------------------------------------
+
+# Field layout kinds, shared with PdfiumStructLayout (commonMain): sizes come from PdfiumMemory.
+LAYOUT_KINDS = {"I8", "I16", "I32", "I64", "F32", "F64", "PTR", "CLONG", "SIZE"}
+FIELD_KOTLIN = {"I8": "Int", "I16": "Int", "I32": "Int", "I64": "Long", "F32": "Float", "F64": "Double",
+                "PTR": "Long", "CLONG": "Long", "SIZE": "Long", "FN": "Long"}
+
+
+def base_type(types, spelling):
+    t = spelling.strip()
+    for _ in range(20):
+        if "*" in t or "(" in t:
+            return "pointer"
+        t = re.sub(r"\b(const|volatile|restrict)\b", "", t).strip()
+        t = re.sub(r"\s+", " ", t)
+        if t in types.typedefs:
+            t = types.typedefs[t]
+            continue
+        return t
+    raise ValueError(spelling)
+
+
+def layout_kind(types, spelling):
+    base = base_type(types, spelling)
+    if base == "pointer":
+        return "PTR"
+    if base.startswith("enum ") or base in ("int", "unsigned int", "signed int", "int32_t", "uint32_t", "_Bool"):
+        return "I32"
+    if base in ("short", "unsigned short", "int16_t", "uint16_t"):
+        return "I16"
+    if base in ("char", "signed char", "unsigned char", "int8_t", "uint8_t"):
+        return "I8"
+    if base in ("long", "unsigned long"):
+        return "CLONG"
+    if base == "size_t":
+        return "SIZE"
+    if base in ("long long", "unsigned long long", "int64_t", "uint64_t"):
+        return "I64"
+    if base == "float":
+        return "F32"
+    if base == "double":
+        return "F64"
+    raise ValueError("unsupported field type: " + spelling)
+
+
+def split_params(text):
+    """Splits a C parameter list at its top-level commas."""
+    parts, depth, current = [], 0, ""
+    for c in text:
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        if c == "," and depth == 0:
+            parts.append(current.strip())
+            current = ""
+        else:
+            current += c
+    if current.strip():
+        parts.append(current.strip())
+    return [p for p in parts if p != "void"]
+
+
+def parse_function_pointer(spelling):
+    """`R (*)(A, B)` -> (R, [A, B]); None when the spelling is not a function pointer."""
+    i = spelling.find("(*)(")
+    if i < 0:
+        return None
+    return spelling[:i].strip(), split_params(spelling[i + 4:spelling.rfind(")")])
+
+
+def header_field_docs(include_dir):
+    """field name -> (comment lines, parameter names) for every `(*name)(...)` of the headers."""
+    docs = {}
+    for header in sorted(os.listdir(include_dir)):
+        if not header.endswith(".h"):
+            continue
+        text = open(os.path.join(include_dir, header), encoding="utf-8").read()
+        lines = text.split("\n")
+        for m in re.finditer(r"\(\s*\*\s*(\w+)\s*\)\s*\(", text):
+            line_index = text.count("\n", 0, m.start())
+            comment = []
+            j = line_index - 1
+            while j >= 0 and lines[j].strip().startswith("//"):
+                comment.insert(0, lines[j].strip()[2:])
+                j -= 1
+            depth, k = 1, m.end()
+            while k < len(text) and depth:
+                depth += {"(": 1, ")": -1}.get(text[k], 0)
+                k += 1
+            names = []
+            for part in split_params(re.sub(r"\s+", " ", text[m.end():k - 1])):
+                ident = re.findall(r"[A-Za-z_]\w*", part)
+                names.append(ident[-1] if len(ident) > 1 else None)
+            docs.setdefault((header, m.group(1)), (comment, names))
+    return docs
+
+
+def param_name(name, index):
+    if not name:
+        return "p%d" % index
+    return name + "_" if name in KOTLIN_KEYWORDS else name
+
+
+def collect_structs(ast, types, include_dir):
+    """Every complete struct of the headers, by typedef name, and the callback signatures."""
+    typedef_of = {}
+    for node in ast["inner"]:
+        if node.get("kind") != "TypedefDecl":
+            continue
+        t = node["type"]
+        target = t.get("desugaredQualType", t["qualType"])
+        owned = [c for c in node.get("inner", []) if c.get("kind") == "ElaboratedType"]
+        decl_id = None
+        for c in node.get("inner", []):
+            for d in [c] + c.get("inner", []):
+                if d.get("ownedTagDecl"):
+                    decl_id = d["ownedTagDecl"]["id"]
+                if d.get("decl", {}).get("kind") == "RecordDecl":
+                    decl_id = decl_id or d["decl"]["id"]
+        if "*" in target or decl_id is None:
+            continue
+        name = node["name"]
+        # Prefer the public spelling (FS_RECTF over _FS_RECTF_).
+        if decl_id not in typedef_of or typedef_of[decl_id].startswith("_"):
+            typedef_of[decl_id] = name
+    field_docs = header_field_docs(include_dir)
+    records, signatures = [], []
+    current_file = None
+    by_id = {}
+    for node in ast["inner"]:
+        loc = node.get("loc", {})
+        current_file = loc.get("file") or loc.get("expansionLoc", {}).get("file") or current_file
+        if node.get("kind") != "RecordDecl" or not node.get("completeDefinition"):
+            continue
+        if not current_file or "/include/" not in current_file or os.path.dirname(current_file) != include_dir.rstrip("/"):
+            continue
+        by_id[node["id"]] = (node, os.path.basename(current_file))
+    for decl_id, (node, header) in by_id.items():
+        name = typedef_of.get(decl_id) or node.get("name")
+        if not name:
+            continue
+        fields = []
+        for c in node.get("inner", []):
+            if c.get("kind") != "FieldDecl":
+                continue
+            spelling = c["type"]["qualType"]
+            fp = parse_function_pointer(spelling)
+            if fp is None and base_type(types, spelling) == "pointer":
+                # A typedef'd function pointer (TimerCallback): a plain pointer field.
+                fields.append({"name": c["name"], "kind": "PTR", "spelling": spelling,
+                               "unsigned": False})
+                continue
+            if fp is None:
+                fields.append({"name": c["name"], "kind": layout_kind(types, spelling), "spelling": spelling,
+                               "unsigned": types.unsigned(spelling)})
+                continue
+            result_spelling, param_spellings = fp
+            comment, names = field_docs.get((header, c["name"]), ([], []))
+            field = {"name": c["name"], "kind": "FN", "spelling": spelling, "comment": comment, "signature": None}
+            fields.append(field)
+            result = types.resolve(result_spelling)
+            if result == "struct":
+                continue
+            params = []
+            for i, ps in enumerate(param_spellings):
+                kind = types.resolve(ps)
+                params.append({"name": param_name(names[i] if len(names) == len(param_spellings) else None, i),
+                               "kind": kind, "spelling": ps, "unsigned": types.unsigned(ps)})
+            sig = {"index": len(signatures), "struct": name, "field": c["name"], "spelling": spelling,
+                   "result": result, "result_spelling": result_spelling, "params": params}
+            field["signature"] = sig
+            signatures.append(sig)
+        if not fields:
+            continue
+        record = {"name": name, "header": header, "fields": fields, "context": None}
+        sigs = [f["signature"] for f in fields if f["kind"] == "FN" and f["signature"]]
+        if sigs and not sigs[0]["params"][0]["spelling"].startswith("struct"):
+            # The callbacks take a `void*` of the struct (m_Param, clientData), not the struct.
+            record["context"] = next(f["name"] for f in fields if f["kind"] == "PTR" and
+                                     re.sub(r"\s", "", f["spelling"]) == "void*")
+        records.append(record)
+    records.sort(key=lambda r: (r["header"], r["name"]))
+    # TimerCallback & co: function pointer typedefs Kotlin is handed and may have to call.
+    standalone = []
+    for node in ast["inner"]:
+        if node.get("kind") == "TypedefDecl" and node.get("loc", {}).get("file", "").startswith(include_dir.rstrip("/")) or \
+                (node.get("kind") == "TypedefDecl" and node["name"] == "TimerCallback"):
+            fp = parse_function_pointer(node["type"]["qualType"].replace("(*)", "(*)", 1))
+            if node["name"] == "TimerCallback":
+                standalone.append({"index": len(signatures) + len(standalone), "struct": None, "field": node["name"],
+                                   "spelling": node["name"], "result": "void", "result_spelling": "void",
+                                   "params": [{"name": "idEvent", "kind": "int", "spelling": "int", "unsigned": False}],
+                                   "standalone": True})
+    signatures += standalone
+    return records, signatures
+
+
+SIG_KOTLIN = {"int": "Int", "long": "Long", "pointer": "Long", "float": "Float", "double": "Double", "void": "Unit"}
+SIG_DEFAULT = {"int": "0", "long": "0L", "pointer": "0L", "void": "Unit"}
+
+
+def sig_params(sig, skip_first=False):
+    ps = sig["params"][1:] if skip_first else sig["params"]
+    return ", ".join("%s: %s" % (p["name"], SIG_KOTLIN[p["kind"]]) for p in ps)
+
+
+def lambda_type(sig):
+    return "((%s) -> %s)" % (sig_params(sig), SIG_KOTLIN[sig["result"]])
+
+
+def field_kdoc(field, indent):
+    text = [l.rstrip() for l in field.get("comment", [])]
+    while text and not text[0].strip():
+        text.pop(0)
+    body = ["`%s`: `%s`." % (field["name"], field["spelling"])]
+    if text:
+        width = min((len(l) - len(l.lstrip()) for l in text if l.strip()), default=0)
+        body += ["", "```"] + [l[width:].replace("*/", "*∕").replace("/*", "∕*") for l in text] + ["```"]
+    return "\n".join([indent + "/**"] + [(indent + " * " + l).rstrip() for l in body] + [indent + " */"])
+
+
+def write_structs(module, records, signatures, notice):
+    out = ["// " + notice, KOTLIN_FILE_SUPPRESS.format(extra='    "PropertyName",\n    "VariableNaming",\n    "ClassNaming",\n    "ConstructorParameterNaming",\n'),
+           "package " + PACKAGE, "", "import kotlin.jvm.JvmInline", ""]
+    for r in records:
+        kinds = ", ".join("PdfiumFieldKind.%s" % ("PTR" if f["kind"] == "FN" else f["kind"]) for f in r["fields"])
+        callbacks = [f for f in r["fields"] if f["kind"] == "FN" and f["signature"]]
+        out.append("/**")
+        out.append(" * `%s` (%s), in native memory at [pointer]. Fields read and write that memory;" % (r["name"], r["header"]))
+        out.append(" * [alloc] gives zeroed memory, freed with [PdfiumMemory.free]%s." % (
+            " (or [release] when made by [create])" if callbacks else ""))
+        out.append(" */")
+        out.append("@JvmInline")
+        out.append("public value class %s(public val pointer: Long) {" % r["name"])
+        for i, f in enumerate(r["fields"]):
+            kt = FIELD_KOTLIN[f["kind"]]
+            at = "pointer + LAYOUT.offset(%d)" % i
+            k = f["kind"]
+            if k == "I8":
+                get = "PdfiumMemory.getByte(%s).toInt()%s" % (at, " and 0xFF" if f["unsigned"] else "")
+                set_ = "PdfiumMemory.setByte(%s, value.toByte())" % at
+            elif k == "I16":
+                get = "PdfiumMemory.getShort(%s).toInt()%s" % (at, " and 0xFFFF" if f["unsigned"] else "")
+                set_ = "PdfiumMemory.setShort(%s, value.toShort())" % at
+            else:
+                acc = {"I32": "Int", "I64": "Long", "F32": "Float", "F64": "Double", "PTR": "Pointer",
+                       "FN": "Pointer", "CLONG": "CLong", "SIZE": "Size"}[k]
+                get = "PdfiumMemory.get%s(%s)" % (acc, at)
+                set_ = "PdfiumMemory.set%s(%s, value)" % (acc, at)
+            if k == "FN":
+                out.append(field_kdoc(f, "    "))
+            else:
+                out.append("    /** `%s`: `%s`. */" % (f["name"], f["spelling"]))
+            out.append("    public var %s: %s" % (f["name"], kt))
+            out.append("        get() = " + get)
+            out.append("        set(value) {\n            %s\n        }" % set_)
+            out.append("")
+        for f in callbacks:
+            sig = f["signature"]
+            ps = sig["params"][1:]
+            ctx = "%s" % (r["context"] or "pointer")
+            args = ", ".join([ctx] + [p["name"] for p in ps])
+            out.append("    /** Calls the function [%s] points to, with this struct (or its context) first. */" % f["name"])
+            out.append("    public fun invoke%s(%s)%s = pdfiumInvoke%d(%s, %s)" % (
+                f["name"], sig_params(sig, True), ": " + SIG_KOTLIN[sig["result"]],
+                sig["index"], f["name"], args))
+            out.append("")
+        if callbacks:
+            out.append("    /** Unregisters the handler [create] installed and frees the struct. */")
+            out.append("    public fun release() {")
+            out.append("        PdfiumCallbacks.unregister(pointer)")
+            out.append("        PdfiumMemory.free(pointer)")
+            out.append("    }")
+            out.append("")
+        out.append("    /** The layout, computed for this platform's pointer and `unsigned long` sizes. */")
+        out.append("    public companion object {")
+        out.append("        private val LAYOUT = PdfiumStructLayout(%s)" % kinds)
+        out.append("")
+        out.append("        /** `sizeof(%s)` on this platform. */" % r["name"])
+        out.append("        public val SIZE: Int get() = LAYOUT.size")
+        out.append("")
+        out.append("        /** Allocates a zeroed `%s`; throws when out of memory. */" % r["name"])
+        out.append("        public fun alloc(): %s = %s(PdfiumStructLayout.allocate(LAYOUT.size))" % (r["name"], r["name"]))
+        if callbacks:
+            out.append("")
+            out.append("        /**")
+            out.append("         * A `%s` whose callbacks call [handler]'s non-null lambdas (the others stay NULL," % r["name"])
+            out.append("         * which PDFium reads as \"not implemented\"). Set the data fields (`version`, ...)")
+            out.append("         * on the result; keep it alive while PDFium may call it, then [release] it.")
+            out.append("         */")
+            out.append("        public fun create(handler: %sHandler): %s {" % (r["name"], r["name"]))
+            out.append("            val struct = alloc()")
+            for f in callbacks:
+                out.append("            if (handler.%s != null) struct.%s = PdfiumCallbacks.address(%d)" % (f["name"], f["name"], f["signature"]["index"]))
+            if r["context"]:
+                out.append("            struct.%s = struct.pointer" % r["context"])
+            out.append("            PdfiumCallbacks.register(struct.pointer, handler)")
+            out.append("            return struct")
+            out.append("        }")
+        out.append("    }")
+        out.append("}")
+        out.append("")
+        if callbacks:
+            out.append("/**")
+            out.append(" * The Kotlin side of a [%s]: one nullable lambda per callback, read when [%s.create]" % (r["name"], r["name"]))
+            out.append(" * runs. The first argument is the struct's pointer%s. An exception a lambda throws" % (
+                " (its `%s`)" % r["context"] if r["context"] else ""))
+            out.append(" * cannot cross C: it goes to [PdfiumCallbacks.onError] and the callback returns 0.")
+            out.append(" */")
+            out.append("public class %sHandler {" % r["name"])
+            for f in callbacks:
+                out.append(field_kdoc(f, "    "))
+                out.append("    public var %s: %s? = null" % (f["name"], lambda_type(f["signature"])))
+                out.append("")
+            out.append("}")
+            out.append("")
+    # Dispatchers: the platform trampolines call these.
+    for sig in signatures:
+        if sig.get("standalone"):
+            continue
+        r = sig["result"]
+        out.append("internal fun pdfiumCallback%d(%s): %s {" % (sig["index"], sig_params(sig), SIG_KOTLIN[r]))
+        out.append("    val handler = PdfiumCallbacks.handler(%s) as? %sHandler ?: return %s" % (sig["params"][0]["name"], sig["struct"], SIG_DEFAULT[r]))
+        out.append("    val callback = handler.%s ?: return %s" % (sig["field"], SIG_DEFAULT[r]))
+        out.append("    return PdfiumCallbacks.guard(%s) { callback(%s) }" % (SIG_DEFAULT[r], ", ".join(p["name"] for p in sig["params"])))
+        out.append("}")
+        out.append("")
+    for sig in signatures:
+        res = "" if sig["result"] == "void" else ": " + SIG_KOTLIN[sig["result"]]
+        params = ", ".join(["function: Long"] + ["%s: %s" % (p["name"], SIG_KOTLIN[p["kind"]]) for p in sig["params"]])
+        out.append("internal expect fun pdfiumInvoke%d(%s)%s" % (sig["index"], params, res))
+        out.append("")
+    out.append("internal expect fun pdfiumCallbackAddress(index: Int): Long")
+    out.append("")
+    out.append("internal const val PDFIUM_CALLBACK_COUNT: Int = %d" % len(signatures))
+    out.append("")
+    timer = next(s for s in signatures if s.get("standalone"))
+    out.append("/** Calls a `TimerCallback` PDFium handed to `FFI_SetTimer`. */")
+    out.append("public fun invokeTimerCallback(function: Long, idEvent: Int): Unit = pdfiumInvoke%d(function, idEvent)" % timer["index"])
+    out.append("")
+    write(os.path.join(kotlin_dir(module, "commonMain"), "PdfiumStructs.kt"), "\n".join(out))
+
+
+JNI_SIG = {"int": "I", "long": "J", "pointer": "J", "float": "F", "double": "D", "void": "V"}
+JNI_CALL = {"int": "Int", "long": "Long", "pointer": "Long", "void": "Void"}
+
+
+def write_callbacks_jni(module, signatures, notice):
+    out = ["// " + notice,
+           "// The C trampolines (pdfium_callbacks_generated.c) call these static methods.",
+           KOTLIN_FILE_SUPPRESS.format(extra='    "UndocumentedPublicFunction",\n'),
+           "package " + PACKAGE, "", "import kotlin.jvm.JvmStatic", "",
+           "internal object PdfiumCallbackJni {",
+           "    init {", "        PdfiumLibrary.ensureLoaded()", "        nInit()", "    }", "",
+           "    @JvmStatic private external fun nInit()", "",
+           "    @JvmStatic external fun nAddress(index: Int): Long", ""]
+    for sig in signatures:
+        res = "" if sig["result"] == "void" else ": " + SIG_KOTLIN[sig["result"]]
+        if not sig.get("standalone"):
+            out.append("    @JvmStatic fun c%d(%s)%s = pdfiumCallback%d(%s)" % (
+                sig["index"], sig_params(sig), res, sig["index"], ", ".join(p["name"] for p in sig["params"])))
+        params = ", ".join(["function: Long"] + ["%s: %s" % (p["name"], SIG_KOTLIN[p["kind"]]) for p in sig["params"]])
+        out.append("    @JvmStatic external fun i%d(%s)%s" % (sig["index"], params, res))
+        out.append("")
+    out.append("}")
+    out.append("")
+    out.append("internal actual fun pdfiumCallbackAddress(index: Int): Long = PdfiumCallbackJni.nAddress(index)")
+    out.append("")
+    for sig in signatures:
+        res = "" if sig["result"] == "void" else ": " + SIG_KOTLIN[sig["result"]]
+        params = ", ".join(["function: Long"] + ["%s: %s" % (p["name"], SIG_KOTLIN[p["kind"]]) for p in sig["params"]])
+        args = ", ".join(["function"] + [p["name"] for p in sig["params"]])
+        out.append("internal actual fun pdfiumInvoke%d(%s)%s = PdfiumCallbackJni.i%d(%s)" % (sig["index"], params, res, sig["index"], args))
+        out.append("")
+    write(os.path.join(kotlin_dir(module, "jniMain"), "PdfiumCallbacks.jni.kt"), "\n".join(out))
+
+
+def c_param_decl(spelling, name):
+    return "%s %s" % (spelling, name)
+
+
+def write_callbacks_c(module, records, signatures, notice):
+    headers = sorted({r["header"] for r in records} | {"fpdf_formfill.h"})
+    cls = "Java_" + (PACKAGE.replace(".", "_") + "_PdfiumCallbackJni")
+    out = ["/* " + notice + " */",
+           "/* C trampolines of the PDFium callbacks: each one upcalls PdfiumCallbackJni.c<N> (jniMain). */",
+           "#include <jni.h>", "#include <stdint.h>", '#include "nucleus_jni.h"', ""] + \
+          ['#include "%s"' % h for h in headers] + ["",
+           "static JavaVM* g_vm;", "static jclass g_class;", "static jmethodID g_methods[%d];" % len(signatures), "",
+           "static JNIEnv* callback_env(void) {",
+           "    JNIEnv* env = NULL;",
+           "    if ((*g_vm)->GetEnv(g_vm, (void**)&env, JNI_VERSION_1_6) == JNI_OK) return env;",
+           "    /* A thread PDFium was not called from (it starts none itself): attach it for good. */",
+           "#if defined(__ANDROID__)",
+           "    (*g_vm)->AttachCurrentThreadAsDaemon(g_vm, &env, NULL);",
+           "#else",
+           "    (*g_vm)->AttachCurrentThreadAsDaemon(g_vm, (void**)&env, NULL);",
+           "#endif",
+           "    return env;",
+           "}", ""]
+    for sig in signatures:
+        if sig.get("standalone"):
+            continue
+        i = sig["index"]
+        params = ", ".join(c_param_decl(p["spelling"], "a%d" % k) for k, p in enumerate(sig["params"]))
+        jargs = "".join(", (%s)%sa%d" % (JNI[p["kind"]], "(intptr_t)" if p["kind"] == "pointer" else "", k)
+                        for k, p in enumerate(sig["params"]))
+        rs = sig["result_spelling"]
+        out.append("static %s t%d(%s) {" % (rs, i, params))
+        out.append("    JNIEnv* env = callback_env();")
+        call = "(*env)->CallStatic%sMethod(env, g_class, g_methods[%d]%s)" % (JNI_CALL[sig["result"]], i, jargs)
+        if sig["result"] == "void":
+            out.append("    %s;" % call)
+            out.append("    nucleus_jni_clear_exception(env);")
+        else:
+            out.append("    %s result = %s;" % (JNI[sig["result"]], call))
+            out.append("    nucleus_jni_clear_exception(env);")
+            if sig["result"] == "pointer":
+                out.append("    return (%s)(intptr_t)result;" % rs)
+            else:
+                out.append("    return (%s)result;" % rs)
+        out.append("}")
+        out.append("")
+    out.append("JNIEXPORT void JNICALL %s_nInit(JNIEnv* env, jclass cls) {" % cls)
+    out.append("    (*env)->GetJavaVM(env, &g_vm);")
+    out.append("    g_class = (jclass)(*env)->NewGlobalRef(env, cls);")
+    for sig in signatures:
+        if sig.get("standalone"):
+            continue
+        jsig = "(%s)%s" % ("".join(JNI_SIG[p["kind"]] for p in sig["params"]), JNI_SIG[sig["result"]])
+        out.append('    g_methods[%d] = (*env)->GetStaticMethodID(env, cls, "c%d", "%s");' % (sig["index"], sig["index"], jsig))
+    out.append("}")
+    out.append("")
+    out.append("JNIEXPORT jlong JNICALL %s_nAddress(JNIEnv* env, jclass cls, jint index) {" % cls)
+    out.append("    (void)env;\n    (void)cls;")
+    out.append("    switch (index) {")
+    for sig in signatures:
+        if not sig.get("standalone"):
+            out.append("    case %d: return (jlong)(intptr_t)&t%d;" % (sig["index"], sig["index"]))
+    out.append("    default: return 0;")
+    out.append("    }")
+    out.append("}")
+    out.append("")
+    for sig in signatures:
+        i = sig["index"]
+        params = "".join(", %s a%d" % (JNI[p["kind"]], k) for k, p in enumerate(sig["params"]))
+        fn_type = sig["spelling"]
+        args = ", ".join("(%s)%sa%d" % (p["spelling"], "(intptr_t)" if p["kind"] == "pointer" else "", k)
+                         for k, p in enumerate(sig["params"]))
+        out.append("JNIEXPORT %s JNICALL %s_i%d(JNIEnv* env, jclass cls, jlong function%s) {" % (JNI[sig["result"]], cls, i, params))
+        out.append("    (void)env;\n    (void)cls;")
+        call = "((%s)(intptr_t)function)(%s)" % (fn_type, args)
+        if sig["result"] == "void":
+            out.append("    %s;" % call)
+        elif sig["result"] == "pointer":
+            out.append("    return (jlong)(intptr_t)%s;" % call)
+        else:
+            out.append("    return (%s)%s;" % (JNI[sig["result"]], call))
+        out.append("}")
+        out.append("")
+    write(os.path.join(module, "src", "main", "native", "shared", "pdfium_callbacks_generated.c"), "\n".join(out))
+
+
+IOS_TYPE = {"int": "Int", "long": "Long", "pointer": "COpaquePointer?", "float": "Float", "double": "Double", "void": "Unit"}
+
+
+def write_callbacks_ios(module, signatures, notice):
+    out = ["// " + notice, "// iOS: each callback is a staticCFunction calling its dispatcher.",
+           KOTLIN_FILE_SUPPRESS.format(extra='    "UndocumentedPublicFunction",\n    "CyclomaticComplexMethod",\n    "LongMethod",\n'),
+           "@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)", "",
+           "package " + PACKAGE, "",
+           "import kotlinx.cinterop.CFunction", "import kotlinx.cinterop.COpaquePointer", "import kotlinx.cinterop.CPointed",
+           "import kotlinx.cinterop.invoke", "import kotlinx.cinterop.rawValue", "import kotlinx.cinterop.staticCFunction",
+           "import kotlinx.cinterop.toCPointer", "import kotlinx.cinterop.toLong", "",
+           "private fun COpaquePointer?.address(): Long = this.rawValue.toLong()", "",
+           "private fun Long.opaque(): COpaquePointer? = toCPointer<CPointed>()", "",
+           "internal actual fun pdfiumCallbackAddress(index: Int): Long =", "    when (index) {"]
+    def to_kotlin(p, name):
+        return name + ".address()" if p["kind"] == "pointer" else name
+    for sig in signatures:
+        if sig.get("standalone"):
+            continue
+        lparams = ", ".join("a%d: %s" % (k, IOS_TYPE[p["kind"]]) for k, p in enumerate(sig["params"]))
+        args = ", ".join(to_kotlin(p, "a%d" % k) for k, p in enumerate(sig["params"]))
+        call = "pdfiumCallback%d(%s)" % (sig["index"], args)
+        if sig["result"] == "pointer":
+            call += ".opaque()"
+        out.append("        %d -> staticCFunction { %s -> %s }.rawValue.toLong()" % (sig["index"], lparams, call))
+    out.append("        else -> 0L")
+    out.append("    }")
+    out.append("")
+    for sig in signatures:
+        res = "" if sig["result"] == "void" else ": " + SIG_KOTLIN[sig["result"]]
+        params = ", ".join(["function: Long"] + ["%s: %s" % (p["name"], SIG_KOTLIN[p["kind"]]) for p in sig["params"]])
+        ftype = "(%s) -> %s" % (", ".join(IOS_TYPE[p["kind"]] for p in sig["params"]), IOS_TYPE[sig["result"]])
+        args = ", ".join(p["name"] + (".opaque()" if p["kind"] == "pointer" else "") for p in sig["params"])
+        call = "function.toCPointer<CFunction<%s>>()!!.invoke(%s)" % (ftype, args)
+        if sig["result"] == "pointer":
+            call += ".address()"
+        out.append("internal actual fun pdfiumInvoke%d(%s)%s = %s" % (sig["index"], params, res, call))
+        out.append("")
+    write(os.path.join(kotlin_dir(module, "iosMain"), "PdfiumCallbacks.ios.kt"), "\n".join(out))
+
+
+WASM_SIG = {"int": "i", "long": "i", "pointer": "i", "float": "f", "double": "d", "void": "v"}
+
+
+def write_callbacks_js(module, signatures, notice):
+    out = ["// " + notice, "// js: each callback is a JS function added to pdfium.wasm's table (Module.addFunction).",
+           KOTLIN_FILE_SUPPRESS.format(extra='    "UndocumentedPublicFunction",\n    "UnsafeCastFromDynamic",\n    "CyclomaticComplexMethod",\n    "LongMethod",\n'),
+           "package " + PACKAGE, "",
+           "private fun table(function: Long): dynamic {",
+           "    val entry = PdfiumWasm.module.getWasmTableEntry",
+           "    check(entry != null) { \"Module.getWasmTableEntry is missing: install a runtime that exposes it\" }",
+           "    return entry(function.toInt())",
+           "}", "",
+           "internal actual fun pdfiumCallbackAddress(index: Int): Long =",
+           "    when (index) {"]
+    def from_js(p, name):
+        if p["kind"] == "pointer":
+            return name + ".toLong()"
+        if p["kind"] == "long":
+            return "(%s.toLong() and 0xFFFFFFFFL)" % name if p["unsigned"] else name + ".toLong()"
+        if p["kind"] == "float":
+            return name + ".toFloat()"
+        return name
+    JS_TYPE = {"int": "Int", "long": "Int", "pointer": "Int", "float": "Double", "double": "Double"}
+    for sig in signatures:
+        if sig.get("standalone"):
+            continue
+        lparams = ", ".join("a%d: %s" % (k, JS_TYPE[p["kind"]]) for k, p in enumerate(sig["params"]))
+        call = "pdfiumCallback%d(%s)" % (sig["index"], ", ".join(from_js(p, "a%d" % k) for k, p in enumerate(sig["params"])))
+        if sig["result"] in ("long", "pointer"):
+            call += ".toInt()"
+        wsig = WASM_SIG[sig["result"]] + "".join(WASM_SIG[p["kind"]] for p in sig["params"])
+        out.append("        %d -> add({ %s -> %s }, \"%s\")" % (sig["index"], lparams, call, wsig))
+    out.append("        else -> 0L")
+    out.append("    }")
+    out.append("")
+    out.append("private fun add(function: Any, signature: String): Long = (PdfiumWasm.module.addFunction(function, signature) as Int).toLong()")
+    out.append("")
+    def to_js(p):
+        return p["name"] + ".toInt()" if p["kind"] in ("pointer", "long") else p["name"]
+    for sig in signatures:
+        res = "" if sig["result"] == "void" else ": " + SIG_KOTLIN[sig["result"]]
+        params = ", ".join(["function: Long"] + ["%s: %s" % (p["name"], SIG_KOTLIN[p["kind"]]) for p in sig["params"]])
+        call = "table(function)(%s)" % ", ".join(to_js(p) for p in sig["params"])
+        if sig["result"] == "void":
+            body = " {\n    %s\n}" % call
+        elif sig["result"] == "int":
+            body = " = (%s as Int)" % call
+        else:
+            body = " = (%s as Int).toLong()" % call
+        out.append("internal actual fun pdfiumInvoke%d(%s)%s%s" % (sig["index"], params, res, body))
+        out.append("")
+    write(os.path.join(kotlin_dir(module, "jsMain"), "PdfiumCallbacks.js.kt"), "\n".join(out))
 
 
 if __name__ == "__main__":

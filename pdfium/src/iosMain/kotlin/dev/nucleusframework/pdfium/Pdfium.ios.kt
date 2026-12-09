@@ -9,6 +9,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.LongVar
+import kotlinx.cinterop.ShortVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.toCPointer
@@ -28,6 +29,7 @@ public actual object PdfiumLibrary {
 }
 
 /** Kotlin/Native: the C heap, through posix (64-bit pointers on every iOS target). */
+@Suppress("TooManyFunctions") // One accessor per C type: a table, not a design smell.
 public actual object PdfiumMemory {
     public actual val pointerSize: Int = 8
 
@@ -93,4 +95,56 @@ public actual object PdfiumMemory {
 
     /** The pointer stored at [pointer]. */
     public actual fun getPointer(pointer: Long): Long = pointer.toCPointer<LongVar>()!!.pointed.value
+
+    /** `unsigned long` is 64-bit on every iOS target (LP64). */
+    public actual val cLongSize: Int = 8
+
+    /** The `int8_t` at [pointer]. */
+    public actual fun getByte(pointer: Long): Byte = pointer.toCPointer<ByteVar>()!!.pointed.value
+
+    /** Writes the `int8_t` [value] at [pointer]. */
+    public actual fun setByte(
+        pointer: Long,
+        value: Byte,
+    ) {
+        pointer.toCPointer<ByteVar>()!!.pointed.value = value
+    }
+
+    /** The `int16_t` at [pointer]. */
+    public actual fun getShort(pointer: Long): Short = pointer.toCPointer<ShortVar>()!!.pointed.value
+
+    /** Writes the `int16_t` [value] at [pointer]. */
+    public actual fun setShort(
+        pointer: Long,
+        value: Short,
+    ) {
+        pointer.toCPointer<ShortVar>()!!.pointed.value = value
+    }
+
+    /** The `int64_t` at [pointer]. */
+    public actual fun getLong(pointer: Long): Long = pointer.toCPointer<LongVar>()!!.pointed.value
+
+    /** Writes the `int64_t` [value] at [pointer]. */
+    public actual fun setLong(
+        pointer: Long,
+        value: Long,
+    ) {
+        pointer.toCPointer<LongVar>()!!.pointed.value = value
+    }
+
+    /** Writes the `float` [value] at [pointer]. */
+    public actual fun setFloat(
+        pointer: Long,
+        value: Float,
+    ) {
+        pointer.toCPointer<FloatVar>()!!.pointed.value = value
+    }
+
+    /** Writes the `double` [value] at [pointer]. */
+    public actual fun setDouble(
+        pointer: Long,
+        value: Double,
+    ) {
+        pointer.toCPointer<DoubleVar>()!!.pointed.value = value
+    }
 }
