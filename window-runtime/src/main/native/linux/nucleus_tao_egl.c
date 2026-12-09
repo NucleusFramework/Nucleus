@@ -115,6 +115,22 @@ typedef unsigned long  EGLNativeWindowType;   /* X11 Window XID on Xlib */
 #define EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT           0x00000001
 #define EGL_PLATFORM_X11_KHR           0x31D5
 #define EGL_PLATFORM_WAYLAND_KHR       0x31D8
+/* Robust contexts (graphics device loss, PR #1045). EGL_KHR_create_context's
+ * flag form, which EGL 1.5 implementations still accept, plus the reset
+ * strategy that makes a reset observable instead of undefined. */
+#define EGL_CONTEXT_FLAGS_KHR                              0x30FC
+#define EGL_CONTEXT_OPENGL_ROBUST_ACCESS_BIT_KHR           0x00000004
+#define EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_KHR 0x31BD
+#define EGL_LOSE_CONTEXT_ON_RESET_KHR                      0x31BF
+/* EGL_NV_robustness_video_memory_purge: NVIDIA drops VRAM across a
+ * suspend/resume (and a VT switch); without this a robust context is not
+ * told, and keeps drawing garbage textures. */
+#define EGL_GENERATE_RESET_ON_VIDEO_MEMORY_PURGE_NV        0x334C
+#define NUCLEUS_EGL_SUCCESS                                0x3000
+#define NUCLEUS_EGL_CONTEXT_LOST                           0x300E
+/* GL_ARB_robustness / GL 4.5 reset statuses. */
+#define NUCLEUS_GL_NO_ERROR                                0
+#define NUCLEUS_GL_UNKNOWN_CONTEXT_RESET                   0x8255
 
 /* ── Xlib types & constants (subset) ────────────────────────────────────── */
 
@@ -623,6 +639,35 @@ static void log_egl_diagnostics_once(EGLDisplay edpy, int is_wayland) {
 
 /* ── GL context creation ────────────────────────────────────────────────── */
 
+static int egl_has_extension(const char *exts, const char *name);
+
+/**
+ * Robust context attributes (#1045), appended after the version/profile ones:
+ * robust access + lose-context-on-reset, and NVIDIA's video-memory-purge
+ * reset when the display offers it. Returns the attribute count written.
+ * `NUCLEUS_TAO_ROBUST_CONTEXT=0` turns robustness off (plain contexts, no
+ * loss detection): the native kill switch.
+ */
+static int robust_context_attrs(EGLDisplay edpy, EGLint *out) {
+    const char *off = getenv("NUCLEUS_TAO_ROBUST_CONTEXT");
+    if (off && strcmp(off, "0") == 0) return 0;
+    if (!p_eglQueryString) return 0;
+    const char *exts = p_eglQueryString(edpy, NUCLEUS_EGL_EXTENSIONS);
+    const char *version = p_eglQueryString(edpy, EGL_VERSION);
+    int egl15 = version && (version[0] > '1' || (version[0] == '1' && version[2] >= '5'));
+    if (!egl15 && !egl_has_extension(exts, "EGL_KHR_create_context")) return 0;
+    int n = 0;
+    out[n++] = EGL_CONTEXT_FLAGS_KHR;
+    out[n++] = EGL_CONTEXT_OPENGL_ROBUST_ACCESS_BIT_KHR;
+    out[n++] = EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_KHR;
+    out[n++] = EGL_LOSE_CONTEXT_ON_RESET_KHR;
+    if (egl_has_extension(exts, "EGL_NV_robustness_video_memory_purge")) {
+        out[n++] = EGL_GENERATE_RESET_ON_VIDEO_MEMORY_PURGE_NV;
+        out[n++] = EGL_TRUE;
+    }
+    return n;
+}
+
 /**
  * Desktop GL 3.3 is the floor for Skia's modern GL renderer; drivers hand us
  * a higher version when they have one. Compatibility profile first (the
@@ -630,29 +675,46 @@ static void log_egl_diagnostics_once(EGLDisplay edpy, int is_wayland) {
  * some older GPUs lower in compat than in core (r600 on an AMD RV610: compat
  * 3.0, core 3.3), and nothing here or in Skia needs the legacy entry points —
  * Skia runs core-only on macOS. Returns EGL_NO_CONTEXT when neither works.
+ *
+ * Each profile is tried robust first (#1045): a robust context with
+ * lose-context-on-reset is the only way a GPU reset, a driver update or an
+ * NVIDIA suspend/resume becomes visible to us (glGetGraphicsResetStatus,
+ * EGL_CONTEXT_LOST from the swap) instead of a window that silently stops
+ * drawing. A driver that refuses robustness gets the plain context it always
+ * got; *robust says which one this is.
  */
-static EGLContext create_gl_context(EGLDisplay edpy, EGLConfig cfg) {
+static EGLContext create_gl_context(EGLDisplay edpy, EGLConfig cfg, int *robust) {
     static const EGLint profiles[] = {
         EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT,
         EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
     };
+    EGLint robust_attrs[8];
+    int nrobust = robust_context_attrs(edpy, robust_attrs);
+    *robust = 0;
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i) {
-        const EGLint ctx_attrs[] = {
-            EGL_CONTEXT_MAJOR_VERSION, 3,
-            EGL_CONTEXT_MINOR_VERSION, 3,
-            EGL_CONTEXT_OPENGL_PROFILE_MASK, profiles[i],
-            EGL_NONE
-        };
-        EGLContext ctx = p_eglCreateContext(edpy, cfg, EGL_NO_CONTEXT, ctx_attrs);
-        if (ctx != EGL_NO_CONTEXT) {
-            if (i > 0) {
-                fprintf(stderr, "[nucleus_tao_egl] OpenGL 3.3 compatibility context "
-                        "unavailable, using a core profile context instead.\n");
+        for (int with_robust = nrobust > 0 ? 1 : 0; with_robust >= 0; --with_robust) {
+            EGLint ctx_attrs[16];
+            int n = 0;
+            ctx_attrs[n++] = EGL_CONTEXT_MAJOR_VERSION;       ctx_attrs[n++] = 3;
+            ctx_attrs[n++] = EGL_CONTEXT_MINOR_VERSION;       ctx_attrs[n++] = 3;
+            ctx_attrs[n++] = EGL_CONTEXT_OPENGL_PROFILE_MASK; ctx_attrs[n++] = profiles[i];
+            if (with_robust) {
+                for (int k = 0; k < nrobust; ++k) ctx_attrs[n++] = robust_attrs[k];
             }
-            return ctx;
+            ctx_attrs[n] = EGL_NONE;
+            EGLContext ctx = p_eglCreateContext(edpy, cfg, EGL_NO_CONTEXT, ctx_attrs);
+            if (ctx != EGL_NO_CONTEXT) {
+                if (i > 0) {
+                    fprintf(stderr, "[nucleus_tao_egl] OpenGL 3.3 compatibility context "
+                            "unavailable, using a core profile context instead.\n");
+                }
+                *robust = with_robust;
+                DBG("GL context: profile 0x%x robust=%d\n", (unsigned) profiles[i], with_robust);
+                return ctx;
+            }
+            DBG("eglCreateContext(3.3, profile 0x%x, robust %d) failed: 0x%x\n",
+                (unsigned) profiles[i], with_robust, p_eglGetError ? p_eglGetError() : 0);
         }
-        DBG("eglCreateContext(3.3, profile 0x%x) failed: 0x%x\n",
-            (unsigned) profiles[i], p_eglGetError ? p_eglGetError() : 0);
     }
     return EGL_NO_CONTEXT;
 }
@@ -831,6 +893,15 @@ typedef struct {
     /* The surface keeps its back buffer across swaps (EGL_BUFFER_PRESERVED):
      * the fallback for drivers whose buffer age stays 0 (NVIDIA on X11). */
     int        preserved;
+    /* Graphics device loss (#1045). `robust` = the context was created with
+     * lose-context-on-reset, so glGetGraphicsResetStatus means something.
+     * `lost` latches the first loss seen (a GL reset status, or
+     * EGL_CONTEXT_LOST from a swap or a make-current), from either thread:
+     * ARB_robustness reports a reset until it completes and NO_ERROR after,
+     * so a status read once must not be read again. Atomic, written by the
+     * swap thread and read by the render thread. */
+    int        robust;
+    int        lost;
 } EglAttachment;
 
 /* ── Internal surface shared inside libnucleus_tao_egl.so ───────────────── */
@@ -1073,7 +1144,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachX11(
     /* 4) GL 3.3 context — compat then core (see create_gl_context). Drivers
      *    that can't reach 3.3 at all fail here, and we redo the attach on
      *    llvmpipe (#670). */
-    EGLContext ctx = create_gl_context(edpy, chosen);
+    int robust = 0;
+    EGLContext ctx = create_gl_context(edpy, chosen, &robust);
     if (ctx == EGL_NO_CONTEXT) {
         if (fall_back_to_software(edpy)) {
             return Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachX11(
@@ -1196,6 +1268,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachX11(
     att->config         = chosen;
     att->context        = ctx;
     att->surface        = surf;
+    att->robust         = robust;
     egl_resolve_damage_support(edpy, &att->has_buffer_age, &att->swap_with_damage);
     att->xdisplay       = xdpy;
     att->parent_xid     = xwin;
@@ -1716,7 +1789,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
         goto fail_after_subsurface;
     }
 
-    EGLContext ctx = create_gl_context(edpy, cfg);
+    int robust = 0;
+    EGLContext ctx = create_gl_context(edpy, cfg, &robust);
     if (ctx == EGL_NO_CONTEXT) {
         retry_on_software = fall_back_to_software(edpy);
         goto fail_after_subsurface;
@@ -1758,6 +1832,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
     att->config           = cfg;
     att->context          = ctx;
     att->surface          = surf;
+    att->robust           = robust;
     egl_resolve_damage_support(edpy, &att->has_buffer_age, &att->swap_with_damage);
     att->wl_queue         = queue;
     att->wl_registry      = registry;
@@ -1822,6 +1897,189 @@ fail_after_subsurface:
     return 0;
 }
 
+/* ── Graphics device loss (#1045) ───────────────────────────────────────── */
+
+typedef unsigned int (*PFN_glGetGraphicsResetStatus)(void);
+static PFN_glGetGraphicsResetStatus p_glGetGraphicsResetStatus = NULL;
+static int g_reset_status_resolved = 0;
+
+/* GL 4.5 core name first, then the extension spellings a 3.3 context with
+ * ARB_robustness / KHR_robustness exposes. Resolved once: the proc address
+ * does not depend on the context. */
+static PFN_glGetGraphicsResetStatus reset_status_fn(void) {
+    if (!g_reset_status_resolved) {
+        static const char *names[] = {
+            "glGetGraphicsResetStatus", "glGetGraphicsResetStatusARB",
+            "glGetGraphicsResetStatusKHR", "glGetGraphicsResetStatusEXT",
+        };
+        for (size_t i = 0; i < sizeof(names) / sizeof(names[0]) && !p_glGetGraphicsResetStatus; ++i) {
+            p_glGetGraphicsResetStatus = (PFN_glGetGraphicsResetStatus) nucleus_tao_egl_get_proc(NULL, names[i]);
+        }
+        g_reset_status_resolved = 1;
+    }
+    return p_glGetGraphicsResetStatus;
+}
+
+/* Records the first loss on [att]; later ones keep the first code. */
+static void latch_loss(EglAttachment *att, int code) {
+    int expected = 0;
+    if (__atomic_compare_exchange_n(&att->lost, &expected, code, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+        fprintf(stderr, "[nucleus_tao_egl] graphics context lost (0x%x) on attachment %p\n",
+                (unsigned) code, (void *) att);
+    }
+}
+
+/* After an EGL call on [att] returned EGL_FALSE: latch a context loss. */
+static void latch_egl_failure(EglAttachment *att) {
+    EGLint err = p_eglGetError ? p_eglGetError() : 0;
+    if (err == NUCLEUS_EGL_CONTEXT_LOST) latch_loss(att, NUCLEUS_EGL_CONTEXT_LOST);
+}
+
+/* The GL reset status of [att]'s context, latched; only meaningful (and only
+ * read) while that context is current on the calling thread. */
+static void poll_reset_status(EglAttachment *att) {
+    if (!att->robust || __atomic_load_n(&att->lost, __ATOMIC_SEQ_CST)) return;
+    if (!p_eglGetCurrentContext || p_eglGetCurrentContext() != att->context) return;
+    PFN_glGetGraphicsResetStatus fn = reset_status_fn();
+    if (!fn) return;
+    unsigned int status = fn();
+    if (status != NUCLEUS_GL_NO_ERROR) latch_loss(att, (int) status);
+}
+
+/**
+ * Whether [handle]'s context is lost (#1045): 0 when it is not (or cannot
+ * tell: a plain, non-robust context), otherwise the first loss seen — a GL
+ * reset status (`GL_GUILTY/INNOCENT/UNKNOWN_CONTEXT_RESET`,
+ * `GL_PURGED_CONTEXT_RESET_NV`) or `EGL_CONTEXT_LOST` from a swap or a
+ * make-current. Reads the GL status too when the context is current on the
+ * calling thread. Any thread.
+ */
+JNIEXPORT jint JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeContextLossStatus(
+    JNIEnv *env, jclass clazz, jlong handle)
+{
+    (void) env; (void) clazz;
+    EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
+    if (!att) return 0;
+    poll_reset_status(att);
+    return (jint) __atomic_load_n(&att->lost, __ATOMIC_SEQ_CST);
+}
+
+/** Whether [handle]'s context was created robust, i.e. can report a loss at all. */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeIsRobust(
+    JNIEnv *env, jclass clazz, jlong handle)
+{
+    (void) env; (void) clazz;
+    EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
+    return att && att->robust ? JNI_TRUE : JNI_FALSE;
+}
+
+/* ── Loss injection, for the E2E only ──────────────────────────────────── */
+
+typedef unsigned int (*PFN_glCreateShader)(unsigned int);
+typedef void (*PFN_glShaderSource)(unsigned int, int, const char *const *, const int *);
+typedef void (*PFN_glCompileShader)(unsigned int);
+typedef unsigned int (*PFN_glCreateProgram)(void);
+typedef void (*PFN_glAttachShader)(unsigned int, unsigned int);
+typedef void (*PFN_glLinkProgram)(unsigned int);
+typedef void (*PFN_glUseProgram)(unsigned int);
+typedef int  (*PFN_glGetUniformLocation)(unsigned int, const char *);
+typedef void (*PFN_glUniform1i)(int, int);
+typedef void (*PFN_glGenVertexArrays)(int, unsigned int *);
+typedef void (*PFN_glBindVertexArray)(unsigned int);
+typedef void (*PFN_glBindFramebuffer)(unsigned int, unsigned int);
+typedef void (*PFN_glDrawArrays)(unsigned int, int, int);
+typedef void (*PFN_glFlush)(void);
+
+/**
+ * Hangs the GPU on [att]'s own context: a full-surface draw whose fragment
+ * shader loops ~2^31 times per pixel. The driver's watchdog then resets the
+ * channel and the robust context reports GL_GUILTY_CONTEXT_RESET — a real
+ * device-side reset, reached without root. Returns 1 when the draw was
+ * submitted. The context must be current on the calling thread.
+ */
+static int submit_gpu_hang(void) {
+#define RESOLVE(T, n) T n = (T) nucleus_tao_egl_get_proc(NULL, #n); if (!n) return 0
+    RESOLVE(PFN_glCreateShader, glCreateShader);
+    RESOLVE(PFN_glShaderSource, glShaderSource);
+    RESOLVE(PFN_glCompileShader, glCompileShader);
+    RESOLVE(PFN_glCreateProgram, glCreateProgram);
+    RESOLVE(PFN_glAttachShader, glAttachShader);
+    RESOLVE(PFN_glLinkProgram, glLinkProgram);
+    RESOLVE(PFN_glUseProgram, glUseProgram);
+    RESOLVE(PFN_glGetUniformLocation, glGetUniformLocation);
+    RESOLVE(PFN_glUniform1i, glUniform1i);
+    RESOLVE(PFN_glGenVertexArrays, glGenVertexArrays);
+    RESOLVE(PFN_glBindVertexArray, glBindVertexArray);
+    RESOLVE(PFN_glBindFramebuffer, glBindFramebuffer);
+    RESOLVE(PFN_glDrawArrays, glDrawArrays);
+    RESOLVE(PFN_glFlush, glFlush);
+#undef RESOLVE
+    static const char *vs =
+        "#version 330 core\n"
+        "void main() {\n"
+        "  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n"
+        "  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n"
+        "}\n";
+    /* The bound comes from a uniform so the compiler cannot fold the loop. */
+    static const char *fs =
+        "#version 330 core\n"
+        "uniform int n;\n"
+        "out vec4 color;\n"
+        "void main() {\n"
+        "  float a = gl_FragCoord.x;\n"
+        "  for (int i = 0; i < n; ++i) a = fract(a * 1.000013 + sin(a + float(i)));\n"
+        "  color = vec4(a, a, a, 1.0);\n"
+        "}\n";
+    unsigned int v = glCreateShader(0x8B31 /* GL_VERTEX_SHADER */);
+    unsigned int f = glCreateShader(0x8B30 /* GL_FRAGMENT_SHADER */);
+    glShaderSource(v, 1, &vs, NULL);
+    glShaderSource(f, 1, &fs, NULL);
+    glCompileShader(v);
+    glCompileShader(f);
+    unsigned int prog = glCreateProgram();
+    glAttachShader(prog, v);
+    glAttachShader(prog, f);
+    glLinkProgram(prog);
+    glUseProgram(prog);
+    glUniform1i(glGetUniformLocation(prog, "n"), 0x7FFFFFFF);
+    unsigned int vao = 0;
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    glBindFramebuffer(0x8D40 /* GL_FRAMEBUFFER */, 0);
+    glDrawArrays(0x0004 /* GL_TRIANGLES */, 0, 3);
+    glFlush();
+    return 1;
+}
+
+/**
+ * Test hook for the graphics device loss E2E (#1045). [mode] 0 latches a
+ * loss without touching the GPU (GL_UNKNOWN_CONTEXT_RESET, what an innocent
+ * context sees after another process reset the GPU); mode 1 hangs the GPU on
+ * this context for a real driver reset, and only when the process runs with
+ * `NUCLEUS_TAO_DEBUG_GPU_HANG=1`. Binds the context itself; the caller must
+ * not hold it current on another thread. Returns whether anything was done.
+ */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDebugInjectContextLoss(
+    JNIEnv *env, jclass clazz, jlong handle, jint mode)
+{
+    (void) env; (void) clazz;
+    EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
+    if (!att) return JNI_FALSE;
+    if (mode == 0) {
+        latch_loss(att, NUCLEUS_GL_UNKNOWN_CONTEXT_RESET);
+        return JNI_TRUE;
+    }
+    const char *armed = getenv("NUCLEUS_TAO_DEBUG_GPU_HANG");
+    if (mode != 1 || !armed || strcmp(armed, "1") != 0 || !att->robust) return JNI_FALSE;
+    if (!p_eglMakeCurrent(att->display, att->surface, att->surface, att->context)) return JNI_FALSE;
+    int submitted = submit_gpu_hang();
+    p_eglMakeCurrent(att->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    return submitted ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDetach(
     JNIEnv *env, jclass clazz, jlong handle)
@@ -1877,7 +2135,9 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeMakeCurrent(
     (void) env; (void) clazz;
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
-    p_eglMakeCurrent(att->display, att->surface, att->surface, att->context);
+    if (!p_eglMakeCurrent(att->display, att->surface, att->surface, att->context)) {
+        latch_egl_failure(att);
+    }
 }
 
 /**
@@ -2086,6 +2346,12 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeSetOpaqueRegio
         p_wl_proxy_get_version(region), WL_MARSHAL_FLAG_DESTROY);
 }
 
+/* A plain swap, latching a loss it reports (#1045). */
+static void swap_and_check(EglAttachment *att) {
+    if (!p_eglSwapBuffers(att->display, att->surface)) latch_egl_failure(att);
+    poll_reset_status(att);
+}
+
 JNIEXPORT void JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresent(
     JNIEnv *env, jclass clazz, jlong handle)
@@ -2094,7 +2360,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresent(
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
     if (!wl_pace_present(att)) return;
-    p_eglSwapBuffers(att->display, att->surface);
+    swap_and_check(att);
 }
 
 /**
@@ -2171,22 +2437,23 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresentWithDam
     if (!att) return;
     if (!wl_pace_present(att)) return;
     if (!att->swap_with_damage || count <= 0 || !rects) {
-        p_eglSwapBuffers(att->display, att->surface);
+        swap_and_check(att);
         return;
     }
     jsize len = (*env)->GetArrayLength(env, rects);
     if (len < count * 4) {
-        p_eglSwapBuffers(att->display, att->surface);
+        swap_and_check(att);
         return;
     }
     EGLint stack_buf[64];
     EGLint *buf = count * 4 <= 64 ? stack_buf : (EGLint *) malloc(sizeof(EGLint) * count * 4);
     if (!buf) {
-        p_eglSwapBuffers(att->display, att->surface);
+        swap_and_check(att);
         return;
     }
     (*env)->GetIntArrayRegion(env, rects, 0, count * 4, (jint *) buf);
-    att->swap_with_damage(att->display, att->surface, buf, count);
+    if (!att->swap_with_damage(att->display, att->surface, buf, count)) latch_egl_failure(att);
+    poll_reset_status(att);
     if (buf != stack_buf) free(buf);
 }
 

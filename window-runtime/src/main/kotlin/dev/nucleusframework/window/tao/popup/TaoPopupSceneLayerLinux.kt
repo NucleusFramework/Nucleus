@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
+import dev.nucleusframework.window.tao.GraphicsRecoveryHost
+import dev.nucleusframework.window.tao.LinuxGraphicsRecovery
 import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.TaoMouseButton
 import dev.nucleusframework.window.tao.TaoWindow
@@ -93,7 +95,8 @@ internal class TaoPopupSceneLayerLinux(
     initialLayoutDirection: LayoutDirection,
     initialFocusable: Boolean,
     initialConsumePointerInputOutside: Boolean,
-) : ComposeSceneLayer {
+) : ComposeSceneLayer,
+    GraphicsRecoveryHost {
     private var _density = initialDensity
     private var _layoutDirection = initialLayoutDirection
     private var _focusable = initialFocusable
@@ -113,6 +116,9 @@ internal class TaoPopupSceneLayerLinux(
      * call) and the async WINDOW_READY attach.
      */
     private var released = false
+
+    /** Between a graphics device loss and the rebuild of this popup's context (#1045). */
+    private var graphicsDeviceLost = false
 
     /**
      * The rectangle the popup window covers, in scene coordinates: [_bounds]
@@ -379,6 +385,7 @@ internal class TaoPopupSceneLayerLinux(
         }
         attachment = handle
         directContext = ctx
+        LinuxGraphicsRecovery.register(this)
         trace { "gpu attached kind=$kind ${w}x$h" }
         glTextureHostState.value =
             object : TaoGlTextureHost {
@@ -455,6 +462,7 @@ internal class TaoPopupSceneLayerLinux(
         if (released) return
         released = true
         trace { "close" }
+        LinuxGraphicsRecovery.unregister(this)
         host.unregisterRenderer(rendererToken)
         host.onLayerClosed(this)
         host.popupScrims.unregister(rendererToken)
@@ -685,7 +693,7 @@ internal class TaoPopupSceneLayerLinux(
     private var presented = false
 
     private fun renderFrame() {
-        if (released || attachment == 0L) return
+        if (released || attachment == 0L || graphicsDeviceLost) return
         if (widthPx <= 0 || heightPx <= 0) return
         val ctx = directContext ?: return
         // Render even while `boundsInWindow` is still Zero (surface is 1×1
@@ -698,6 +706,8 @@ internal class TaoPopupSceneLayerLinux(
         syncSceneSize()
         val frame = drawBounds
         NativeTaoEglBridge.nativeMakeCurrent(attachment)
+        if (reportedLoss()) return
+        renderedFramesForTest++
         // Private EGL context — no resetGLAll needed (unlike the Windows
         // shared-process-context path).
         renderGlFrame(
@@ -726,8 +736,66 @@ internal class TaoPopupSceneLayerLinux(
                 canvas.restore()
             }
         }
+        reportedLoss()
         NativeTaoEglBridge.nativeReleaseCurrent(attachment)
     }
+
+    /**
+     * Checks this popup's context for a graphics device loss (#1045) while it
+     * is current; on one, releases it and hands the popup to the recovery.
+     */
+    private fun reportedLoss(): Boolean {
+        val status = NativeTaoEglBridge.nativeContextLossStatus(attachment)
+        if (status == 0) return false
+        if (!graphicsDeviceLost) {
+            graphicsDeviceLost = true
+            NativeTaoEglBridge.nativeReleaseCurrent(attachment)
+            LinuxGraphicsRecovery.deviceLost(this, status)
+        }
+        return true
+    }
+
+    // ── Graphics device loss (#1045) ──────────────────────────────────────
+
+    override fun canRecoverGraphics(): Boolean = !released
+
+    override fun stopGraphics() {
+        graphicsDeviceLost = true
+    }
+
+    /** Abandons and drops the lost context; the rebuild re-attaches like WINDOW_READY did. */
+    override fun releaseGraphics(): () -> Unit {
+        if (attachment != 0L) {
+            glTextureHostState.value = null
+            preservingEglBinding {
+                NativeTaoEglBridge.nativeMakeCurrent(attachment)
+                directContext?.abandon()
+                directContext?.let(::releaseGlTextureImports)
+                directContext?.close()
+                directContext = null
+                NativeTaoEglBridge.nativeDetach(attachment)
+                attachment = 0
+            }
+        }
+        return {
+            if (!released && attachment == 0L) {
+                attachGpu()
+                check(attachment != 0L) { "popup EGL context not recreated" }
+            }
+        }
+    }
+
+    override fun resumeGraphics() {
+        graphicsDeviceLost = false
+        host.requestRedraw()
+    }
+
+    /** Test hook (#1045): the live EGL attachment, 0 while none. */
+    internal val eglAttachmentForTest: Long get() = attachment
+
+    /** Test hook (#1045): frames this layer rendered, for the E2E to see it draw again after a rebuild. */
+    internal var renderedFramesForTest: Int = 0
+        private set
 
     // ── Input — the popup window receives its own pointer events ──────────
 

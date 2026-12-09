@@ -681,6 +681,10 @@ public object TaoApplication {
      * Replaces the application-wide graphics device loss listener. The argument is true when the renderer recovered.
      * A completed recovery attempt recorded before registration is delivered when the listener is set.
      * Call this on the Tao event-loop thread. The listener runs on that thread.
+     *
+     * Reported on Windows (Direct3D device removed: TDR, driver update) and on Linux (a GPU reset, a
+     * driver reset, NVIDIA video memory purged across a suspend/resume, seen through robust EGL
+     * contexts). Never on macOS, where the OS relaunches the app when the GPU it uses goes away.
      */
     public fun onGraphicsDeviceLost(listener: (recovered: Boolean) -> Unit) {
         graphicsDeviceLostHandler = listener
@@ -689,7 +693,8 @@ public object TaoApplication {
 
     /**
      * Platform backends report the result once per device loss, on the Tao event loop outside the failing render pass.
-     * The Linux EGL backend can call this after detecting context loss and attempting to rebuild its renderers.
+     * Windows reports through [WindowsGraphicsRecovery] (ANGLE display reset), Linux through
+     * [LinuxGraphicsRecovery] (robust EGL contexts rebuilt per renderer); macOS never reports.
      * Report true once rendering can resume, or false if recovery failed.
      */
     internal fun reportGraphicsDeviceLost(recovered: Boolean) {
@@ -708,7 +713,11 @@ public object TaoApplication {
     }
 
     internal fun resetGraphicsDeviceLoss() {
-        if (Platform.Current == Platform.Windows) WindowsGraphicsRecovery.cancelPending()
+        when (Platform.Current) {
+            Platform.Windows -> WindowsGraphicsRecovery.cancelPending()
+            Platform.Linux -> LinuxGraphicsRecovery.cancelPending()
+            else -> Unit
+        }
 
         pendingGraphicsRecovery = null
         graphicsRecoveryFailed = false

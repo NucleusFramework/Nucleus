@@ -78,6 +78,40 @@ internal object NativeTaoEglBridge {
     @JvmStatic
     external fun nativeDetach(handle: Long)
 
+    /**
+     * Graphics device loss (#1045): 0 while [handle]'s context is usable (or
+     * when it cannot tell — a plain context from a driver that refused
+     * robustness), otherwise the first loss seen: a GL reset status
+     * (`GL_GUILTY_CONTEXT_RESET` 0x8253, `GL_INNOCENT_CONTEXT_RESET` 0x8254,
+     * `GL_UNKNOWN_CONTEXT_RESET` 0x8255, `GL_PURGED_CONTEXT_RESET_NV` 0x92BB)
+     * or [EGL_CONTEXT_LOST] from a swap or a make-current. Latched natively,
+     * so a reset that already completed still reads as lost. Queries the GL
+     * status itself when the context is current on the calling thread; any
+     * thread otherwise.
+     */
+    @JvmStatic
+    external fun nativeContextLossStatus(handle: Long): Int
+
+    /** Whether [handle]'s context is robust (lose-context-on-reset), i.e. can report a loss at all. */
+    @JvmStatic
+    external fun nativeIsRobust(handle: Long): Boolean
+
+    /**
+     * Test hook for the graphics device loss E2E (#1045). [mode] 0 latches a
+     * loss on [handle] without touching the GPU; mode 1 hangs the GPU on this
+     * context so the driver resets it for real, and only in a process started
+     * with `NUCLEUS_TAO_DEBUG_GPU_HANG=1`. The context must not be current on
+     * another thread. Returns whether anything was injected.
+     */
+    @JvmStatic
+    external fun nativeDebugInjectContextLoss(
+        handle: Long,
+        mode: Int,
+    ): Boolean
+
+    /** `EGL_CONTEXT_LOST`, as [nativeContextLossStatus] reports it. */
+    const val EGL_CONTEXT_LOST: Int = 0x300E
+
     /** Re-binds the EGL context on the current thread. */
     @JvmStatic
     external fun nativeMakeCurrent(handle: Long)

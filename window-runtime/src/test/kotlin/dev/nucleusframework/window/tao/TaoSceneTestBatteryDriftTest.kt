@@ -74,6 +74,7 @@ class TaoSceneTestBatteryDriftTest {
         listOf(
             TaoGraphicsDeviceLossTest::class.java,
             GraphicsRecoveryTest::class.java,
+            LinuxGraphicsRecoveryTest::class.java,
             TaoKeyMappingTest::class.java,
             NativePopupLayersTest::class.java,
             dev.nucleusframework.window.tao.popup.MacPopupPictureCullTest::class.java,

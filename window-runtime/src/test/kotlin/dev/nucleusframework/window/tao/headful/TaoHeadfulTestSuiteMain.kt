@@ -435,6 +435,7 @@ public object TaoHeadfulTestSuiteMain {
             ImeHeadfulCases.all() +
             KeyTypedOrderHeadfulCases.all() +
             LinuxFocusFlashHeadfulCases.all() +
+            LinuxGraphicsDeviceLossHeadfulCases.all() +
             WindowApiV2HeadfulCases.all() +
             EventLoopWatchdogHeadfulCases.all() +
             EventLoopWatchdogMonkeyHeadfulCases.all() +
