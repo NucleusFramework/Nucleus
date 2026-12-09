@@ -5,6 +5,7 @@ package dev.nucleusframework.pdfium
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.DataView
 import org.khronos.webgl.Int8Array
+import kotlin.js.Promise
 
 /**
  * pdfium.wasm on js: the emscripten module every generated function calls into. PDFium being
@@ -25,6 +26,33 @@ public object PdfiumWasm {
     /** Whether [install] ran. */
     public val isInstalled: Boolean get() = installed != null
 
+    /**
+     * Loads pdfium.wasm into this context (the page, or a worker of the app's own) and
+     * [install]s it: imports [runtimeUrl], the ES module `pdf` ships beside `pdfium.wasm`
+     * (`pdfium_runtime.mjs`, served from the bundle root), and resolves once the runtime is up.
+     * PDFium is synchronous: on a page's main thread every call blocks painting, so keep raw work
+     * small there, or load it in a worker. This instance is not the one `pdf`'s `PdfDocument`s
+     * live in (their worker's): handles do not cross between the two.
+     */
+    public fun load(runtimeUrl: String = "pdfium_runtime.mjs"): Promise<Unit> {
+        if (isInstalled) return Promise.resolve(Unit)
+        // A dynamic import the bundler cannot see: the runtime is a file served beside the app.
+        // Resolved against the page (or worker) URL, like the files of the app beside it.
+        val importModule: (String) -> Promise<dynamic> =
+            js(
+                "new Function('u', 'return import(new URL(u, " +
+                    "(self.document && self.document.baseURI) || self.location.href).href)')",
+            )
+        val config: dynamic =
+            js("({ locateFile: function (p) { return p; }, print: function () {}, printErr: function () {} })")
+        return importModule(runtimeUrl)
+            .then { runtime: dynamic ->
+                runtime.initPdfium(config).unsafeCast<Promise<dynamic>>()
+            }.then { module: dynamic ->
+                install(module)
+            }
+    }
+
     internal val module: dynamic
         get() = installed ?: throw IllegalStateException("pdfium.wasm is not installed (PdfiumWasm.install)")
 }
@@ -38,18 +66,29 @@ public actual object PdfiumLibrary {
 }
 
 /**
- * wasm32: pointers are 32-bit offsets into the module's linear memory. Views are made per call:
- * the memory's ArrayBuffer is replaced whenever it grows.
+ * wasm32: pointers are 32-bit offsets into the module's linear memory. The memory's ArrayBuffer
+ * is replaced whenever it grows: the DataView over it is made again only then (one per call was
+ * an allocation per field read, several per character in a text layout).
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // One accessor per C type: a table, not a design smell.
 public actual object PdfiumMemory {
     public actual val pointerSize: Int = 4
+
+    private var viewBuffer: ArrayBuffer? = null
+    private var cachedView: DataView? = null
 
     private fun heap(): ArrayBuffer =
         PdfiumWasm.module.HEAPU8.buffer
             .unsafeCast<ArrayBuffer>()
 
-    private fun view(): DataView = DataView(heap())
+    private fun view(): DataView {
+        val buffer = heap()
+        cachedView?.let { if (viewBuffer === buffer) return it }
+        return DataView(buffer).also {
+            viewBuffer = buffer
+            cachedView = it
+        }
+    }
 
     /** Allocates [size] zeroed bytes; 0 when [size] is not positive. */
     public actual fun alloc(size: Int): Long =
@@ -121,4 +160,53 @@ public actual object PdfiumMemory {
 
     /** The pointer stored at [pointer]. */
     public actual fun getPointer(pointer: Long): Long = view().getInt32(pointer.toInt(), true).toLong()
+
+    /** `unsigned long` is 32-bit on wasm32. */
+    public actual val cLongSize: Int = 4
+
+    /** The `int8_t` at [pointer]. */
+    public actual fun getByte(pointer: Long): Byte = view().getInt8(pointer.toInt())
+
+    /** Writes the `int8_t` [value] at [pointer]. */
+    public actual fun setByte(
+        pointer: Long,
+        value: Byte,
+    ): Unit = view().setInt8(pointer.toInt(), value)
+
+    /** The `int16_t` at [pointer]. */
+    public actual fun getShort(pointer: Long): Short = view().getInt16(pointer.toInt(), true)
+
+    /** Writes the `int16_t` [value] at [pointer]. */
+    public actual fun setShort(
+        pointer: Long,
+        value: Short,
+    ): Unit = view().setInt16(pointer.toInt(), value, true)
+
+    /** The `int64_t` at [pointer], from its two little-endian halves. */
+    public actual fun getLong(pointer: Long): Long {
+        val low = view().getInt32(pointer.toInt(), true).toLong() and 0xFFFFFFFFL
+        val high = view().getInt32(pointer.toInt() + 4, true).toLong()
+        return (high shl 32) or low
+    }
+
+    /** Writes the `int64_t` [value] at [pointer], as two little-endian halves. */
+    public actual fun setLong(
+        pointer: Long,
+        value: Long,
+    ) {
+        view().setInt32(pointer.toInt(), value.toInt(), true)
+        view().setInt32(pointer.toInt() + 4, (value ushr 32).toInt(), true)
+    }
+
+    /** Writes the `float` [value] at [pointer]. */
+    public actual fun setFloat(
+        pointer: Long,
+        value: Float,
+    ): Unit = view().setFloat32(pointer.toInt(), value, true)
+
+    /** Writes the `double` [value] at [pointer]. */
+    public actual fun setDouble(
+        pointer: Long,
+        value: Double,
+    ): Unit = view().setFloat64(pointer.toInt(), value, true)
 }

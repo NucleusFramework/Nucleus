@@ -84,3 +84,17 @@ globalThis.pdfiumPageTextLayout = function (doc, pageIndex) {
 globalThis.pdfiumPageLinks = function (doc, pageIndex) {
     return rpc('links', { doc, pageIndex });
 };
+
+globalThis.pdfiumCreateDocument = function () {
+    return rpc('create', {});
+};
+
+// Every other operation: a JSON request (PdfRequest) run by the worker's PdfiumEngine.execute.
+globalThis.pdfiumCall = function (doc, json) {
+    return rpc('call', { doc, json });
+};
+
+// The same, for requests answered with bytes (save, attachments): { bytes: ArrayBuffer | null }.
+globalThis.pdfiumCallBytes = function (doc, json) {
+    return rpc('callBytes', { doc, json });
+};

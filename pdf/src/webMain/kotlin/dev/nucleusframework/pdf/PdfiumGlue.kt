@@ -169,3 +169,47 @@ internal external fun pdfiumPageLinks(
     doc: Int,
     pageIndex: Int,
 ): Promise<JsAny?>
+
+internal external interface CallResult : JsAny {
+    val json: String
+}
+
+internal external interface BytesResult : JsAny {
+    val bytes: ArrayBuffer?
+}
+
+internal fun createDocument(): Promise<JsAny?> {
+    pdfiumGlueLoaded
+    return pdfiumCreateDocument()
+}
+
+internal fun callWorker(
+    doc: Int,
+    json: String,
+): Promise<JsAny?> {
+    pdfiumGlueLoaded
+    return pdfiumCall(doc, json)
+}
+
+internal fun callWorkerBytes(
+    doc: Int,
+    json: String,
+): Promise<JsAny?> {
+    pdfiumGlueLoaded
+    return pdfiumCallBytes(doc, json)
+}
+
+@JsName("pdfiumCreateDocument")
+internal external fun pdfiumCreateDocument(): Promise<JsAny?>
+
+@JsName("pdfiumCall")
+internal external fun pdfiumCall(
+    doc: Int,
+    json: String,
+): Promise<JsAny?>
+
+@JsName("pdfiumCallBytes")
+internal external fun pdfiumCallBytes(
+    doc: Int,
+    json: String,
+): Promise<JsAny?>

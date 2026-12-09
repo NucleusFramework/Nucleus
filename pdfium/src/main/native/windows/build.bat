@@ -10,6 +10,7 @@ setlocal enabledelayedexpansion
 
 set "SCRIPT_DIR=%~dp0"
 set "SHARED=%SCRIPT_DIR%..\shared"
+set "NATIVE_COMMON=%SCRIPT_DIR%..\..\..\..\..\native-common"
 set "RESOURCE_DIR=%SCRIPT_DIR%..\..\resources\nucleus\native"
 set "OUT_DIR_X64=%RESOURCE_DIR%\win32-x64"
 set "OUT_DIR_ARM64=%RESOURCE_DIR%\win32-aarch64"
@@ -97,8 +98,8 @@ if errorlevel 1 (
 )
 copy /Y "%PDFIUM%\bin\pdfium.dll" "%OUT%\pdfium.dll" >nul
 cl /LD /O2 /std:c11 /nologo /W3 ^
-    /I"%SHARED%" /I"%PDFIUM%\include" /I"%JAVA_HOME%\include" /I"%JAVA_HOME%\include\win32" ^
-    "%SHARED%\pdfium_jni_generated.c" "%SHARED%\pdfium_jni.c" ^
+    /I"%SHARED%" /I"%NATIVE_COMMON%" /I"%PDFIUM%\include" /I"%JAVA_HOME%\include" /I"%JAVA_HOME%\include\win32" ^
+    "%SHARED%\pdfium_jni_generated.c" "%SHARED%\pdfium_jni.c" "%SHARED%\pdfium_callbacks_generated.c" ^
     /Fo"%OUT%\\" /Fe:"%OUT%\nucleus_pdfium.dll" ^
     /link "%PDFIUM%\lib\pdfium.dll.lib" /DELAYLOAD:pdfium.dll delayimp.lib
 if errorlevel 1 (

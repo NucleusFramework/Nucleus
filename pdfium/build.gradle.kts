@@ -84,6 +84,8 @@ kotlin {
         commonMain { kotlin.srcDir("src/commonMain/generated") }
         named("directMain") { kotlin.srcDir("src/directMain/generated") }
         jsMain { kotlin.srcDir("src/jsMain/generated") }
+        named("jniMain") { kotlin.srcDir("src/jniMain/generated") }
+        iosMain { kotlin.srcDir("src/iosMain/generated") }
         jvmMain {
             resources.srcDir("src/main/resources")
             dependencies {

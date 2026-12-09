@@ -36,15 +36,15 @@ public fun PdfThumbnail(
     modifier: Modifier = Modifier,
     background: Color = Color.White,
 ) {
-    var pageSize by remember(pageIndex, state.pageCount) { mutableStateOf<PageSize?>(null) }
+    var pageSize by remember(pageIndex, state.pageCount, state.documentRevision) { mutableStateOf<PageSize?>(null) }
     var bitmap by remember(pageIndex) { mutableStateOf<ImageBitmap?>(null) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
-    LaunchedEffect(pageIndex, state.pageCount) {
+    LaunchedEffect(pageIndex, state.pageCount, state.pageRevision(pageIndex)) {
         pageSize = state.pageSize(pageIndex)
     }
 
-    LaunchedEffect(pageIndex, state.pageCount, containerSize) {
+    LaunchedEffect(pageIndex, state.pageCount, containerSize, state.pageRevision(pageIndex)) {
         if (containerSize.width == 0) return@LaunchedEffect
         val ps = pageSize ?: state.pageSize(pageIndex)?.also { pageSize = it } ?: return@LaunchedEffect
         val renderW = containerSize.width.coerceIn(60, MAX_THUMBNAIL_WIDTH)

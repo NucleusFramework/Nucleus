@@ -29,7 +29,11 @@ configure<LibraryExtension> {
     compileSdk = 37
     // The default NDK of GitHub's runner images, so CI never downloads one; overridable locally.
     ndkVersion = providers.gradleProperty("nucleus.android.ndkVersion").getOrElse("27.3.13750724")
-    defaultConfig { minSdk = minSdkVersion }
+    defaultConfig {
+        minSdk = minSdkVersion
+        // The PDFium callback upcalls (PdfiumCallbackJni), which only native code calls.
+        consumerProguardFiles("consumer-rules.pro")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -85,6 +89,10 @@ abstract class CompileNucleusPdfAndroid
         @get:Internal
         abstract val includeDir: DirectoryProperty
 
+        @get:InputDirectory
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val nativeCommonDir: DirectoryProperty
+
         /** The unpacked bblanchon archive of each ABI. */
         @get:Internal
         abstract val pdfiumDirs: MapProperty<String, java.io.File>
@@ -135,6 +143,7 @@ abstract class CompileNucleusPdfAndroid
                             "-Wall",
                             "-Wno-unused-parameter",
                             "-I${includeDir.get().asFile.absolutePath}",
+                            "-I${nativeCommonDir.get().asFile.absolutePath}",
                             "-I${pdfium.resolve("include").absolutePath}",
                         ) + sources.files.map { it.absolutePath } +
                             listOf(
@@ -161,10 +170,12 @@ val compileNucleusPdf =
         sources.from(
             sharedNative.file("pdfium_jni_generated.c"),
             sharedNative.file("pdfium_jni.c"),
+            sharedNative.file("pdfium_callbacks_generated.c"),
             layout.projectDirectory.file("src/main/native/nucleus_pdfium_android.c"),
         )
         // PDFium's headers come from the ABI's archive; nothing else is included.
         includeDir.set(sharedNative)
+        nativeCommonDir.set(rootProject.layout.projectDirectory.dir("native-common"))
         pdfiumDirs.set(fetchTasks.mapValues { (_, task) -> task.flatMap { it.outputDir }.get().asFile })
         pdfiumArchives.from(fetchTasks.values)
         triples.set(abis.associate { it.abi to it.triple })

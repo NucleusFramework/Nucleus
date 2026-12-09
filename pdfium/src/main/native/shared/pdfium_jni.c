@@ -122,3 +122,43 @@ JNIEXPORT void MEMORY(nFill)(JNIEnv* env, jclass cls, jlong ptr, jint value, jin
     (void)cls;
     memset(PTR(ptr), value, (size_t)length);
 }
+
+JNIEXPORT jint MEMORY(nCLongSize)(JNIEnv* env, jclass cls) {
+    (void)env;
+    (void)cls;
+    return (jint)sizeof(unsigned long);
+}
+
+/* Typed loads and stores, through memcpy: struct fields need not be aligned for the JVM type. */
+#define ACCESSORS(jtype, ctype, get, set)                                                \
+    JNIEXPORT jtype MEMORY(get)(JNIEnv* env, jclass cls, jlong ptr) {                    \
+        (void)env;                                                                       \
+        (void)cls;                                                                       \
+        ctype value;                                                                     \
+        memcpy(&value, PTR(ptr), sizeof(value));                                         \
+        return (jtype)value;                                                             \
+    }                                                                                    \
+    JNIEXPORT void MEMORY(set)(JNIEnv* env, jclass cls, jlong ptr, jtype value) {        \
+        (void)env;                                                                       \
+        (void)cls;                                                                       \
+        ctype v = (ctype)value;                                                          \
+        memcpy(PTR(ptr), &v, sizeof(v));                                                 \
+    }
+
+ACCESSORS(jbyte, int8_t, nGetByte, nSetByte)
+ACCESSORS(jshort, int16_t, nGetShort, nSetShort)
+ACCESSORS(jlong, int64_t, nGetLong, nSetLong)
+
+JNIEXPORT void MEMORY(nSetFloat)(JNIEnv* env, jclass cls, jlong ptr, jfloat value) {
+    (void)env;
+    (void)cls;
+    float v = value;
+    memcpy(PTR(ptr), &v, sizeof(v));
+}
+
+JNIEXPORT void MEMORY(nSetDouble)(JNIEnv* env, jclass cls, jlong ptr, jdouble value) {
+    (void)env;
+    (void)cls;
+    double v = value;
+    memcpy(PTR(ptr), &v, sizeof(v));
+}
