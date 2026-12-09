@@ -34,23 +34,20 @@ internal class WindowsPlaybackEngine(
             }
         }
         val session = WindowsMediaBridge.register { id -> WindowsPlaybackSession(id, listener, videoSink) }
-        val uri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
-        val mimeType =
+        // Media Foundation picks its HLS / DASH source from the URL's extension alone (neither a
+        // source element's type nor the byte stream's content type changes it): an extensionless
+        // manifest goes through the proxy under a path that has it.
+        val manifestExtension =
             when (item.format) {
-                AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"
-                AdaptiveFormat.DASH -> "application/dash+xml"
+                AdaptiveFormat.HLS -> ".m3u8"
+                AdaptiveFormat.DASH -> ".mpd"
                 null -> null
             }
-        if (mimeType == null) {
-            WindowsMediaBridge.nOpen(session.id, uri, videoSink == null)
-        } else {
-            try {
-                WindowsMediaBridge.nOpenWithMimeType(session.id, uri, videoSink == null, mimeType)
-            } catch (_: UnsatisfiedLinkError) {
-                // An older native library can still try the URL through its usual format detection.
-                WindowsMediaBridge.nOpen(session.id, uri, videoSink == null)
-            }
-        }
+        val uri =
+            toEngineUri(
+                MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers, manifestExtension),
+            )
+        WindowsMediaBridge.nOpen(session.id, uri, videoSink == null)
         return session
     }
 }

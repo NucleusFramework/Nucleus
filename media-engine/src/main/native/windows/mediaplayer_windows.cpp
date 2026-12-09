@@ -663,48 +663,7 @@ void Session::renderLoop() {
 
 // ---- Commands --------------------------------------------------------------------------------
 
-// A single typed <source> for IMFMediaEngine::SetSourceElements. The engine retains and reads
-// this list asynchronously; the URL (including its signature) goes to the source resolver intact.
-class TypedSource final : public IMFMediaEngineSrcElements {
-public:
-    TypedSource(const std::wstring& url, const std::wstring& type) : url_(url), type_(type) {}
-
-    STDMETHODIMP QueryInterface(REFIID iid, void** out) override {
-        if (!out) return E_POINTER;
-        *out = nullptr;
-        if (iid != IID_IUnknown && iid != __uuidof(IMFMediaEngineSrcElements)) return E_NOINTERFACE;
-        *out = static_cast<IMFMediaEngineSrcElements*>(this);
-        AddRef();
-        return S_OK;
-    }
-    STDMETHODIMP_(ULONG) AddRef() override { return ++refs_; }
-    STDMETHODIMP_(ULONG) Release() override {
-        ULONG refs = --refs_;
-        if (!refs) delete this;
-        return refs;
-    }
-    STDMETHODIMP_(DWORD) GetLength() override { return 1; }
-    STDMETHODIMP GetURL(DWORD i, BSTR* out) override { return value(i, url_.c_str(), out); }
-    STDMETHODIMP GetType(DWORD i, BSTR* out) override { return value(i, type_.c_str(), out); }
-    STDMETHODIMP GetMedia(DWORD i, BSTR* out) override { return value(i, nullptr, out); }
-    STDMETHODIMP AddElement(BSTR, BSTR, BSTR) override { return E_NOTIMPL; }
-    STDMETHODIMP RemoveAllElements() override { return E_NOTIMPL; }
-
-private:
-    static HRESULT value(DWORD i, const wchar_t* text, BSTR* out) {
-        if (!out) return E_POINTER;
-        *out = nullptr;
-        if (i != 0) return E_INVALIDARG;
-        if (!text) return S_OK;
-        *out = SysAllocString(text);
-        return *out ? S_OK : E_OUTOFMEMORY;
-    }
-    std::atomic<ULONG> refs_{1};
-    const std::wstring url_, type_;
-};
-
-std::shared_ptr<Session> open(jlong id, const std::wstring& uri, bool audioOnly, const std::wstring& mimeType,
-                              std::wstring* failure, jint* kind) {
+std::shared_ptr<Session> open(jlong id, const std::wstring& uri, bool audioOnly, std::wstring* failure, jint* kind) {
     HRESULT hr = S_OK;
     auto device = acquireDevice(&hr);
     if (!device) {
@@ -755,18 +714,12 @@ std::shared_ptr<Session> open(jlong id, const std::wstring& uri, bool audioOnly,
     s->running = true;
     s->render = std::thread([s] { s->renderLoop(); });
 
+    BSTR source = SysAllocString(uri.c_str());
     {
         std::lock_guard<std::mutex> l(s->lock);
-        if (mimeType.empty()) {
-            BSTR source = SysAllocString(uri.c_str());
-            hr = source ? s->engine->SetSource(source) : E_OUTOFMEMORY;
-            SysFreeString(source);
-        } else {
-            ComPtr<IMFMediaEngineSrcElements> source;
-            source.Attach(new TypedSource(uri, mimeType));
-            hr = s->engine->SetSourceElements(source.Get());
-        }
+        hr = s->engine->SetSource(source);
     }
+    SysFreeString(source);
     TRACE("SetSource session=%lld hr=0x%08lX", static_cast<long long>(id), static_cast<unsigned long>(hr));
     if (FAILED(hr)) {
         wchar_t msg[96];
@@ -836,26 +789,17 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     return JNI_VERSION_1_8;
 }
 
-static jboolean openSession(JNIEnv* e, jlong id, jstring uri, jboolean audioOnly, jstring mimeType) {
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpen(
+    JNIEnv* e, jclass, jlong id, jstring uri, jboolean audioOnly) {
     std::wstring failure;
     jint kind = ERR_UNKNOWN;
-    auto s = open(id, fromJava(e, uri), audioOnly == JNI_TRUE, fromJava(e, mimeType), &failure, &kind);
+    auto s = open(id, fromJava(e, uri), audioOnly == JNI_TRUE, &failure, &kind);
     if (s) return JNI_TRUE;
     jstring m = utf16(e, failure);
     e->CallStaticVoidMethod(g_bridge, g_onError, id, kind, m);
     nucleus_jni_clear_exception(e);
     e->DeleteLocalRef(m);
     return JNI_FALSE;
-}
-
-JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpen(
-    JNIEnv* e, jclass, jlong id, jstring uri, jboolean audioOnly) {
-    return openSession(e, id, uri, audioOnly, nullptr);
-}
-
-JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpenWithMimeType(
-    JNIEnv* e, jclass, jlong id, jstring uri, jboolean audioOnly, jstring mimeType) {
-    return openSession(e, id, uri, audioOnly, mimeType);
 }
 
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPlay(JNIEnv*, jclass, jlong id) {
