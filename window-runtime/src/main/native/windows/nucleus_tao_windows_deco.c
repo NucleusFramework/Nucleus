@@ -1355,6 +1355,22 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBor
         SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+/* Reapply the same per-pixel alpha mode Tao requests when creating a
+ * transparent HWND. DWM can lose it when the graphics device is reset. */
+JNIEXPORT jint JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeRestoreTransparency(
+    JNIEnv *env, jclass clazz, jlong hwndLong)
+{
+    (void)env; (void)clazz;
+    HWND hwnd = (HWND)(uintptr_t)hwndLong;
+    HRGN region = CreateRectRgn(0, 0, -1, -1);
+    if (!region) return E_OUTOFMEMORY;
+    DWM_BLURBEHIND blur = { DWM_BB_ENABLE | DWM_BB_BLURREGION, TRUE, region, FALSE };
+    const HRESULT result = DwmEnableBlurBehindWindow(hwnd, &blur);
+    DeleteObject(region);
+    return (jint)result;
+}
+
 /**
  * Applies the whole window theme in one call — background brush, DWM
  * caption/border colors, immersive-dark flag, and the Windows 10 acrylic tint

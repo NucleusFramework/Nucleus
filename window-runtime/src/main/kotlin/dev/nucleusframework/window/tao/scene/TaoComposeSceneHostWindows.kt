@@ -1515,7 +1515,7 @@ internal class TaoComposeSceneHostWindows(
         if (result == NativeTaoGlBridge.EGL_CONTEXT_LOST && !graphicsDeviceLost) {
             graphicsDeviceLost = true
             TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
-                if (graphicsDeviceLost && !TaoApplication.graphicsRecoveryFailed) recoverDisplay()
+                if (graphicsDeviceLost && !recoveryPending && !TaoApplication.graphicsRecoveryFailed) recoverDisplay()
             }
         }
         return result == NativeTaoGlBridge.EGL_SUCCESS
@@ -3095,16 +3095,61 @@ internal class TaoComposeSceneHostWindows(
         // Only touched on the Tao event-loop thread, between render passes.
         private val rendererHosts = linkedSetOf<TaoComposeSceneHostWindows>()
 
+        private var recoveryPending = false
+
         private fun recoverDisplay() {
             val hosts = rendererHosts.toList()
-            val recovered = runCatching { resetRenderers(hosts) }.getOrDefault(false)
-            if (recovered) {
-                for (host in hosts) {
-                    host.graphicsDeviceLost = false
-                    host.window.requestRedraw()
-                }
+            val recreated =
+                runCatching { resetRenderers(hosts) }
+                    .onFailure {
+                        windowsHostLogger.log(java.util.logging.Level.WARNING, "Failed to rebuild EGL renderers", it)
+                    }.getOrDefault(false)
+            if (!recreated) {
+                TaoApplication.reportGraphicsDeviceLost(recovered = false)
+                return
             }
-            TaoApplication.reportGraphicsDeviceLost(recovered)
+
+            recoveryPending = true
+            finishDisplayRecovery(hosts, System.nanoTime() + TimeUnit.SECONDS.toNanos(10))
+        }
+
+        private fun finishDisplayRecovery(
+            hosts: List<TaoComposeSceneHostWindows>,
+            deadlineNanos: Long,
+        ) {
+            val liveHosts = hosts.filter { it in rendererHosts }
+            if (liveHosts.isEmpty()) {
+                recoveryPending = false
+                return
+            }
+
+            // DWM may still be restoring composition after EGL is available again.
+            val alphaFailure =
+                liveHosts
+                    .asSequence()
+                    .filter { it.fullyTransparent }
+                    .map { NativeTaoWindowsDecoBridge.nativeRestoreTransparency(it.hwnd) }
+                    .firstOrNull { it < 0 }
+            if (alphaFailure != null && System.nanoTime() < deadlineNanos) {
+                DelayScheduler.schedule({
+                    TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
+                        finishDisplayRecovery(hosts, deadlineNanos)
+                    }
+                }, 200, TimeUnit.MILLISECONDS)
+                return
+            }
+
+            recoveryPending = false
+            if (alphaFailure != null) {
+                windowsHostLogger.warning("Failed to restore DWM transparency: 0x" + alphaFailure.toUInt().toString(16))
+                TaoApplication.reportGraphicsDeviceLost(recovered = false)
+                return
+            }
+            for (host in liveHosts) {
+                host.graphicsDeviceLost = false
+                host.window.requestRedraw()
+            }
+            TaoApplication.reportGraphicsDeviceLost(recovered = true)
         }
 
         private fun resetRenderers(hosts: List<TaoComposeSceneHostWindows>): Boolean {

@@ -31,7 +31,7 @@ import kotlin.random.Random
 internal fun NucleusApplicationScope.GraphicsRecoveryWindows() {
     RecoveryWindow("Recovery A", WindowPosition(100.dp, 100.dp), Color(0xFF2060C0))
     RecoveryWindow("Recovery B", WindowPosition(540.dp, 100.dp), Color(0xFF167D63))
-    RecoveryWindow("Recovery Floating", WindowPosition(300.dp, 340.dp), Color(0xFFC33C5D), floating = true)
+    RecoveryWindow("Recovery Floating", WindowPosition(300.dp, 160.dp), Color(0xFFC33C5D), floating = true)
 }
 
 @Composable
