@@ -86,6 +86,8 @@ internal class WindowsNativeViewBlendingOverlay(
     /** Flat x,y,w,h snapshot of [rects], rebuilt by [flushRegions]. */
     private var clipRectsFlat: FloatArray = FloatArray(0)
 
+    val isInUse: Boolean get() = attachCount > 0 || overlay != 0L
+
     fun retain() {
         if (attachCount == 0) ensureOverlay()
         attachCount++

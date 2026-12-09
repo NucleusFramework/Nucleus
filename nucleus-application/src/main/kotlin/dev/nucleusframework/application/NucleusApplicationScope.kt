@@ -83,10 +83,11 @@ public sealed interface NucleusApplicationScope : ComposeApplicationScope {
 
     /**
      * Replaces the application's listener for a graphics device loss reported by
-     * the window backend. The first loss is delivered once on the Tao event-loop
-     * thread, even when the application has no open windows.
+     * the window backend. The listener receives the result of the recovery attempt
+     * on the Tao event-loop thread, even when the application has no open windows.
      */
-    public fun onGraphicsDeviceLost(block: () -> Unit): Unit = TaoApplication.onGraphicsDeviceLost(block)
+    public fun onGraphicsDeviceLost(block: (recovered: Boolean) -> Unit): Unit =
+        TaoApplication.onGraphicsDeviceLost(block)
 
     /**
      * Registers [block] for "the UI is responding again" — Electron's

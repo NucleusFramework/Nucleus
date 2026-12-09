@@ -77,6 +77,10 @@ internal object NativeTaoGlBridge {
     @JvmStatic
     external fun nativeEglGetProcFn(): Long
 
+    /** Retires the supplied attachments after fully terminating their shared display. */
+    @JvmStatic
+    external fun nativeResetDisplay(attachments: LongArray): Boolean
+
     @JvmStatic
     external fun nativeDetach(handle: Long)
 

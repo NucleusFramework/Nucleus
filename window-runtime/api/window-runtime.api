@@ -1163,7 +1163,7 @@ public final class dev/nucleusframework/window/tao/TaoApplication {
 	public final fun exit ()V
 	public final fun expectUnresponsive (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public final fun isQuitting ()Z
-	public final fun onGraphicsDeviceLost (Lkotlin/jvm/functions/Function0;)V
+	public final fun onGraphicsDeviceLost (Lkotlin/jvm/functions/Function1;)V
 	public final fun onResponsive (Lkotlin/jvm/functions/Function0;)V
 	public final fun onUnresponsive (Lkotlin/jvm/functions/Function0;)V
 	public final fun openWindow (Ljava/lang/String;DDZZZZLdev/nucleusframework/window/tao/TaoWindow;ZZZZZ)Ldev/nucleusframework/window/tao/TaoWindow;

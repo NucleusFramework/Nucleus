@@ -115,6 +115,8 @@ static PFNEGLGETPROCADDRESSPROC        pEglGetProcAddress        = NULL;
 static PFNEGLGETPLATFORMDISPLAYEXTPROC pEglGetPlatformDisplayEXT = NULL;
 static PFNEGLGETDISPLAYPROC            pEglGetDisplay            = NULL;
 static PFNEGLINITIALIZEPROC            pEglInitialize            = NULL;
+static PFNEGLTERMINATEPROC             pEglTerminate             = NULL;
+static PFNEGLRELEASETHREADPROC         pEglReleaseThread         = NULL;
 static PFNEGLBINDAPIPROC               pEglBindAPI               = NULL;
 static PFNEGLCHOOSECONFIGPROC          pEglChooseConfig          = NULL;
 static PFNEGLCREATEWINDOWSURFACEPROC   pEglCreateWindowSurface   = NULL;
@@ -186,6 +188,8 @@ static void loadEgl(void) {
 
     pEglGetError            = (PFNEGLGETERRORPROC)            GetProcAddress(sLibEGL, "eglGetError");
     pEglGetProcAddress      = (PFNEGLGETPROCADDRESSPROC)      GetProcAddress(sLibEGL, "eglGetProcAddress");
+    pEglTerminate          = (PFNEGLTERMINATEPROC)         GetProcAddress(sLibEGL, "eglTerminate");
+    pEglReleaseThread      = (PFNEGLRELEASETHREADPROC)     GetProcAddress(sLibEGL, "eglReleaseThread");
     pEglGetDisplay          = (PFNEGLGETDISPLAYPROC)          GetProcAddress(sLibEGL, "eglGetDisplay");
     pEglInitialize          = (PFNEGLINITIALIZEPROC)          GetProcAddress(sLibEGL, "eglInitialize");
     pEglBindAPI             = (PFNEGLBINDAPIPROC)             GetProcAddress(sLibEGL, "eglBindAPI");
@@ -994,6 +998,56 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeDetach(
      * context (a DecoratedDialog detaching must not wipe the main
      * window's). */
     unregisterHostEgl(hostHwnd);
+}
+
+/* Recovery runs between frames on the Tao event-loop thread. Refuse to
+ * terminate a display still borrowed by an ownerless panel or an unknown host. */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
+    JNIEnv *env, jclass clazz, jlongArray handles)
+{
+    (void)clazz;
+    const jsize size = (*env)->GetArrayLength(env, handles);
+    if (size == 0 || sHeadlessEglContext != EGL_NO_CONTEXT || !pEglTerminate || !pEglReleaseThread) {
+        return JNI_FALSE;
+    }
+
+    jlong *values = (*env)->GetLongArrayElements(env, handles, NULL);
+    if (!values) return JNI_FALSE;
+    GlAttachment *first = (GlAttachment *)(uintptr_t)values[0];
+    EGLDisplay display = first->eglDisplay;
+    jboolean recovered = JNI_FALSE;
+    jsize registered = 0;
+    for (HostEglEntry *entry = sHostEglList; entry; entry = entry->next) {
+        if (entry->dpy != display) goto done;
+        ++registered;
+    }
+    if (registered != size) goto done;
+    for (jsize i = 0; i < size; ++i) {
+        GlAttachment *att = (GlAttachment *)(uintptr_t)values[i];
+        if (att->eglDisplay != display) goto done;
+    }
+
+    /* Even if unbind is rejected on a lost display, release the thread's
+     * EGL state before attempting to terminate the display. */
+    pEglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (!pEglReleaseThread() || !pEglTerminate(display)) goto done;
+
+    for (jsize i = 0; i < size; ++i) {
+        GlAttachment *att = (GlAttachment *)(uintptr_t)values[i];
+        if (att->mirror) {
+            trackMirrored(att, FALSE);
+            nucleus_tao_mirror_destroy(att->mirror);
+        }
+        unregisterHostEgl(att->hwnd);
+        if (IsWindow(att->surfaceHwnd)) DestroyWindow(att->surfaceHwnd);
+        HeapFree(GetProcessHeap(), 0, att);
+    }
+    recovered = JNI_TRUE;
+
+done:
+    (*env)->ReleaseLongArrayElements(env, handles, values, JNI_ABORT);
+    return recovered;
 }
 
 JNIEXPORT jint JNICALL

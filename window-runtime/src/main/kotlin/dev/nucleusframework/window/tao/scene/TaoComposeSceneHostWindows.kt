@@ -497,46 +497,7 @@ internal class TaoComposeSceneHostWindows(
 
         installChrome()
 
-        // ANGLE/D3D11 (WARP-capable on RDP/VMs) is the only Windows backend.
-        // Skia needs an EGL-assembled GL interface — the default makeGL()
-        // resolves entry points via WGL/opengl32 and fails under ANGLE.
-        val handle = NativeTaoGlBridge.nativeAttach(hwnd)
-        require(handle != 0L) {
-            "Failed to create ANGLE render context for HWND " +
-                "(libEGL/libGLESv2 missing or Direct3D 11 unavailable)"
-        }
-        NativeTaoWindowsDirectManipulationBridge.nativeBindInputWindow(
-            window.handle,
-            NativeTaoGlBridge.nativeRenderSurfaceHandle(handle),
-        )
-        val ctx =
-            try {
-                val intf = GLAssembledInterface.createFromNativePointers(0L, NativeTaoGlBridge.nativeEglGetProcFn())
-                DirectContext.makeGLWithInterface(intf)
-            } catch (_: RuntimeException) {
-                null
-            }
-        attachmentHandle = handle
-        syncMirror()
-        directContext =
-            (ctx ?: error("Failed to create Skia DirectContext on the ANGLE ES context")).also {
-                // Anchor the GPU resource cache budget. Each frame wraps the
-                // default framebuffer in a fresh BackendRenderTarget + Surface,
-                // and Skia allocates a stencil/scratch attachment sized to the
-                // current window for it; during a border drag every new window
-                // size mints scratch no later frame reuses.
-                //
-                // This write is a no-op at the current value — Ganesh's own
-                // default is the same 256 MiB (measured) — and it does NOT, as
-                // this comment used to claim, "force purgeAsNeeded on each
-                // flush": Skia purges to fit its budget whether or not we set
-                // one. What actually reclaims the drag's scratch is the purge,
-                // in onResized and onResizeLoopChanged. Keep the write anyway:
-                // it is the value the limit-toggle restores and the one place
-                // to change if the hosts ever run below Skia's default.
-                it.resourceCacheLimit = GPU_RESOURCE_CACHE_LIMIT_BYTES
-            }
-        attachedHostCount.incrementAndGet()
+        attachRenderer()
 
         @OptIn(ExperimentalComposeUiApi::class)
         val dndManager =
@@ -647,6 +608,50 @@ internal class TaoComposeSceneHostWindows(
             if (focused) onOwnerFocusGained() else onOwnerFocusLost()
         }
         architectureComponents.onAttached(focused = window.isFocused, minimized = window.isMinimized)
+    }
+
+    private fun attachRenderer() {
+        // ANGLE/D3D11 (WARP-capable on RDP/VMs) is the only Windows backend.
+        // Skia needs an EGL-assembled GL interface — the default makeGL()
+        // resolves entry points via WGL/opengl32 and fails under ANGLE.
+        val handle = NativeTaoGlBridge.nativeAttach(hwnd)
+        require(handle != 0L) {
+            "Failed to create ANGLE render context for HWND " +
+                "(libEGL/libGLESv2 missing or Direct3D 11 unavailable)"
+        }
+        NativeTaoWindowsDirectManipulationBridge.nativeBindInputWindow(
+            window.handle,
+            NativeTaoGlBridge.nativeRenderSurfaceHandle(handle),
+        )
+        val ctx =
+            try {
+                val intf = GLAssembledInterface.createFromNativePointers(0L, NativeTaoGlBridge.nativeEglGetProcFn())
+                DirectContext.makeGLWithInterface(intf)
+            } catch (_: RuntimeException) {
+                null
+            }
+        attachmentHandle = handle
+        syncMirror()
+        directContext =
+            (ctx ?: error("Failed to create Skia DirectContext on the ANGLE ES context")).also {
+                // Anchor the GPU resource cache budget. Each frame wraps the
+                // default framebuffer in a fresh BackendRenderTarget + Surface,
+                // and Skia allocates a stencil/scratch attachment sized to the
+                // current window for it; during a border drag every new window
+                // size mints scratch no later frame reuses.
+                //
+                // This write is a no-op at the current value — Ganesh's own
+                // default is the same 256 MiB (measured) — and it does NOT, as
+                // this comment used to claim, "force purgeAsNeeded on each
+                // flush": Skia purges to fit its budget whether or not we set
+                // one. What actually reclaims the drag's scratch is the purge,
+                // in onResized and onResizeLoopChanged. Keep the write anyway:
+                // it is the value the limit-toggle restores and the one place
+                // to change if the hosts ever run below Skia's default.
+                it.resourceCacheLimit = GPU_RESOURCE_CACHE_LIMIT_BYTES
+            }
+        rendererHosts.add(this)
+        attachedHostCount.incrementAndGet()
     }
 
     private fun onOwnerFocusLost() {
@@ -1507,7 +1512,9 @@ internal class TaoComposeSceneHostWindows(
     private fun acceptEglResult(result: Int): Boolean {
         if (result == NativeTaoGlBridge.EGL_CONTEXT_LOST && !graphicsDeviceLost) {
             graphicsDeviceLost = true
-            TaoMainDispatcher.dispatch(EmptyCoroutineContext) { TaoApplication.reportGraphicsDeviceLost() }
+            TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
+                if (graphicsDeviceLost && !TaoApplication.graphicsRecoveryFailed) recoverDisplay()
+            }
         }
         return result == NativeTaoGlBridge.EGL_SUCCESS
     }
@@ -3035,6 +3042,38 @@ internal class TaoComposeSceneHostWindows(
         sceneBundle = null
         // After the composition is gone, so no onDispose meets a cleared view model.
         architectureComponents.onDetached()
+        detachRenderer()
+        if (hwnd != 0L) {
+            if (dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge.isLoaded) {
+                dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge
+                    .nativeRevoke(hwnd)
+            }
+            NativeTaoWindowsDecoBridge.nativeUninstallDecoration(hwnd)
+            hwnd = 0L
+        }
+    }
+
+    private fun canRebuildRenderer(): Boolean {
+        val context = directContext ?: return false
+        return attachmentHandle != 0L &&
+            popupRenderers.isEmpty() &&
+            liveNativePopupLayers.isEmpty() &&
+            !nativeViewBlending.isInUse &&
+            !hasWindowsTextureImports(context)
+    }
+
+    private fun rebuildRenderer() {
+        mirrorWanted = false
+        mirrorEnabled = false
+        attachRenderer()
+        NativeTaoGlBridge.nativeResize(attachmentHandle, widthPx, heightPx, scale)
+        publishWindowsTextureHost()
+        fullRepaintPending = true
+        forcePresentOnce = true
+    }
+
+    private fun detachRenderer() {
+        rendererHosts.remove(this)
         if (directContext != null) {
             // Belt for TextureView imports a leaked composition may still hold:
             // scene.close() above released the leases of every live one. They
@@ -3049,17 +3088,50 @@ internal class TaoComposeSceneHostWindows(
             NativeTaoGlBridge.nativeDetach(attachmentHandle)
             attachmentHandle = 0L
         }
-        if (hwnd != 0L) {
-            if (dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge.isLoaded) {
-                dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge
-                    .nativeRevoke(hwnd)
-            }
-            NativeTaoWindowsDecoBridge.nativeUninstallDecoration(hwnd)
-            hwnd = 0L
-        }
     }
 
     internal companion object {
+        // Only touched on the Tao event-loop thread, between render passes.
+        private val rendererHosts = linkedSetOf<TaoComposeSceneHostWindows>()
+
+        private fun recoverDisplay() {
+            val hosts = rendererHosts.toList()
+            val recovered = runCatching { resetRenderers(hosts) }.getOrDefault(false)
+            if (recovered) {
+                for (host in hosts) {
+                    host.graphicsDeviceLost = false
+                    host.window.requestRedraw()
+                }
+            }
+            TaoApplication.reportGraphicsDeviceLost(recovered)
+        }
+
+        private fun resetRenderers(hosts: List<TaoComposeSceneHostWindows>): Boolean {
+            if (hosts.isEmpty() || hosts.any { !it.canRebuildRenderer() }) return false
+
+            val handles = hosts.map { it.attachmentHandle }.toLongArray()
+            for (host in hosts) {
+                host.graphicsDeviceLost = true
+                host.directContext?.abandon()
+            }
+            var retired = false
+            try {
+                for (host in hosts) host.attachmentHandle = 0L
+                retired = NativeTaoGlBridge.nativeResetDisplay(handles)
+                if (!retired) return false
+            } finally {
+                if (!retired) {
+                    for ((index, host) in hosts.withIndex()) {
+                        host.attachmentHandle = handles[index]
+                    }
+                }
+            }
+
+            for (host in hosts) host.detachRenderer()
+            for (host in hosts) host.rebuildRenderer()
+            return true
+        }
+
         /** Delay of the confirmation present after a show — see [attach]. */
         private const val SHOW_CONFIRM_PRESENT_MILLIS = 100L
 

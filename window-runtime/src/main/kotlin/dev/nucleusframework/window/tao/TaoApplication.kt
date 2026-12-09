@@ -672,42 +672,44 @@ public object TaoApplication {
         }
     }
 
-    private enum class GraphicsDeviceLoss {
-        None,
-        Pending,
-        Delivered,
-    }
-
-    private var graphicsDeviceLoss = GraphicsDeviceLoss.None
-    private var graphicsDeviceLostHandler: (() -> Unit)? = null
+    private var pendingGraphicsRecovery: Boolean? = null
+    internal var graphicsRecoveryFailed = false
+        private set
+    private var graphicsDeviceLostHandler: ((Boolean) -> Unit)? = null
 
     /**
-     * Replaces the application-wide graphics device loss listener. The first
-     * loss is delivered at most once per run, even with no open windows.
-     * A loss reported before registration is delivered when the listener is set.
+     * Replaces the application-wide graphics device loss listener. The argument is true when the renderer recovered.
+     * A completed recovery attempt recorded before registration is delivered when the listener is set.
      * Call this on the Tao event-loop thread. The listener runs on that thread.
      */
-    public fun onGraphicsDeviceLost(listener: () -> Unit) {
+    public fun onGraphicsDeviceLost(listener: (recovered: Boolean) -> Unit) {
         graphicsDeviceLostHandler = listener
         deliverGraphicsDeviceLoss()
     }
 
-    /** Called on the Tao event-loop thread, outside the failing render pass. */
-    internal fun reportGraphicsDeviceLost() {
-        if (graphicsDeviceLoss != GraphicsDeviceLoss.None) return
-        graphicsDeviceLoss = GraphicsDeviceLoss.Pending
+    /**
+     * Platform backends report the result once per device loss, on the Tao event loop outside the failing render pass.
+     * The Linux EGL backend can call this after detecting context loss and attempting to rebuild its renderers.
+     * Report true once rendering can resume, or false if recovery failed.
+     */
+    internal fun reportGraphicsDeviceLost(recovered: Boolean) {
+        // Further reports after a failure still refer to the same lost device.
+        if (graphicsRecoveryFailed) return
+        graphicsRecoveryFailed = !recovered
+        pendingGraphicsRecovery = recovered
         deliverGraphicsDeviceLoss()
     }
 
     private fun deliverGraphicsDeviceLoss() {
-        if (graphicsDeviceLoss != GraphicsDeviceLoss.Pending) return
+        val recovered = pendingGraphicsRecovery ?: return
         val handler = graphicsDeviceLostHandler ?: return
-        graphicsDeviceLoss = GraphicsDeviceLoss.Delivered
-        notify(handler, "graphics device lost")
+        pendingGraphicsRecovery = null
+        notify({ handler(recovered) }, "graphics device lost")
     }
 
     internal fun resetGraphicsDeviceLoss() {
-        graphicsDeviceLoss = GraphicsDeviceLoss.None
+        pendingGraphicsRecovery = null
+        graphicsRecoveryFailed = false
         graphicsDeviceLostHandler = null
     }
 

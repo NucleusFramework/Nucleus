@@ -101,6 +101,9 @@ public object TaoSceneTestBattery {
         runGraphicsDeviceLossTest("a loss reported before registration is delivered on registration") {
             `a loss reported before registration is delivered on registration`()
         }
+        runGraphicsDeviceLossTest("a recovered device can report another loss") {
+            `a recovered device can report another loss`()
+        }
         runGraphicsDeviceLossTest("a new run clears both the listener and the deduplication state") {
             `a new run clears both the listener and the deduplication state`()
         }
