@@ -5,6 +5,7 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -54,11 +55,10 @@ class TaoDirectManipulationWireDriftTest {
 
     @Test
     fun `GraalVM metadata keeps the callback reachable on both callback types`() {
+        // Generated from @NativeImageAccess into the main resources (generateReachabilityMetadata).
+        val path = "META-INF/native-image/dev.nucleusframework/nucleus.window-runtime/reachability-metadata.json"
         val metadata =
-            sourceFile(
-                "src/main/resources/META-INF/native-image/dev.nucleusframework/" +
-                    "nucleus.window-runtime/reachability-metadata.json",
-            ).readText()
+            assertNotNull(javaClass.classLoader.getResource(path), "$path not on the test classpath").readText()
         val entries = METADATA_ENTRY.findAll(metadata).map { it.groupValues[1].filterNot(Char::isWhitespace) }.toList()
         assertEquals(2, entries.size, "onDirectManipulation must be listed for EventCallback and EventDispatcher")
         entries.forEach {
