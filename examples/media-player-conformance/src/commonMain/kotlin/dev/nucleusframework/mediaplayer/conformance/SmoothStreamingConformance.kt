@@ -23,13 +23,13 @@ internal val smoothScenarios: List<PlayerConformance.Scenario> =
         },
     )
 
-private const val SMOOTH = "smooth.ism/Manifest"
+internal const val SMOOTH = "smooth.ism/Manifest"
 
 // smooth.ism whose second video fragment does not exist.
 private const val SMOOTH_BROKEN = "smooth-broken.ism/Manifest"
 
 /** Media Foundation and AVFoundation have no Smooth Streaming source. */
-private val ConformanceHost.playsSmoothStreaming: Boolean
+internal val ConformanceHost.playsSmoothStreaming: Boolean
     get() = platform != "windows" && platform != "macos" && !platform.startsWith("ios")
 
 private suspend fun Conformance.ifSmooth(block: suspend Conformance.() -> Unit) {
@@ -42,7 +42,7 @@ private suspend fun Conformance.ifSmooth(block: suspend Conformance.() -> Unit) 
  * sink only gets a GAP event from 0, so no frame is shown after any seek. Playback from the start,
  * the end and errors follow the contract on Linux.
  */
-private val ConformanceHost.seeksSmoothStreaming: Boolean get() = platform != "linux"
+internal val ConformanceHost.seeksSmoothStreaming: Boolean get() = platform != "linux"
 
 private suspend fun Conformance.ifSmoothSeeks(block: suspend Conformance.() -> Unit) =
     ifSmooth {
@@ -58,7 +58,7 @@ private suspend fun Conformance.ifSmoothSeeks(block: suspend Conformance.() -> U
  * seek target: until playback has shown the frame interval, a paused seek between two frame starts
  * shows the next frame on Android. Every frame start still lands exactly.
  */
-private val ConformanceHost.needsFrameRateForSeeks: Boolean get() = platform.startsWith("android")
+internal val ConformanceHost.needsFrameRateForSeeks: Boolean get() = platform.startsWith("android")
 
 private suspend fun Conformance.smoothSeekFrameExact() {
     if (host.needsFrameRateForSeeks) {

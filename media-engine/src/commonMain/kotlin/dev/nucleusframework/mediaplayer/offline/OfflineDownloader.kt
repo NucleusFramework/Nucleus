@@ -5,6 +5,12 @@ package dev.nucleusframework.mediaplayer.offline
  * gets its own space; [save] / [saveText] write a name within it.
  */
 internal interface OfflineStore {
+    /**
+     * The absolute path the stored names are served under (`/<id>/`): a DASH or Smooth Streaming
+     * manifest's absolute references are rewritten to it.
+     */
+    val root: String
+
     /** The text at [url] (a playlist), fetched with [headers]; throws on an HTTP error. */
     suspend fun fetchText(
         url: String,
@@ -29,13 +35,18 @@ internal interface OfflineStore {
     )
 }
 
-/** The name a stored media plays from: [ENTRY_PLAYLIST] for an HLS stream, else `media<ext>`. */
+/**
+ * The name a stored media plays from: [ENTRY_PLAYLIST] for an HLS stream, the manifest's
+ * [storedNameOf] for DASH and Smooth Streaming (under [STREAM_PREFIX]), else `media<ext>`.
+ */
 internal const val ENTRY_PLAYLIST: String = "index.m3u8"
 
 /**
  * Downloads [uri] into [store]: a file as one entry, an HLS playlist with everything it
  * references, each playlist rewritten to the local names (`p<n>.m3u8`, `r<n><ext>`) so the stored
- * copy plays from its own space. [onProgress] gets the bytes stored so far. Returns the entry name.
+ * copy plays from its own space, a DASH or Smooth Streaming manifest with every segment of every
+ * representation under the names its URLs mirror ([storedNameOf]). [onProgress] gets the bytes
+ * stored so far. Returns the entry name.
  */
 internal suspend fun downloadMedia(
     uri: String,
@@ -43,7 +54,7 @@ internal suspend fun downloadMedia(
     store: OfflineStore,
     onProgress: (Long) -> Unit,
 ): String {
-    require(!isUnstorableStream(uri)) { "DASH and Smooth Streaming downloads need Media3 (Android only)" }
+    if (isAdaptiveManifest(uri)) return downloadAdaptive(uri, headers, store, onProgress)
     if (!isHlsPlaylist(uri)) {
         val name = "media${extensionOf(uri)}"
         store.save(uri, headers, name, onProgress)
@@ -77,10 +88,27 @@ internal suspend fun downloadMedia(
     return ENTRY_PLAYLIST
 }
 
-/** A DASH or Smooth Streaming manifest: its segments are not crawled by our downloader. */
-internal fun isUnstorableStream(uri: String): Boolean {
-    val path = pathOf(uri).lowercase()
-    return path.endsWith(".mpd") || Regex(""".*\.isml?(/manifest(\(.+\))?)?""").matches(path)
+/** A DASH or Smooth Streaming manifest (by its URI). */
+internal fun isAdaptiveManifest(uri: String): Boolean = isDashManifest(uri) || isSmoothManifest(uri)
+
+// The manifest is stored last, rewritten, so a stream whose segments failed has no entry.
+private suspend fun downloadAdaptive(
+    uri: String,
+    headers: Map<String, String>,
+    store: OfflineStore,
+    onProgress: (Long) -> Unit,
+): String {
+    val text = store.fetchText(uri, headers)
+    val manifest = if (isDashManifest(uri)) DashManifests.read(text, uri) else SmoothManifests.read(text, uri)
+    var stored = 0L
+    for (url in manifest.resources) {
+        val before = stored
+        stored += store.save(url, headers, storedNameOf(url)) { onProgress(before + it) }
+        onProgress(stored)
+    }
+    val entry = storedNameOf(uri)
+    store.saveText(entry, rewriteManifest(text, uri, store.root))
+    return entry
 }
 
 /** Whether [uri] names an HLS playlist (by its extension). */
@@ -97,7 +125,7 @@ internal fun extensionOf(url: String): String {
 private const val MAX_EXTENSION = 6
 private const val SCHEME_SEPARATOR = "://"
 
-private fun pathOf(url: String): String = url.substringBefore('#').substringBefore('?')
+internal fun pathOf(url: String): String = url.substringBefore('#').substringBefore('?')
 
 /** [ref] resolved against [base] as a browser would (RFC 3986 for the cases playlists use). */
 internal fun resolveUrl(

@@ -8,6 +8,7 @@ import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.subtitle.StyledCueCodec
+import dev.nucleusframework.mediaplayer.web.WebOffline
 import dev.nucleusframework.mediaplayer.web.WebStream
 import dev.nucleusframework.mediaplayer.web.WebStreamEvents
 import dev.nucleusframework.mediaplayer.web.WebStreamingPlayer
@@ -64,6 +65,8 @@ private class DashJsStream(
             uri,
             headers.entries.joinToString("\n") { "${it.key}\t${it.value}" },
             smoothStreaming,
+            offlineOrigin = WebOffline.ORIGIN,
+            offlineCache = WebOffline.CACHE,
             onAttached = { instance ->
                 when {
                     released -> instance?.let(::resetDash)
@@ -162,7 +165,11 @@ private const val KIND_CODEC = 3
 /**
  * Loads dash.js (on first use, its MSS plugin first when [mss]: the player finds it on the
  * global `dashjs` object at `initialize`) and plays [url] in [video] through it, handing the player to
- * [onAttached]; null when the browser has no MSE or dash.js cannot load. Any HTTP 4xx answer, or
+ * [onAttached]; null when the browser has no MSE or dash.js cannot load. A request under
+ * [offlineOrigin] (a stream stored by `MediaDownloads`) is answered from Cache Storage
+ * [offlineCache]: an object URL of the stored copy (its byte range sliced here), the response's URL
+ * set back to the requested one so dash.js resolves the manifest's relative references against it.
+ * Any HTTP 4xx answer, or
  * an error dash.js gives up on, goes to [onFatal]: an HTTP error status or an unusable manifest
  * means the source (1), no answer the network (2), media the browser cannot append or decode the
  * codec (3), anything else unknown (4).
@@ -173,6 +180,8 @@ private fun loadDash(
     url: String,
     headers: String,
     mss: Boolean,
+    offlineOrigin: String,
+    offlineCache: String,
     onAttached: (JsAny?) -> Unit,
     onTracks: (String) -> Unit,
     onCues: (String) -> Unit,
@@ -201,14 +210,44 @@ private fun loadDash(
             // Subtitles are loaded but not drawn by the browser (the element is not in the page):
             // their cues go to Compose. Off until one is selected, as everywhere.
             player.updateSettings({ streaming: { text: { defaultEnabled: false } } });
+            // A stored stream: its keys are URLs under the offline origin, the query folded in.
+            var offline = offlineOrigin + '/';
+            var storedKey = function (url) {
+                var q = url.indexOf('?');
+                if (q < 0) return url;
+                return url.substring(0, q) + '%3F' + url.substring(q + 1).replace(/\//g, '%2F').replace(/\?/g, '%3F');
+            };
             // The request headers (one "name<TAB>value" per line) on every request: manifest, segments.
             player.addRequestInterceptor(function (request) {
                 request.headers = request.headers || {};
+                if (request.url && request.url.indexOf(offline) === 0) {
+                    var range = /bytes=(\d+)-(\d*)/.exec(request.headers['Range'] || '');
+                    return caches.open(offlineCache).then(function (c) { return c.match(storedKey(request.url)); })
+                        .then(function (r) {
+                            if (!r) return request;
+                            return r.blob().then(function (b) {
+                                if (range) {
+                                    b = b.slice(Number(range[1]), range[2] ? Number(range[2]) + 1 : b.size);
+                                    delete request.headers['Range'];
+                                }
+                                request.customData = request.customData || {};
+                                request.customData.nucleusStoredUrl = request.url;
+                                request.url = URL.createObjectURL(b);
+                                return request;
+                            });
+                        }, function () { return request; });
+                }
                 extra.forEach(function (h) { request.headers[h[0]] = h[1]; });
                 return Promise.resolve(request);
             });
             // An HTTP 4xx is final, as on every other engine: dash.js would retry it.
             player.addResponseInterceptor(function (response) {
+                var stored = response && response.request && response.request.customData
+                    && response.request.customData.nucleusStoredUrl;
+                if (stored) {
+                    URL.revokeObjectURL(response.request.url);
+                    response.url = stored;
+                }
                 var status = response && response.status;
                 if (status >= 400 && status < 500) fail(1, status, 'HTTP ' + (response.request && response.request.url));
                 return Promise.resolve(response);

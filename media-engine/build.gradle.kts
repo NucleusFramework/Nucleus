@@ -117,8 +117,9 @@ tasks
             it.name == "checkComposeUiTestConfigurationForJs"
     }.configureEach { enabled = false }
 
-// The demuxers (`demux/`) are ported from AndroidX Media3's extractors (Apache-2.0): its notice
-// travels with the binaries — see THIRD_PARTY_NOTICES.md §12.
+// The demuxers (`demux/`), the subtitle parsers (`subtitle/`) and the DASH / Smooth Streaming
+// download crawler are ported from AndroidX Media3 (Apache-2.0): its notice travels with the
+// binaries — see THIRD_PARTY_NOTICES.md §12.
 tasks.named<Jar>("jvmJar") {
     metaInf {
         from(rootProject.file("THIRD_PARTY_NOTICES.md"))
