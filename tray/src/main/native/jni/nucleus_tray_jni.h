@@ -6,130 +6,97 @@
 #define NUCLEUS_TRAY_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.tray.internal.linux.LinuxNativeBridge */
-
-/* nativeCreate(Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeCreate(JNIEnv *, jclass, jstring);
-
-/* nativeDebugLiveTrays()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeDebugLiveTrays(JNIEnv *, jclass);
-
-/* nativeDispose(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeDispose(JNIEnv *, jclass, jlong);
-
-/* nativeSubmit(JLjava/lang/String;Ljava/lang/String;Ldev/nucleusframework/tray/internal/linux/LinuxNativeBridge$ClickCallback;Ljava/lang/Runnable;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[I[I[Ljava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeSubmit(JNIEnv *, jclass, jlong, jstring, jstring, jobject, jobject, jobjectArray, jobjectArray, jobjectArray, jintArray, jintArray, jintArray, jobjectArray);
 
 /* dev.nucleusframework.tray.internal.macos.MacNativeBridge */
-
-/* nativeCreateTray()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeCreateTray(JNIEnv *, jclass);
-
-/* nativeDebugCancelMenu(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDebugCancelMenu(JNIEnv *, jclass, jlong);
-
-/* nativeDebugClick(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDebugClick(JNIEnv *, jclass, jlong, jboolean);
-
-/* nativeDebugDescribe(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDebugDescribe(JNIEnv *, jclass, jlong);
-
-/* nativeDebugMainMode()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDebugMainMode(JNIEnv *, jclass);
-
-/* nativeDebugPerformItem(J[I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDebugPerformItem(JNIEnv *, jclass, jlong, jintArray);
-
-/* nativeDebugStatusItemCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDebugStatusItemCount(JNIEnv *, jclass);
-
-/* nativeDispose(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeDispose(JNIEnv *, jclass, jlong);
-
-/* nativeGetStatusItemPosition(J[I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeGetStatusItemPosition(JNIEnv *, jclass, jlong, jintArray);
-
-/* nativeGetStatusItemRegion(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeGetStatusItemRegion(JNIEnv *, jclass, jlong);
-
-/* nativeIsMenuDark()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeIsMenuDark(JNIEnv *, jclass);
-
-/* nativeSetIconsForAppearance(JLjava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeSetIconsForAppearance(JNIEnv *, jclass, jlong, jstring, jstring);
-
-/* nativeSetThemeCallback(Ldev/nucleusframework/tray/internal/macos/MacNativeBridge$ThemeChangeCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeSetThemeCallback(JNIEnv *, jclass, jobject);
-
-/* nativeSubmit(JLjava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[J[I[I[Ljava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeSubmit(JNIEnv *, jclass, jlong, jstring, jstring, jobject, jobject, jobjectArray, jobjectArray, jobjectArray, jlongArray, jintArray, jintArray, jobjectArray);
 
 /* dev.nucleusframework.tray.internal.windows.WindowsNativeBridge */
-
-/* nativeCreateMenuItems(I)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeCreateMenuItems(JNIEnv *, jclass, jint);
-
-/* nativeCreateTray(Ljava/lang/String;Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeCreateTray(JNIEnv *, jclass, jstring, jstring);
-
-/* nativeFreeMenuItems(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeFreeMenuItems(JNIEnv *, jclass, jlong);
-
-/* nativeFreeTray(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeFreeTray(JNIEnv *, jclass, jlong);
-
-/* nativeGetIdentity(J[J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeGetIdentity(JNIEnv *, jclass, jlong, jlongArray);
-
-/* nativeGetNotificationIconsPosition(J[I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeGetNotificationIconsPosition(JNIEnv *, jclass, jlong, jintArray);
-
-/* nativeGetNotificationIconsRegion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeGetNotificationIconsRegion(JNIEnv *, jclass);
-
-/* nativeInitTray(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeInitTray(JNIEnv *, jclass, jlong);
-
-/* nativePumpTray(JZ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativePumpTray(JNIEnv *, jclass, jlong, jboolean);
-
-/* nativeSetMenuItem(JILjava/lang/String;Ljava/lang/String;ZZZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetMenuItem(JNIEnv *, jclass, jlong, jint, jstring, jstring, jboolean, jboolean, jboolean);
-
-/* nativeSetMenuItemCallback(JILjava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetMenuItemCallback(JNIEnv *, jclass, jlong, jint, jobject);
-
-/* nativeSetMenuItemSubmenu(JIJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetMenuItemSubmenu(JNIEnv *, jclass, jlong, jint, jlong);
-
-/* nativeSetMenuOpenedCallback(JLjava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetMenuOpenedCallback(JNIEnv *, jclass, jlong, jobject);
-
-/* nativeSetTrayCallback(JLjava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetTrayCallback(JNIEnv *, jclass, jlong, jobject);
-
-/* nativeSetTrayIcon(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetTrayIcon(JNIEnv *, jclass, jlong, jstring);
-
-/* nativeSetTrayMenu(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetTrayMenu(JNIEnv *, jclass, jlong, jlong);
-
-/* nativeSetTrayTooltip(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeSetTrayTooltip(JNIEnv *, jclass, jlong, jstring);
-
-/* nativeUpdateTray(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeUpdateTray(JNIEnv *, jclass, jlong);
-
-/* nativeWakeTray(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeWakeTray(JNIEnv *, jclass, jlong, jboolean);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.tray.internal.linux.LinuxNativeBridge$ClickCallback.onClick(II)V */
+static inline void nucleus_call_LinuxNativeBridge_ClickCallback_onClick(JNIEnv *env, jobject receiver, jint arg0, jint arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/tray/internal/linux/LinuxNativeBridge$ClickCallback", "onClick", "(II)V", JNI_FALSE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1);
+}
+static inline void nucleus_cb_LinuxNativeBridge_ClickCallback_onClick(JavaVM *vm, jobject receiver, jint arg0, jint arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_LinuxNativeBridge_ClickCallback_onClick(env, receiver, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.tray.internal.macos.MacNativeBridge$ThemeChangeCallback.onThemeChanged(I)V */
+static inline void nucleus_call_MacNativeBridge_ThemeChangeCallback_onThemeChanged(JNIEnv *env, jobject receiver, jint arg0) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/tray/internal/macos/MacNativeBridge$ThemeChangeCallback", "onThemeChanged", "(I)V", JNI_FALSE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
+}
+static inline void nucleus_cb_MacNativeBridge_ThemeChangeCallback_onThemeChanged(JavaVM *vm, jobject receiver, jint arg0) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_MacNativeBridge_ThemeChangeCallback_onThemeChanged(env, receiver, arg0);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_TRAY_JNI_H */

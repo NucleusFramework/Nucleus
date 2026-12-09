@@ -6,39 +6,128 @@
 #define NUCLEUS_NOTIFICATION_WINDOWS_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge */
-
-/* nativeClearAllToasts()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeClearAllToasts(JNIEnv *, jclass);
-
-/* nativeGetHistory(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeGetHistory(JNIEnv *, jclass, jlong);
-
-/* nativeInitialize(Ljava/lang/String;ZLjava/lang/String;I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeInitialize(JNIEnv *, jclass, jstring, jboolean, jstring, jint);
-
-/* nativeRemoveGroupToasts(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeRemoveGroupToasts(JNIEnv *, jclass, jstring);
-
-/* nativeRemoveToast(Ljava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeRemoveToast(JNIEnv *, jclass, jstring, jstring);
-
-/* nativeShowToast(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJZ[Ljava/lang/String;[Ljava/lang/String;IJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeShowToast(JNIEnv *, jclass, jstring, jstring, jstring, jboolean, jlong, jboolean, jobjectArray, jobjectArray, jint, jlong);
-
-/* nativeUninitialize()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeUninitialize(JNIEnv *, jclass);
-
-/* nativeUpdateToast(Ljava/lang/String;Ljava/lang/String;I[Ljava/lang/String;[Ljava/lang/String;J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_windows_NativeWindowsNotificationBridge_nativeUpdateToast(JNIEnv *, jclass, jstring, jstring, jint, jobjectArray, jobjectArray, jlong);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge.onHistoryResult(J[Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)V */
+static inline void nucleus_call_NativeWindowsNotificationBridge_onHistoryResult(JNIEnv *env, jlong callbackId, jobjectArray tags, jobjectArray groups, jstring error) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/windows/NativeWindowsNotificationBridge", "onHistoryResult", "(J[Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, tags, groups, error);
+}
+static inline void nucleus_cb_NativeWindowsNotificationBridge_onHistoryResult(JavaVM *vm, jlong callbackId, jobjectArray tags, jobjectArray groups, jstring error) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsNotificationBridge_onHistoryResult(env, callbackId, tags, groups, error);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge.onToastActivated(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V */
+static inline void nucleus_call_NativeWindowsNotificationBridge_onToastActivated(JNIEnv *env, jstring tag, jstring group, jstring arguments, jobjectArray inputKeys, jobjectArray inputValues) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/windows/NativeWindowsNotificationBridge", "onToastActivated", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, tag, group, arguments, inputKeys, inputValues);
+}
+static inline void nucleus_cb_NativeWindowsNotificationBridge_onToastActivated(JavaVM *vm, jstring tag, jstring group, jstring arguments, jobjectArray inputKeys, jobjectArray inputValues) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsNotificationBridge_onToastActivated(env, tag, group, arguments, inputKeys, inputValues);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge.onToastDismissed(Ljava/lang/String;Ljava/lang/String;I)V */
+static inline void nucleus_call_NativeWindowsNotificationBridge_onToastDismissed(JNIEnv *env, jstring tag, jstring group, jint reason) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/windows/NativeWindowsNotificationBridge", "onToastDismissed", "(Ljava/lang/String;Ljava/lang/String;I)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, tag, group, reason);
+}
+static inline void nucleus_cb_NativeWindowsNotificationBridge_onToastDismissed(JavaVM *vm, jstring tag, jstring group, jint reason) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsNotificationBridge_onToastDismissed(env, tag, group, reason);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge.onToastFailed(Ljava/lang/String;Ljava/lang/String;I)V */
+static inline void nucleus_call_NativeWindowsNotificationBridge_onToastFailed(JNIEnv *env, jstring tag, jstring group, jint errorCode) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/windows/NativeWindowsNotificationBridge", "onToastFailed", "(Ljava/lang/String;Ljava/lang/String;I)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, tag, group, errorCode);
+}
+static inline void nucleus_cb_NativeWindowsNotificationBridge_onToastFailed(JavaVM *vm, jstring tag, jstring group, jint errorCode) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsNotificationBridge_onToastFailed(env, tag, group, errorCode);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge.onToastShown(JLjava/lang/String;)V */
+static inline void nucleus_call_NativeWindowsNotificationBridge_onToastShown(JNIEnv *env, jlong callbackId, jstring error) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/windows/NativeWindowsNotificationBridge", "onToastShown", "(JLjava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, error);
+}
+static inline void nucleus_cb_NativeWindowsNotificationBridge_onToastShown(JavaVM *vm, jlong callbackId, jstring error) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsNotificationBridge_onToastShown(env, callbackId, error);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.windows.NativeWindowsNotificationBridge.onToastUpdated(JLjava/lang/String;)V */
+static inline void nucleus_call_NativeWindowsNotificationBridge_onToastUpdated(JNIEnv *env, jlong callbackId, jstring error) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/windows/NativeWindowsNotificationBridge", "onToastUpdated", "(JLjava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, error);
+}
+static inline void nucleus_cb_NativeWindowsNotificationBridge_onToastUpdated(JavaVM *vm, jlong callbackId, jstring error) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsNotificationBridge_onToastUpdated(env, callbackId, error);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_NOTIFICATION_WINDOWS_JNI_H */

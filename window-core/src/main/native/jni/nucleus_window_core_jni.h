@@ -6,27 +6,69 @@
 #define NUCLEUS_WINDOW_CORE_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.window.NativeLayoutDirectionBridge */
-
-/* nativeGetButtonLayout()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_NativeLayoutDirectionBridge_nativeGetButtonLayout(JNIEnv *, jclass);
-
-/* nativeIsRTL()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_NativeLayoutDirectionBridge_nativeIsRTL(JNIEnv *, jclass);
-
-/* nativeStartButtonLayoutObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_NativeLayoutDirectionBridge_nativeStartButtonLayoutObserving(JNIEnv *, jclass);
-
-/* nativeStopButtonLayoutObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_NativeLayoutDirectionBridge_nativeStopButtonLayoutObserving(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.window.NativeLayoutDirectionBridge.nativeGetButtonLayout()Ljava/lang/String; */
+static inline jstring nucleus_call_NativeLayoutDirectionBridge_nativeGetButtonLayout(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/NativeLayoutDirectionBridge", "nativeGetButtonLayout", "()Ljava/lang/String;", JNI_TRUE)) return NULL;
+    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid);
+}
+
+/* dev.nucleusframework.window.NativeLayoutDirectionBridge.nativeIsRTL()Z */
+static inline jboolean nucleus_call_NativeLayoutDirectionBridge_nativeIsRTL(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/NativeLayoutDirectionBridge", "nativeIsRTL", "()Z", JNI_TRUE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
+}
+static inline jboolean nucleus_cb_NativeLayoutDirectionBridge_nativeIsRTL(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_NativeLayoutDirectionBridge_nativeIsRTL(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.window.NativeLayoutDirectionBridge.onButtonLayoutChanged(Ljava/lang/String;)V */
+static inline void nucleus_call_NativeLayoutDirectionBridge_onButtonLayoutChanged(JNIEnv *env, jstring layout) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/NativeLayoutDirectionBridge", "onButtonLayoutChanged", "(Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, layout);
+}
+static inline void nucleus_cb_NativeLayoutDirectionBridge_onButtonLayoutChanged(JavaVM *vm, jstring layout) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLayoutDirectionBridge_onButtonLayoutChanged(env, layout);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_WINDOW_CORE_JNI_H */

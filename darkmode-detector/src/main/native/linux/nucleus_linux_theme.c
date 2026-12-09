@@ -133,35 +133,7 @@ Java_dev_nucleusframework_darkmodedetector_linux_NativeLinuxBridge_nativeIsDark(
  * Notify the Kotlin bridge about a theme change.
  */
 static void notify_java(jboolean isDark) {
-    if (g_jvm == NULL) return;
-
-    JNIEnv *env = NULL;
-    jint attached = (*g_jvm)->GetEnv(g_jvm, (void **)&env, JNI_VERSION_1_8);
-    int didAttach = 0;
-    if (attached == JNI_EDETACHED) {
-        if ((*g_jvm)->AttachCurrentThreadAsDaemon(g_jvm, (void **)&env, NULL) != JNI_OK) {
-            return;
-        }
-        didAttach = 1;
-    } else if (attached != JNI_OK) {
-        return;
-    }
-
-    jclass bridgeClass = (*env)->FindClass(env,
-        "dev/nucleusframework/darkmodedetector/linux/NativeLinuxBridge");
-    if (bridgeClass != NULL) {
-        jmethodID method = (*env)->GetStaticMethodID(env,
-            bridgeClass, "onThemeChanged", "(Z)V");
-        if (method != NULL) {
-            (*env)->CallStaticVoidMethod(env, bridgeClass, method, isDark);
-        }
-    }
-
-    nucleus_jni_clear_exception(env);
-
-    if (didAttach) {
-        (*g_jvm)->DetachCurrentThread(g_jvm);
-    }
+    nucleus_cb_NativeLinuxBridge_onThemeChanged(g_jvm, isDark);
 }
 
 /**

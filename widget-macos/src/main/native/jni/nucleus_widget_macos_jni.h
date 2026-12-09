@@ -6,60 +6,55 @@
 #define NUCLEUS_WIDGET_MACOS_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.widget.macos.NativeWidgetKitBridge */
-
-/* nativeControlsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeControlsAvailable(JNIEnv *, jclass);
-
-/* nativeCurrentConfigurations(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeCurrentConfigurations(JNIEnv *, jclass, jint);
-
-/* nativeCurrentControls(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeCurrentControls(JNIEnv *, jclass, jint);
-
-/* nativeCurrentPushInfo(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeCurrentPushInfo(JNIEnv *, jclass, jint);
-
-/* nativeExtensionConfig()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeExtensionConfig(JNIEnv *, jclass);
-
-/* nativeInvalidateConfigurationRecommendations()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeInvalidateConfigurationRecommendations(JNIEnv *, jclass);
-
-/* nativeInvalidateRelevance(Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeInvalidateRelevance(JNIEnv *, jclass, jstring);
-
-/* nativeNotifyCancel(I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeNotifyCancel(JNIEnv *, jclass, jint);
-
-/* nativeNotifyPost(Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeNotifyPost(JNIEnv *, jclass, jstring);
-
-/* nativeNotifyRegister(Ljava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeNotifyRegister(JNIEnv *, jclass, jstring);
-
-/* nativeReloadAllControls()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeReloadAllControls(JNIEnv *, jclass);
-
-/* nativeReloadAllTimelines()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeReloadAllTimelines(JNIEnv *, jclass);
-
-/* nativeReloadControls(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeReloadControls(JNIEnv *, jclass, jstring);
-
-/* nativeReloadTimelines(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeReloadTimelines(JNIEnv *, jclass, jstring);
-
-/* nativeUserInfoKey(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_macos_NativeWidgetKitBridge_nativeUserInfoKey(JNIEnv *, jclass, jint);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.widget.macos.NativeWidgetKitBridge.onDarwinNotification(I)V */
+static inline void nucleus_call_NativeWidgetKitBridge_onDarwinNotification(JNIEnv *env, jint token) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/macos/NativeWidgetKitBridge", "onDarwinNotification", "(I)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, token);
+}
+static inline void nucleus_cb_NativeWidgetKitBridge_onDarwinNotification(JavaVM *vm, jint token) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWidgetKitBridge_onDarwinNotification(env, token);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_WIDGET_MACOS_JNI_H */

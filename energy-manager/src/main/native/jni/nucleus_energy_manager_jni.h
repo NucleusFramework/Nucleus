@@ -12,108 +12,42 @@ extern "C" {
 #endif
 
 /* dev.nucleusframework.energymanager.linux.NativeLinuxEnergyBridge */
-
-/* nativeDisableEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeDisableEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeDisableLightEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeDisableLightEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeDisableThreadEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeDisableThreadEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeEnableEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableLightEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeEnableLightEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableThreadEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeEnableThreadEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeIsAwakeActive()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeIsAwakeActive(JNIEnv *, jclass);
-
-/* nativeIsSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeIsSupported(JNIEnv *, jclass);
-
-/* nativeKeepAwake(I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeKeepAwake(JNIEnv *, jclass, jint);
-
-/* nativeQueryAwakeBackend()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeQueryAwakeBackend(JNIEnv *, jclass);
-
-/* nativeReleaseAwake()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_linux_NativeLinuxEnergyBridge_nativeReleaseAwake(JNIEnv *, jclass);
 
 /* dev.nucleusframework.energymanager.macos.NativeMacOsEnergyBridge */
-
-/* nativeDisableEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeDisableEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeDisableLightEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeDisableLightEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeDisableThreadEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeDisableThreadEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeEnableEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableLightEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeEnableLightEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableThreadEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeEnableThreadEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeIsAwakeActive()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeIsAwakeActive(JNIEnv *, jclass);
-
-/* nativeIsSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeIsSupported(JNIEnv *, jclass);
-
-/* nativeKeepAwake(I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeKeepAwake(JNIEnv *, jclass, jint);
-
-/* nativeQueryAwakeMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeQueryAwakeMode(JNIEnv *, jclass);
-
-/* nativeReleaseAwake()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_macos_NativeMacOsEnergyBridge_nativeReleaseAwake(JNIEnv *, jclass);
 
 /* dev.nucleusframework.energymanager.windows.NativeWindowsEnergyBridge */
-
-/* nativeDisableEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeDisableEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeDisableLightEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeDisableLightEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeDisableThreadEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeDisableThreadEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeEnableEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableLightEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeEnableLightEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeEnableThreadEfficiencyMode()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeEnableThreadEfficiencyMode(JNIEnv *, jclass);
-
-/* nativeIsAwakeActive()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeIsAwakeActive(JNIEnv *, jclass);
-
-/* nativeIsSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeIsSupported(JNIEnv *, jclass);
-
-/* nativeKeepAwake(I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeKeepAwake(JNIEnv *, jclass, jint);
-
-/* nativeQueryAwakeFlags()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeQueryAwakeFlags(JNIEnv *, jclass);
-
-/* nativeReleaseAwake()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_energymanager_windows_NativeWindowsEnergyBridge_nativeReleaseAwake(JNIEnv *, jclass);
 
 #ifdef __cplusplus

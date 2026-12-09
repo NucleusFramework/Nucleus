@@ -6,33 +6,78 @@
 #define NUCLEUS_NOTIFICATION_LINUX_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.notification.linux.NativeLinuxNotificationBridge */
-
-/* nativeCloseNotification(I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_linux_NativeLinuxNotificationBridge_nativeCloseNotification(JNIEnv *, jclass, jint);
-
-/* nativeGetCapabilities()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_notification_linux_NativeLinuxNotificationBridge_nativeGetCapabilities(JNIEnv *, jclass);
-
-/* nativeGetServerInformation()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_notification_linux_NativeLinuxNotificationBridge_nativeGetServerInformation(JNIEnv *, jclass);
-
-/* nativeNotify(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIIIZIIIZII[BI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_notification_linux_NativeLinuxNotificationBridge_nativeNotify(JNIEnv *, jclass, jstring, jint, jstring, jstring, jstring, jobjectArray, jobjectArray, jint, jstring, jstring, jstring, jstring, jstring, jint, jint, jint, jint, jint, jint, jboolean, jint, jint, jint, jboolean, jint, jint, jbyteArray, jint);
-
-/* nativeStartListening()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_notification_linux_NativeLinuxNotificationBridge_nativeStartListening(JNIEnv *, jclass);
-
-/* nativeStopListening()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_linux_NativeLinuxNotificationBridge_nativeStopListening(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.notification.linux.NativeLinuxNotificationBridge.onActionInvoked(ILjava/lang/String;)V */
+static inline void nucleus_call_NativeLinuxNotificationBridge_onActionInvoked(JNIEnv *env, jint arg0, jstring actionKey) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/linux/NativeLinuxNotificationBridge", "onActionInvoked", "(ILjava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, actionKey);
+}
+static inline void nucleus_cb_NativeLinuxNotificationBridge_onActionInvoked(JavaVM *vm, jint arg0, jstring actionKey) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxNotificationBridge_onActionInvoked(env, arg0, actionKey);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.linux.NativeLinuxNotificationBridge.onActivationToken(ILjava/lang/String;)V */
+static inline void nucleus_call_NativeLinuxNotificationBridge_onActivationToken(JNIEnv *env, jint arg0, jstring token) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/linux/NativeLinuxNotificationBridge", "onActivationToken", "(ILjava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, token);
+}
+static inline void nucleus_cb_NativeLinuxNotificationBridge_onActivationToken(JavaVM *vm, jint arg0, jstring token) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxNotificationBridge_onActivationToken(env, arg0, token);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.notification.linux.NativeLinuxNotificationBridge.onNotificationClosed(II)V */
+static inline void nucleus_call_NativeLinuxNotificationBridge_onNotificationClosed(JNIEnv *env, jint arg0, jint reason) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/linux/NativeLinuxNotificationBridge", "onNotificationClosed", "(II)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, reason);
+}
+static inline void nucleus_cb_NativeLinuxNotificationBridge_onNotificationClosed(JavaVM *vm, jint arg0, jint reason) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxNotificationBridge_onNotificationClosed(env, arg0, reason);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_NOTIFICATION_LINUX_JNI_H */

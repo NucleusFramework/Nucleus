@@ -6,21 +6,42 @@
 #define NUCLEUS_LAUNCHER_MACOS_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.launcher.macos.NativeMacOsDockMenuBridge */
-
-/* nativeClearDockMenu()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_launcher_macos_NativeMacOsDockMenuBridge_nativeClearDockMenu(JNIEnv *, jclass);
-
-/* nativeSetDockMenu([I[Ljava/lang/String;[Z[I[Z)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_launcher_macos_NativeMacOsDockMenuBridge_nativeSetDockMenu(JNIEnv *, jclass, jintArray, jobjectArray, jbooleanArray, jintArray, jbooleanArray);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.launcher.macos.NativeMacOsDockMenuBridge.onMenuItemClicked(I)V */
+static inline void nucleus_call_NativeMacOsDockMenuBridge_onMenuItemClicked(JNIEnv *env, jint itemId) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/launcher/macos/NativeMacOsDockMenuBridge", "onMenuItemClicked", "(I)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, itemId);
+}
+static inline void nucleus_cb_NativeMacOsDockMenuBridge_onMenuItemClicked(JavaVM *vm, jint itemId) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsDockMenuBridge_onMenuItemClicked(env, itemId);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_LAUNCHER_MACOS_JNI_H */

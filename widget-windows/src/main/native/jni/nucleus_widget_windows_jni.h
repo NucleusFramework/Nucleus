@@ -6,123 +6,247 @@
 #define NUCLEUS_WIDGET_WINDOWS_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.widget.windows.NativeWidgetBridge */
-
-/* nativeArgsGetDeferral(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeArgsGetDeferral(JNIEnv *, jclass, jlong);
-
-/* nativeArgsGetRequest(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeArgsGetRequest(JNIEnv *, jclass, jlong);
-
-/* nativeArgsGetResponse(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeArgsGetResponse(JNIEnv *, jclass, jlong);
-
-/* nativeArgsSetResponse(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeArgsSetResponse(JNIEnv *, jclass, jlong, jlong);
-
-/* nativeCommandLine()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeCommandLine(JNIEnv *, jclass);
-
-/* nativeDeferralComplete(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeDeferralComplete(JNIEnv *, jclass, jlong);
-
-/* nativeDeleteWidget(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeDeleteWidget(JNIEnv *, jclass, jstring);
-
-/* nativeGetUnsetValue()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeGetUnsetValue(JNIEnv *, jclass);
-
-/* nativeGetWidgetIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeGetWidgetIds(JNIEnv *, jclass);
-
-/* nativeGetWidgetInfo(Ljava/lang/String;)[Ljava/lang/Object; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeGetWidgetInfo(JNIEnv *, jclass, jstring);
-
-/* nativeGetWidgetInfos()[Ljava/lang/Object; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeGetWidgetInfos(JNIEnv *, jclass);
-
-/* nativeInitializeApartment()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeInitializeApartment(JNIEnv *, jclass);
-
-/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeIsAvailable(JNIEnv *, jclass);
-
-/* nativeMapClear(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapClear(JNIEnv *, jclass, jlong);
-
-/* nativeMapEntries(J)[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapEntries(JNIEnv *, jclass, jlong);
-
-/* nativeMapHasKey(JLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapHasKey(JNIEnv *, jclass, jlong, jstring);
-
-/* nativeMapInsert(JLjava/lang/String;Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapInsert(JNIEnv *, jclass, jlong, jstring, jstring);
-
-/* nativeMapLookup(JLjava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapLookup(JNIEnv *, jclass, jlong, jstring);
-
-/* nativeMapRemove(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapRemove(JNIEnv *, jclass, jlong, jstring);
-
-/* nativeMapSize(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeMapSize(JNIEnv *, jclass, jlong);
-
-/* nativeRegisterProvider(Ljava/lang/String;Ldev/nucleusframework/widget/windows/WidgetProviderDispatcher;I)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRegisterProvider(JNIEnv *, jclass, jstring, jobject, jint);
-
-/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRelease(JNIEnv *, jclass, jlong);
-
-/* nativeRequestGetContent(J)[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRequestGetContent(JNIEnv *, jclass, jlong);
-
-/* nativeRequestGetHeaders(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRequestGetHeaders(JNIEnv *, jclass, jlong);
-
-/* nativeRequestGetMethod(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRequestGetMethod(JNIEnv *, jclass, jlong);
-
-/* nativeRequestGetUri(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRequestGetUri(JNIEnv *, jclass, jlong);
-
-/* nativeRequestSetContent(J[B)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRequestSetContent(JNIEnv *, jclass, jlong, jbyteArray);
-
-/* nativeRequestSetMethod(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRequestSetMethod(JNIEnv *, jclass, jlong, jstring);
-
-/* nativeResponseCreate([BLjava/lang/String;I)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeResponseCreate(JNIEnv *, jclass, jbyteArray, jstring, jint);
-
-/* nativeResponseGetContent(J)[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeResponseGetContent(JNIEnv *, jclass, jlong);
-
-/* nativeResponseGetHeaders(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeResponseGetHeaders(JNIEnv *, jclass, jlong);
-
-/* nativeResponseGetReasonPhrase(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeResponseGetReasonPhrase(JNIEnv *, jclass, jlong);
-
-/* nativeResponseGetStatusCode(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeResponseGetStatusCode(JNIEnv *, jclass, jlong);
-
-/* nativeRevokeProvider(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeRevokeProvider(JNIEnv *, jclass, jlong);
-
-/* nativeSendMessageToContent(Ljava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeSendMessageToContent(JNIEnv *, jclass, jstring, jstring);
-
-/* nativeUpdateWidget(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_widget_windows_NativeWidgetBridge_nativeUpdateWidget(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jint, jboolean, jint);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.activate(Ljava/lang/String;Ljava/lang/String;IZ)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_activate(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "activate", "(Ljava/lang/String;Ljava/lang/String;IZ)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_activate(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_activate(env, receiver, arg0, definitionId, size, isActive);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.createWidget(Ljava/lang/String;Ljava/lang/String;IZ)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_createWidget(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "createWidget", "(Ljava/lang/String;Ljava/lang/String;IZ)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_createWidget(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_createWidget(env, receiver, arg0, definitionId, size, isActive);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.deactivate(Ljava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_deactivate(JNIEnv *env, jobject receiver, jstring widgetId) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "deactivate", "(Ljava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, widgetId);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_deactivate(JavaVM *vm, jobject receiver, jstring widgetId) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_deactivate(env, receiver, widgetId);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.deleteWidget(Ljava/lang/String;Ljava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_deleteWidget(JNIEnv *env, jobject receiver, jstring widgetId, jstring customState) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "deleteWidget", "(Ljava/lang/String;Ljava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, widgetId, customState);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_deleteWidget(JavaVM *vm, jobject receiver, jstring widgetId, jstring customState) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_deleteWidget(env, receiver, widgetId, customState);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onActionInvoked(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onActionInvoked(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring verb, jstring data, jstring customState) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onActionInvoked", "(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive, verb, data, customState);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onActionInvoked(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring verb, jstring data, jstring customState) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onActionInvoked(env, receiver, arg0, definitionId, size, isActive, verb, data, customState);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onAnalyticsInfoReported(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onAnalyticsInfoReported(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring analyticsJson) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onAnalyticsInfoReported", "(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive, analyticsJson);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onAnalyticsInfoReported(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring analyticsJson) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onAnalyticsInfoReported(env, receiver, arg0, definitionId, size, isActive, analyticsJson);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onCustomizationRequested(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onCustomizationRequested(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring customState) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onCustomizationRequested", "(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive, customState);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onCustomizationRequested(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring customState) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onCustomizationRequested(env, receiver, arg0, definitionId, size, isActive, customState);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onErrorInfoReported(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onErrorInfoReported(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring errorJson) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onErrorInfoReported", "(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive, errorJson);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onErrorInfoReported(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring errorJson) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onErrorInfoReported(env, receiver, arg0, definitionId, size, isActive, errorJson);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onMessageReceived(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onMessageReceived(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring message) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onMessageReceived", "(Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive, message);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onMessageReceived(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jstring message) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onMessageReceived(env, receiver, arg0, definitionId, size, isActive, message);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onResourceRequested(Ljava/lang/String;Ljava/lang/String;IZJ)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onResourceRequested(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jlong argsHandle) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onResourceRequested", "(Ljava/lang/String;Ljava/lang/String;IZJ)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive, argsHandle);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onResourceRequested(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive, jlong argsHandle) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onResourceRequested(env, receiver, arg0, definitionId, size, isActive, argsHandle);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.widget.windows.WidgetProviderDispatcher.onWidgetContextChanged(Ljava/lang/String;Ljava/lang/String;IZ)Z */
+static inline jboolean nucleus_call_WidgetProviderDispatcher_onWidgetContextChanged(JNIEnv *env, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/widget/windows/WidgetProviderDispatcher", "onWidgetContextChanged", "(Ljava/lang/String;Ljava/lang/String;IZ)Z", JNI_FALSE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, definitionId, size, isActive);
+}
+static inline jboolean nucleus_cb_WidgetProviderDispatcher_onWidgetContextChanged(JavaVM *vm, jobject receiver, jstring arg0, jstring definitionId, jint size, jboolean isActive) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_WidgetProviderDispatcher_onWidgetContextChanged(env, receiver, arg0, definitionId, size, isActive);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
 
 #endif /* NUCLEUS_WIDGET_WINDOWS_JNI_H */

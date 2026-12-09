@@ -15,6 +15,7 @@ import org.gradle.api.tasks.TaskAction
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -89,6 +90,95 @@ private val GRAALVM_C_CALL_ANNOTATIONS =
         "Lorg/graalvm/nativeimage/c/function/InvokeCFunctionPointer;",
     )
 
+/** A Kotlin method native code calls, marked `@NativeImageAccess(jni = true)`. */
+internal data class CallbackMethod(
+    /** Internal name of the declaring class, `dev/nucleusframework/foo/Bridge`. */
+    val owner: String,
+    val name: String,
+    val descriptor: String,
+    val isStatic: Boolean,
+    /** Kotlin's parameter names (local variable table), `null` where the class file has none. */
+    val parameterNames: List<String?>,
+)
+
+private const val NATIVE_IMAGE_ACCESS = "Ldev/nucleusframework/graalvm/annotations/NativeImageAccess;"
+
+/** Returns every method of [classes] annotated `@NativeImageAccess(jni = true)`, constructors aside. */
+internal fun scanCallbacks(classes: Iterable<File>): List<CallbackMethod> =
+    classes
+        .filter { it.name.endsWith(".class") && !it.name.endsWith("\$DefaultImpls.class") }
+        .flatMap { file ->
+            val found = mutableListOf<CallbackMethod>()
+            ClassReader(file.readBytes()).accept(
+                object : ClassVisitor(Opcodes.ASM9) {
+                    private lateinit var owner: String
+
+                    override fun visit(
+                        version: Int,
+                        access: Int,
+                        name: String,
+                        signature: String?,
+                        superName: String?,
+                        interfaces: Array<out String>?,
+                    ) {
+                        owner = name
+                    }
+
+                    override fun visitMethod(
+                        access: Int,
+                        name: String,
+                        descriptor: String,
+                        signature: String?,
+                        exceptions: Array<out String>?,
+                    ): MethodVisitor? {
+                        if (name == "<init>" || name == "<clinit>" || access and Opcodes.ACC_SYNTHETIC != 0) return null
+                        val isStatic = access and Opcodes.ACC_STATIC != 0
+                        val arguments = Type.getArgumentTypes(descriptor)
+                        // Local variable slot of each parameter: `this` takes slot 0, long / double two slots.
+                        val slots = arguments.runningFold(if (isStatic) 0 else 1) { slot, type -> slot + type.size }
+                        val names = arrayOfNulls<String>(arguments.size)
+                        var jni = false
+                        return object : MethodVisitor(Opcodes.ASM9) {
+                            override fun visitAnnotation(
+                                annotationDescriptor: String,
+                                visible: Boolean,
+                            ): AnnotationVisitor? =
+                                if (annotationDescriptor != NATIVE_IMAGE_ACCESS) {
+                                    null
+                                } else {
+                                    object : AnnotationVisitor(Opcodes.ASM9) {
+                                        override fun visit(
+                                            name: String?,
+                                            value: Any?,
+                                        ) {
+                                            if (name == "jni" && value == true) jni = true
+                                        }
+                                    }
+                                }
+
+                            override fun visitLocalVariable(
+                                name: String,
+                                descriptor: String?,
+                                signature: String?,
+                                start: Label?,
+                                end: Label?,
+                                index: Int,
+                            ) {
+                                val parameter = slots.indexOf(index)
+                                if (parameter in names.indices && names[parameter] == null) names[parameter] = name
+                            }
+
+                            override fun visitEnd() {
+                                if (jni) found += CallbackMethod(owner, name, descriptor, isStatic, names.toList())
+                            }
+                        }
+                    }
+                },
+                ClassReader.SKIP_FRAMES,
+            )
+            found
+        }.sortedWith(compareBy({ it.owner }, { it.name }, { it.descriptor }))
+
 /** The symbol the JVM looks up for each method: the long name only for overloaded natives. */
 internal fun jniSymbols(methods: List<NativeMethod>): Map<NativeMethod, String> {
     val overloaded = methods.groupingBy { it.owner to it.name }.eachCount().filterValues { it > 1 }.keys
@@ -137,10 +227,14 @@ private fun cType(type: Type): String =
             }
     }
 
-/** The module header: one `JNIEXPORT` prototype per native method, grouped by class. */
+/**
+ * The module header: one `JNIEXPORT` prototype per native method, grouped by class, then the
+ * `nucleus_call_*` / `nucleus_cb_*` helpers of each [callbacks] method.
+ */
 internal fun renderJniHeader(
     moduleName: String,
     methods: List<NativeMethod>,
+    callbacks: List<CallbackMethod> = emptyList(),
 ): String {
     val guard = "NUCLEUS_${moduleName.uppercase().replace(Regex("[^A-Z0-9]"), "_")}_JNI_H"
     val symbols = jniSymbols(methods)
@@ -153,6 +247,7 @@ internal fun renderJniHeader(
         appendLine("#define $guard")
         appendLine()
         appendLine("#include <jni.h>")
+        if (callbacks.isNotEmpty()) appendLine("#include \"../../../../../native-common/nucleus_jni.h\"")
         appendLine()
         appendLine("#ifdef __cplusplus")
         appendLine("extern \"C\" {")
@@ -164,8 +259,6 @@ internal fun renderJniHeader(
                 val type = Type.getMethodType(method.descriptor)
                 val parameters =
                     listOf("JNIEnv *", if (method.isStatic) "jclass" else "jobject") + type.argumentTypes.map(::cType)
-                appendLine()
-                appendLine("/* ${method.name}${method.descriptor} */")
                 appendLine("JNIEXPORT ${cType(type.returnType)} JNICALL ${symbols.getValue(method)}(${parameters.joinToString()});")
             }
         }
@@ -173,8 +266,117 @@ internal fun renderJniHeader(
         appendLine("#ifdef __cplusplus")
         appendLine("}")
         appendLine("#endif")
+        if (callbacks.isNotEmpty()) {
+            appendLine()
+            appendLine("/*")
+            appendLine(" * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a")
+            appendLine(" * thread the JVM knows and leaves any exception pending, a failed class or method lookup")
+            appendLine(" * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the")
+            appendLine(" * thread when needed, reports and clears any exception, then detaches. Receivers must be")
+            appendLine(" * references valid on the calling thread (global references across threads).")
+            appendLine(" */")
+            val names = callbackHelperNames(callbacks)
+            for (callback in callbacks) append(renderCallback(callback, names.getValue(callback)))
+        }
         appendLine()
         appendLine("#endif /* $guard */")
+    }
+}
+
+/** `<SimpleClass>_<method>`, or the mangled class name where two classes of the module share one. */
+private fun callbackHelperNames(callbacks: List<CallbackMethod>): Map<CallbackMethod, String> {
+    fun simple(owner: String) = owner.substringAfterLast('/').replace('$', '_')
+    val ambiguous = callbacks.map { it.owner }.distinct().groupBy(::simple).filterValues { it.size > 1 }.keys
+    val overloaded = callbacks.groupingBy { it.owner to it.name }.eachCount().filterValues { it > 1 }.keys
+    return callbacks.associateWith {
+        val owner = if (simple(it.owner) in ambiguous) mangleJni(it.owner) else simple(it.owner)
+        val base = "${owner}_${it.name.replace(Regex("[^A-Za-z0-9_]"), "_")}"
+        if ((it.owner to it.name) in overloaded) "${base}__${mangleJni(it.descriptor.substringAfter('(').substringBefore(')'))}" else base
+    }
+}
+
+/** Identifiers a parameter name may not take in a helper: C / C++ keywords and the helpers' own locals. */
+private val RESERVED_NAMES =
+    setOf(
+        "env", "vm", "cls", "mid", "attached", "result", "receiver", "auto", "bool", "break", "case", "catch",
+        "char", "class", "const", "continue", "default", "delete", "do", "double", "else", "enum", "extern",
+        "float", "for", "friend", "goto", "if", "inline", "int", "long", "namespace", "new", "operator",
+        "private", "protected", "public", "register", "return", "short", "signed", "sizeof", "static",
+        "struct", "switch", "template", "this", "throw", "try", "typedef", "union", "unsigned", "using",
+        "virtual", "void", "volatile", "while", "id", "self", "super", "nil", "YES", "NO",
+    )
+
+private val C_IDENTIFIER = Regex("[A-Za-z_][A-Za-z0-9_]*")
+
+/** The JNI `Call<Kind>Method` family for [type]. */
+private fun callKind(type: Type): String =
+    when (type.sort) {
+        Type.VOID -> "Void"
+        Type.BOOLEAN -> "Boolean"
+        Type.CHAR -> "Char"
+        Type.BYTE -> "Byte"
+        Type.SHORT -> "Short"
+        Type.INT -> "Int"
+        Type.FLOAT -> "Float"
+        Type.LONG -> "Long"
+        Type.DOUBLE -> "Double"
+        else -> "Object"
+    }
+
+private fun renderCallback(
+    callback: CallbackMethod,
+    helper: String,
+): String {
+    val type = Type.getMethodType(callback.descriptor)
+    val returnType = cType(type.returnType)
+    val isObject = type.returnType.sort == Type.OBJECT || type.returnType.sort == Type.ARRAY
+    val failure =
+        when {
+            type.returnType.sort == Type.VOID -> "return;"
+            isObject -> "return NULL;"
+            else -> "return 0;"
+        }
+    val arguments =
+        type.argumentTypes.mapIndexed { i, argument ->
+            val kotlinName = callback.parameterNames.getOrNull(i)
+            val name =
+                if (kotlinName != null && kotlinName.matches(C_IDENTIFIER) && kotlinName !in RESERVED_NAMES) kotlinName else "arg$i"
+            cType(argument) to name
+        }
+    val receiver = if (callback.isStatic) emptyList() else listOf("jobject" to "receiver")
+    val declared = (receiver + arguments).joinToString("") { (t, n) -> ", $t $n" }
+    val passed = (receiver + arguments).joinToString("") { (_, n) -> ", $n" }
+    val target = if (callback.isStatic) "cls" else "receiver"
+    val static = if (callback.isStatic) "Static" else ""
+    val call = "NUCLEUS_JNI_ENV_FN(env)->Call$static${callKind(type.returnType)}Method(env, $target, mid${arguments.joinToString("") { ", ${it.second}" }})"
+    val cast = if (isObject && returnType != "jobject") "($returnType)" else ""
+    return buildString {
+        appendLine()
+        appendLine("/* ${Type.getObjectType(callback.owner).className}.${callback.name}${callback.descriptor} */")
+        appendLine("static inline $returnType nucleus_call_$helper(JNIEnv *env$declared) {")
+        appendLine("    static jclass cls;")
+        appendLine("    static jmethodID mid;")
+        appendLine(
+            "    if (!nucleus_jni_resolve_method(env, &cls, &mid, \"${callback.owner}\", \"${callback.name}\", " +
+                "\"${callback.descriptor}\", ${if (callback.isStatic) "JNI_TRUE" else "JNI_FALSE"})) $failure",
+        )
+        appendLine(if (type.returnType.sort == Type.VOID) "    $call;" else "    return $cast$call;")
+        appendLine("}")
+        // A local reference returned after a detach would already be dead: no nucleus_cb_ for objects.
+        if (isObject) return@buildString
+        appendLine("static inline $returnType nucleus_cb_$helper(JavaVM *vm$declared) {")
+        appendLine("    jboolean attached;")
+        appendLine("    JNIEnv *env = nucleus_jni_enter(vm, &attached);")
+        appendLine("    if (env == NULL) $failure")
+        if (type.returnType.sort == Type.VOID) {
+            appendLine("    nucleus_call_$helper(env$passed);")
+        } else {
+            appendLine("    $returnType result = nucleus_call_$helper(env$passed);")
+        }
+        appendLine("    nucleus_jni_clear_exception(env);")
+        appendLine("    nucleus_jni_leave(vm, attached);")
+        if (type.returnType.sort != Type.VOID) appendLine("    return result;")
+        appendLine("}")
     }
 }
 
@@ -318,6 +520,17 @@ abstract class JniHeaderTask : DefaultTask() {
     /** The natives of the module; empty for a module whose bridges are not compiled from Kotlin here. */
     internal fun methods(): List<NativeMethod> = scanNativeMethods(classes.asFileTree.files)
 
+    /** The module's `@NativeImageAccess(jni = true)` methods. */
+    internal fun callbacks(): List<CallbackMethod> = scanCallbacks(classes.asFileTree.files)
+
+    /** The header text, or `null` when the module needs none (nothing to declare, or no C sources). */
+    internal fun expectedHeader(): String? {
+        val methods = methods()
+        val callbacks = callbacks()
+        if (methods.isEmpty() && callbacks.isEmpty() || !hasCSources()) return null
+        return renderJniHeader(moduleName.get(), methods, callbacks)
+    }
+
     /** Whether the module has C-family sources, i.e. something able to include the header. */
     internal fun hasCSources(): Boolean = nativeSources.files.any { it.extension in C_SOURCE_EXTENSIONS }
 }
@@ -328,13 +541,13 @@ abstract class GenerateJniHeadersTask : JniHeaderTask() {
     @TaskAction
     fun generate() {
         val header = headerFile.get().asFile
-        val methods = methods()
-        if (methods.isEmpty() || !hasCSources()) {
+        val expected = expectedHeader()
+        if (expected == null) {
             header.delete()
             return
         }
         header.parentFile.mkdirs()
-        header.writeText(renderJniHeader(moduleName.get(), methods))
+        header.writeText(expected)
     }
 }
 
@@ -356,7 +569,7 @@ abstract class CheckJniHeadersTask : JniHeaderTask() {
         val header = headerFile.get().asFile
         val problems = mutableListOf<String>()
 
-        val expected = if (methods.isEmpty() || !hasCSources()) null else renderJniHeader(moduleName.get(), methods)
+        val expected = expectedHeader()
         val actual = header.takeIf { it.isFile }?.readText()
         if (expected != actual) {
             problems += "${header.name} is stale: run `./gradlew :${moduleName.get()}:generateJniHeaders` and commit it"

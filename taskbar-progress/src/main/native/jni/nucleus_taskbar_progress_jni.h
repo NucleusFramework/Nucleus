@@ -12,37 +12,17 @@ extern "C" {
 #endif
 
 /* dev.nucleusframework.taskbarprogress.macos.NativeMacOsTaskbarBridge */
-
-/* nativeCancelAttention(I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_taskbarprogress_macos_NativeMacOsTaskbarBridge_nativeCancelAttention(JNIEnv *, jclass, jint);
-
-/* nativeRequestAttention(I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_macos_NativeMacOsTaskbarBridge_nativeRequestAttention(JNIEnv *, jclass, jint);
-
-/* nativeSetDockProgress(JJ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_macos_NativeMacOsTaskbarBridge_nativeSetDockProgress(JNIEnv *, jclass, jlong, jlong);
-
-/* nativeSetDockState(I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_macos_NativeMacOsTaskbarBridge_nativeSetDockState(JNIEnv *, jclass, jint);
 
 /* dev.nucleusframework.taskbarprogress.windows.NativeWindowsTaskbarBridge */
-
-/* nativeRequestAttention(Ljava/awt/Window;I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_windows_NativeWindowsTaskbarBridge_nativeRequestAttention(JNIEnv *, jclass, jobject, jint);
-
-/* nativeRequestAttentionByHwnd(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_windows_NativeWindowsTaskbarBridge_nativeRequestAttentionByHwnd(JNIEnv *, jclass, jlong, jint);
-
-/* nativeSetProgress(Ljava/awt/Window;JJ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_windows_NativeWindowsTaskbarBridge_nativeSetProgress(JNIEnv *, jclass, jobject, jlong, jlong);
-
-/* nativeSetProgressByHwnd(JJJ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_windows_NativeWindowsTaskbarBridge_nativeSetProgressByHwnd(JNIEnv *, jclass, jlong, jlong, jlong);
-
-/* nativeSetProgressState(Ljava/awt/Window;I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_windows_NativeWindowsTaskbarBridge_nativeSetProgressState(JNIEnv *, jclass, jobject, jint);
-
-/* nativeSetProgressStateByHwnd(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_taskbarprogress_windows_NativeWindowsTaskbarBridge_nativeSetProgressStateByHwnd(JNIEnv *, jclass, jlong, jint);
 
 #ifdef __cplusplus

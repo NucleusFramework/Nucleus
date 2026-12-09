@@ -6,61 +6,90 @@
 #define NUCLEUS_GLOBAL_HOTKEY_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.globalhotkey.linux.NativeLinuxHotKeyBridge */
-
-/* nativeBindShortcuts()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_linux_NativeLinuxHotKeyBridge_nativeBindShortcuts(JNIEnv *, jclass);
-
-/* nativeInit()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_linux_NativeLinuxHotKeyBridge_nativeInit(JNIEnv *, jclass);
-
-/* nativeRegister(JIILjava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_linux_NativeLinuxHotKeyBridge_nativeRegister(JNIEnv *, jclass, jlong, jint, jint, jstring);
-
-/* nativeShortcutId(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_linux_NativeLinuxHotKeyBridge_nativeShortcutId(JNIEnv *, jclass, jlong);
-
-/* nativeShutdown()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_globalhotkey_linux_NativeLinuxHotKeyBridge_nativeShutdown(JNIEnv *, jclass);
-
-/* nativeUnregister(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_linux_NativeLinuxHotKeyBridge_nativeUnregister(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.globalhotkey.macos.NativeMacOsHotKeyBridge */
-
-/* nativeInit()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_macos_NativeMacOsHotKeyBridge_nativeInit(JNIEnv *, jclass);
-
-/* nativeRegister(JII)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_macos_NativeMacOsHotKeyBridge_nativeRegister(JNIEnv *, jclass, jlong, jint, jint);
-
-/* nativeShutdown()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_globalhotkey_macos_NativeMacOsHotKeyBridge_nativeShutdown(JNIEnv *, jclass);
-
-/* nativeUnregister(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_macos_NativeMacOsHotKeyBridge_nativeUnregister(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.globalhotkey.windows.NativeWindowsHotKeyBridge */
-
-/* nativeInit()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_windows_NativeWindowsHotKeyBridge_nativeInit(JNIEnv *, jclass);
-
-/* nativeRegister(JII)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_windows_NativeWindowsHotKeyBridge_nativeRegister(JNIEnv *, jclass, jlong, jint, jint);
-
-/* nativeShutdown()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_globalhotkey_windows_NativeWindowsHotKeyBridge_nativeShutdown(JNIEnv *, jclass);
-
-/* nativeUnregister(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_globalhotkey_windows_NativeWindowsHotKeyBridge_nativeUnregister(JNIEnv *, jclass, jlong);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.globalhotkey.linux.NativeLinuxHotKeyBridge.onHotKeyEvent(JIIZJLjava/lang/String;)V */
+static inline void nucleus_call_NativeLinuxHotKeyBridge_onHotKeyEvent(JNIEnv *env, jlong arg0, jint keyCode, jint modifiers, jboolean pressed, jlong timestamp, jstring activationToken) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/globalhotkey/linux/NativeLinuxHotKeyBridge", "onHotKeyEvent", "(JIIZJLjava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, keyCode, modifiers, pressed, timestamp, activationToken);
+}
+static inline void nucleus_cb_NativeLinuxHotKeyBridge_onHotKeyEvent(JavaVM *vm, jlong arg0, jint keyCode, jint modifiers, jboolean pressed, jlong timestamp, jstring activationToken) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxHotKeyBridge_onHotKeyEvent(env, arg0, keyCode, modifiers, pressed, timestamp, activationToken);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.globalhotkey.macos.NativeMacOsHotKeyBridge.onHotKey(JII)V */
+static inline void nucleus_call_NativeMacOsHotKeyBridge_onHotKey(JNIEnv *env, jlong arg0, jint keyCode, jint modifiers) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/globalhotkey/macos/NativeMacOsHotKeyBridge", "onHotKey", "(JII)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, keyCode, modifiers);
+}
+static inline void nucleus_cb_NativeMacOsHotKeyBridge_onHotKey(JavaVM *vm, jlong arg0, jint keyCode, jint modifiers) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsHotKeyBridge_onHotKey(env, arg0, keyCode, modifiers);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.globalhotkey.windows.NativeWindowsHotKeyBridge.onHotKey(JII)V */
+static inline void nucleus_call_NativeWindowsHotKeyBridge_onHotKey(JNIEnv *env, jlong arg0, jint keyCode, jint modifiers) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/globalhotkey/windows/NativeWindowsHotKeyBridge", "onHotKey", "(JII)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, keyCode, modifiers);
+}
+static inline void nucleus_cb_NativeWindowsHotKeyBridge_onHotKey(JavaVM *vm, jlong arg0, jint keyCode, jint modifiers) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsHotKeyBridge_onHotKey(env, arg0, keyCode, modifiers);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_GLOBAL_HOTKEY_JNI_H */

@@ -6,67 +6,172 @@
 #define NUCLEUS_SYSTEM_COLOR_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.systemcolor.linux.NativeLinuxSystemColorBridge */
-
-/* nativeGetAccentColor([F)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_linux_NativeLinuxSystemColorBridge_nativeGetAccentColor(JNIEnv *, jclass, jfloatArray);
-
-/* nativeIsAccentColorSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_linux_NativeLinuxSystemColorBridge_nativeIsAccentColorSupported(JNIEnv *, jclass);
-
-/* nativeIsHighContrast()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_linux_NativeLinuxSystemColorBridge_nativeIsHighContrast(JNIEnv *, jclass);
-
-/* nativeStartObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systemcolor_linux_NativeLinuxSystemColorBridge_nativeStartObserving(JNIEnv *, jclass);
-
-/* nativeStopObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systemcolor_linux_NativeLinuxSystemColorBridge_nativeStopObserving(JNIEnv *, jclass);
 
 /* dev.nucleusframework.systemcolor.mac.NativeMacSystemColorBridge */
-
-/* nativeGetAccentColor([F)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_mac_NativeMacSystemColorBridge_nativeGetAccentColor(JNIEnv *, jclass, jfloatArray);
-
-/* nativeIsAccentColorSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_mac_NativeMacSystemColorBridge_nativeIsAccentColorSupported(JNIEnv *, jclass);
-
-/* nativeIsHighContrast()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_mac_NativeMacSystemColorBridge_nativeIsHighContrast(JNIEnv *, jclass);
-
-/* nativeStartObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systemcolor_mac_NativeMacSystemColorBridge_nativeStartObserving(JNIEnv *, jclass);
-
-/* nativeStopObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systemcolor_mac_NativeMacSystemColorBridge_nativeStopObserving(JNIEnv *, jclass);
 
 /* dev.nucleusframework.systemcolor.windows.NativeWindowsSystemColorBridge */
-
-/* nativeGetAccentColor([I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_windows_NativeWindowsSystemColorBridge_nativeGetAccentColor(JNIEnv *, jclass, jintArray);
-
-/* nativeGetAccentPalette([I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_windows_NativeWindowsSystemColorBridge_nativeGetAccentPalette(JNIEnv *, jclass, jintArray);
-
-/* nativeIsAccentColorSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_windows_NativeWindowsSystemColorBridge_nativeIsAccentColorSupported(JNIEnv *, jclass);
-
-/* nativeIsHighContrast()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systemcolor_windows_NativeWindowsSystemColorBridge_nativeIsHighContrast(JNIEnv *, jclass);
-
-/* nativeStartObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systemcolor_windows_NativeWindowsSystemColorBridge_nativeStartObserving(JNIEnv *, jclass);
-
-/* nativeStopObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systemcolor_windows_NativeWindowsSystemColorBridge_nativeStopObserving(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.systemcolor.linux.NativeLinuxSystemColorBridge.onAccentColorChanged(FFF)V */
+static inline void nucleus_call_NativeLinuxSystemColorBridge_onAccentColorChanged(JNIEnv *env, jfloat r, jfloat g, jfloat b) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/linux/NativeLinuxSystemColorBridge", "onAccentColorChanged", "(FFF)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, r, g, b);
+}
+static inline void nucleus_cb_NativeLinuxSystemColorBridge_onAccentColorChanged(JavaVM *vm, jfloat r, jfloat g, jfloat b) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxSystemColorBridge_onAccentColorChanged(env, r, g, b);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.linux.NativeLinuxSystemColorBridge.onHighContrastChanged(Z)V */
+static inline void nucleus_call_NativeLinuxSystemColorBridge_onHighContrastChanged(JNIEnv *env, jboolean isHigh) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/linux/NativeLinuxSystemColorBridge", "onHighContrastChanged", "(Z)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, isHigh);
+}
+static inline void nucleus_cb_NativeLinuxSystemColorBridge_onHighContrastChanged(JavaVM *vm, jboolean isHigh) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxSystemColorBridge_onHighContrastChanged(env, isHigh);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.mac.NativeMacSystemColorBridge.onAccentColorChanged(FFF)V */
+static inline void nucleus_call_NativeMacSystemColorBridge_onAccentColorChanged(JNIEnv *env, jfloat r, jfloat g, jfloat b) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/mac/NativeMacSystemColorBridge", "onAccentColorChanged", "(FFF)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, r, g, b);
+}
+static inline void nucleus_cb_NativeMacSystemColorBridge_onAccentColorChanged(JavaVM *vm, jfloat r, jfloat g, jfloat b) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacSystemColorBridge_onAccentColorChanged(env, r, g, b);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.mac.NativeMacSystemColorBridge.onAccentColorCleared()V */
+static inline void nucleus_call_NativeMacSystemColorBridge_onAccentColorCleared(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/mac/NativeMacSystemColorBridge", "onAccentColorCleared", "()V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
+}
+static inline void nucleus_cb_NativeMacSystemColorBridge_onAccentColorCleared(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacSystemColorBridge_onAccentColorCleared(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.mac.NativeMacSystemColorBridge.onContrastChanged(Z)V */
+static inline void nucleus_call_NativeMacSystemColorBridge_onContrastChanged(JNIEnv *env, jboolean isHigh) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/mac/NativeMacSystemColorBridge", "onContrastChanged", "(Z)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, isHigh);
+}
+static inline void nucleus_cb_NativeMacSystemColorBridge_onContrastChanged(JavaVM *vm, jboolean isHigh) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacSystemColorBridge_onContrastChanged(env, isHigh);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.windows.NativeWindowsSystemColorBridge.onAccentColorChanged(III)V */
+static inline void nucleus_call_NativeWindowsSystemColorBridge_onAccentColorChanged(JNIEnv *env, jint r, jint g, jint b) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/windows/NativeWindowsSystemColorBridge", "onAccentColorChanged", "(III)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, r, g, b);
+}
+static inline void nucleus_cb_NativeWindowsSystemColorBridge_onAccentColorChanged(JavaVM *vm, jint r, jint g, jint b) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsSystemColorBridge_onAccentColorChanged(env, r, g, b);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.windows.NativeWindowsSystemColorBridge.onAccentPaletteChanged([I)V */
+static inline void nucleus_call_NativeWindowsSystemColorBridge_onAccentPaletteChanged(JNIEnv *env, jintArray argb) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/windows/NativeWindowsSystemColorBridge", "onAccentPaletteChanged", "([I)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, argb);
+}
+static inline void nucleus_cb_NativeWindowsSystemColorBridge_onAccentPaletteChanged(JavaVM *vm, jintArray argb) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsSystemColorBridge_onAccentPaletteChanged(env, argb);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.systemcolor.windows.NativeWindowsSystemColorBridge.onHighContrastChanged(Z)V */
+static inline void nucleus_call_NativeWindowsSystemColorBridge_onHighContrastChanged(JNIEnv *env, jboolean isHigh) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systemcolor/windows/NativeWindowsSystemColorBridge", "onHighContrastChanged", "(Z)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, isHigh);
+}
+static inline void nucleus_cb_NativeWindowsSystemColorBridge_onHighContrastChanged(JavaVM *vm, jboolean isHigh) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsSystemColorBridge_onHighContrastChanged(env, isHigh);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_SYSTEM_COLOR_JNI_H */

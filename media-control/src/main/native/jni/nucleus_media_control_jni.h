@@ -6,73 +6,385 @@
 #define NUCLEUS_MEDIA_CONTROL_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.media.control.linux.NativeLinuxBridge */
-
-/* nativeConfigure(Ljava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_linux_NativeLinuxBridge_nativeConfigure(JNIEnv *, jclass, jstring, jstring);
-
-/* nativeSetMetadata(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_linux_NativeLinuxBridge_nativeSetMetadata(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jlong);
-
-/* nativeSetPlaybackState(IJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_linux_NativeLinuxBridge_nativeSetPlaybackState(JNIEnv *, jclass, jint, jlong);
-
-/* nativeSetVolume(D)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_linux_NativeLinuxBridge_nativeSetVolume(JNIEnv *, jclass, jdouble);
-
-/* nativeStartListening()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_media_control_linux_NativeLinuxBridge_nativeStartListening(JNIEnv *, jclass);
-
-/* nativeStopListening()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_linux_NativeLinuxBridge_nativeStopListening(JNIEnv *, jclass);
 
 /* dev.nucleusframework.media.control.macos.NativeMacOsBridge */
-
-/* nativeConfigure(Ljava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_macos_NativeMacOsBridge_nativeConfigure(JNIEnv *, jclass, jstring, jstring);
-
-/* nativeSetMetadata(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_macos_NativeMacOsBridge_nativeSetMetadata(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jlong);
-
-/* nativeSetPlaybackState(IJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_macos_NativeMacOsBridge_nativeSetPlaybackState(JNIEnv *, jclass, jint, jlong);
-
-/* nativeSetVolume(D)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_macos_NativeMacOsBridge_nativeSetVolume(JNIEnv *, jclass, jdouble);
-
-/* nativeStartListening()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_media_control_macos_NativeMacOsBridge_nativeStartListening(JNIEnv *, jclass);
-
-/* nativeStopListening()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_macos_NativeMacOsBridge_nativeStopListening(JNIEnv *, jclass);
 
 /* dev.nucleusframework.media.control.windows.NativeWindowsBridge */
-
-/* nativeConfigure(Ljava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeConfigure(JNIEnv *, jclass, jstring, jstring);
-
-/* nativeSetMetadata(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeSetMetadata(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jlong);
-
-/* nativeSetPlaybackState(IJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeSetPlaybackState(JNIEnv *, jclass, jint, jlong);
-
-/* nativeSetVolume(D)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeSetVolume(JNIEnv *, jclass, jdouble);
-
-/* nativeStartListening()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeStartListening(JNIEnv *, jclass);
-
-/* nativeStopListening()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_media_control_windows_NativeWindowsBridge_nativeStopListening(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.nativeConfigure(Ljava/lang/String;Ljava/lang/String;)V */
+static inline void nucleus_call_NativeLinuxBridge_nativeConfigure(JNIEnv *env, jstring arg0, jstring arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "nativeConfigure", "(Ljava/lang/String;Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1);
+}
+static inline void nucleus_cb_NativeLinuxBridge_nativeConfigure(JavaVM *vm, jstring arg0, jstring arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxBridge_nativeConfigure(env, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.nativeSetMetadata(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V */
+static inline void nucleus_call_NativeLinuxBridge_nativeSetMetadata(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jlong arg4) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "nativeSetMetadata", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4);
+}
+static inline void nucleus_cb_NativeLinuxBridge_nativeSetMetadata(JavaVM *vm, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jlong arg4) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxBridge_nativeSetMetadata(env, arg0, arg1, arg2, arg3, arg4);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.nativeSetPlaybackState(IJ)V */
+static inline void nucleus_call_NativeLinuxBridge_nativeSetPlaybackState(JNIEnv *env, jint arg0, jlong arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "nativeSetPlaybackState", "(IJ)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1);
+}
+static inline void nucleus_cb_NativeLinuxBridge_nativeSetPlaybackState(JavaVM *vm, jint arg0, jlong arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxBridge_nativeSetPlaybackState(env, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.nativeSetVolume(D)V */
+static inline void nucleus_call_NativeLinuxBridge_nativeSetVolume(JNIEnv *env, jdouble arg0) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "nativeSetVolume", "(D)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0);
+}
+static inline void nucleus_cb_NativeLinuxBridge_nativeSetVolume(JavaVM *vm, jdouble arg0) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxBridge_nativeSetVolume(env, arg0);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.nativeStartListening()Z */
+static inline jboolean nucleus_call_NativeLinuxBridge_nativeStartListening(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "nativeStartListening", "()Z", JNI_TRUE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
+}
+static inline jboolean nucleus_cb_NativeLinuxBridge_nativeStartListening(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_NativeLinuxBridge_nativeStartListening(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.nativeStopListening()V */
+static inline void nucleus_call_NativeLinuxBridge_nativeStopListening(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "nativeStopListening", "()V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
+}
+static inline void nucleus_cb_NativeLinuxBridge_nativeStopListening(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxBridge_nativeStopListening(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.linux.NativeLinuxBridge.onMediaControlEvent(Ljava/lang/String;)V */
+static inline void nucleus_call_NativeLinuxBridge_onMediaControlEvent(JNIEnv *env, jstring eventJson) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/linux/NativeLinuxBridge", "onMediaControlEvent", "(Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, eventJson);
+}
+static inline void nucleus_cb_NativeLinuxBridge_onMediaControlEvent(JavaVM *vm, jstring eventJson) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeLinuxBridge_onMediaControlEvent(env, eventJson);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.nativeConfigure(Ljava/lang/String;Ljava/lang/String;)V */
+static inline void nucleus_call_NativeMacOsBridge_nativeConfigure(JNIEnv *env, jstring arg0, jstring arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "nativeConfigure", "(Ljava/lang/String;Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1);
+}
+static inline void nucleus_cb_NativeMacOsBridge_nativeConfigure(JavaVM *vm, jstring arg0, jstring arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsBridge_nativeConfigure(env, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.nativeSetMetadata(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V */
+static inline void nucleus_call_NativeMacOsBridge_nativeSetMetadata(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jlong arg4) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "nativeSetMetadata", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4);
+}
+static inline void nucleus_cb_NativeMacOsBridge_nativeSetMetadata(JavaVM *vm, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jlong arg4) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsBridge_nativeSetMetadata(env, arg0, arg1, arg2, arg3, arg4);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.nativeSetPlaybackState(IJ)V */
+static inline void nucleus_call_NativeMacOsBridge_nativeSetPlaybackState(JNIEnv *env, jint arg0, jlong arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "nativeSetPlaybackState", "(IJ)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1);
+}
+static inline void nucleus_cb_NativeMacOsBridge_nativeSetPlaybackState(JavaVM *vm, jint arg0, jlong arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsBridge_nativeSetPlaybackState(env, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.nativeSetVolume(D)V */
+static inline void nucleus_call_NativeMacOsBridge_nativeSetVolume(JNIEnv *env, jdouble arg0) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "nativeSetVolume", "(D)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0);
+}
+static inline void nucleus_cb_NativeMacOsBridge_nativeSetVolume(JavaVM *vm, jdouble arg0) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsBridge_nativeSetVolume(env, arg0);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.nativeStartListening()Z */
+static inline jboolean nucleus_call_NativeMacOsBridge_nativeStartListening(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "nativeStartListening", "()Z", JNI_TRUE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
+}
+static inline jboolean nucleus_cb_NativeMacOsBridge_nativeStartListening(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_NativeMacOsBridge_nativeStartListening(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.nativeStopListening()V */
+static inline void nucleus_call_NativeMacOsBridge_nativeStopListening(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "nativeStopListening", "()V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
+}
+static inline void nucleus_cb_NativeMacOsBridge_nativeStopListening(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsBridge_nativeStopListening(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.macos.NativeMacOsBridge.onMediaControlEvent(Ljava/lang/String;)V */
+static inline void nucleus_call_NativeMacOsBridge_onMediaControlEvent(JNIEnv *env, jstring eventJson) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/macos/NativeMacOsBridge", "onMediaControlEvent", "(Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, eventJson);
+}
+static inline void nucleus_cb_NativeMacOsBridge_onMediaControlEvent(JavaVM *vm, jstring eventJson) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacOsBridge_onMediaControlEvent(env, eventJson);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.nativeConfigure(Ljava/lang/String;Ljava/lang/String;)V */
+static inline void nucleus_call_NativeWindowsBridge_nativeConfigure(JNIEnv *env, jstring arg0, jstring arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "nativeConfigure", "(Ljava/lang/String;Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1);
+}
+static inline void nucleus_cb_NativeWindowsBridge_nativeConfigure(JavaVM *vm, jstring arg0, jstring arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsBridge_nativeConfigure(env, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.nativeSetMetadata(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V */
+static inline void nucleus_call_NativeWindowsBridge_nativeSetMetadata(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jlong arg4) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "nativeSetMetadata", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4);
+}
+static inline void nucleus_cb_NativeWindowsBridge_nativeSetMetadata(JavaVM *vm, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jlong arg4) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsBridge_nativeSetMetadata(env, arg0, arg1, arg2, arg3, arg4);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.nativeSetPlaybackState(IJ)V */
+static inline void nucleus_call_NativeWindowsBridge_nativeSetPlaybackState(JNIEnv *env, jint arg0, jlong arg1) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "nativeSetPlaybackState", "(IJ)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, arg1);
+}
+static inline void nucleus_cb_NativeWindowsBridge_nativeSetPlaybackState(JavaVM *vm, jint arg0, jlong arg1) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsBridge_nativeSetPlaybackState(env, arg0, arg1);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.nativeSetVolume(D)V */
+static inline void nucleus_call_NativeWindowsBridge_nativeSetVolume(JNIEnv *env, jdouble arg0) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "nativeSetVolume", "(D)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0);
+}
+static inline void nucleus_cb_NativeWindowsBridge_nativeSetVolume(JavaVM *vm, jdouble arg0) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsBridge_nativeSetVolume(env, arg0);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.nativeStartListening()Z */
+static inline jboolean nucleus_call_NativeWindowsBridge_nativeStartListening(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "nativeStartListening", "()Z", JNI_TRUE)) return 0;
+    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
+}
+static inline jboolean nucleus_cb_NativeWindowsBridge_nativeStartListening(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return 0;
+    jboolean result = nucleus_call_NativeWindowsBridge_nativeStartListening(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+    return result;
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.nativeStopListening()V */
+static inline void nucleus_call_NativeWindowsBridge_nativeStopListening(JNIEnv *env) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "nativeStopListening", "()V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
+}
+static inline void nucleus_cb_NativeWindowsBridge_nativeStopListening(JavaVM *vm) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsBridge_nativeStopListening(env);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.media.control.windows.NativeWindowsBridge.onMediaControlEvent(Ljava/lang/String;)V */
+static inline void nucleus_call_NativeWindowsBridge_onMediaControlEvent(JNIEnv *env, jstring eventJson) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/media/control/windows/NativeWindowsBridge", "onMediaControlEvent", "(Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, eventJson);
+}
+static inline void nucleus_cb_NativeWindowsBridge_onMediaControlEvent(JavaVM *vm, jstring eventJson) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeWindowsBridge_onMediaControlEvent(env, eventJson);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_MEDIA_CONTROL_JNI_H */

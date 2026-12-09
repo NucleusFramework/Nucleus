@@ -6,27 +6,60 @@
 #define NUCLEUS_MAC_APP_STORE_JNI_H
 
 #include <jni.h>
+#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.store.mac.internal.NativeMacStoreBridge */
-
-/* nativeCancel(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_store_mac_internal_NativeMacStoreBridge_nativeCancel(JNIEnv *, jclass, jlong);
-
-/* nativeInFlight()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_store_mac_internal_NativeMacStoreBridge_nativeInFlight(JNIEnv *, jclass);
-
-/* nativeRequest(JLjava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_store_mac_internal_NativeMacStoreBridge_nativeRequest(JNIEnv *, jclass, jlong, jstring, jstring);
-
-/* nativeStartUpdates()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_store_mac_internal_NativeMacStoreBridge_nativeStartUpdates(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
+
+/*
+ * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
+ * thread the JVM knows and leaves any exception pending, a failed class or method lookup
+ * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
+ * thread when needed, reports and clears any exception, then detaches. Receivers must be
+ * references valid on the calling thread (global references across threads).
+ */
+
+/* dev.nucleusframework.store.mac.internal.NativeMacStoreBridge.onEvent(Ljava/lang/String;)V */
+static inline void nucleus_call_NativeMacStoreBridge_onEvent(JNIEnv *env, jstring json) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/store/mac/internal/NativeMacStoreBridge", "onEvent", "(Ljava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, json);
+}
+static inline void nucleus_cb_NativeMacStoreBridge_onEvent(JavaVM *vm, jstring json) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacStoreBridge_onEvent(env, json);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
+
+/* dev.nucleusframework.store.mac.internal.NativeMacStoreBridge.onResponse(JLjava/lang/String;)V */
+static inline void nucleus_call_NativeMacStoreBridge_onResponse(JNIEnv *env, jlong arg0, jstring envelope) {
+    static jclass cls;
+    static jmethodID mid;
+    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/store/mac/internal/NativeMacStoreBridge", "onResponse", "(JLjava/lang/String;)V", JNI_TRUE)) return;
+    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0, envelope);
+}
+static inline void nucleus_cb_NativeMacStoreBridge_onResponse(JavaVM *vm, jlong arg0, jstring envelope) {
+    jboolean attached;
+    JNIEnv *env = nucleus_jni_enter(vm, &attached);
+    if (env == NULL) return;
+    nucleus_call_NativeMacStoreBridge_onResponse(env, arg0, envelope);
+    nucleus_jni_clear_exception(env);
+    nucleus_jni_leave(vm, attached);
+}
 
 #endif /* NUCLEUS_MAC_APP_STORE_JNI_H */
