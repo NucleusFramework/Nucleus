@@ -29,9 +29,3 @@ public sealed class PdfError(
         override val cause: Throwable? = null,
     ) : PdfError(message, cause)
 }
-
-/** Thrown by a backend's open when the password is missing or wrong. */
-internal class PdfPasswordException : Exception("PDF is password-protected")
-
-/** Thrown by a backend's open when the bytes are not a readable PDF. */
-internal class PdfFormatException : Exception("Invalid or corrupted PDF")

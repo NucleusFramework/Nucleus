@@ -41,6 +41,8 @@ apiValidation {
             // BCV 0.18.1's bundled ASM cannot read JVM 25 class files (major 69).
             // Module still uses explicitApi(); re-enable once BCV/KGP ABI supports it.
             "window-jewel",
+            // The Web Worker of :pdf (Kotlin/JS executable): no public API, not published.
+            "pdf-worker",
         ),
     )
     // TaoTransferableAccess lives in androidx.compose.ui.draganddrop purely to

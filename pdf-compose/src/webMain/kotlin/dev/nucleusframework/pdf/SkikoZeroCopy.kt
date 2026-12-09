@@ -28,6 +28,7 @@ internal suspend fun ArrayBuffer.passToSkiko(): Data {
 
 internal expect suspend fun awaitSkiko(): JsAny
 
+@Suppress("UnusedParameter") // read by the js() body
 private fun getSkikoMemory(skikoWasm: JsAny): ArrayBuffer = js("skikoWasm.wasmExports.memory.buffer")
 
 private fun ArrayBuffer.set(
