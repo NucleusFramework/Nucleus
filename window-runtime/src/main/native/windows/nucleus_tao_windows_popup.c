@@ -767,13 +767,36 @@ Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeMakeCurr
     return nucleus_tao_overlay_gl_make_current(&p->gl) ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSwapBuffers(
     JNIEnv *env, jclass clazz, jlong panel) {
     (void)env; (void)clazz;
     PopupState *p = (PopupState *)(uintptr_t)panel;
-    if (!p) return;
-    nucleus_tao_overlay_gl_present(&p->gl);
+    return p && nucleus_tao_overlay_gl_present(&p->gl) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativePanelDeviceLost(
+    JNIEnv *env, jclass clazz, jlong panel) {
+    (void)env; (void)clazz;
+    PopupState *p = (PopupState *)(uintptr_t)panel;
+    return p && nucleus_tao_overlay_gl_device_lost(&p->gl) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeReleasePanelGraphics(
+    JNIEnv *env, jclass clazz, jlong panel) {
+    (void)env; (void)clazz;
+    PopupState *p = (PopupState *)(uintptr_t)panel;
+    if (p) nucleus_tao_overlay_gl_destroy(&p->gl);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeRestorePanelGraphics(
+    JNIEnv *env, jclass clazz, jlong panel) {
+    (void)env; (void)clazz;
+    PopupState *p = (PopupState *)(uintptr_t)panel;
+    return p && nucleus_tao_overlay_gl_init(&p->gl, FALSE) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

@@ -116,8 +116,18 @@ internal object PopupNativeBridgeWindows {
     @JvmStatic
     external fun nativeMakeCurrent(panel: Long): Boolean
 
+    /** Returns true if the panel's graphics device was lost while presenting. */
     @JvmStatic
-    external fun nativeSwapBuffers(panel: Long)
+    external fun nativeSwapBuffers(panel: Long): Boolean
+
+    @JvmStatic
+    external fun nativePanelDeviceLost(panel: Long): Boolean
+
+    @JvmStatic
+    external fun nativeReleasePanelGraphics(panel: Long)
+
+    @JvmStatic
+    external fun nativeRestorePanelGraphics(panel: Long): Boolean
 
     @JvmStatic
     external fun nativeSetEventCallback(

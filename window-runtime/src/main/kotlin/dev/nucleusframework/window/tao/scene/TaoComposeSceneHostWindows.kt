@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
-import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoModifierMask
 import dev.nucleusframework.window.tao.TaoMonitors
@@ -35,9 +34,10 @@ import dev.nucleusframework.window.tao.TaoNonFatalCoroutineExceptionHandler
 import dev.nucleusframework.window.tao.TaoPointerScrollEvent
 import dev.nucleusframework.window.tao.TaoTouchEvent
 import dev.nucleusframework.window.tao.TaoWindow
+import dev.nucleusframework.window.tao.WindowsGraphicsRecovery
+import dev.nucleusframework.window.tao.WindowsGraphicsRecoveryHost
 import dev.nucleusframework.window.tao.clearContentMeasurer
 import dev.nucleusframework.window.tao.dispatch.DelayScheduler
-import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.event.ProvideTaoWindowsScrollConfig
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationEvent
 import dev.nucleusframework.window.tao.event.dispatchAwtShapedScroll
@@ -100,7 +100,8 @@ internal class TaoComposeSceneHostWindows(
     // Fully borderless overlay (`DecoratedWindow(undecorated = true)`): no
     // Compose CSD stroke and no DWM caption/border/shadow contour.
     private val borderlessChrome: Boolean = false,
-) : AbstractTaoComposeSceneHost() {
+) : AbstractTaoComposeSceneHost(),
+    WindowsGraphicsRecoveryHost {
     /**
      * IME preedit / commit routing (#558).
      *
@@ -652,7 +653,7 @@ internal class TaoComposeSceneHostWindows(
                 // to change if the hosts ever run below Skia's default.
                 it.resourceCacheLimit = GPU_RESOURCE_CACHE_LIMIT_BYTES
             }
-        rendererHosts.add(this)
+        WindowsGraphicsRecovery.register(this)
         attachedHostCount.incrementAndGet()
     }
 
@@ -1512,12 +1513,7 @@ internal class TaoComposeSceneHostWindows(
     }
 
     private fun acceptEglResult(result: Int): Boolean {
-        if (result == NativeTaoGlBridge.EGL_CONTEXT_LOST && !graphicsDeviceLost) {
-            graphicsDeviceLost = true
-            TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
-                if (graphicsDeviceLost && !recoveryPending && !TaoApplication.graphicsRecoveryFailed) recoverDisplay()
-            }
-        }
+        if (result == NativeTaoGlBridge.EGL_CONTEXT_LOST) WindowsGraphicsRecovery.deviceLost(this)
         return result == NativeTaoGlBridge.EGL_SUCCESS
     }
 
@@ -3055,7 +3051,9 @@ internal class TaoComposeSceneHostWindows(
         }
     }
 
-    private fun canRebuildRenderer(): Boolean {
+    override val windowEglAttachment: Long get() = attachmentHandle
+
+    override fun canRecoverGraphics(): Boolean {
         val context = directContext ?: return false
         return attachmentHandle != 0L &&
             popupRenderers.size == liveNativePopupLayers.size &&
@@ -3073,18 +3071,45 @@ internal class TaoComposeSceneHostWindows(
         forcePresentOnce = true
     }
 
+    override fun stopGraphics() {
+        graphicsDeviceLost = true
+    }
+
+    override fun releaseGraphics(): () -> Unit {
+        val surfaceHwnd = NativeTaoGlBridge.nativeRenderSurfaceHandle(attachmentHandle)
+        liveNativePopupLayers.toList().forEach { it.releasePanelForGraphicsRecovery() }
+        directContext?.abandon()
+        releaseDirectContext()
+        return { rebuildRenderer(surfaceHwnd) }
+    }
+
+    override fun onEglDisplayReset() {
+        attachmentHandle = 0L
+    }
+
+    override fun restoreTransparency(): Int {
+        if (!fullyTransparent) return 0
+        return NativeTaoWindowsDecoBridge.nativeRestoreTransparency(hwnd)
+    }
+
+    override fun resumeGraphics() {
+        graphicsDeviceLost = false
+        window.requestRedraw()
+    }
+
+    private fun releaseDirectContext() {
+        val context = directContext ?: return
+        // The scene normally released all imports before the context is closed.
+        releaseWindowsTextureImports(context)
+        windowsTextureHostState.value = null
+        context.close()
+        directContext = null
+        attachedHostCount.decrementAndGet()
+    }
+
     private fun detachRenderer() {
-        rendererHosts.remove(this)
-        if (directContext != null) {
-            // Belt for TextureView imports a leaked composition may still hold:
-            // scene.close() above released the leases of every live one. They
-            // must go before the context they were adopted into.
-            directContext?.let(::releaseWindowsTextureImports)
-            windowsTextureHostState.value = null
-            directContext?.close()
-            directContext = null
-            attachedHostCount.decrementAndGet()
-        }
+        WindowsGraphicsRecovery.unregister(this)
+        releaseDirectContext()
         if (attachmentHandle != 0L) {
             NativeTaoGlBridge.nativeDetach(attachmentHandle)
             attachmentHandle = 0L
@@ -3092,96 +3117,6 @@ internal class TaoComposeSceneHostWindows(
     }
 
     internal companion object {
-        // Only touched on the Tao event-loop thread, between render passes.
-        private val rendererHosts = linkedSetOf<TaoComposeSceneHostWindows>()
-
-        private var recoveryPending = false
-
-        private fun recoverDisplay() {
-            val hosts = rendererHosts.toList()
-            val recreated =
-                runCatching { resetRenderers(hosts) }
-                    .onFailure {
-                        windowsHostLogger.log(java.util.logging.Level.WARNING, "Failed to rebuild EGL renderers", it)
-                    }.getOrDefault(false)
-            if (!recreated) {
-                TaoApplication.reportGraphicsDeviceLost(recovered = false)
-                return
-            }
-
-            recoveryPending = true
-            finishDisplayRecovery(hosts, System.nanoTime() + TimeUnit.SECONDS.toNanos(10))
-        }
-
-        private fun finishDisplayRecovery(
-            hosts: List<TaoComposeSceneHostWindows>,
-            deadlineNanos: Long,
-        ) {
-            val liveHosts = hosts.filter { it in rendererHosts }
-            if (liveHosts.isEmpty()) {
-                recoveryPending = false
-                return
-            }
-
-            // DWM may still be restoring composition after EGL is available again.
-            val alphaFailure =
-                liveHosts
-                    .asSequence()
-                    .filter { it.fullyTransparent }
-                    .map { NativeTaoWindowsDecoBridge.nativeRestoreTransparency(it.hwnd) }
-                    .firstOrNull { it < 0 }
-            if (alphaFailure != null && System.nanoTime() < deadlineNanos) {
-                DelayScheduler.schedule({
-                    TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
-                        finishDisplayRecovery(hosts, deadlineNanos)
-                    }
-                }, 200, TimeUnit.MILLISECONDS)
-                return
-            }
-
-            recoveryPending = false
-            if (alphaFailure != null) {
-                windowsHostLogger.warning("Failed to restore DWM transparency: 0x" + alphaFailure.toUInt().toString(16))
-                TaoApplication.reportGraphicsDeviceLost(recovered = false)
-                return
-            }
-            for (host in liveHosts) {
-                host.graphicsDeviceLost = false
-                host.window.requestRedraw()
-            }
-            TaoApplication.reportGraphicsDeviceLost(recovered = true)
-        }
-
-        private fun resetRenderers(hosts: List<TaoComposeSceneHostWindows>): Boolean {
-            if (hosts.isEmpty() || hosts.any { !it.canRebuildRenderer() }) return false
-
-            val handles = hosts.map { it.attachmentHandle }.toLongArray()
-            val surfaces = handles.map(NativeTaoGlBridge::nativeRenderSurfaceHandle)
-            for (host in hosts) {
-                host.graphicsDeviceLost = true
-                host.liveNativePopupLayers.toList().forEach { it.releasePanelForGraphicsRecovery() }
-                host.directContext?.abandon()
-            }
-            var retired = false
-            try {
-                for (host in hosts) host.attachmentHandle = 0L
-                for (host in hosts) host.detachRenderer()
-                retired = NativeTaoGlBridge.nativeResetDisplay(handles)
-                if (!retired) return false
-            } finally {
-                if (!retired) {
-                    for ((index, host) in hosts.withIndex()) {
-                        host.attachmentHandle = handles[index]
-                    }
-                }
-            }
-
-            for ((index, host) in hosts.withIndex()) {
-                host.rebuildRenderer(surfaces[index])
-            }
-            return true
-        }
-
         /** Delay of the confirmation present after a show — see [attach]. */
         private const val SHOW_CONFIRM_PRESENT_MILLIS = 100L
 

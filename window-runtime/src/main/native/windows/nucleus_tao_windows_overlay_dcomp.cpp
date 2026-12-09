@@ -432,9 +432,14 @@ extern "C" BOOL nucleus_tao_overlay_gl_make_current(GlSurface *gl) {
     return pEglMakeCurrent(s->dpy, s->pbuffer, s->pbuffer, s->ctx) ? TRUE : FALSE;
 }
 
-extern "C" void nucleus_tao_overlay_gl_present(GlSurface *gl) {
+extern "C" BOOL nucleus_tao_overlay_gl_device_lost(GlSurface *gl) {
     DcompSurface *s = gl ? (DcompSurface *)gl->dcomp : NULL;
-    if (!s || !s->swapChain || !s->texture) return;
+    return s && s->device && FAILED(s->device->GetDeviceRemovedReason());
+}
+
+extern "C" BOOL nucleus_tao_overlay_gl_present(GlSurface *gl) {
+    DcompSurface *s = gl ? (DcompSurface *)gl->dcomp : NULL;
+    if (!s || !s->swapChain || !s->texture) return FALSE;
 
     /* Skia's flushAndSubmit already flushed GL; this defensive flush
      * guarantees ANGLE submitted everything to the immediate context
@@ -442,15 +447,16 @@ extern "C" void nucleus_tao_overlay_gl_present(GlSurface *gl) {
     if (pglFlush) pglFlush();
 
     ID3D11Texture2D *backBuffer = NULL;
-    if (SUCCEEDED(s->swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D),
-                                          (void **)&backBuffer))) {
-        s->imCtx->CopyResource(backBuffer, s->texture);
-        backBuffer->Release();
-        /* Present(0): queue without blocking. Frame pacing comes from
-         * the host's vsynced eglSwapBuffers on the same thread. */
-        s->swapChain->Present(0, 0);
-        s->dcompDevice->Commit();
+    if (FAILED(s->swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&backBuffer))) {
+        return nucleus_tao_overlay_gl_device_lost(gl);
     }
+    s->imCtx->CopyResource(backBuffer, s->texture);
+    backBuffer->Release();
+    /* Present(0): queue without blocking. Frame pacing comes from
+     * the host's vsynced eglSwapBuffers on the same thread. */
+    HRESULT present = s->swapChain->Present(0, 0);
+    HRESULT commit = s->dcompDevice->Commit();
+    return (FAILED(present) || FAILED(commit)) && nucleus_tao_overlay_gl_device_lost(gl);
 }
 
 extern "C" void nucleus_tao_overlay_gl_resize(GlSurface *gl, int widthPx, int heightPx) {

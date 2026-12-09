@@ -108,6 +108,16 @@ public object TaoSceneTestBattery {
             `a new run clears both the listener and the deduplication state`()
         }
 
+        run("GraphicsRecoveryTest: hosts release graphics before the shared display resets") {
+            GraphicsRecoveryTest().`hosts release graphics before the shared display resets`()
+        }
+        run("GraphicsRecoveryTest: an unsupported host prevents teardown of every renderer") {
+            GraphicsRecoveryTest().`an unsupported host prevents teardown of every renderer`()
+        }
+        run("GraphicsRecoveryTest: renderers stay stopped if the display reset fails") {
+            GraphicsRecoveryTest().`renderers stay stopped if the display reset fails`()
+        }
+
         run("TaoKeyMappingTest: mac layout-aware path maps produced characters over physical position") {
             TaoKeyMappingTest().`mac layout-aware path maps produced characters over physical position`()
         }

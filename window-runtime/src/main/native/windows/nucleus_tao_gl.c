@@ -412,8 +412,8 @@ static HWND createRenderSurface(HWND parent) {
  * fixed slot array would silently drop hosts past the cap.
  *
  * The headless bootstrap context (nativeEnsureHeadlessContext) lives in
- * its own statics, NOT the registry: it has no HWND, is never destroyed,
- * and must survive any window host's attach/detach cycle. Ownerless
+ * its own statics, not the registry: it has no HWND and survives any
+ * window host's attach/detach cycle. Ownerless
  * (tray) panels resolve headless-first via the global accessors so they
  * never borrow a window context that a later nativeDetach destroys.
  *
@@ -431,11 +431,7 @@ static HostEglEntry *sHostEglList = NULL;
 static EGLDisplay sHeadlessEglDisplay = EGL_NO_DISPLAY;
 static EGLContext sHeadlessEglContext = EGL_NO_CONTEXT;
 static EGLConfig  sHeadlessEglConfig  = NULL;
-/* 1x1 pbuffer the headless context stays current on. Deliberately immortal,
- * like the context it backs: there is no headless teardown path (ownerless
- * panels rely on the trio outliving every window host), and destroying the
- * surface would leave the context bound to a dead draw target. Kept in a
- * static so the allocation is reachable and a future teardown can free it. */
+/* Bootstrap pbuffer retained with the headless context until display recovery. */
 static EGLSurface sHeadlessEglSurface = EGL_NO_SURFACE;
 
 static void registerHostEgl(HWND hwnd, EGLDisplay dpy, EGLContext ctx, EGLConfig cfg) {
@@ -471,9 +467,8 @@ static void unregisterHostEgl(HWND hwnd) {
     }
 }
 
-/* Global fallback for ownerless (tray) panels: prefer the headless trio
- * — it is never destroyed, so a panel that binds it can't be orphaned by
- * a window host's nativeDetach. Fall back to any live window host. */
+/* Prefer the headless trio for ownerless panels so a window host's nativeDetach
+ * cannot orphan them. Fall back to any live window host. */
 static void resolveFallbackEgl(EGLDisplay *dpy, EGLContext *ctx, EGLConfig *cfg) {
     if (sHeadlessEglContext != EGL_NO_CONTEXT) {
         *dpy = sHeadlessEglDisplay;
@@ -1004,15 +999,15 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeDetach(
     unregisterHostEgl(hostHwnd);
 }
 
-/* Recovery runs between frames on the Tao event-loop thread. Refuse to
- * terminate a display still borrowed by an ownerless panel or an unknown host. */
+/* Recovery runs between frames on the Tao event-loop thread. Every panel
+ * must have released its surface before the shared display is terminated. */
 JNIEXPORT jboolean JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
     JNIEnv *env, jclass clazz, jlongArray handles)
 {
     (void)clazz;
     const jsize size = (*env)->GetArrayLength(env, handles);
-    if (size == 0 || sHeadlessEglContext != EGL_NO_CONTEXT || !pEglTerminate || !pEglReleaseThread) {
+    if ((size == 0 && sHeadlessEglDisplay == EGL_NO_DISPLAY) || !pEglTerminate || !pEglReleaseThread) {
         return JNI_FALSE;
     }
 
@@ -1023,11 +1018,12 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
         if (!sD3D11ForRecovery) return JNI_FALSE;
     }
 
-    jlong *values = (*env)->GetLongArrayElements(env, handles, NULL);
-    if (!values) return JNI_FALSE;
-    GlAttachment *first = (GlAttachment *)(uintptr_t)values[0];
-    EGLDisplay display = first->eglDisplay;
+    jlong *values = size ? (*env)->GetLongArrayElements(env, handles, NULL) : NULL;
+    if (size && !values) return JNI_FALSE;
+    GlAttachment *first = size ? (GlAttachment *)(uintptr_t)values[0] : NULL;
+    EGLDisplay display = first ? first->eglDisplay : sHeadlessEglDisplay;
     jboolean recovered = JNI_FALSE;
+    if (sHeadlessEglDisplay != EGL_NO_DISPLAY && sHeadlessEglDisplay != display) goto done;
     jsize registered = 0;
     for (HostEglEntry *entry = sHostEglList; entry; entry = entry->next) {
         if (entry->dpy != display) goto done;
@@ -1044,6 +1040,10 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
     pEglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     if (!pEglReleaseThread() || !pEglTerminate(display)) goto done;
 
+    sHeadlessEglDisplay = EGL_NO_DISPLAY;
+    sHeadlessEglContext = EGL_NO_CONTEXT;
+    sHeadlessEglConfig = NULL;
+    sHeadlessEglSurface = EGL_NO_SURFACE;
     for (jsize i = 0; i < size; ++i) {
         GlAttachment *att = (GlAttachment *)(uintptr_t)values[i];
         if (att->mirror) {
@@ -1058,7 +1058,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
     recovered = JNI_TRUE;
 
 done:
-    (*env)->ReleaseLongArrayElements(env, handles, values, JNI_ABORT);
+    if (values) (*env)->ReleaseLongArrayElements(env, handles, values, JNI_ABORT);
     return recovered;
 }
 
@@ -1310,8 +1310,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeEnsureHeadlessC
     /* Only the HEADLESS context short-circuits. A live window host is not
      * enough: its context dies with its nativeDetach, and an ownerless
      * panel that borrowed it would be left bound to a destroyed context.
-     * The headless context is never destroyed, so ownerless panels always
-     * get a stable trio (resolveFallbackEgl prefers it). */
+     * resolveFallbackEgl prefers the headless trio, which all ownerless
+     * panels share until graphics device recovery resets the display. */
     if (sHeadlessEglContext != EGL_NO_CONTEXT) return JNI_TRUE;
     loadEgl();
     if (!eglAvailable || !pEglGetPlatformDisplayEXT) return JNI_FALSE;
