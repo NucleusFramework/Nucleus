@@ -1,5 +1,7 @@
 package dev.nucleusframework.launcher.windows
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+
 /**
  * Callback for thumbnail toolbar button clicks.
  *
@@ -7,5 +9,7 @@ package dev.nucleusframework.launcher.windows
  * The native WndProc invokes [onThumbButtonClick] via JNI.
  */
 public fun interface ThumbBarClickListener {
+    /** Called when the thumbnail toolbar button identified by [buttonId] is clicked. */
+    @NativeImageAccess(jni = true)
     public fun onThumbButtonClick(buttonId: Int)
 }

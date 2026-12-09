@@ -1,6 +1,7 @@
 package dev.nucleusframework.notification.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.notification.AlertStyle
 import dev.nucleusframework.notification.AuthorizationStatus
 import dev.nucleusframework.notification.DeliveredNotification
@@ -159,6 +160,7 @@ internal object NativeMacNotificationBridge {
     // -- Callbacks from native code --
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAuthorizationResult(
         callbackId: Long,
         granted: Boolean,
@@ -170,6 +172,7 @@ internal object NativeMacNotificationBridge {
 
     @JvmStatic
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onNotificationSettings(
         callbackId: Long,
         authorizationStatus: Int,
@@ -207,6 +210,7 @@ internal object NativeMacNotificationBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onRequestAdded(
         callbackId: Long,
         error: String?,
@@ -217,6 +221,7 @@ internal object NativeMacNotificationBridge {
 
     @JvmStatic
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onPendingNotifications(
         callbackId: Long,
         identifiers: Array<String>,
@@ -249,6 +254,7 @@ internal object NativeMacNotificationBridge {
 
     @JvmStatic
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onDeliveredNotifications(
         callbackId: Long,
         identifiers: Array<String>,
@@ -277,6 +283,7 @@ internal object NativeMacNotificationBridge {
 
     @JvmStatic
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onNotificationCategories(
         callbackId: Long,
         categoryIdentifiers: Array<String>,
@@ -315,6 +322,7 @@ internal object NativeMacNotificationBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onBadgeResult(
         callbackId: Long,
         error: String?,
@@ -324,6 +332,7 @@ internal object NativeMacNotificationBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onBadgeCount(
         callbackId: Long,
         count: Int,
@@ -354,6 +363,7 @@ internal object NativeMacNotificationBridge {
 
     @JvmStatic
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onWillPresentNotification(
         identifier: String,
         title: String,
@@ -380,6 +390,7 @@ internal object NativeMacNotificationBridge {
 
     @JvmStatic
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun onDidReceiveResponse(
         actionIdentifier: String,
         notifIdentifier: String,
@@ -412,6 +423,7 @@ internal object NativeMacNotificationBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onOpenSettings(
         hasNotification: Boolean,
         identifier: String?,

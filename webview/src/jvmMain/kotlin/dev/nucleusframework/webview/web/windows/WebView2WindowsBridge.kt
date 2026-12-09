@@ -1,6 +1,8 @@
 package dev.nucleusframework.webview.web.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.WebViewError
 import kotlinx.serialization.json.Json
@@ -18,6 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
  * answered (empty) when the view is released or fails to come up.
  */
 @Suppress("TooManyFunctions") // One entry per JNI function and callback: the native side defines the surface.
+@NativeImageAccess(jni = true, members = [Member.METHODS, Member.FIELDS])
 internal object WebView2WindowsBridge {
     val isLoaded: Boolean =
         NativeLibraryLoader.load(
@@ -106,6 +109,7 @@ internal object WebView2WindowsBridge {
 
     /** Every listener must allow a navigation; a listener that throws allows it. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnNavigate(
         handle: Long,
         url: String,
@@ -120,6 +124,7 @@ internal object WebView2WindowsBridge {
 
     /** [json] is the message as WebView2's JSON: a string literal for what `window.ipc` posts. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnIpcMessage(
         handle: Long,
         json: String,
@@ -134,6 +139,7 @@ internal object WebView2WindowsBridge {
      * its `COREWEBVIEW2_WEB_ERROR_STATUS`.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnLoadError(
         handle: Long,
         navigation: Long,
@@ -147,6 +153,7 @@ internal object WebView2WindowsBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnJsResult(
         handle: Long,
         requestId: Long,
@@ -156,6 +163,7 @@ internal object WebView2WindowsBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnCookiesResult(
         handle: Long,
         requestId: Long,
@@ -165,6 +173,7 @@ internal object WebView2WindowsBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnScreenshotResult(
         handle: Long,
         requestId: Long,
@@ -172,6 +181,7 @@ internal object WebView2WindowsBridge {
     ) = answer(requestId, png)
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnCreateFailed(
         handle: Long,
         hresult: Int,

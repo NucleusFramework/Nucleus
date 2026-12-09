@@ -2,6 +2,7 @@ package dev.nucleusframework.systemcolor.mac
 
 import androidx.compose.ui.graphics.Color
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.systemcolor.debugln
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
@@ -49,6 +50,7 @@ internal object NativeMacSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAccentColorChanged(
         r: Float,
         g: Float,
@@ -60,12 +62,14 @@ internal object NativeMacSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAccentColorCleared() {
         debugln(TAG) { "Accent color cleared (multicolor mode)" }
         accentListeners.forEach { it.accept(null) }
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onContrastChanged(isHigh: Boolean) {
         debugln(TAG) { "Contrast mode changed: high=$isHigh" }
         contrastListeners.forEach { it.accept(isHigh) }

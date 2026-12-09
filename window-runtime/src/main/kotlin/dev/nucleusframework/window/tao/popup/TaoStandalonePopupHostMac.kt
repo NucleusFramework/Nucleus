@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
@@ -286,6 +287,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
     private class PanelOutsideClickListener(
         private val listener: () -> Unit,
     ) : PopupNativeBridge.OutsideClickListener {
+        @NativeImageAccess(jni = true)
         override fun onOutsideClick(
             type: Int,
             button: Int,
@@ -423,6 +425,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
     // LazyListState.onScroll → forceRemeasure), and a coroutine dispatched
     // from within it must post the next frame instead of rendering inline.
     private inner class PanelEventCallback : PopupNativeBridge.EventCallback {
+        @NativeImageAccess(jni = true)
         override fun onPointerEvent(
             type: Int,
             x: Float,
@@ -456,6 +459,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onScroll(
             x: Float,
             y: Float,
@@ -469,6 +473,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onKeyEvent(
             type: Int,
             vkCode: Int,
@@ -530,6 +535,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             dev.nucleusframework.window.tao.dnd.TaoSceneDnD
                 .InboundState()
 
+        @NativeImageAccess(jni = true)
         override fun onDragData(
             nsView: Long,
             files: Array<String>?,
@@ -542,6 +548,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             )
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragEnter(
             nsView: Long,
             x: Int,
@@ -558,6 +565,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragOver(
             nsView: Long,
             x: Int,
@@ -571,11 +579,13 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
                 NativeTaoMacOsDndBridge.DROP_EFFECT_NONE
             }
 
+        @NativeImageAccess(jni = true)
         override fun onDragLeave(nsView: Long) {
             TaoDnDDiagnostics.log("standalone popup onDragLeave")
             dnd.onDragLeave(node())
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDrop(
             nsView: Long,
             x: Int,

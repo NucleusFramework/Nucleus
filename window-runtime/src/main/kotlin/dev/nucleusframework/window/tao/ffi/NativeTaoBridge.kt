@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.TaoAccessibilityRegistry
 import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.TaoDeepLinkBridge
@@ -20,7 +21,7 @@ private const val LIBRARY_NAME = "nucleus_tao"
  * constraint — Tao installs its message pump / GTK main loop on whichever
  * thread calls `nativeRunBlocking`.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass") // One declaration per native entry point and callback.
 internal object NativeTaoBridge {
     private val logger = Logger.getLogger(NativeTaoBridge::class.java.name)
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeTaoBridge::class.java)
@@ -66,6 +67,7 @@ internal object NativeTaoBridge {
      */
     interface EventCallback {
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onEvent(
             handle: Long,
             code: Int,
@@ -84,6 +86,7 @@ internal object NativeTaoBridge {
          * key is held. Always `false` for a key-up and for [TaoEventCode.KEY_TYPED].
          */
         @Suppress("LongParameterList", "FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onKeyEvent(
             handle: Long,
             type: Int,
@@ -110,6 +113,7 @@ internal object NativeTaoBridge {
          * Default implementation no-ops so non-macOS callers can ignore it.
          */
         @Suppress("LongParameterList", "FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onTrackpadGesture(
             handle: Long,
             kind: Int,
@@ -130,6 +134,7 @@ internal object NativeTaoBridge {
          *
          * Default implementation no-ops so non-macOS callers can ignore it.
          */
+        @NativeImageAccess(jni = true)
         fun onScrollGesture(
             handle: Long,
             phase: Int,
@@ -159,6 +164,7 @@ internal object NativeTaoBridge {
          * Default no-op so Linux callers can ignore it.
          */
         @Suppress("LongParameterList", "FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onTouchInput(
             handle: Long,
             phase: Int,
@@ -186,6 +192,7 @@ internal object NativeTaoBridge {
          * Default no-op so non-Windows callers can ignore it.
          */
         @Suppress("LongParameterList")
+        @NativeImageAccess(jni = true)
         fun onDirectManipulation(
             handle: Long,
             kind: Int,
@@ -209,6 +216,7 @@ internal object NativeTaoBridge {
          * Compose `TextEditingScope` (select-then-insert, Chromium's
          * `ImeCommitText` semantics). Default no-op.
          */
+        @NativeImageAccess(jni = true)
         fun onImeReplaceCommit(
             handle: Long,
             text: String,
@@ -222,6 +230,7 @@ internal object NativeTaoBridge {
          * [text] is the current marked text — empty when the composition
          * was cancelled. Default no-op. See issue #595.
          */
+        @NativeImageAccess(jni = true)
         fun onImePreedit(
             handle: Long,
             text: String,
@@ -233,6 +242,7 @@ internal object NativeTaoBridge {
          * active). [text] replaces the composing region via
          * `TextEditingScope.commitText`. Default no-op. See issue #595.
          */
+        @NativeImageAccess(jni = true)
         fun onImeCommit(
             handle: Long,
             text: String,
@@ -245,6 +255,7 @@ internal object NativeTaoBridge {
          * and answers `TaoApplication.END_SESSION_*`; [flags] are
          * `TaoApplication.END_SESSION_FLAG_*`. Default: agree.
          */
+        @NativeImageAccess(jni = true)
         fun onQueryEndSession(flags: Int): Int = 0
 
         /**
@@ -254,6 +265,7 @@ internal object NativeTaoBridge {
          * (a native modal), with app code further up this thread's stack.
          * Default no-op.
          */
+        @NativeImageAccess(jni = true)
         fun onEndSession(
             ending: Boolean,
             nested: Boolean,
@@ -387,6 +399,7 @@ internal object NativeTaoBridge {
 
     @JvmStatic
     @Suppress("unused") // called from JNI (macOS Event::Opened → apple_events::dispatch_deep_link)
+    @NativeImageAccess(jni = true)
     fun dispatchDeepLink(uri: String) {
         upcall { TaoDeepLinkBridge.onUrlFromNative(uri) }
     }
@@ -1188,6 +1201,7 @@ internal object NativeTaoBridge {
      */
     @JvmStatic
     @Suppress("unused") // called from JNI
+    @NativeImageAccess(jni = true)
     fun dispatchA11yAction(
         handle: Long,
         nodeId: Long,
@@ -1199,12 +1213,14 @@ internal object NativeTaoBridge {
     /** An accessibility client started listening: run the semantics walks parked while none was. */
     @JvmStatic
     @Suppress("unused") // called from JNI (a11y/jvm.rs → notify_a11y_activated)
+    @NativeImageAccess(jni = true)
     fun onA11yActivated() {
         fatalUpcall { TaoA11yActivation.onActivated() }
     }
 
     @JvmStatic
     @Suppress("unused") // called from JNI (macos/a11y.m → nucleus_tao_a11y_invoke_action)
+    @NativeImageAccess(jni = true)
     fun dispatchA11yActionByNsView(
         nsView: Long,
         nodeId: Long,
@@ -1215,6 +1231,7 @@ internal object NativeTaoBridge {
 
     @JvmStatic
     @Suppress("unused") // called from JNI (macos/a11y.m → nucleus_tao_a11y_set_text)
+    @NativeImageAccess(jni = true)
     fun dispatchA11ySetText(
         nsView: Long,
         nodeId: Long,
@@ -1225,6 +1242,7 @@ internal object NativeTaoBridge {
 
     @JvmStatic
     @Suppress("unused") // called from JNI (macos/a11y.m → nucleus_tao_a11y_set_selection)
+    @NativeImageAccess(jni = true)
     fun dispatchA11ySetSelection(
         nsView: Long,
         nodeId: Long,
@@ -1236,6 +1254,7 @@ internal object NativeTaoBridge {
 
     @JvmStatic
     @Suppress("unused") // called from JNI (macos/a11y.m → nucleus_tao_a11y_invoke_custom_action)
+    @NativeImageAccess(jni = true)
     fun dispatchA11yCustomAction(
         nsView: Long,
         nodeId: Long,
@@ -1246,6 +1265,7 @@ internal object NativeTaoBridge {
 
     @JvmStatic
     @Suppress("unused") // called from JNI (macos/a11y.m → nucleus_tao_a11y_scroll_by)
+    @NativeImageAccess(jni = true)
     fun dispatchA11yScrollBy(
         nsView: Long,
         nodeId: Long,
@@ -1262,6 +1282,7 @@ internal object NativeTaoBridge {
      */
     @JvmStatic
     @Suppress("unused") // called from JNI (a11y_linux.rs → forward_action_to_jvm)
+    @NativeImageAccess(jni = true)
     fun dispatchA11ySetValue(
         nsView: Long,
         nodeId: Long,

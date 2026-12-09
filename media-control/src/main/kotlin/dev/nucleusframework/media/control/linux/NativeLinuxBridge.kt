@@ -1,6 +1,7 @@
 package dev.nucleusframework.media.control.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.logging.Logger
 
 private const val LIBRARY_NAME = "nucleus_media_control_linux"
@@ -35,12 +36,14 @@ internal object NativeLinuxBridge {
     // ---- Native methods ------------------------------------------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeConfigure(
         dbusName: String,
         displayName: String,
     )
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeSetMetadata(
         title: String?,
         artist: String?,
@@ -50,18 +53,22 @@ internal object NativeLinuxBridge {
     )
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeSetPlaybackState(
         status: Int,
         positionMs: Long,
     )
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeSetVolume(volume: Double)
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeStartListening(): Boolean
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeStopListening()
 
     // ---- Callback from native -------------------------------------------
@@ -69,6 +76,7 @@ internal object NativeLinuxBridge {
     // dispatching to the UI thread if needed.
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMediaControlEvent(eventJson: String) {
         userCallback?.invoke(eventJson)
     }

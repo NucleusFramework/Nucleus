@@ -1,6 +1,8 @@
 package dev.nucleusframework.mediaplayer.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import java.util.concurrent.ConcurrentHashMap
 
@@ -12,6 +14,7 @@ private val logger = TaggedLogger("WindowsMediaBridge")
  * from Media Foundation's worker threads and from each session's render thread.
  */
 @Suppress("TooManyFunctions") // one per native entry point and callback
+@NativeImageAccess(jni = true, members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal object WindowsMediaBridge {
     val isLoaded: Boolean =
         try {

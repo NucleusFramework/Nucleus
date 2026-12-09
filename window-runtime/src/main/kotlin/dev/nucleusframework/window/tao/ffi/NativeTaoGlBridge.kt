@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_gl"
 
@@ -18,6 +19,7 @@ private const val LIBRARY_NAME = "nucleus_tao_gl"
  * never applied here).
  */
 @Suppress("TooManyFunctions") // one external per JNI entry point
+@NativeImageAccess(jni = true)
 internal object NativeTaoGlBridge {
     init {
         // ANGLE (libEGL + libGLESv2) backs the Direct3D-11 render path.

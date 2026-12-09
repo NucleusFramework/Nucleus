@@ -1,6 +1,7 @@
 package dev.nucleusframework.launcher.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_launcher_linux"
 
@@ -75,6 +76,7 @@ internal object NativeLinuxLauncherBridge {
     // ---- Callbacks from native (menu item events) ------------------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuItemEvent(
         objectPath: String,
         itemId: Int,

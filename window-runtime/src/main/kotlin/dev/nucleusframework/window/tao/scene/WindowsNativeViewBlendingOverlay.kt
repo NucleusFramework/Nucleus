@@ -2,6 +2,7 @@
 
 package dev.nucleusframework.window.tao.scene
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsOverlayBridge
 
 /**
@@ -209,6 +210,7 @@ internal class WindowsNativeViewBlendingOverlay(
      * implementor.
      */
     private inner class Callback : NativeTaoWindowsOverlayBridge.OverlayEventCallback {
+        @NativeImageAccess(jni = true)
         override fun onPointerEvent(
             type: Int,
             x: Float,
@@ -219,6 +221,7 @@ internal class WindowsNativeViewBlendingOverlay(
             host.onBlendingPointer(type, x, y, button, modifiers)
         }
 
+        @NativeImageAccess(jni = true)
         override fun onScroll(
             x: Float,
             y: Float,

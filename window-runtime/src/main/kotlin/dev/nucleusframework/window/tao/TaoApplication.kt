@@ -3,6 +3,8 @@ package dev.nucleusframework.window.tao
 import dev.nucleusframework.core.runtime.NucleusUiThread
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.core.runtime.WindowBackend
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.window.tao.dispatch.LifecycleMainDispatcherPriming
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationGesture
@@ -40,6 +42,7 @@ import kotlin.system.exitProcess
  * [run] does **not** return until [TaoApplication.exit] is called.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess
 public object TaoApplication {
     private val logger = Logger.getLogger(TaoApplication::class.java.name)
     private val handleSeq = AtomicLong(1L)
@@ -787,7 +790,9 @@ public object TaoApplication {
         LifecycleMainDispatcherPriming.primeWithCurrentThread()
     }
 
+    @NativeImageAccess(jni = true, members = [Member.FIELDS])
     private object EventDispatcher : NativeTaoBridge.EventCallback {
+        @NativeImageAccess(jni = true)
         override fun onEvent(
             handle: Long,
             code: Int,
@@ -810,6 +815,7 @@ public object TaoApplication {
         }
 
         @Suppress("TooGenericExceptionCaught")
+        @NativeImageAccess(jni = true)
         override fun onQueryEndSession(flags: Int): Int =
             try {
                 queryEndSession(flags = flags)
@@ -821,6 +827,7 @@ public object TaoApplication {
         // Not `guarded`: reportFatal posts a loop exit that would never run —
         // the process is about to end either way.
         @Suppress("TooGenericExceptionCaught")
+        @NativeImageAccess(jni = true)
         override fun onEndSession(
             ending: Boolean,
             nested: Boolean,
@@ -833,6 +840,7 @@ public object TaoApplication {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onKeyEvent(
             handle: Long,
             type: Int,
@@ -845,6 +853,7 @@ public object TaoApplication {
             guarded { lookup(handle)?.dispatchKey(type, vkCode, keyLocation, modifiers, codePoint, isRepeat) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onTrackpadGesture(
             handle: Long,
             kind: Int,
@@ -856,6 +865,7 @@ public object TaoApplication {
             guarded { lookup(handle)?.dispatchTrackpadGesture(kind, phase, xFixed, yFixed, valueFixed) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onScrollGesture(
             handle: Long,
             phase: Int,
@@ -865,6 +875,7 @@ public object TaoApplication {
             guarded { lookup(handle)?.dispatchScrollGesture(phase, dxFixed, dyFixed) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDirectManipulation(
             handle: Long,
             kind: Int,
@@ -890,6 +901,7 @@ public object TaoApplication {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onTouchInput(
             handle: Long,
             phase: Int,
@@ -902,6 +914,7 @@ public object TaoApplication {
             guarded { lookup(handle)?.dispatchTouchInput(phase, id, xFixed, yFixed, forceFixed, kind) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onImeReplaceCommit(
             handle: Long,
             text: String,
@@ -911,6 +924,7 @@ public object TaoApplication {
             guarded { lookup(handle)?.dispatchImeReplaceCommit(text, replacementStart, replacementLength) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onImePreedit(
             handle: Long,
             text: String,
@@ -918,6 +932,7 @@ public object TaoApplication {
             guarded { lookup(handle)?.dispatchImePreedit(text) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onImeCommit(
             handle: Long,
             text: String,

@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_windows_deco"
 
@@ -235,6 +236,7 @@ internal object NativeTaoWindowsDecoBridge {
      * the frame has to be presented before the geometry change returns.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onFullscreenSizeChanged(
         hwnd: Long,
         widthPx: Int,
@@ -268,6 +270,7 @@ internal object NativeTaoWindowsDecoBridge {
      * still hidden and DWM would drop a present.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onShownWithOwner(hwnd: Long) {
         ownerShowHooks[hwnd]?.invoke()
     }
@@ -291,6 +294,7 @@ internal object NativeTaoWindowsDecoBridge {
 
     /** Called from native on the Tao main thread, from `WM_POWERBROADCAST`. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onDisplayOn(hwnd: Long) {
         displayOnHooks[hwnd]?.invoke()
     }
@@ -437,6 +441,7 @@ internal object NativeTaoWindowsDecoBridge {
      * `0` = font smoothing off or not ClearType, `1` = RGB_H, `2` = BGR_H.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeFontSmoothingPixelGeometry(): Int
 
     const val FONT_SMOOTHING_UNKNOWN: Int = 0

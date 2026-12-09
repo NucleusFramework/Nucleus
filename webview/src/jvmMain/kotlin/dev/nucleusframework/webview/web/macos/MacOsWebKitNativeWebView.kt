@@ -2,6 +2,8 @@ package dev.nucleusframework.webview.web.macos
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewError
@@ -18,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * WebView stays empty ([isCreated] is false).
  */
 @Suppress("TooManyFunctions") // One override per NativeWebView member, plus the macOS-only calls.
+@NativeImageAccess(members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal class MacOsWebKitNativeWebView(
     customUserAgent: String? = null,
     dataDirectory: String? = null,

@@ -71,6 +71,7 @@ kotlin {
         jvmMain {
             resources.srcDir("src/main/resources")
             dependencies {
+                compileOnly(project(":graalvm-annotations"))
                 // The desktop WebView is a NativeView: it needs the Tao window runtime.
                 api(project(":window-runtime"))
                 implementation(project(":core-runtime"))
@@ -109,6 +110,7 @@ fun KotlinNativeTarget.setUpObserverInterop() {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_webview", "Compiles the WKWebView JNI backend into macOS dylibs (arm64 + x64)")
     linux("nucleus_webview", "Compiles the WebKitGTK JNI backend into the host Linux shared library")
     windows("nucleus_webview", "Compiles the WebView2 JNI backend into Windows DLLs (x64 + ARM64)")

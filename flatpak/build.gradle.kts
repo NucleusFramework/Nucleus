@@ -14,6 +14,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(libs.coroutines.core)
     testImplementation(kotlin("test"))
@@ -34,6 +35,7 @@ kotlin {
 // Linux only: Flatpak is a Linux packaging format. Elsewhere every call answers "unsupported"
 // from Kotlin, with no library.
 nucleusNative {
+    reachabilityMetadata()
     linux("nucleus_flatpak", "Compiles the Flatpak portal bridge (Rust) into Linux shared libraries")
 }
 

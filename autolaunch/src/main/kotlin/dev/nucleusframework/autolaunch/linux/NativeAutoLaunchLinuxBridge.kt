@@ -1,6 +1,7 @@
 package dev.nucleusframework.autolaunch.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_autolaunch_linux"
 
@@ -18,6 +19,7 @@ private const val LIBRARY_NAME = "nucleus_autolaunch_linux"
  * [dev.nucleusframework.autolaunch.AutoLaunchResult].
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeAutoLaunchLinuxBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeAutoLaunchLinuxBridge::class.java)
 

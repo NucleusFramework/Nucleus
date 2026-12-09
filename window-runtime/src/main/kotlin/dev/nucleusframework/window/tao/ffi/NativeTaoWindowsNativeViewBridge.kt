@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_windows_native_view"
 
@@ -15,6 +16,7 @@ private const val LIBRARY_NAME = "nucleus_tao_windows_native_view"
  * main UI thread (= the thread that owns the parent HWND).
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeTaoWindowsNativeViewBridge {
     val isLoaded: Boolean = NativeLibraryLoader.load(LIBRARY_NAME, NativeTaoWindowsNativeViewBridge::class.java)
 

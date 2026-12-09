@@ -1,6 +1,7 @@
 package dev.nucleusframework.autolaunch.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_autolaunch"
 
@@ -10,6 +11,7 @@ private const val LIBRARY_NAME = "nucleus_autolaunch"
  * [dev.nucleusframework.autolaunch.AutoLaunchResult].
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeAutoLaunchBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeAutoLaunchBridge::class.java)
 

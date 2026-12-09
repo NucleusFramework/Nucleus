@@ -15,6 +15,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(libs.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
@@ -35,6 +36,7 @@ kotlin {
 // Windows only for now: macOS (StoreKit 2) lands separately, Linux has no OS store. Both answer
 // "unsupported" from Kotlin, with no library.
 nucleusNative {
+    reachabilityMetadata()
     windows("nucleus_msstore", "Compiles the Windows.Services.Store bridge (Rust) into Windows DLLs (x64 + ARM64)")
 }
 

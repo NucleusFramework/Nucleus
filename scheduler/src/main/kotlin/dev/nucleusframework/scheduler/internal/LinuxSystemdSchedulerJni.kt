@@ -1,6 +1,7 @@
 package dev.nucleusframework.scheduler.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_scheduler_linux"
 
@@ -15,6 +16,7 @@ internal object LinuxSystemdSchedulerJni {
 
     /** Equivalent to `systemctl --user daemon-reload`. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeReload(): Boolean
 
     /**
@@ -22,6 +24,7 @@ internal object LinuxSystemdSchedulerJni {
      * Returns null on success, error message on failure.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeEnableUnitFiles(
         unitFiles: Array<String>,
         startNow: Boolean,
@@ -32,6 +35,7 @@ internal object LinuxSystemdSchedulerJni {
      * Returns null on success, error message on failure.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeDisableUnitFiles(
         unitFiles: Array<String>,
         stopNow: Boolean,
@@ -39,17 +43,21 @@ internal object LinuxSystemdSchedulerJni {
 
     /** Start a unit. Returns true on success. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeStartUnit(unitName: String): Boolean
 
     /** Returns the UnitFileState ("enabled", "disabled", ...) or null on error. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetUnitFileState(unitName: String): String?
 
     /** Returns the ActiveState ("active", "inactive", ...) or null on error. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetUnitActiveState(unitName: String): String?
 
     /** Returns NextElapseUSecRealtime (microseconds since epoch) or 0 on error. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetTimerNextElapseUSec(timerName: String): Long
 }

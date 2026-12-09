@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("jvm")
+    id("nucleus.native-module")
     alias(libs.plugins.vanniktechMavenPublish)
 }
 
@@ -13,6 +14,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(kotlin("stdlib"))
     testImplementation(libs.junit)
 }
@@ -62,4 +64,8 @@ mavenPublishing {
     if (project.hasProperty("signingInMemoryKey")) {
         signAllPublications()
     }
+}
+
+nucleusNative {
+    reachabilityMetadata()
 }

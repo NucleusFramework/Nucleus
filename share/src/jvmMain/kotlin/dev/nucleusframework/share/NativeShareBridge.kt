@@ -1,6 +1,7 @@
 package dev.nucleusframework.share
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_share"
 
@@ -10,6 +11,7 @@ private const val KIND_URL = 1
 private const val KIND_FILE = 2
 private const val KIND_FILE_URI = 3
 
+@NativeImageAccess(jni = true)
 internal object NativeShareBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeShareBridge::class.java)
 

@@ -3,6 +3,8 @@ package dev.nucleusframework.webview.web.windows
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import dev.nucleusframework.core.runtime.NucleusApp
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.window.tao.NucleusPlatformView
@@ -21,6 +23,7 @@ import java.io.File
  * from any thread. Creation is asynchronous: calls made before WebView2 is up are queued.
  */
 @Suppress("TooManyFunctions") // One override per NativeWebView member, plus the Windows-only calls.
+@NativeImageAccess(members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal class WindowsWebView2NativeWebView(
     parentHwnd: Long,
     customUserAgent: String? = null,

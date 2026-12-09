@@ -26,6 +26,7 @@ val publishVersion =
 val composeStubs: SourceSet by sourceSets.creating
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     compileOnly(composeStubs.output)
     api(project(":window-core"))
     implementation(project(":core-runtime"))
@@ -97,6 +98,7 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin"
 // under src/main/native/<os> are tracked as inputs by the convention plugin, so
 // touching a shared header alone still invalidates the task.
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_tao", "Compiles the Rust JNI bridge into a macOS dylib (arm64 + x86_64)")
     windows("nucleus_tao", "Compiles the Rust JNI bridge + WGL/Deco helpers into Windows DLLs")
     linux("nucleus_tao", "Compiles the Rust JNI bridge + EGL helper into Linux .so libraries")

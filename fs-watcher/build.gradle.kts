@@ -17,6 +17,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(libs.coroutines.core)
     testImplementation(kotlin("test"))
@@ -113,3 +114,5 @@ mavenPublishing {
         signAllPublications()
     }
 }
+
+nucleusNative.reachabilityMetadata()

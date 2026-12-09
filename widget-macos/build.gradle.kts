@@ -16,6 +16,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     // The macOS host of the Glance-like API (MacWidgetHost, found through ServiceLoader).
     api(project(":widget-runtime"))
@@ -37,6 +38,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_widget_macos")
 }
 

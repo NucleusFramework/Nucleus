@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowExceptionHandler
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoModifierMask
@@ -892,6 +893,7 @@ internal class TaoComposeSceneHostWindows(
         private var rendered = false
         private var lastRenderNanos = 0L
 
+        @NativeImageAccess(jni = true)
         override fun pump() {
             // Draining is cheap and never blocks, so it runs on every callback.
             dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
@@ -943,6 +945,7 @@ internal class TaoComposeSceneHostWindows(
             dev.nucleusframework.window.tao.dnd.TaoSceneDnD
                 .InboundState()
 
+        @NativeImageAccess(jni = true)
         override fun onDragData(
             hwnd: Long,
             files: Array<String>?,
@@ -955,6 +958,7 @@ internal class TaoComposeSceneHostWindows(
             )
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragEnter(
             hwnd: Long,
             x: Int,
@@ -977,6 +981,7 @@ internal class TaoComposeSceneHostWindows(
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragOver(
             hwnd: Long,
             x: Int,
@@ -992,6 +997,7 @@ internal class TaoComposeSceneHostWindows(
                 dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge.DROP_EFFECT_NONE
             }
 
+        @NativeImageAccess(jni = true)
         override fun onDragLeave(hwnd: Long) {
             dev.nucleusframework.window.tao.TaoDnDDiagnostics
                 .log("onDragLeave")
@@ -999,6 +1005,7 @@ internal class TaoComposeSceneHostWindows(
                 .onDragLeave(node())
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDrop(
             hwnd: Long,
             x: Int,

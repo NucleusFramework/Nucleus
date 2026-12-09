@@ -1,0 +1,14 @@
+{
+  "reflection": [
+    {
+      "type": "java.lang.Runnable",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "run",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

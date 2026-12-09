@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import java.net.URI
 import java.net.URISyntaxException
@@ -14,6 +15,7 @@ import java.net.URISyntaxException
  * application scope. Any URI received before the sink is wired is buffered
  * (one slot) and replayed.
  */
+@NativeImageAccess(jni = true)
 public object TaoDeepLinkBridge {
     @Volatile
     private var sink: ((URI) -> Unit)? = null

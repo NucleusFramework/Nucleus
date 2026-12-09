@@ -17,6 +17,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     implementation(project(":darkmode-detector"))
     implementation(libs.compose.desktop.common)
@@ -79,6 +80,7 @@ tasks.test {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_tray")
     linux("nucleus_tray")
     windows("nucleus_tray")

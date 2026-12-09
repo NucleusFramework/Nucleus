@@ -2,6 +2,7 @@ package dev.nucleusframework.systemcolor.windows
 
 import androidx.compose.ui.graphics.Color
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.systemcolor.debugln
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
@@ -69,6 +70,7 @@ internal object NativeWindowsSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAccentPaletteChanged(argb: IntArray) {
         val palette = argb.toAccentPalette()
         debugln(TAG) { "Accent palette changed: $palette" }
@@ -99,6 +101,7 @@ internal object NativeWindowsSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAccentColorChanged(
         r: Int,
         g: Int,
@@ -110,6 +113,7 @@ internal object NativeWindowsSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onHighContrastChanged(isHigh: Boolean) {
         debugln(TAG) { "High contrast mode changed: $isHigh" }
         contrastListeners.forEach { it.accept(isHigh) }

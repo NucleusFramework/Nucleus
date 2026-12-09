@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
@@ -306,6 +307,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
     private class PanelOutsideClickListener(
         private val listener: () -> Unit,
     ) : PopupNativeBridgeLinux.OutsideClickListener {
+        @NativeImageAccess(jni = true)
         override fun onOutsideClick(
             type: Int,
             button: Int,
@@ -421,6 +423,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
      * from within it must post the next frame instead of rendering inline.
      */
     private inner class PanelEventCallback : PopupNativeBridgeLinux.EventCallback {
+        @NativeImageAccess(jni = true)
         override fun onPointerEvent(
             type: Int,
             x: Float,
@@ -454,6 +457,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onScroll(
             x: Float,
             y: Float,
@@ -468,6 +472,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onKeyEvent(
             type: Int,
             vkCode: Int,
@@ -538,6 +543,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragEnter(
             handle: Long,
             x: Int,
@@ -551,6 +557,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
             return PopupNativeBridgeLinux.DROP_EFFECT_COPY
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragOver(
             handle: Long,
             x: Int,
@@ -562,11 +569,13 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
             return PopupNativeBridgeLinux.DROP_EFFECT_COPY
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDragLeave(handle: Long) {
             TaoDnDDiagnostics.log("linux standalone popup onDragLeave")
             onMain { TaoSceneDnD.onDragLeave(node()) }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDrop(
             handle: Long,
             x: Int,

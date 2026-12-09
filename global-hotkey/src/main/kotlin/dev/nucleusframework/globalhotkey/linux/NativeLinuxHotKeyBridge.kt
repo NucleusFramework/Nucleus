@@ -6,6 +6,7 @@ import dev.nucleusframework.core.runtime.NucleusUiThread
 import dev.nucleusframework.globalhotkey.HotKeyEvent
 import dev.nucleusframework.globalhotkey.HotKeyEventListener
 import dev.nucleusframework.globalhotkey.HotKeyState
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -64,6 +65,7 @@ internal object NativeLinuxHotKeyBridge {
      * grabbed key's `KeyPress` / `KeyRelease` on X11.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onHotKeyEvent(
         id: Long,
         keyCode: Int,

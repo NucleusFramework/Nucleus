@@ -2,6 +2,7 @@ package dev.nucleusframework.store.mac.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -98,6 +99,7 @@ internal object NativeMacStoreBridge : NativeTransport {
     /** Called by native code, on a StoreKit worker thread. */
     @JvmStatic
     @Suppress("TooGenericExceptionCaught", "unused")
+    @NativeImageAccess(jni = true)
     fun onResponse(
         id: Long,
         envelope: String,
@@ -112,6 +114,7 @@ internal object NativeMacStoreBridge : NativeTransport {
     /** Called by native code, on a StoreKit worker thread. */
     @JvmStatic
     @Suppress("TooGenericExceptionCaught", "unused")
+    @NativeImageAccess(jni = true)
     fun onEvent(json: String) {
         try {
             receiver?.onEvent(json)
