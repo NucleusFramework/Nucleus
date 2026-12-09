@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.nucleusframework.mediaplayer.engine.demuxed
 
 import dev.nucleusframework.mediaplayer.MediaItem
@@ -22,8 +24,10 @@ internal object DemuxedContainers {
 
     /** Whether [head] (the first bytes of a file) starts like one of the containers. */
     fun hasMagic(head: ByteArray): Boolean {
-        fun at(vararg bytes: Int) = head.size >= bytes.size && bytes.indices.all { (head[it].toInt() and 0xFF) == bytes[it] }
-        return at(0x1A, 0x45, 0xDF, 0xA3) || // EBML
+        fun at(vararg bytes: Int) =
+            head.size >= bytes.size && bytes.indices.all { (head[it].toInt() and 0xFF) == bytes[it] }
+        return at(0x1A, 0x45, 0xDF, 0xA3) ||
+            // EBML
             at('O'.code, 'g'.code, 'g'.code, 'S'.code) ||
             at('F'.code, 'L'.code, 'V'.code, 0x01)
     }
@@ -43,7 +47,14 @@ internal class RoutingPlaybackEngine(
     override fun open(
         item: MediaItem,
         listener: SessionListener,
-    ): PlaybackSession = if (item.format == null && routes(item)) demuxed.open(item, listener) else primary.open(item, listener)
+    ): PlaybackSession =
+        if (item.format == null &&
+            routes(item)
+        ) {
+            demuxed.open(item, listener)
+        } else {
+            primary.open(item, listener)
+        }
 
     override fun assetUri(fileName: String): String? = primary.assetUri(fileName)
 

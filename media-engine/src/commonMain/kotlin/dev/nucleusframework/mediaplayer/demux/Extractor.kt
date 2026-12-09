@@ -1,7 +1,10 @@
+@file:Suppress("MagicNumber")
+
 // Ported from AndroidX Media3 1.10.1 (androidx.media3.extractor: Extractor, ExtractorInput,
 // DefaultExtractorInput, ExtractorOutput, TrackOutput, SeekMap, SeekPoint, ChunkIndex,
 // IndexSeekMap, PositionHolder, ExtractorUtil; androidx.media3.common.DataReader),
 // Apache License 2.0.
+
 package dev.nucleusframework.mediaplayer.demux
 
 /** Reads bytes from a source, sequentially. */
@@ -410,7 +413,16 @@ internal interface SeekMap {
         override val durationUs: Long,
         startPosition: Long = 0,
     ) : SeekMap {
-        private val startSeekPoints = SeekPoints(if (startPosition == 0L) SeekPoint.START else SeekPoint(0, startPosition))
+        private val startSeekPoints =
+            SeekPoints(
+                if (startPosition ==
+                    0L
+                ) {
+                    SeekPoint.START
+                } else {
+                    SeekPoint(0, startPosition)
+                },
+            )
 
         override val isSeekable: Boolean get() = false
 
@@ -428,7 +440,8 @@ internal class ChunkIndex(
     val length: Int = sizes.size
     override val durationUs: Long = if (length > 0) durationsUs[length - 1] + timesUs[length - 1] else 0
 
-    fun getChunkIndex(timeUs: Long): Int = DemuxUtil.binarySearchFloor(timesUs, timeUs, inclusive = true, stayInBounds = true)
+    fun getChunkIndex(timeUs: Long): Int =
+        DemuxUtil.binarySearchFloor(timesUs, timeUs, inclusive = true, stayInBounds = true)
 
     override val isSeekable: Boolean get() = true
 
@@ -490,7 +503,13 @@ internal class IndexSeekMap(
 
     fun getTimeUs(position: Long): Long {
         if (timesUs.isEmpty()) return C.TIME_UNSET
-        val index = DemuxUtil.binarySearchFloor(positions.toLongArray(), position, inclusive = true, stayInBounds = true)
+        val index =
+            DemuxUtil.binarySearchFloor(
+                positions.toLongArray(),
+                position,
+                inclusive = true,
+                stayInBounds = true,
+            )
         return timesUs[index]
     }
 

@@ -1,7 +1,10 @@
+@file:Suppress("MagicNumber", "TooGenericExceptionCaught")
+
 // Ported from AndroidX Media3 1.10.1 (androidx.media3.extractor.AvcConfig, HevcConfig,
 // androidx.media3.common.util.CodecSpecificDataUtil), Apache License 2.0. Reduced to what the
 // players need: the parameter sets and the NAL unit length size; the picture size from the SPS
 // where NalUnitUtil can read it.
+
 package dev.nucleusframework.mediaplayer.demux
 
 internal object CodecSpecificDataUtil {
@@ -59,7 +62,14 @@ internal class AvcConfig(
                             }
                     }
                 }
-                return AvcConfig(initializationData, nalUnitLengthFieldLength, width, height, pixelWidthHeightRatio, codecs)
+                return AvcConfig(
+                    initializationData,
+                    nalUnitLengthFieldLength,
+                    width,
+                    height,
+                    pixelWidthHeightRatio,
+                    codecs,
+                )
             } catch (e: IndexOutOfBoundsException) {
                 throw ParserException.createForMalformedContainer("Error parsing AVC config", e)
             }
@@ -113,13 +123,25 @@ internal class HevcConfig(
                         val nalUnitLength = data.readUnsignedShort()
                         CodecSpecificDataUtil.NAL_START_CODE.copyInto(buffer, bufferPosition)
                         bufferPosition += 4
-                        data.data.copyInto(buffer, bufferPosition, data.getPosition(), data.getPosition() + nalUnitLength)
+                        data.data.copyInto(
+                            buffer,
+                            bufferPosition,
+                            data.getPosition(),
+                            data.getPosition() + nalUnitLength,
+                        )
                         bufferPosition += nalUnitLength
                         data.skipBytes(nalUnitLength)
                     }
                 }
                 val initializationData = if (csdLength == 0) emptyList() else listOf(buffer)
-                return HevcConfig(initializationData, lengthSizeMinusOne + 1, Format.NO_VALUE, Format.NO_VALUE, 1f, null)
+                return HevcConfig(
+                    initializationData,
+                    lengthSizeMinusOne + 1,
+                    Format.NO_VALUE,
+                    Format.NO_VALUE,
+                    1f,
+                    null,
+                )
             } catch (e: IndexOutOfBoundsException) {
                 throw ParserException.createForMalformedContainer("Error parsing HEVC config", e)
             }

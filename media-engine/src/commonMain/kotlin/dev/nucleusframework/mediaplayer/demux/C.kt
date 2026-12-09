@@ -1,5 +1,8 @@
+@file:Suppress("MagicNumber")
+
 // Ported from AndroidX Media3 1.10.1 (androidx.media3.common.C, MimeTypes, ParserException),
 // Apache License 2.0. Only what the ported extractors use is kept.
+
 package dev.nucleusframework.mediaplayer.demux
 
 /** Constants shared by the extractors (Media3's `C`). */
@@ -144,6 +147,7 @@ internal class ParserException(
 }
 
 /** Media3's `Util` helpers used by the extractors. */
+@Suppress("TooManyFunctions")
 internal object DemuxUtil {
     fun scaleLargeTimestamp(
         timestamp: Long,
@@ -227,9 +231,23 @@ internal object DemuxUtil {
         return if (stayInBounds) minOf(array.size - 1, index) else index
     }
 
-    fun msToUs(timeMs: Long): Long = if (timeMs == C.TIME_UNSET || timeMs == C.TIME_END_OF_SOURCE) timeMs else timeMs * 1000
+    fun msToUs(timeMs: Long): Long =
+        if (timeMs == C.TIME_UNSET ||
+            timeMs == C.TIME_END_OF_SOURCE
+        ) {
+            timeMs
+        } else {
+            timeMs * 1000
+        }
 
-    fun usToMs(timeUs: Long): Long = if (timeUs == C.TIME_UNSET || timeUs == C.TIME_END_OF_SOURCE) timeUs else timeUs / 1000
+    fun usToMs(timeUs: Long): Long =
+        if (timeUs == C.TIME_UNSET ||
+            timeUs == C.TIME_END_OF_SOURCE
+        ) {
+            timeUs
+        } else {
+            timeUs / 1000
+        }
 
     fun getPcmFrameSize(
         pcmEncoding: Int,

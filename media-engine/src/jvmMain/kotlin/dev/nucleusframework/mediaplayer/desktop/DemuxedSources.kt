@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.nucleusframework.mediaplayer.desktop
 
 import dev.nucleusframework.mediaplayer.MediaDownloads
@@ -82,6 +84,7 @@ private class HttpSource(
 
     fun open() = connect(0)
 
+    @Suppress("ThrowsCount")
     private fun connect(position: Long) {
         disconnect()
         if (closed) throw IOException("closed")

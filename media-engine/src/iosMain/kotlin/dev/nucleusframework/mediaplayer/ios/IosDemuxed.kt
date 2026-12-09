@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 @file:OptIn(ExperimentalForeignApi::class)
 
 package dev.nucleusframework.mediaplayer.ios
@@ -141,8 +143,14 @@ internal object IosDemuxedSources {
         val uri = resolve(item)
         if (isHttp(uri)) return HttpSource(uri, item.headers).also { it.open() }
         val path =
-            IosPlaybackSession.toUrl(uri)?.path ?: throw SourceException(SessionErrorKind.Source, "Not a URL or a path: $uri")
-        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) throw SourceException(SessionErrorKind.Source, "No such file: $path")
+            IosPlaybackSession.toUrl(uri)?.path
+                ?: throw SourceException(SessionErrorKind.Source, "Not a URL or a path: $uri")
+        if (!NSFileManager.defaultManager.fileExistsAtPath(
+                path,
+            )
+        ) {
+            throw SourceException(SessionErrorKind.Source, "No such file: $path")
+        }
         return FileSource(path)
     }
 
@@ -205,6 +213,7 @@ private class HttpSource(
         fetch(0)
     }
 
+    @Suppress("ThrowsCount")
     private fun fetch(start: Long) {
         val nsUrl = NSURL.URLWithString(url) ?: throw SourceException(SessionErrorKind.Source, "Bad URL: $url")
         val request = NSMutableURLRequest(uRL = nsUrl)

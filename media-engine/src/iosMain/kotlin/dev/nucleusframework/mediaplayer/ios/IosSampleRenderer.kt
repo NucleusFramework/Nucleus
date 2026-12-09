@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 @file:OptIn(ExperimentalForeignApi::class)
 
 package dev.nucleusframework.mediaplayer.ios
@@ -10,7 +12,9 @@ import dev.nucleusframework.mediaplayer.engine.demuxed.SampleRendererListener
 import dev.nucleusframework.mediaplayer.engine.demuxed.VideoCodec
 import dev.nucleusframework.mediaplayer.engine.demuxed.VideoTrackConfig
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CFunction
 import kotlinx.cinterop.COpaquePointer
+import kotlinx.cinterop.CPointed
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.CValue
@@ -26,19 +30,19 @@ import kotlinx.cinterop.asStableRef
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.free
 import kotlinx.cinterop.get
+import kotlinx.cinterop.invoke
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.nativeHeap
 import kotlinx.cinterop.plus
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.staticCFunction
-import kotlinx.cinterop.toLong
 import kotlinx.cinterop.toCPointer
-import kotlinx.cinterop.CPointed
-import kotlinx.cinterop.readValue
+import kotlinx.cinterop.toLong
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
@@ -47,9 +51,9 @@ import platform.AVFoundation.AVAudioTimePitchAlgorithmVarispeed
 import platform.AVFoundation.AVSampleBufferAudioRenderer
 import platform.AVFoundation.AVSampleBufferRenderSynchronizer
 import platform.AVFoundation.addRenderer
-import platform.AVFoundation.removeRenderer
 import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.currentTime
+import platform.AVFoundation.removeRenderer
 import platform.AVFoundation.volume
 import platform.AudioToolbox.AudioConverterDispose
 import platform.AudioToolbox.AudioConverterFillComplexBuffer
@@ -65,14 +69,14 @@ import platform.CoreAudioTypes.AudioBufferList
 import platform.CoreAudioTypes.AudioChannelLayout
 import platform.CoreAudioTypes.AudioStreamBasicDescription
 import platform.CoreAudioTypes.AudioStreamPacketDescription
-import platform.CoreAudioTypes.kAudioChannelLayoutTag_DiscreteInOrder
-import platform.CoreAudioTypes.kAudioChannelLayoutTag_Mono
-import platform.CoreAudioTypes.kAudioChannelLayoutTag_Stereo
-import platform.CoreAudioTypes.kAudioFormatAC3
 import platform.CoreAudioTypes.kAppleLosslessFormatFlag_16BitSourceData
 import platform.CoreAudioTypes.kAppleLosslessFormatFlag_20BitSourceData
 import platform.CoreAudioTypes.kAppleLosslessFormatFlag_24BitSourceData
 import platform.CoreAudioTypes.kAppleLosslessFormatFlag_32BitSourceData
+import platform.CoreAudioTypes.kAudioChannelLayoutTag_DiscreteInOrder
+import platform.CoreAudioTypes.kAudioChannelLayoutTag_Mono
+import platform.CoreAudioTypes.kAudioChannelLayoutTag_Stereo
+import platform.CoreAudioTypes.kAudioFormatAC3
 import platform.CoreAudioTypes.kAudioFormatEnhancedAC3
 import platform.CoreAudioTypes.kAudioFormatFLAC
 import platform.CoreAudioTypes.kAudioFormatFlagIsBigEndian
@@ -121,7 +125,6 @@ import platform.CoreVideo.CVPixelBufferRef
 import platform.CoreVideo.CVPixelBufferRelease
 import platform.CoreVideo.CVPixelBufferRetain
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
-import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.create
@@ -136,6 +139,8 @@ import platform.VideoToolbox.VTDecompressionSessionWaitForAsynchronousFrames
 import platform.VideoToolbox.kVTDecodeFrame_EnableAsynchronousDecompression
 import platform.VideoToolbox.kVTDecodeInfo_FrameDropped
 import platform.darwin.OSStatus
+import platform.posix.RTLD_DEFAULT
+import platform.posix.dlsym
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToLong
 
@@ -152,6 +157,7 @@ internal class IosSampleRenderer(
     private val output: IosSampleVideoOutput?,
 ) : SampleRenderer {
     private val self = StableRef.create(this)
+
     // The session primes the sound itself and keeps only so much ahead of a stopped clock: a rate
     // change held until AVFoundation deems that enough would never come.
     private val sync = AVSampleBufferRenderSynchronizer().apply { delaysRateChangeUntilHasSufficientMediaData = false }
@@ -203,25 +209,48 @@ internal class IosSampleRenderer(
                         }
                         if (config.codec == VideoCodec.H264) {
                             CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                                null, sets.size.convert(), pointers, sizes, 4, format.ptr,
+                                null,
+                                sets.size.convert(),
+                                pointers,
+                                sizes,
+                                4,
+                                format.ptr,
                             )
                         } else {
                             CMVideoFormatDescriptionCreateFromHEVCParameterSets(
-                                null, sets.size.convert(), pointers, sizes, 4, null, format.ptr,
+                                null,
+                                sets.size.convert(),
+                                pointers,
+                                sizes,
+                                4,
+                                null,
+                                format.ptr,
                             )
                         }
                     }
                     VideoCodec.VP9, VideoCodec.AV1 -> {
                         val type = if (config.codec == VideoCodec.VP9) kCMVideoCodecType_VP9 else kCMVideoCodecType_AV1
+                        registerSupplementalDecoder(type)
                         val atoms =
                             config.codecRecord?.let {
-                                mapOf<Any?, Any?>((if (config.codec == VideoCodec.VP9) "vpcC" else "av1C") to it.toNSData())
+                                mapOf<Any?, Any?>(
+                                    (if (config.codec == VideoCodec.VP9) "vpcC" else "av1C") to it.toNSData(),
+                                )
                             }
                         val extensions: CFDictionaryRef? =
-                            atoms?.let { CFBridgingRetain(mapOf<Any?, Any?>(SAMPLE_DESCRIPTION_ATOMS to it))?.reinterpret() }
+                            atoms?.let {
+                                CFBridgingRetain(
+                                    mapOf<Any?, Any?>(SAMPLE_DESCRIPTION_ATOMS to it),
+                                )?.reinterpret()
+                            }
                         try {
                             CMVideoFormatDescriptionCreate(
-                                null, type, config.width, config.height, extensions, format.ptr,
+                                null,
+                                type,
+                                config.width,
+                                config.height,
+                                extensions,
+                                format.ptr,
                             )
                         } finally {
                             extensions?.let { CFRelease(it) }
@@ -349,6 +378,7 @@ internal class IosSampleRenderer(
 
     // ---- Audio ----
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod")
     override fun configureAudio(config: AudioTrackConfig?): String? {
         tearDownAudioDecoder()
         if (config == null) return null
@@ -407,7 +437,15 @@ internal class IosSampleRenderer(
                     }
                 inFormat.mFormatID = kAudioFormatLinearPCM
                 inFormat.mFormatFlags =
-                    (if (config.codec == AudioCodec.PCM_F32LE) kAudioFormatFlagIsFloat else kAudioFormatFlagIsSignedInteger) or
+                    (
+                        if (config.codec ==
+                            AudioCodec.PCM_F32LE
+                        ) {
+                            kAudioFormatFlagIsFloat
+                        } else {
+                            kAudioFormatFlagIsSignedInteger
+                        }
+                    ) or
                     kAudioFormatFlagIsPacked or
                     (if (config.codec == AudioCodec.PCM_S16BE) kAudioFormatFlagIsBigEndian else 0u)
                 inFormat.mBitsPerChannel = bits
@@ -427,7 +465,13 @@ internal class IosSampleRenderer(
                 val size = alloc<UIntVar>().apply { value = sizeOf<AudioStreamBasicDescription>().convert() }
                 val status =
                     cookie.usePinned {
-                        AudioFormatGetProperty(kAudioFormatProperty_FormatInfo, cookie.size.convert(), it.addressOf(0), size.ptr, filled.ptr)
+                        AudioFormatGetProperty(
+                            kAudioFormatProperty_FormatInfo,
+                            cookie.size.convert(),
+                            it.addressOf(0),
+                            size.ptr,
+                            filled.ptr,
+                        )
                     }
                 if (status == OK && filled.mSampleRate > 0 && filled.mChannelsPerFrame > 0u) inFormat.copy(filled)
             }
@@ -448,7 +492,12 @@ internal class IosSampleRenderer(
             if (status != OK || ref.value == null) return@memScoped "no audio decoder ($status)"
             if (cookie != null) {
                 cookie.usePinned {
-                    AudioConverterSetProperty(ref.value, kAudioConverterDecompressionMagicCookie, cookie.size.convert(), it.addressOf(0))
+                    AudioConverterSetProperty(
+                        ref.value,
+                        kAudioConverterDecompressionMagicCookie,
+                        cookie.size.convert(),
+                        it.addressOf(0),
+                    )
                 }
             }
             val layout = alloc<AudioChannelLayout>()
@@ -461,7 +510,14 @@ internal class IosSampleRenderer(
             val description = alloc<CMFormatDescriptionRefVar>()
             val created =
                 CMAudioFormatDescriptionCreate(
-                    null, outFormat.ptr, sizeOf<AudioChannelLayout>().convert(), layout.ptr, 0u, null, null, description.ptr,
+                    null,
+                    outFormat.ptr,
+                    sizeOf<AudioChannelLayout>().convert(),
+                    layout.ptr,
+                    0u,
+                    null,
+                    null,
+                    description.ptr,
                 )
             if (created != OK) {
                 AudioConverterDispose(ref.value)
@@ -511,7 +567,14 @@ internal class IosSampleRenderer(
                 list.mBuffers[0].mDataByteSize = (frames.value * outFormat.mBytesPerFrame)
                 list.mBuffers[0].mData = pcm + total * channels
                 val status =
-                    AudioConverterFillComplexBuffer(ref, staticCFunction(::converterInput), self.asCPointer(), frames.ptr, list.ptr, null)
+                    AudioConverterFillComplexBuffer(
+                        ref,
+                        staticCFunction(::converterInput),
+                        self.asCPointer(),
+                        frames.ptr,
+                        list.ptr,
+                        null,
+                    )
                 total += frames.value.toInt()
                 if (status == NO_MORE_DATA || frames.value == 0u || status != OK) break
             }
@@ -539,7 +602,15 @@ internal class IosSampleRenderer(
                 val block = alloc<CMBlockBufferRefVar>()
                 var status =
                     CMBlockBufferCreateWithMemoryBlock(
-                        null, null, size.convert(), null, null, 0u, size.convert(), kCMBlockBufferAssureMemoryNowFlag, block.ptr,
+                        null,
+                        null,
+                        size.convert(),
+                        null,
+                        null,
+                        0u,
+                        size.convert(),
+                        kCMBlockBufferAssureMemoryNowFlag,
+                        block.ptr,
                     )
                 if (status == OK) status = CMBlockBufferReplaceDataBytes(start, block.value, 0u, size.convert())
                 val out = alloc<CMSampleBufferRefVar>()
@@ -624,7 +695,8 @@ internal class IosSampleRenderer(
         audio?.audioTimePitchAlgorithm = pitchAlgorithm()
     }
 
-    private fun pitchAlgorithm() = if (preservesPitch) AVAudioTimePitchAlgorithmSpectral else AVAudioTimePitchAlgorithmVarispeed
+    private fun pitchAlgorithm() =
+        if (preservesPitch) AVAudioTimePitchAlgorithmSpectral else AVAudioTimePitchAlgorithmVarispeed
 
     override fun setAudioEffects(
         loudnessGainDb: Float,
@@ -685,7 +757,15 @@ private fun converterInput(
 ): OSStatus = user?.asStableRef<IosSampleRenderer>()?.get()?.nextPacket(packets, data, descriptions) ?: -1
 
 private fun micros(time: CValue<CMTime>): Long =
-    time.useContents { if (timescale <= 0) 0L else CMTimeConvertScale(time, 1_000_000, kCMTimeRoundingMethod_RoundHalfAwayFromZero).useContents { value } }
+    time.useContents {
+        if (timescale <=
+            0
+        ) {
+            0L
+        } else {
+            CMTimeConvertScale(time, 1_000_000, kCMTimeRoundingMethod_RoundHalfAwayFromZero).useContents { value }
+        }
+    }
 
 private fun AudioStreamBasicDescription.reset() {
     mSampleRate = 0.0
@@ -728,18 +808,44 @@ private fun kotlinx.cinterop.MemScope.sampleBuffer(
     val block = alloc<CMBlockBufferRefVar>()
     var status =
         CMBlockBufferCreateWithMemoryBlock(
-            null, null, data.size.convert(), null, null, 0u, data.size.convert(), kCMBlockBufferAssureMemoryNowFlag, block.ptr,
+            null,
+            null,
+            data.size.convert(),
+            null,
+            null,
+            0u,
+            data.size.convert(),
+            kCMBlockBufferAssureMemoryNowFlag,
+            block.ptr,
         )
-    if (status == OK) status = data.usePinned { CMBlockBufferReplaceDataBytes(it.addressOf(0), block.value, 0u, data.size.convert()) }
+    if (status ==
+        OK
+    ) {
+        status =
+            data.usePinned { CMBlockBufferReplaceDataBytes(it.addressOf(0), block.value, 0u, data.size.convert()) }
+    }
     val timing = alloc<CMSampleTimingInfo>()
     timing.duration.copy(kCMTimeInvalid)
     CMTimeMake(presentation, timescale).useContents { timing.presentationTimeStamp.copy(this) }
     timing.decodeTimeStamp.copy(kCMTimeInvalid)
     val size = alloc<platform.posix.size_tVar>().apply { value = data.size.convert() }
     val sample = alloc<CMSampleBufferRefVar>()
-    if (status == OK) status = CMSampleBufferCreateReady(null, block.value, format, 1, 1, timing.ptr, 1, size.ptr, sample.ptr)
+    if (status ==
+        OK
+    ) {
+        status = CMSampleBufferCreateReady(null, block.value, format, 1, 1, timing.ptr, 1, size.ptr, sample.ptr)
+    }
     block.value?.let { CFRelease(it) }
     return if (status == OK) sample.value else null
+}
+
+/**
+ * `VTRegisterSupplementalVideoDecoderIfAvailable` (VP9 / AV1 software decoders), iOS 26.2+: looked
+ * up at run time, so the app still loads on an older iOS (where VP9 then has no decoder).
+ */
+private fun registerSupplementalDecoder(type: UInt) {
+    val symbol = dlsym(RTLD_DEFAULT, "VTRegisterSupplementalVideoDecoderIfAvailable") ?: return
+    symbol.reinterpret<CFunction<(UInt) -> Unit>>().invoke(type)
 }
 
 private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.convert()) }

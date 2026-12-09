@@ -16,7 +16,9 @@ public actual fun createMediaPlaybackState(
     cacheConfig: CacheConfig,
     audioOnly: Boolean,
 ): MediaPlaybackState =
-    MediaPlaybackState(iosEngine(IosPlaybackEngine(audioMode, cacheConfig, audioOnly = audioOnly), audioMode, audioOnly))
+    MediaPlaybackState(
+        iosEngine(IosPlaybackEngine(audioMode, cacheConfig, audioOnly = audioOnly), audioMode, audioOnly),
+    )
 
 /**
  * [createMediaPlaybackState] that hands every `AVPlayerItem` it opens to [onItem] before the item's
@@ -28,7 +30,8 @@ public actual fun createMediaPlaybackState(
 public fun createInstrumentedMediaPlaybackState(
     audioMode: AudioMode = AudioMode(),
     onItem: (AVPlayerItem) -> Unit,
-): MediaPlaybackState = MediaPlaybackState(iosEngine(IosPlaybackEngine(audioMode, CacheConfig(), onItem), audioMode, false))
+): MediaPlaybackState =
+    MediaPlaybackState(iosEngine(IosPlaybackEngine(audioMode, CacheConfig(), onItem), audioMode, false))
 
 private fun iosEngine(
     primary: IosPlaybackEngine,

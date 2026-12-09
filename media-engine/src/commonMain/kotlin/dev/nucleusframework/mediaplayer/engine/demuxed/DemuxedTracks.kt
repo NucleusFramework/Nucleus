@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.nucleusframework.mediaplayer.engine.demuxed
 
 import dev.nucleusframework.mediaplayer.demux.C
@@ -28,8 +30,9 @@ internal object DemuxedTracks {
             when (codec) {
                 VideoCodec.H264, VideoCodec.HEVC ->
                     format.initializationData
-                        .flatMap { data -> NalUnitUtil.splitAnnexB(data).map { data.copyOfRange(it.first, it.last + 1) } }
-                        .filter { it.isNotEmpty() }
+                        .flatMap { data ->
+                            NalUnitUtil.splitAnnexB(data).map { data.copyOfRange(it.first, it.last + 1) }
+                        }.filter { it.isNotEmpty() }
                         .sortedBy { nalOrder(codec, it) }
                 else -> emptyList()
             }
@@ -73,7 +76,8 @@ internal object DemuxedTracks {
                 MimeTypes.AUDIO_OPUS -> {
                     val head = init.firstOrNull()
                     if (head != null && head.size >= OPUS_HEAD_MIN) {
-                        delay = (head[OPUS_PRESKIP].toInt() and 0xFF) or ((head[OPUS_PRESKIP + 1].toInt() and 0xFF) shl 8)
+                        delay =
+                            (head[OPUS_PRESKIP].toInt() and 0xFF) or ((head[OPUS_PRESKIP + 1].toInt() and 0xFF) shl 8)
                     }
                     AudioCodec.OPUS to head
                 }
@@ -146,7 +150,9 @@ internal object Vp9 {
         var subsampling = 1 // 4:2:0, colocated
         var fullRange = 0
         runCatching {
-            val bits = dev.nucleusframework.mediaplayer.demux.ParsableBitArray(frame)
+            val bits =
+                dev.nucleusframework.mediaplayer.demux
+                    .ParsableBitArray(frame)
             if (bits.readBits(2) != 2) return@runCatching // frame_marker
             val low = bits.readBits(1)
             val high = bits.readBits(1)
@@ -163,7 +169,14 @@ internal object Vp9 {
                 if (profile == 1 || profile == 3) {
                     val x = bits.readBits(1)
                     val y = bits.readBits(1)
-                    subsampling = if (x == 1 && y == 0) 2 else if (x == 0 && y == 0) 3 else 1
+                    subsampling =
+                        if (x == 1 && y == 0) {
+                            2
+                        } else if (x == 0 && y == 0) {
+                            3
+                        } else {
+                            1
+                        }
                 }
             } else {
                 fullRange = 1
@@ -171,12 +184,18 @@ internal object Vp9 {
             }
         }
         return byteArrayOf(
-            1, 0, 0, 0, // version 1, flags
+            1,
+            0,
+            0,
+            0, // version 1, flags
             profile.toByte(),
             31, // level 3.1: a hint only
             ((bitDepth shl 4) or (subsampling shl 1) or fullRange).toByte(),
-            2, 2, 2, // colour primaries, transfer, matrix: unspecified
-            0, 0, // no codec initialization data
+            2,
+            2,
+            2, // colour primaries, transfer, matrix: unspecified
+            0,
+            0, // no codec initialization data
         )
     }
 }

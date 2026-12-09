@@ -1,6 +1,9 @@
+@file:Suppress("MagicNumber")
+
 // Ported from AndroidX Media3 1.10.1 (androidx.media3.extractor.flv.FlvExtractor), Apache License 2.0.
 // Left out: the ExtractorsFactory (DemuxerFormats instantiates it). Added: onMetaData's video
 // values are handed to the video reader so its format carries the frame rate.
+
 package dev.nucleusframework.mediaplayer.demux.flv
 
 import dev.nucleusframework.mediaplayer.demux.C
@@ -91,7 +94,7 @@ internal class FlvExtractor : Extractor {
                 STATE_SKIPPING_TO_TAG_HEADER -> skipToTagHeader(input)
                 STATE_READING_TAG_HEADER -> if (!readTagHeader(input)) return Extractor.RESULT_END_OF_INPUT
                 STATE_READING_TAG_DATA -> if (readTagData(input, output)) return Extractor.RESULT_CONTINUE
-                else -> throw IllegalStateException()
+                else -> throw IllegalStateException("unexpected FLV parser state")
             }
         }
     }

@@ -7,11 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.viewinterop.UIKitView
+import dev.nucleusframework.mediaplayer.ios.IosSampleVideoOutput
 import dev.nucleusframework.mediaplayer.util.FullScreenLayout
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCClass
+import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.cValue
 import platform.AVFoundation.AVLayerVideoGravityResize
 import platform.AVFoundation.AVLayerVideoGravityResizeAspect
@@ -22,22 +24,20 @@ import platform.AVKit.AVPictureInPictureController
 import platform.AVKit.AVPictureInPictureControllerContentSource
 import platform.AVKit.AVPictureInPictureSampleBufferPlaybackDelegateProtocol
 import platform.AVKit.create
-import dev.nucleusframework.mediaplayer.ios.IosSampleVideoOutput
-import kotlinx.cinterop.ObjCSignatureOverride
+import platform.CoreGraphics.CGRect
 import platform.CoreMedia.CMTime
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeRange
 import platform.CoreMedia.CMTimeRangeMake
 import platform.CoreMedia.CMVideoDimensions
+import platform.Foundation.NSCoder
 import platform.QuartzCore.CALayer
 import platform.QuartzCore.CATransaction
-import platform.darwin.NSObject
-import platform.CoreGraphics.CGRect
-import platform.Foundation.NSCoder
 import platform.UIKit.UIColor
 import platform.UIKit.UIView
 import platform.UIKit.UIViewMeta
+import platform.darwin.NSObject
 
 /** Renders [playerState] in an AVPlayerLayer, with [overlay] drawn on top. */
 @Composable

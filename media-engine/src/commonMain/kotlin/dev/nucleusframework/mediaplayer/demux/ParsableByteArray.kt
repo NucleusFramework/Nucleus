@@ -123,14 +123,16 @@ internal class ParsableByteArray {
 
     fun readLittleEndianUnsignedInt24(): Int = readLittleEndianInt24()
 
-    fun readUnsignedInt(): Long = (ul(position++) shl 24) or (ul(position++) shl 16) or (ul(position++) shl 8) or ul(position++)
+    fun readUnsignedInt(): Long =
+        (ul(position++) shl 24) or (ul(position++) shl 16) or (ul(position++) shl 8) or ul(position++)
 
     fun readLittleEndianUnsignedInt(): Long =
         ul(position++) or (ul(position++) shl 8) or (ul(position++) shl 16) or (ul(position++) shl 24)
 
     fun readInt(): Int = (u(position++) shl 24) or (u(position++) shl 16) or (u(position++) shl 8) or u(position++)
 
-    fun readLittleEndianInt(): Int = u(position++) or (u(position++) shl 8) or (u(position++) shl 16) or (u(position++) shl 24)
+    fun readLittleEndianInt(): Int =
+        u(position++) or (u(position++) shl 8) or (u(position++) shl 16) or (u(position++) shl 24)
 
     fun readLong(): Long {
         var result = 0L
@@ -220,7 +222,12 @@ internal class ParsableByteArray {
         if (bytesLeft() == 0) return null
         if (bytesLeft() >= 3 && u(position) == 0xEF && u(position + 1) == 0xBB && u(position + 2) == 0xBF) position += 3
         var lineLimit = position
-        while (lineLimit < limit && data[lineLimit].toInt() != '\n'.code && data[lineLimit].toInt() != '\r'.code) lineLimit++
+        while (lineLimit < limit &&
+            data[lineLimit].toInt() != '\n'.code &&
+            data[lineLimit].toInt() != '\r'.code
+        ) {
+            lineLimit++
+        }
         val line = data.decodeToString(position, lineLimit)
         position = lineLimit
         if (position == limit) return line

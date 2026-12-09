@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.nucleusframework.mediaplayer.engine.demuxed
 
 import dev.nucleusframework.mediaplayer.BufferedRange
@@ -168,24 +170,27 @@ internal class DemuxedPlaybackSession(
 
     // ---- PlaybackSession ----
 
-    override fun play() = post {
-        playing = true
-        maybeStartClock()
-    }
+    override fun play() =
+        post {
+            playing = true
+            maybeStartClock()
+        }
 
-    override fun pause() = post {
-        playing = false
-        stopClock()
-    }
+    override fun pause() =
+        post {
+            playing = false
+            stopClock()
+        }
 
     override fun seekTo(positionMs: Long) = post { beginSeek(positionMs * US_PER_MS, report = true) }
 
     override fun setVolume(volume: Float) = post { renderer.setVolume(volume) }
 
-    override fun setRate(rate: Float) = post {
-        this.rate = rate
-        if (clockRunning) renderer.setClock(renderer.clockUs, rate)
-    }
+    override fun setRate(rate: Float) =
+        post {
+            this.rate = rate
+            if (clockRunning) renderer.setClock(renderer.clockUs, rate)
+        }
 
     override fun setPreservesPitch(preserves: Boolean) = post { renderer.setPreservesPitch(preserves) }
 
@@ -196,32 +201,34 @@ internal class DemuxedPlaybackSession(
 
     override val outputLevelDb: Float? get() = levelDb
 
-    override fun selectTrack(id: String) = post {
-        val track = allTracks.firstOrNull { trackId(it) == id } ?: return@post
-        when (track.type) {
-            C.TRACK_TYPE_AUDIO -> if (track != audioTrack) switchAudio(track)
-            C.TRACK_TYPE_TEXT ->
-                if (track != textTrack) {
-                    textTrack = track
-                    resync()
-                }
-            else -> Unit // one video track: nothing to choose
-        }
-        reportTracks()
-    }
-
-    override fun clearTrackSelection(type: TrackType) = post {
-        when (type) {
-            TrackType.AUDIO -> defaultAudioTrack?.let { if (it != audioTrack) switchAudio(it) }
-            TrackType.TEXT -> {
-                textTrack = null
-                cues = emptyList()
-                updateCues(force = true)
+    override fun selectTrack(id: String) =
+        post {
+            val track = allTracks.firstOrNull { trackId(it) == id } ?: return@post
+            when (track.type) {
+                C.TRACK_TYPE_AUDIO -> if (track != audioTrack) switchAudio(track)
+                C.TRACK_TYPE_TEXT ->
+                    if (track != textTrack) {
+                        textTrack = track
+                        resync()
+                    }
+                else -> Unit // one video track: nothing to choose
             }
-            TrackType.VIDEO -> Unit
+            reportTracks()
         }
-        reportTracks()
-    }
+
+    override fun clearTrackSelection(type: TrackType) =
+        post {
+            when (type) {
+                TrackType.AUDIO -> defaultAudioTrack?.let { if (it != audioTrack) switchAudio(it) }
+                TrackType.TEXT -> {
+                    textTrack = null
+                    cues = emptyList()
+                    updateCues(force = true)
+                }
+                TrackType.VIDEO -> Unit
+            }
+            reportTracks()
+        }
 
     override val positionMs: Long get() = positionUsShared / US_PER_MS
 
@@ -269,6 +276,7 @@ internal class DemuxedPlaybackSession(
 
     // ---- Reader ----
 
+    @Suppress("ThrowsCount", "TooGenericExceptionCaught")
     private suspend fun readLoop() {
         val demuxer: Demuxer
         try {
@@ -277,9 +285,17 @@ internal class DemuxedPlaybackSession(
             if (released) return opened.close()
             demuxer =
                 Demuxer.create(opened)
-                    ?: throw SourceException(SessionErrorKind.Source, "Not a Matroska, WebM, Ogg or FLV file: ${item.uri}")
+                    ?: throw SourceException(
+                        SessionErrorKind.Source,
+                        "Not a Matroska, WebM, Ogg or FLV file: ${item.uri}",
+                    )
             demuxer.prepare()
-            readerItems.send(ReaderItem.Prepared(demuxer.tracks.values.toList(), demuxer.seekMap?.durationUs ?: C.TIME_UNSET))
+            readerItems.send(
+                ReaderItem.Prepared(
+                    demuxer.tracks.values.toList(),
+                    demuxer.seekMap?.durationUs ?: C.TIME_UNSET,
+                ),
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -322,6 +338,7 @@ internal class DemuxedPlaybackSession(
 
     // ---- Control loop ----
 
+    @Suppress("LoopWithTooManyJumpStatements")
     private suspend fun controlLoop() {
         try {
             while (scope.isActive && !released) {
@@ -372,7 +389,14 @@ internal class DemuxedPlaybackSession(
         return (video && audio) || (starving && videoQueue.size + audioQueue.size < HARD_QUEUE)
     }
 
-    private fun audioQueueSpanUs(): Long = if (audioQueue.size < 2) 0 else audioQueue.last().timeUs - audioQueue.first().timeUs
+    private fun audioQueueSpanUs(): Long =
+        if (audioQueue.size <
+            2
+        ) {
+            0
+        } else {
+            audioQueue.last().timeUs - audioQueue.first().timeUs
+        }
 
     private fun prepared(info: ReaderItem.Prepared) {
         allTracks = info.tracks.filter { it.format != null }
@@ -381,12 +405,20 @@ internal class DemuxedPlaybackSession(
         val audios = allTracks.filter { it.type == C.TRACK_TYPE_AUDIO }
         val decodable = audios.filter { DemuxedTracks.audioConfig(it.format!!) != null }
         defaultAudioTrack =
-            decodable.firstOrNull { it.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 } ?: decodable.firstOrNull()
+            decodable.firstOrNull { it.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }
+                ?: decodable.firstOrNull()
                 ?: audios.firstOrNull()
         val audio = defaultAudioTrack
         if (audio != null) {
             val config = DemuxedTracks.audioConfig(audio.format!!)
-            val refused = if (config == null) "unsupported audio ${audio.format!!.sampleMimeType}" else renderer.configureAudio(config)
+            val refused =
+                if (config ==
+                    null
+                ) {
+                    "unsupported audio ${audio.format!!.sampleMimeType}"
+                } else {
+                    renderer.configureAudio(config)
+                }
             if (refused == null) {
                 audioTrack = audio
             } else if (videoTrack == null) {
@@ -397,10 +429,16 @@ internal class DemuxedPlaybackSession(
         }
         val video = videoTrack
         if (video != null) {
-            val codec = videoCodecOf(video.format!!) ?: return fail(SessionErrorKind.Codec, "Unsupported video ${video.format!!.sampleMimeType}")
+            val codec =
+                videoCodecOf(video.format!!)
+                    ?: return fail(SessionErrorKind.Codec, "Unsupported video ${video.format!!.sampleMimeType}")
             videoCodec = codec
         }
-        if (videoTrack == null && audioTrack == null) return fail(SessionErrorKind.Source, "No playable track in ${item.uri}")
+        if (videoTrack == null &&
+            audioTrack == null
+        ) {
+            return fail(SessionErrorKind.Source, "No playable track in ${item.uri}")
+        }
         opened = true
         // Opened at the start: the reader's first generation already reads from there.
         seek = SeekState(0, report = false)
@@ -438,12 +476,24 @@ internal class DemuxedPlaybackSession(
             ?: when {
                 item.uri.endsWith(".webm", true) -> MimeTypes.VIDEO_WEBM
                 item.uri.endsWith(".flv", true) -> MimeTypes.VIDEO_FLV
-                item.uri.endsWith(".ogg", true) || item.uri.endsWith(".oga", true) || item.uri.endsWith(".opus", true) -> MimeTypes.AUDIO_OGG
+                item.uri.endsWith(
+                    ".ogg",
+                    true,
+                ) ||
+                    item.uri.endsWith(".oga", true) ||
+                    item.uri.endsWith(".opus", true) -> MimeTypes.AUDIO_OGG
                 else -> MimeTypes.VIDEO_MATROSKA
             }
 
     private fun displaySize(format: Format): Pair<Int, Int> {
-        val w = (format.width * format.pixelWidthHeightRatio.takeIf { it > 0f && format.width > 0 }.let { it ?: 1f }).roundToLong().toInt()
+        val w =
+            (
+                format.width *
+                    format.pixelWidthHeightRatio
+                        .takeIf {
+                            it > 0f && format.width > 0
+                        }.let { it ?: 1f }
+            ).roundToLong().toInt()
         val h = format.height
         return if (format.rotationDegrees % 180 == 90) h to w else w to h
     }
@@ -460,7 +510,17 @@ internal class DemuxedPlaybackSession(
 
     private fun route(sample: DemuxedSample) {
         if (!opened) return
-        if (sample.trackId == videoTrack?.id || sample.trackId == audioTrack?.id) becomeReady()
+        if (!ready) {
+            // Ready once the decoders took the media: with video, at its first key frame (its
+            // configuration may live there), so a codec the platform lacks fails before ready.
+            val video = videoTrack
+            if (video == null) {
+                if (sample.trackId == audioTrack?.id) becomeReady()
+            } else if (sample.trackId == video.id && sample.isKeyFrame) {
+                if (!configureVideo(video, sample)) return
+                becomeReady()
+            }
+        }
         maxReadUs = maxOf(maxReadUs, sample.timeUs)
         when (sample.trackId) {
             videoTrack?.id -> {
@@ -470,6 +530,28 @@ internal class DemuxedPlaybackSession(
             audioTrack?.id -> audioQueue.addLast(sample)
             textTrack?.id -> addCue(sample)
         }
+    }
+
+    /** Sets the video decoder up from [keyFrame]; fails the session (`CodecError`) when it cannot. */
+    private fun configureVideo(
+        track: DemuxedTrack,
+        keyFrame: DemuxedSample,
+    ): Boolean {
+        val config = DemuxedTracks.videoConfig(track.format!!, keyFrame.data)
+        val refused =
+            if (config ==
+                null
+            ) {
+                "unsupported video ${track.format!!.sampleMimeType}"
+            } else {
+                renderer.configureVideo(config)
+            }
+        if (refused != null) {
+            fail(SessionErrorKind.Codec, "Cannot decode the video: $refused")
+            return false
+        }
+        videoConfigured = true
+        return true
     }
 
     private fun addCue(sample: DemuxedSample) {
@@ -514,11 +596,17 @@ internal class DemuxedPlaybackSession(
         if (d <= 0) return timeUs
         val n = (timeUs.toDouble() / d).roundToLong()
         // The exact start of frame n of a rate whose duration is not a whole number of microseconds.
-        val rate = videoTrack?.format?.frameRate?.takeIf { it > 0f }?.toDouble() ?: (1e6 / d)
+        val rate =
+            videoTrack
+                ?.format
+                ?.frameRate
+                ?.takeIf { it > 0f }
+                ?.toDouble() ?: (1e6 / d)
         val exact = (n * 1e6 / rate).roundToLong()
         return if (abs(exact - timeUs) <= SNAP_TOLERANCE_US) exact else timeUs
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun feedVideo() {
         val track = videoTrack ?: return
         estimateFrameDuration()
@@ -536,12 +624,7 @@ internal class DemuxedPlaybackSession(
                 needKeyFrame = false
                 trace { "first key frame gen=$generation at ${sample.timeUs}" }
             }
-            if (!videoConfigured) {
-                val config = DemuxedTracks.videoConfig(track.format!!, sample.data)
-                val refused = if (config == null) "unsupported video" else renderer.configureVideo(config)
-                if (refused != null) return fail(SessionErrorKind.Codec, "Cannot decode the video: $refused")
-                videoConfigured = true
-            }
+            if (!videoConfigured && !configureVideo(track, sample)) return
             val pts = snap(sample.timeUs)
             if (s != null && s.collecting) {
                 if (pts <= s.targetUs) {
@@ -583,6 +666,7 @@ internal class DemuxedPlaybackSession(
         }
     }
 
+    @Suppress("LoopWithTooManyJumpStatements")
     private fun drainDecoded() {
         while (true) {
             val d = decoded.tryReceive().getOrNull() ?: return
@@ -604,7 +688,16 @@ internal class DemuxedPlaybackSession(
                 renderer.releaseFrame(frame)
                 continue
             }
-            val at = frames.indexOfFirst { it.presentationUs > d.presentationUs }.let { if (it < 0) frames.size else it }
+            val at =
+                frames.indexOfFirst { it.presentationUs > d.presentationUs }.let {
+                    if (it <
+                        0
+                    ) {
+                        frames.size
+                    } else {
+                        it
+                    }
+                }
             frames.add(at, Frame(frame, d.presentationUs))
         }
     }
@@ -733,13 +826,16 @@ internal class DemuxedPlaybackSession(
     }
 
     /** Starts the clock where the position is, once the sound to play first is queued. */
+    @Suppress("ComplexCondition")
     private fun maybeStartClock() {
         if (!playing || clockRunning || seek != null || !ready || failed) return
         if (ended) return
         val at = positionUsShared
         val audioReady =
-            audioTrack == null || audioQueuedUntilUs >= at + AUDIO_PRIME_US ||
-                (readerEnded && audioQueue.isEmpty()) || audioQueuedUntilUs >= durationUs
+            audioTrack == null ||
+                audioQueuedUntilUs >= at + AUDIO_PRIME_US ||
+                (readerEnded && audioQueue.isEmpty()) ||
+                audioQueuedUntilUs >= durationUs
         if (!audioReady) {
             trace { "clock waits: queued=$audioQueuedUntilUs at=$at audioQueue=${audioQueue.size} ended=$readerEnded" }
             return
@@ -882,7 +978,9 @@ internal class DemuxedPlaybackSession(
     }
 
     private companion object {
-        val START = kotlin.time.TimeSource.Monotonic.markNow()
+        val START =
+            kotlin.time.TimeSource.Monotonic
+                .markNow()
         const val US_PER_MS = 1000L
         const val TICK_MS = 4L
         const val STATS_EVERY_TICKS = 25L
