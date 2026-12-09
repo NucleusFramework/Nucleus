@@ -41,7 +41,9 @@ printf '1\n00:00:01,000 --> 00:00:02,000\nFirst cue\n\n2\n00:00:03,000 --> 00:00
     -fflags +bitexact tracks-6s.mkv
 rm -f "$SRT"
 
-# A Matroska file whose clusters turn to noise after its header and first cluster.
-head -c 40000 colors-6s.mkv > corrupt.mkv
+# A Matroska file whose clusters turn to noise right after its header: it fails before any frame
+# (the contract's corrupt file errors before it is ready).
+CLUSTER=$(python3 -c "import sys; print(open(sys.argv[1], 'rb').read().find(bytes.fromhex('1F43B675')))" colors-6s.mkv)
+head -c "$CLUSTER" colors-6s.mkv > corrupt.mkv
 # Deterministic noise, so the fixture does not change on every run.
 head -c 20000 /dev/zero | openssl enc -aes-128-ctr -nosalt -pass pass:nucleus 2>/dev/null >> corrupt.mkv
