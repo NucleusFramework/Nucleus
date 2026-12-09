@@ -6,85 +6,46 @@
 #define NUCLEUS_DARKMODE_DETECTOR_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.darkmodedetector.linux.NativeLinuxBridge */
+
+/* nativeIsDark()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_darkmodedetector_linux_NativeLinuxBridge_nativeIsDark(JNIEnv *, jclass);
+
+/* nativeStartObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_darkmodedetector_linux_NativeLinuxBridge_nativeStartObserving(JNIEnv *, jclass);
+
+/* nativeStopObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_darkmodedetector_linux_NativeLinuxBridge_nativeStopObserving(JNIEnv *, jclass);
 
 /* dev.nucleusframework.darkmodedetector.mac.NativeDarkModeBridge */
+
+/* nativeIsDark()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_darkmodedetector_mac_NativeDarkModeBridge_nativeIsDark(JNIEnv *, jclass);
+
+/* nativeStartObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_darkmodedetector_mac_NativeDarkModeBridge_nativeStartObserving(JNIEnv *, jclass);
+
+/* nativeStopObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_darkmodedetector_mac_NativeDarkModeBridge_nativeStopObserving(JNIEnv *, jclass);
 
 /* dev.nucleusframework.darkmodedetector.windows.NativeWindowsBridge */
+
+/* nativeIsDark()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_darkmodedetector_windows_NativeWindowsBridge_nativeIsDark(JNIEnv *, jclass);
+
+/* nativeStartObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_darkmodedetector_windows_NativeWindowsBridge_nativeStartObserving(JNIEnv *, jclass);
+
+/* nativeStopObserving()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_darkmodedetector_windows_NativeWindowsBridge_nativeStopObserving(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.darkmodedetector.linux.NativeLinuxBridge.onThemeChanged(Z)V */
-static inline void nucleus_call_NativeLinuxBridge_onThemeChanged(JNIEnv *env, jboolean isDark) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/darkmodedetector/linux/NativeLinuxBridge", "onThemeChanged", "(Z)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, isDark);
-}
-static inline void nucleus_cb_NativeLinuxBridge_onThemeChanged(JavaVM *vm, jboolean isDark) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxBridge_onThemeChanged(env, isDark);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.darkmodedetector.mac.NativeDarkModeBridge.onThemeChanged(Z)V */
-static inline void nucleus_call_NativeDarkModeBridge_onThemeChanged(JNIEnv *env, jboolean isDark) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/darkmodedetector/mac/NativeDarkModeBridge", "onThemeChanged", "(Z)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, isDark);
-}
-static inline void nucleus_cb_NativeDarkModeBridge_onThemeChanged(JavaVM *vm, jboolean isDark) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeDarkModeBridge_onThemeChanged(env, isDark);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.darkmodedetector.windows.NativeWindowsBridge.onThemeChanged(Z)V */
-static inline void nucleus_call_NativeWindowsBridge_onThemeChanged(JNIEnv *env, jboolean isDark) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/darkmodedetector/windows/NativeWindowsBridge", "onThemeChanged", "(Z)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, isDark);
-}
-static inline void nucleus_cb_NativeWindowsBridge_onThemeChanged(JavaVM *vm, jboolean isDark) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeWindowsBridge_onThemeChanged(env, isDark);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_DARKMODE_DETECTOR_JNI_H */

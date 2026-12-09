@@ -6,426 +6,241 @@
 #define NUCLEUS_WEBVIEW_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge */
+
+/* nativeCanGoBack(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCanGoBack(JNIEnv *, jclass, jlong);
+
+/* nativeCanGoForward(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCanGoForward(JNIEnv *, jclass, jlong);
+
+/* nativeCaptureScreenshot(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCaptureScreenshot(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeCloseDevTools(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCloseDevTools(JNIEnv *, jclass, jlong);
+
+/* nativeCompletedNavigations(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCompletedNavigations(JNIEnv *, jclass, jlong);
+
+/* nativeCreate(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZDI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCreate(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jstring, jboolean, jboolean, jboolean, jdouble, jint);
+
+/* nativeCurrentUrl(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeCurrentUrl(JNIEnv *, jclass, jlong);
+
+/* nativeEvaluateJavaScript(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeEvaluateJavaScript(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeFocus(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeFocus(JNIEnv *, jclass, jlong);
+
+/* nativeGetCookies(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeGetCookies(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeGetTitle(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeGetTitle(JNIEnv *, jclass, jlong);
+
+/* nativeGoBack(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeGoBack(JNIEnv *, jclass, jlong);
+
+/* nativeGoForward(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeGoForward(JNIEnv *, jclass, jlong);
+
+/* nativeIsLoading(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeIsLoading(JNIEnv *, jclass, jlong);
+
+/* nativeLoadHtml(JLjava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeLoadHtml(JNIEnv *, jclass, jlong, jstring, jstring);
+
+/* nativeLoadUrl(JLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeLoadUrl(JNIEnv *, jclass, jlong, jstring, jobjectArray, jobjectArray);
+
+/* nativeOpenDevTools(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeOpenDevTools(JNIEnv *, jclass, jlong);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseWidget(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeReleaseWidget(JNIEnv *, jclass, jlong);
+
+/* nativeReload(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeReload(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveCookies(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeRemoveCookies(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeRespondPermissionRequest(JJZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeRespondPermissionRequest(JNIEnv *, jclass, jlong, jlong, jboolean);
+
+/* nativeRetainWidget(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeRetainWidget(JNIEnv *, jclass, jlong);
+
+/* nativeSetCookie(JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeSetCookie(JNIEnv *, jclass, jlong, jlong, jstring, jstring, jstring, jstring, jboolean, jboolean, jlong, jstring);
+
+/* nativeSetZoomLevel(JD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeSetZoomLevel(JNIEnv *, jclass, jlong, jdouble);
+
+/* nativeStopLoading(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_linux_WebKitLinuxBridge_nativeStopLoading(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge */
+
+/* nativeCanGoBack(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeCanGoBack(JNIEnv *, jclass, jlong);
+
+/* nativeCanGoForward(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeCanGoForward(JNIEnv *, jclass, jlong);
+
+/* nativeCaptureScreenshot(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeCaptureScreenshot(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeCompletedNavigations(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeCompletedNavigations(JNIEnv *, jclass, jlong);
+
+/* nativeCreate(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZDZI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeCreate(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jboolean, jboolean, jboolean, jdouble, jboolean, jint);
+
+/* nativeCurrentUrl(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeCurrentUrl(JNIEnv *, jclass, jlong);
+
+/* nativeEvaluateJavaScript(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeEvaluateJavaScript(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeFocus(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeFocus(JNIEnv *, jclass, jlong);
+
+/* nativeGetCookies(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeGetCookies(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeGetTitle(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeGetTitle(JNIEnv *, jclass, jlong);
+
+/* nativeGoBack(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeGoBack(JNIEnv *, jclass, jlong);
+
+/* nativeGoForward(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeGoForward(JNIEnv *, jclass, jlong);
+
+/* nativeIsLoading(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeIsLoading(JNIEnv *, jclass, jlong);
+
+/* nativeLoadHtml(JLjava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeLoadHtml(JNIEnv *, jclass, jlong, jstring, jstring);
+
+/* nativeLoadUrl(JLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeLoadUrl(JNIEnv *, jclass, jlong, jstring, jobjectArray, jobjectArray);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseNsView(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeReleaseNsView(JNIEnv *, jclass, jlong);
+
+/* nativeReload(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeReload(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveCookies(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeRemoveCookies(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeRetainNsView(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeRetainNsView(JNIEnv *, jclass, jlong);
+
+/* nativeSetCookie(JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeSetCookie(JNIEnv *, jclass, jlong, jlong, jstring, jstring, jstring, jstring, jboolean, jboolean, jlong, jstring);
+
+/* nativeSetInspectable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeSetInspectable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetZoomLevel(JD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeSetZoomLevel(JNIEnv *, jclass, jlong, jdouble);
+
+/* nativeStopLoading(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_macos_WebKitMacOsBridge_nativeStopLoading(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge */
+
+/* nativeCanGoBack(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCanGoBack(JNIEnv *, jclass, jlong);
+
+/* nativeCanGoForward(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCanGoForward(JNIEnv *, jclass, jlong);
+
+/* nativeCaptureScreenshot(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCaptureScreenshot(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeCompletedNavigations(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCompletedNavigations(JNIEnv *, jclass, jlong);
+
+/* nativeCreate(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZDZI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCreate(JNIEnv *, jclass, jlong, jstring, jstring, jstring, jstring, jboolean, jboolean, jboolean, jdouble, jboolean, jint);
+
+/* nativeCurrentUrl(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeCurrentUrl(JNIEnv *, jclass, jlong);
+
+/* nativeEvaluateJavaScript(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeEvaluateJavaScript(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeFocus(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeFocus(JNIEnv *, jclass, jlong);
+
+/* nativeGetCookies(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeGetCookies(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeGetTitle(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeGetTitle(JNIEnv *, jclass, jlong);
+
+/* nativeGoBack(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeGoBack(JNIEnv *, jclass, jlong);
+
+/* nativeGoForward(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeGoForward(JNIEnv *, jclass, jlong);
+
+/* nativeIsLoading(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeIsLoading(JNIEnv *, jclass, jlong);
+
+/* nativeLoadHtml(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeLoadHtml(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeLoadUrl(JLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeLoadUrl(JNIEnv *, jclass, jlong, jstring, jobjectArray, jobjectArray);
+
+/* nativeOpenDevTools(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeOpenDevTools(JNIEnv *, jclass, jlong);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeReload(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeReload(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveCookies(JJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeRemoveCookies(JNIEnv *, jclass, jlong, jlong, jstring);
+
+/* nativeSetBounds(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeSetBounds(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetCookie(JJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZJLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeSetCookie(JNIEnv *, jclass, jlong, jlong, jstring, jstring, jstring, jstring, jboolean, jboolean, jlong, jstring);
+
+/* nativeSetCornerRadius(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeSetCornerRadius(JNIEnv *, jclass, jlong, jfloat);
+
+/* nativeSetZoomLevel(JD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeSetZoomLevel(JNIEnv *, jclass, jlong, jdouble);
+
+/* nativeStopLoading(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_webview_web_windows_WebView2WindowsBridge_nativeStopLoading(JNIEnv *, jclass, jlong);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnCookiesResult(JJLjava/lang/String;)V */
-static inline void nucleus_call_WebKitLinuxBridge_nativeOnCookiesResult(JNIEnv *env, jlong handle, jlong requestId, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnCookiesResult", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, json);
-}
-static inline void nucleus_cb_WebKitLinuxBridge_nativeOnCookiesResult(JavaVM *vm, jlong handle, jlong requestId, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitLinuxBridge_nativeOnCookiesResult(env, handle, requestId, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnIpcMessage(JLjava/lang/String;)V */
-static inline void nucleus_call_WebKitLinuxBridge_nativeOnIpcMessage(JNIEnv *env, jlong handle, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnIpcMessage", "(JLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, json);
-}
-static inline void nucleus_cb_WebKitLinuxBridge_nativeOnIpcMessage(JavaVM *vm, jlong handle, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitLinuxBridge_nativeOnIpcMessage(env, handle, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnJsResult(JJLjava/lang/String;)V */
-static inline void nucleus_call_WebKitLinuxBridge_nativeOnJsResult(JNIEnv *env, jlong handle, jlong requestId, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnJsResult", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, json);
-}
-static inline void nucleus_cb_WebKitLinuxBridge_nativeOnJsResult(JavaVM *vm, jlong handle, jlong requestId, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitLinuxBridge_nativeOnJsResult(env, handle, requestId, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnLoadError(JJILjava/lang/String;)V */
-static inline void nucleus_call_WebKitLinuxBridge_nativeOnLoadError(JNIEnv *env, jlong handle, jlong navigation, jint code, jstring description) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnLoadError", "(JJILjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, navigation, code, description);
-}
-static inline void nucleus_cb_WebKitLinuxBridge_nativeOnLoadError(JavaVM *vm, jlong handle, jlong navigation, jint code, jstring description) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitLinuxBridge_nativeOnLoadError(env, handle, navigation, code, description);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnNavigate(JLjava/lang/String;)Z */
-static inline jboolean nucleus_call_WebKitLinuxBridge_nativeOnNavigate(JNIEnv *env, jlong handle, jstring url) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnNavigate", "(JLjava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, handle, url);
-}
-static inline jboolean nucleus_cb_WebKitLinuxBridge_nativeOnNavigate(JavaVM *vm, jlong handle, jstring url) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_WebKitLinuxBridge_nativeOnNavigate(env, handle, url);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnPermissionRequest(JJLjava/lang/String;I)Z */
-static inline jboolean nucleus_call_WebKitLinuxBridge_nativeOnPermissionRequest(JNIEnv *env, jlong handle, jlong requestId, jstring origin, jint resourcesMask) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnPermissionRequest", "(JJLjava/lang/String;I)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, handle, requestId, origin, resourcesMask);
-}
-static inline jboolean nucleus_cb_WebKitLinuxBridge_nativeOnPermissionRequest(JavaVM *vm, jlong handle, jlong requestId, jstring origin, jint resourcesMask) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_WebKitLinuxBridge_nativeOnPermissionRequest(env, handle, requestId, origin, resourcesMask);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.webview.web.linux.WebKitLinuxBridge.nativeOnScreenshotResult(JJ[B)V */
-static inline void nucleus_call_WebKitLinuxBridge_nativeOnScreenshotResult(JNIEnv *env, jlong handle, jlong requestId, jbyteArray png) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/linux/WebKitLinuxBridge", "nativeOnScreenshotResult", "(JJ[B)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, png);
-}
-static inline void nucleus_cb_WebKitLinuxBridge_nativeOnScreenshotResult(JavaVM *vm, jlong handle, jlong requestId, jbyteArray png) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitLinuxBridge_nativeOnScreenshotResult(env, handle, requestId, png);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge.nativeOnCookiesResult(JJLjava/lang/String;)V */
-static inline void nucleus_call_WebKitMacOsBridge_nativeOnCookiesResult(JNIEnv *env, jlong handle, jlong requestId, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/macos/WebKitMacOsBridge", "nativeOnCookiesResult", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, json);
-}
-static inline void nucleus_cb_WebKitMacOsBridge_nativeOnCookiesResult(JavaVM *vm, jlong handle, jlong requestId, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitMacOsBridge_nativeOnCookiesResult(env, handle, requestId, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge.nativeOnIpcMessage(JLjava/lang/String;)V */
-static inline void nucleus_call_WebKitMacOsBridge_nativeOnIpcMessage(JNIEnv *env, jlong handle, jstring message) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/macos/WebKitMacOsBridge", "nativeOnIpcMessage", "(JLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, message);
-}
-static inline void nucleus_cb_WebKitMacOsBridge_nativeOnIpcMessage(JavaVM *vm, jlong handle, jstring message) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitMacOsBridge_nativeOnIpcMessage(env, handle, message);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge.nativeOnJsResult(JJLjava/lang/String;)V */
-static inline void nucleus_call_WebKitMacOsBridge_nativeOnJsResult(JNIEnv *env, jlong handle, jlong requestId, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/macos/WebKitMacOsBridge", "nativeOnJsResult", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, json);
-}
-static inline void nucleus_cb_WebKitMacOsBridge_nativeOnJsResult(JavaVM *vm, jlong handle, jlong requestId, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitMacOsBridge_nativeOnJsResult(env, handle, requestId, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge.nativeOnLoadError(JJILjava/lang/String;)V */
-static inline void nucleus_call_WebKitMacOsBridge_nativeOnLoadError(JNIEnv *env, jlong handle, jlong navigation, jint code, jstring description) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/macos/WebKitMacOsBridge", "nativeOnLoadError", "(JJILjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, navigation, code, description);
-}
-static inline void nucleus_cb_WebKitMacOsBridge_nativeOnLoadError(JavaVM *vm, jlong handle, jlong navigation, jint code, jstring description) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitMacOsBridge_nativeOnLoadError(env, handle, navigation, code, description);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge.nativeOnNavigate(JLjava/lang/String;)Z */
-static inline jboolean nucleus_call_WebKitMacOsBridge_nativeOnNavigate(JNIEnv *env, jlong handle, jstring url) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/macos/WebKitMacOsBridge", "nativeOnNavigate", "(JLjava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, handle, url);
-}
-static inline jboolean nucleus_cb_WebKitMacOsBridge_nativeOnNavigate(JavaVM *vm, jlong handle, jstring url) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_WebKitMacOsBridge_nativeOnNavigate(env, handle, url);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.webview.web.macos.WebKitMacOsBridge.nativeOnScreenshotResult(JJ[B)V */
-static inline void nucleus_call_WebKitMacOsBridge_nativeOnScreenshotResult(JNIEnv *env, jlong handle, jlong requestId, jbyteArray png) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/macos/WebKitMacOsBridge", "nativeOnScreenshotResult", "(JJ[B)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, png);
-}
-static inline void nucleus_cb_WebKitMacOsBridge_nativeOnScreenshotResult(JavaVM *vm, jlong handle, jlong requestId, jbyteArray png) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebKitMacOsBridge_nativeOnScreenshotResult(env, handle, requestId, png);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnCookiesResult(JJLjava/lang/String;)V */
-static inline void nucleus_call_WebView2WindowsBridge_nativeOnCookiesResult(JNIEnv *env, jlong handle, jlong requestId, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnCookiesResult", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, json);
-}
-static inline void nucleus_cb_WebView2WindowsBridge_nativeOnCookiesResult(JavaVM *vm, jlong handle, jlong requestId, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebView2WindowsBridge_nativeOnCookiesResult(env, handle, requestId, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnCreateFailed(JI)V */
-static inline void nucleus_call_WebView2WindowsBridge_nativeOnCreateFailed(JNIEnv *env, jlong handle, jint hresult) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnCreateFailed", "(JI)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, hresult);
-}
-static inline void nucleus_cb_WebView2WindowsBridge_nativeOnCreateFailed(JavaVM *vm, jlong handle, jint hresult) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebView2WindowsBridge_nativeOnCreateFailed(env, handle, hresult);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnIpcMessage(JLjava/lang/String;)V */
-static inline void nucleus_call_WebView2WindowsBridge_nativeOnIpcMessage(JNIEnv *env, jlong handle, jstring json) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnIpcMessage", "(JLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, json);
-}
-static inline void nucleus_cb_WebView2WindowsBridge_nativeOnIpcMessage(JavaVM *vm, jlong handle, jstring json) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebView2WindowsBridge_nativeOnIpcMessage(env, handle, json);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnJsResult(JJLjava/lang/String;)V */
-static inline void nucleus_call_WebView2WindowsBridge_nativeOnJsResult(JNIEnv *env, jlong handle, jlong requestId, jstring arg2) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnJsResult", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, arg2);
-}
-static inline void nucleus_cb_WebView2WindowsBridge_nativeOnJsResult(JavaVM *vm, jlong handle, jlong requestId, jstring arg2) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebView2WindowsBridge_nativeOnJsResult(env, handle, requestId, arg2);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnLoadError(JJILjava/lang/String;)V */
-static inline void nucleus_call_WebView2WindowsBridge_nativeOnLoadError(JNIEnv *env, jlong handle, jlong navigation, jint code, jstring description) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnLoadError", "(JJILjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, navigation, code, description);
-}
-static inline void nucleus_cb_WebView2WindowsBridge_nativeOnLoadError(JavaVM *vm, jlong handle, jlong navigation, jint code, jstring description) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebView2WindowsBridge_nativeOnLoadError(env, handle, navigation, code, description);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnNavigate(JLjava/lang/String;)Z */
-static inline jboolean nucleus_call_WebView2WindowsBridge_nativeOnNavigate(JNIEnv *env, jlong handle, jstring url) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnNavigate", "(JLjava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, handle, url);
-}
-static inline jboolean nucleus_cb_WebView2WindowsBridge_nativeOnNavigate(JavaVM *vm, jlong handle, jstring url) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_WebView2WindowsBridge_nativeOnNavigate(env, handle, url);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.webview.web.windows.WebView2WindowsBridge.nativeOnScreenshotResult(JJ[B)V */
-static inline void nucleus_call_WebView2WindowsBridge_nativeOnScreenshotResult(JNIEnv *env, jlong handle, jlong requestId, jbyteArray png) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/webview/web/windows/WebView2WindowsBridge", "nativeOnScreenshotResult", "(JJ[B)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, requestId, png);
-}
-static inline void nucleus_cb_WebView2WindowsBridge_nativeOnScreenshotResult(JavaVM *vm, jlong handle, jlong requestId, jbyteArray png) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WebView2WindowsBridge_nativeOnScreenshotResult(env, handle, requestId, png);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_WEBVIEW_JNI_H */

@@ -6,45 +6,30 @@
 #define NUCLEUS_SERVICE_MANAGEMENT_MACOS_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.servicemanagement.macos.NativeMacServiceManagementBridge */
+
+/* nativeGetStatus(ILjava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_servicemanagement_macos_NativeMacServiceManagementBridge_nativeGetStatus(JNIEnv *, jclass, jint, jstring);
+
+/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_servicemanagement_macos_NativeMacServiceManagementBridge_nativeIsAvailable(JNIEnv *, jclass);
+
+/* nativeOpenSystemSettingsLoginItems()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_servicemanagement_macos_NativeMacServiceManagementBridge_nativeOpenSystemSettingsLoginItems(JNIEnv *, jclass);
+
+/* nativeRegister(ILjava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_servicemanagement_macos_NativeMacServiceManagementBridge_nativeRegister(JNIEnv *, jclass, jint, jstring);
+
+/* nativeUnregister(ILjava/lang/String;J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_servicemanagement_macos_NativeMacServiceManagementBridge_nativeUnregister(JNIEnv *, jclass, jint, jstring, jlong);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.servicemanagement.macos.NativeMacServiceManagementBridge.onUnregisterResult(JLjava/lang/String;)V */
-static inline void nucleus_call_NativeMacServiceManagementBridge_onUnregisterResult(JNIEnv *env, jlong callbackId, jstring error) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/servicemanagement/macos/NativeMacServiceManagementBridge", "onUnregisterResult", "(JLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, error);
-}
-static inline void nucleus_cb_NativeMacServiceManagementBridge_onUnregisterResult(JavaVM *vm, jlong callbackId, jstring error) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacServiceManagementBridge_onUnregisterResult(env, callbackId, error);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_SERVICE_MANAGEMENT_MACOS_JNI_H */

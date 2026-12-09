@@ -6,215 +6,57 @@
 #define NUCLEUS_NOTIFICATION_MACOS_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.notification.macos.NativeMacNotificationBridge */
+
+/* nativeAddNotificationRequest(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ID[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;IZDIIIIIIIJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeAddNotificationRequest(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jint, jint, jstring, jfloat, jstring, jstring, jstring, jint, jdouble, jobjectArray, jobjectArray, jobjectArray, jobjectArray, jint, jboolean, jdouble, jint, jint, jint, jint, jint, jint, jint, jlong);
+
+/* nativeGetBadgeCount(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeGetBadgeCount(JNIEnv *, jclass, jlong);
+
+/* nativeGetDeliveredNotifications(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeGetDeliveredNotifications(JNIEnv *, jclass, jlong);
+
+/* nativeGetNotificationCategories(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeGetNotificationCategories(JNIEnv *, jclass, jlong);
+
+/* nativeGetNotificationSettings(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeGetNotificationSettings(JNIEnv *, jclass, jlong);
+
+/* nativeGetPendingNotifications(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeGetPendingNotifications(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveAllDeliveredNotifications()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeRemoveAllDeliveredNotifications(JNIEnv *, jclass);
+
+/* nativeRemoveAllPendingNotifications()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeRemoveAllPendingNotifications(JNIEnv *, jclass);
+
+/* nativeRemoveDeliveredNotifications([Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeRemoveDeliveredNotifications(JNIEnv *, jclass, jobjectArray);
+
+/* nativeRemovePendingNotifications([Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeRemovePendingNotifications(JNIEnv *, jclass, jobjectArray);
+
+/* nativeRequestAuthorization(IJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeRequestAuthorization(JNIEnv *, jclass, jint, jlong);
+
+/* nativeSetBadgeCount(IJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeSetBadgeCount(JNIEnv *, jclass, jint, jlong);
+
+/* nativeSetDelegate(Z)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeSetDelegate(JNIEnv *, jclass, jboolean);
+
+/* nativeSetNotificationCategories([Ljava/lang/String;[I[I[Ljava/lang/String;[Ljava/lang/String;[I[Z[Ljava/lang/String;[Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeSetNotificationCategories(JNIEnv *, jclass, jobjectArray, jintArray, jintArray, jobjectArray, jobjectArray, jintArray, jbooleanArray, jobjectArray, jobjectArray);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onAuthorizationResult(JZLjava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onAuthorizationResult(JNIEnv *env, jlong callbackId, jboolean granted, jstring error) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onAuthorizationResult", "(JZLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, granted, error);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onAuthorizationResult(JavaVM *vm, jlong callbackId, jboolean granted, jstring error) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onAuthorizationResult(env, callbackId, granted, error);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onBadgeCount(JI)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onBadgeCount(JNIEnv *env, jlong callbackId, jint count) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onBadgeCount", "(JI)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, count);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onBadgeCount(JavaVM *vm, jlong callbackId, jint count) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onBadgeCount(env, callbackId, count);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onBadgeResult(JLjava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onBadgeResult(JNIEnv *env, jlong callbackId, jstring error) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onBadgeResult", "(JLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, error);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onBadgeResult(JavaVM *vm, jlong callbackId, jstring error) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onBadgeResult(env, callbackId, error);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onDeliveredNotifications(J[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[J[Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onDeliveredNotifications(JNIEnv *env, jlong callbackId, jobjectArray identifiers, jobjectArray titles, jobjectArray subtitles, jobjectArray bodies, jlongArray dates, jobjectArray categoryIdentifiers, jobjectArray threadIdentifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onDeliveredNotifications", "(J[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[J[Ljava/lang/String;[Ljava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, identifiers, titles, subtitles, bodies, dates, categoryIdentifiers, threadIdentifiers);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onDeliveredNotifications(JavaVM *vm, jlong callbackId, jobjectArray identifiers, jobjectArray titles, jobjectArray subtitles, jobjectArray bodies, jlongArray dates, jobjectArray categoryIdentifiers, jobjectArray threadIdentifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onDeliveredNotifications(env, callbackId, identifiers, titles, subtitles, bodies, dates, categoryIdentifiers, threadIdentifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onDidReceiveResponse(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onDidReceiveResponse(JNIEnv *env, jstring actionIdentifier, jstring notifIdentifier, jstring title, jstring subtitle, jstring body, jlong date, jstring categoryIdentifier, jstring threadIdentifier, jstring userText) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onDidReceiveResponse", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, actionIdentifier, notifIdentifier, title, subtitle, body, date, categoryIdentifier, threadIdentifier, userText);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onDidReceiveResponse(JavaVM *vm, jstring actionIdentifier, jstring notifIdentifier, jstring title, jstring subtitle, jstring body, jlong date, jstring categoryIdentifier, jstring threadIdentifier, jstring userText) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onDidReceiveResponse(env, actionIdentifier, notifIdentifier, title, subtitle, body, date, categoryIdentifier, threadIdentifier, userText);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onNotificationCategories(J[Ljava/lang/String;[I[I[Ljava/lang/String;[Ljava/lang/String;[I[Z[Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onNotificationCategories(JNIEnv *env, jlong callbackId, jobjectArray categoryIdentifiers, jintArray categoryOptionMasks, jintArray actionCategoryIndices, jobjectArray actionIdentifiers, jobjectArray actionTitles, jintArray actionOptionMasks, jbooleanArray actionIsTextInput, jobjectArray actionTextInputButtonTitles, jobjectArray actionTextInputPlaceholders) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onNotificationCategories", "(J[Ljava/lang/String;[I[I[Ljava/lang/String;[Ljava/lang/String;[I[Z[Ljava/lang/String;[Ljava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, categoryIdentifiers, categoryOptionMasks, actionCategoryIndices, actionIdentifiers, actionTitles, actionOptionMasks, actionIsTextInput, actionTextInputButtonTitles, actionTextInputPlaceholders);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onNotificationCategories(JavaVM *vm, jlong callbackId, jobjectArray categoryIdentifiers, jintArray categoryOptionMasks, jintArray actionCategoryIndices, jobjectArray actionIdentifiers, jobjectArray actionTitles, jintArray actionOptionMasks, jbooleanArray actionIsTextInput, jobjectArray actionTextInputButtonTitles, jobjectArray actionTextInputPlaceholders) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onNotificationCategories(env, callbackId, categoryIdentifiers, categoryOptionMasks, actionCategoryIndices, actionIdentifiers, actionTitles, actionOptionMasks, actionIsTextInput, actionTextInputButtonTitles, actionTextInputPlaceholders);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onNotificationSettings(JIIIIIIIIIZIII)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onNotificationSettings(JNIEnv *env, jlong callbackId, jint authorizationStatus, jint soundSetting, jint badgeSetting, jint alertSetting, jint notificationCenterSetting, jint lockScreenSetting, jint alertStyle, jint showPreviewsSetting, jint criticalAlertSetting, jboolean providesAppNotificationSettings, jint timeSensitiveSetting, jint directMessagesSetting, jint scheduledDeliverySetting) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onNotificationSettings", "(JIIIIIIIIIZIII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, authorizationStatus, soundSetting, badgeSetting, alertSetting, notificationCenterSetting, lockScreenSetting, alertStyle, showPreviewsSetting, criticalAlertSetting, providesAppNotificationSettings, timeSensitiveSetting, directMessagesSetting, scheduledDeliverySetting);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onNotificationSettings(JavaVM *vm, jlong callbackId, jint authorizationStatus, jint soundSetting, jint badgeSetting, jint alertSetting, jint notificationCenterSetting, jint lockScreenSetting, jint alertStyle, jint showPreviewsSetting, jint criticalAlertSetting, jboolean providesAppNotificationSettings, jint timeSensitiveSetting, jint directMessagesSetting, jint scheduledDeliverySetting) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onNotificationSettings(env, callbackId, authorizationStatus, soundSetting, badgeSetting, alertSetting, notificationCenterSetting, lockScreenSetting, alertStyle, showPreviewsSetting, criticalAlertSetting, providesAppNotificationSettings, timeSensitiveSetting, directMessagesSetting, scheduledDeliverySetting);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onOpenSettings(ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onOpenSettings(JNIEnv *env, jboolean hasNotification, jstring identifier, jstring title, jstring subtitle, jstring body, jlong date, jstring categoryIdentifier, jstring threadIdentifier) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onOpenSettings", "(ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, hasNotification, identifier, title, subtitle, body, date, categoryIdentifier, threadIdentifier);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onOpenSettings(JavaVM *vm, jboolean hasNotification, jstring identifier, jstring title, jstring subtitle, jstring body, jlong date, jstring categoryIdentifier, jstring threadIdentifier) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onOpenSettings(env, hasNotification, identifier, title, subtitle, body, date, categoryIdentifier, threadIdentifier);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onPendingNotifications(J[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[Z[D)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onPendingNotifications(JNIEnv *env, jlong callbackId, jobjectArray identifiers, jobjectArray titles, jobjectArray subtitles, jobjectArray bodies, jobjectArray categoryIdentifiers, jobjectArray threadIdentifiers, jintArray triggerTypes, jbooleanArray triggerRepeats, jdoubleArray triggerIntervals) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onPendingNotifications", "(J[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[Z[D)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, identifiers, titles, subtitles, bodies, categoryIdentifiers, threadIdentifiers, triggerTypes, triggerRepeats, triggerIntervals);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onPendingNotifications(JavaVM *vm, jlong callbackId, jobjectArray identifiers, jobjectArray titles, jobjectArray subtitles, jobjectArray bodies, jobjectArray categoryIdentifiers, jobjectArray threadIdentifiers, jintArray triggerTypes, jbooleanArray triggerRepeats, jdoubleArray triggerIntervals) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onPendingNotifications(env, callbackId, identifiers, titles, subtitles, bodies, categoryIdentifiers, threadIdentifiers, triggerTypes, triggerRepeats, triggerIntervals);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onRequestAdded(JLjava/lang/String;)V */
-static inline void nucleus_call_NativeMacNotificationBridge_onRequestAdded(JNIEnv *env, jlong callbackId, jstring error) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onRequestAdded", "(JLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, callbackId, error);
-}
-static inline void nucleus_cb_NativeMacNotificationBridge_onRequestAdded(JavaVM *vm, jlong callbackId, jstring error) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacNotificationBridge_onRequestAdded(env, callbackId, error);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.notification.macos.NativeMacNotificationBridge.onWillPresentNotification(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;)I */
-static inline jint nucleus_call_NativeMacNotificationBridge_onWillPresentNotification(JNIEnv *env, jstring identifier, jstring title, jstring subtitle, jstring body, jlong date, jstring categoryIdentifier, jstring threadIdentifier) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/notification/macos/NativeMacNotificationBridge", "onWillPresentNotification", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;)I", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticIntMethod(env, cls, mid, identifier, title, subtitle, body, date, categoryIdentifier, threadIdentifier);
-}
-static inline jint nucleus_cb_NativeMacNotificationBridge_onWillPresentNotification(JavaVM *vm, jstring identifier, jstring title, jstring subtitle, jstring body, jlong date, jstring categoryIdentifier, jstring threadIdentifier) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeMacNotificationBridge_onWillPresentNotification(env, identifier, title, subtitle, body, date, categoryIdentifier, threadIdentifier);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
 
 #endif /* NUCLEUS_NOTIFICATION_MACOS_JNI_H */

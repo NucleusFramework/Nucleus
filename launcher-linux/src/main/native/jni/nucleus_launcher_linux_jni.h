@@ -6,46 +6,33 @@
 #define NUCLEUS_LAUNCHER_LINUX_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.launcher.linux.NativeLinuxLauncherBridge */
+
+/* nativeDestroyMenu(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_launcher_linux_NativeLinuxLauncherBridge_nativeDestroyMenu(JNIEnv *, jclass, jstring);
+
+/* nativeRegisterQueryHandler(Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_launcher_linux_NativeLinuxLauncherBridge_nativeRegisterQueryHandler(JNIEnv *, jclass, jstring);
+
+/* nativeSetMenu(Ljava/lang/String;[I[I[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Z[Z[Ljava/lang/String;[I[Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_launcher_linux_NativeLinuxLauncherBridge_nativeSetMenu(JNIEnv *, jclass, jstring, jintArray, jintArray, jobjectArray, jobjectArray, jobjectArray, jbooleanArray, jbooleanArray, jobjectArray, jintArray, jobjectArray);
+
+/* nativeSetState(ZJIZDIILjava/lang/String;I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_launcher_linux_NativeLinuxLauncherBridge_nativeSetState(JNIEnv *, jclass, jboolean, jlong, jint, jboolean, jdouble, jint, jint, jstring, jint);
+
+/* nativeUnregister()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_launcher_linux_NativeLinuxLauncherBridge_nativeUnregister(JNIEnv *, jclass);
+
+/* nativeUpdate(Ljava/lang/String;ZJIZDIILjava/lang/String;I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_launcher_linux_NativeLinuxLauncherBridge_nativeUpdate(JNIEnv *, jclass, jstring, jboolean, jlong, jint, jboolean, jdouble, jint, jint, jstring, jint);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.launcher.linux.NativeLinuxLauncherBridge.onMenuItemEvent(Ljava/lang/String;I)V */
-static inline void nucleus_call_NativeLinuxLauncherBridge_onMenuItemEvent(JNIEnv *env, jstring objectPath, jint itemId) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/launcher/linux/NativeLinuxLauncherBridge", "onMenuItemEvent", "(Ljava/lang/String;I)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, objectPath, itemId);
-}
-static inline void nucleus_cb_NativeLinuxLauncherBridge_onMenuItemEvent(JavaVM *vm, jstring objectPath, jint itemId) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxLauncherBridge_onMenuItemEvent(env, objectPath, itemId);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_LAUNCHER_LINUX_JNI_H */

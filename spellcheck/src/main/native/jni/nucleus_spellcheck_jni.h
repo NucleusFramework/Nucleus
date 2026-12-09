@@ -6,304 +6,73 @@
 #define NUCLEUS_SPELLCHECK_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge */
+
+/* nativeAdd(JLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeAdd(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeCreate(Ljava/lang/String;Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeCreate(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeIsHunspellPresent()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeIsHunspellPresent(JNIEnv *, jclass);
+
+/* nativeSpell(JLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeSpell(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeSuggest(JLjava/lang/String;)[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeSuggest(JNIEnv *, jclass, jlong, jstring);
 
 /* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge */
+
+/* nativeCreateDocument()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeCreateDocument(JNIEnv *, jclass);
+
+/* nativeDestroyDocument(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeDestroyDocument(JNIEnv *, jclass, jlong);
+
+/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeIsAvailable(JNIEnv *, jclass);
+
+/* nativeResolveLanguage([Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeResolveLanguage(JNIEnv *, jclass, jobjectArray);
+
+/* nativeSpell(JLjava/lang/String;Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeSpell(JNIEnv *, jclass, jlong, jstring, jstring);
+
+/* nativeSuggest(JLjava/lang/String;Ljava/lang/String;)[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeSuggest(JNIEnv *, jclass, jlong, jstring, jstring);
 
 /* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge */
+
+/* nativeCreate(Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeCreate(JNIEnv *, jclass, jstring);
+
+/* nativeDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeIsAvailable(JNIEnv *, jclass);
+
+/* nativeResolveLanguage([Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeResolveLanguage(JNIEnv *, jclass, jobjectArray);
+
+/* nativeSpell(JLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeSpell(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeSuggest(JLjava/lang/String;)[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeSuggest(JNIEnv *, jclass, jlong, jstring);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge.nativeAdd(JLjava/lang/String;)Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeAdd(JNIEnv *env, jlong arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/linux/NativeSpellcheckBridge", "nativeAdd", "(JLjava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0, arg1);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeAdd(JavaVM *vm, jlong arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeAdd(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge.nativeCreate(Ljava/lang/String;Ljava/lang/String;)J */
-static inline jlong nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeCreate(JNIEnv *env, jstring arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/linux/NativeSpellcheckBridge", "nativeCreate", "(Ljava/lang/String;Ljava/lang/String;)J", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticLongMethod(env, cls, mid, arg0, arg1);
-}
-static inline jlong nucleus_cb_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeCreate(JavaVM *vm, jstring arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jlong result = nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeCreate(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge.nativeDestroy(J)V */
-static inline void nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeDestroy(JNIEnv *env, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/linux/NativeSpellcheckBridge", "nativeDestroy", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0);
-}
-static inline void nucleus_cb_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeDestroy(JavaVM *vm, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeDestroy(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge.nativeIsHunspellPresent()Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeIsHunspellPresent(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/linux/NativeSpellcheckBridge", "nativeIsHunspellPresent", "()Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeIsHunspellPresent(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeIsHunspellPresent(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge.nativeSpell(JLjava/lang/String;)Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeSpell(JNIEnv *env, jlong arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/linux/NativeSpellcheckBridge", "nativeSpell", "(JLjava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0, arg1);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeSpell(JavaVM *vm, jlong arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeSpell(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.linux.NativeSpellcheckBridge.nativeSuggest(JLjava/lang/String;)[Ljava/lang/String; */
-static inline jobjectArray nucleus_call_dev_nucleusframework_spellcheck_linux_NativeSpellcheckBridge_nativeSuggest(JNIEnv *env, jlong arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/linux/NativeSpellcheckBridge", "nativeSuggest", "(JLjava/lang/String;)[Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jobjectArray)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1);
-}
-
-/* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge.nativeCreateDocument()J */
-static inline jlong nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeCreateDocument(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/macos/NativeSpellcheckBridge", "nativeCreateDocument", "()J", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticLongMethod(env, cls, mid);
-}
-static inline jlong nucleus_cb_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeCreateDocument(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jlong result = nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeCreateDocument(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge.nativeDestroyDocument(J)V */
-static inline void nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeDestroyDocument(JNIEnv *env, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/macos/NativeSpellcheckBridge", "nativeDestroyDocument", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0);
-}
-static inline void nucleus_cb_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeDestroyDocument(JavaVM *vm, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeDestroyDocument(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge.nativeIsAvailable()Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeIsAvailable(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/macos/NativeSpellcheckBridge", "nativeIsAvailable", "()Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeIsAvailable(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeIsAvailable(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge.nativeResolveLanguage([Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeResolveLanguage(JNIEnv *env, jobjectArray arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/macos/NativeSpellcheckBridge", "nativeResolveLanguage", "([Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge.nativeSpell(JLjava/lang/String;Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeSpell(JNIEnv *env, jlong arg0, jstring arg1, jstring arg2) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/macos/NativeSpellcheckBridge", "nativeSpell", "(JLjava/lang/String;Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0, arg1, arg2);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeSpell(JavaVM *vm, jlong arg0, jstring arg1, jstring arg2) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeSpell(env, arg0, arg1, arg2);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.macos.NativeSpellcheckBridge.nativeSuggest(JLjava/lang/String;Ljava/lang/String;)[Ljava/lang/String; */
-static inline jobjectArray nucleus_call_dev_nucleusframework_spellcheck_macos_NativeSpellcheckBridge_nativeSuggest(JNIEnv *env, jlong arg0, jstring arg1, jstring arg2) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/macos/NativeSpellcheckBridge", "nativeSuggest", "(JLjava/lang/String;Ljava/lang/String;)[Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jobjectArray)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2);
-}
-
-/* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge.nativeCreate(Ljava/lang/String;)J */
-static inline jlong nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeCreate(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/windows/NativeSpellcheckBridge", "nativeCreate", "(Ljava/lang/String;)J", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticLongMethod(env, cls, mid, arg0);
-}
-static inline jlong nucleus_cb_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeCreate(JavaVM *vm, jstring arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jlong result = nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeCreate(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge.nativeDestroy(J)V */
-static inline void nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeDestroy(JNIEnv *env, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/windows/NativeSpellcheckBridge", "nativeDestroy", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, arg0);
-}
-static inline void nucleus_cb_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeDestroy(JavaVM *vm, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeDestroy(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge.nativeIsAvailable()Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeIsAvailable(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/windows/NativeSpellcheckBridge", "nativeIsAvailable", "()Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeIsAvailable(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeIsAvailable(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge.nativeResolveLanguage([Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeResolveLanguage(JNIEnv *env, jobjectArray arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/windows/NativeSpellcheckBridge", "nativeResolveLanguage", "([Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge.nativeSpell(JLjava/lang/String;)Z */
-static inline jboolean nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeSpell(JNIEnv *env, jlong arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/windows/NativeSpellcheckBridge", "nativeSpell", "(JLjava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0, arg1);
-}
-static inline jboolean nucleus_cb_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeSpell(JavaVM *vm, jlong arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeSpell(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.spellcheck.windows.NativeSpellcheckBridge.nativeSuggest(JLjava/lang/String;)[Ljava/lang/String; */
-static inline jobjectArray nucleus_call_dev_nucleusframework_spellcheck_windows_NativeSpellcheckBridge_nativeSuggest(JNIEnv *env, jlong arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/spellcheck/windows/NativeSpellcheckBridge", "nativeSuggest", "(JLjava/lang/String;)[Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jobjectArray)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1);
-}
 
 #endif /* NUCLEUS_SPELLCHECK_JNI_H */

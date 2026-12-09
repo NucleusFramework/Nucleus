@@ -6,2660 +6,1385 @@
 #define NUCLEUS_WINDOW_RUNTIME_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.window.tao.ffi.NativeMetalBridge */
+
+/* nativeAddGlassRegion(JI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeAddGlassRegion(JNIEnv *, jclass, jlong, jint);
+
+/* nativeApplyButtonLayout(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeApplyButtonLayout(JNIEnv *, jclass, jlong, jfloat);
+
+/* nativeApplyLargeCornerRadius(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeApplyLargeCornerRadius(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeAttach(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeAttach(JNIEnv *, jclass, jlong);
+
+/* nativeAttachOverlay(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeAttachOverlay(JNIEnv *, jclass, jlong);
+
+/* nativeAutoreleasePoolPop(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeAutoreleasePoolPop(JNIEnv *, jclass, jlong);
+
+/* nativeAutoreleasePoolPush()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeAutoreleasePoolPush(JNIEnv *, jclass);
+
+/* nativeBeginFrame(J)Ldev/nucleusframework/window/tao/render/MetalFrame; */
 JNIEXPORT jobject JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeBeginFrame(JNIEnv *, jclass, jlong);
+
+/* nativeConfigureChrome(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeConfigureChrome(JNIEnv *, jclass, jlong);
+
+/* nativeConfigureSystemChrome(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeConfigureSystemChrome(JNIEnv *, jclass, jlong);
+
+/* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDetach(JNIEnv *, jclass, jlong);
+
+/* nativeDevicePtr(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDevicePtr(JNIEnv *, jclass, jlong);
+
+/* nativeDiagInjectDirectTouch(J[I[F[F[I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectDirectTouch(JNIEnv *, jclass, jlong, jintArray, jfloatArray, jfloatArray, jintArray);
+
+/* nativeDiagInjectScrollWheel(JFFFFZII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectScrollWheel(JNIEnv *, jclass, jlong, jfloat, jfloat, jfloat, jfloat, jboolean, jint, jint);
+
+/* nativeDiagInjectTabletEvent(JIIFF)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectTabletEvent(JNIEnv *, jclass, jlong, jint, jint, jfloat, jfloat);
+
+/* nativeDiagInjectTrackpadGesture(JIIFFD)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectTrackpadGesture(JNIEnv *, jclass, jlong, jint, jint, jfloat, jfloat, jdouble);
+
+/* nativeDiagViewFrameSize(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagViewFrameSize(JNIEnv *, jclass, jlong);
+
+/* nativeDiagViewTopLeftPx(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagViewTopLeftPx(JNIEnv *, jclass, jlong);
+
+/* nativeDiagWindowRetainCount(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagWindowRetainCount(JNIEnv *, jclass, jlong);
+
+/* nativeDiagWindowState(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagWindowState(JNIEnv *, jclass, jlong);
+
+/* nativeDiscardDrawable(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiscardDrawable(JNIEnv *, jclass, jlong);
+
+/* nativeDrawableBufferState(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDrawableBufferState(JNIEnv *, jclass, jlong);
+
+/* nativeInstallMenuBarMonitor(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeInstallMenuBarMonitor(JNIEnv *, jclass, jlong);
+
+/* nativeInteropPump()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeInteropPump(JNIEnv *, jclass);
+
+/* nativeIsInTransition(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeIsInTransition(JNIEnv *, jclass, jlong);
+
+/* nativeIsMacOSTahoeOrLater()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeIsMacOSTahoeOrLater(JNIEnv *, jclass);
+
+/* nativeIsMainThread()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeIsMainThread(JNIEnv *, jclass);
+
+/* nativeIsWindowOpaque(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeIsWindowOpaque(JNIEnv *, jclass, jlong);
+
+/* nativeOwnerWorkAreaSize(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeOwnerWorkAreaSize(JNIEnv *, jclass, jlong);
+
+/* nativePresent(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativePresent(JNIEnv *, jclass, jlong, jlong);
+
+/* nativePresentWithInterop(JJLjava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativePresentWithInterop(JNIEnv *, jclass, jlong, jlong, jobject);
+
+/* nativeQueuePtr(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeQueuePtr(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveGlassRegion(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeRemoveGlassRegion(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveMenuBarMonitor(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeRemoveMenuBarMonitor(JNIEnv *, jclass, jlong);
+
+/* nativeResize(JIIF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeResize(JNIEnv *, jclass, jlong, jint, jint, jfloat);
+
+/* nativeSetButtonLayoutRtl(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetButtonLayoutRtl(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetFramebufferOnly(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetFramebufferOnly(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetFullyTransparent(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetFullyTransparent(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetGlassRegionFrame(JFFFFF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetGlassRegionFrame(JNIEnv *, jclass, jlong, jfloat, jfloat, jfloat, jfloat, jfloat);
+
+/* nativeSetMenuBarOffset(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetMenuBarOffset(JNIEnv *, jclass, jlong, jfloat);
+
+/* nativeSetNewFullscreenControls(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetNewFullscreenControls(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetPresentsWithTransaction(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetPresentsWithTransaction(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetWindowAppearance(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetWindowAppearance(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetWindowBackgroundColor(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetWindowBackgroundColor(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetWindowTransparencyMode(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeSetWindowTransparencyMode(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeShutdown()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeShutdown(JNIEnv *, jclass);
+
+/* nativeStartDisplayLink(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeStartDisplayLink(JNIEnv *, jclass, jlong);
+
+/* nativeStopDisplayLink(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeStopDisplayLink(JNIEnv *, jclass, jlong);
+
+/* nativeUpdateFullScreenButtons(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeUpdateFullScreenButtons(JNIEnv *, jclass, jlong);
+
+/* nativeVSyncWait(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeVSyncWait(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoBridge */
+
+/* nativeA11yApplyPartialSnapshot(J[B)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yApplyPartialSnapshot(JNIEnv *, jclass, jlong, jbyteArray);
+
+/* nativeA11yApplySnapshot(J[B)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yApplySnapshot(JNIEnv *, jclass, jlong, jbyteArray);
+
+/* nativeA11yAttach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yAttach(JNIEnv *, jclass, jlong);
+
+/* nativeA11yConsumeResync()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yConsumeResync(JNIEnv *, jclass);
+
+/* nativeA11yDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yDetach(JNIEnv *, jclass, jlong);
+
+/* nativeA11yIsActive()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yIsActive(JNIEnv *, jclass);
+
+/* nativeA11yIsVoiceOverRunning()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yIsVoiceOverRunning(JNIEnv *, jclass);
+
+/* nativeA11yNotePushed()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yNotePushed(JNIEnv *, jclass);
+
+/* nativeA11yPostFocusChanged(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yPostFocusChanged(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeA11yResolveX11Bounds(JJJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11yResolveX11Bounds(JNIEnv *, jclass, jlong, jlong, jlong);
+
+/* nativeA11ySetAppName(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11ySetAppName(JNIEnv *, jclass, jstring);
+
+/* nativeA11ySetExternalSelection(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11ySetExternalSelection(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeA11ySetRootBounds(JJJJJJJJJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11ySetRootBounds(JNIEnv *, jclass, jlong, jlong, jlong, jlong, jlong, jlong, jlong, jlong, jlong);
+
+/* nativeA11ySetWindowFocus(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeA11ySetWindowFocus(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeActivateInputContext(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeActivateInputContext(JNIEnv *, jclass, jlong);
+
+/* nativeBeginResizeDrag(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeBeginResizeDrag(JNIEnv *, jclass, jlong, jint);
+
+/* nativeCreateWindow(JLjava/lang/String;DDZZZZJZZZZZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeCreateWindow(JNIEnv *, jclass, jlong, jstring, jdouble, jdouble, jboolean, jboolean, jboolean, jboolean, jlong, jboolean, jboolean, jboolean, jboolean, jboolean);
+
+/* nativeDeactivateInputContext(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeDeactivateInputContext(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeDiagCursorSignature(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeDiagCursorSignature(JNIEnv *, jclass, jint);
+
+/* nativeDragWindow(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeDragWindow(JNIEnv *, jclass, jlong);
+
+/* nativeExit()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeExit(JNIEnv *, jclass);
+
+/* nativeFocus(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeFocus(JNIEnv *, jclass, jlong);
+
+/* nativeFocusWithActivationToken(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeFocusWithActivationToken(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeHwndHandle(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeHwndHandle(JNIEnv *, jclass, jlong);
+
+/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsAvailable(JNIEnv *, jclass);
+
+/* nativeIsFullscreen(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsFullscreen(JNIEnv *, jclass, jlong);
+
+/* nativeIsMaximized(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsMaximized(JNIEnv *, jclass, jlong);
+
+/* nativeIsTiled(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsTiled(JNIEnv *, jclass, jlong);
+
+/* nativeIsWindowHung(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsWindowHung(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxContentOrigin(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxContentOrigin(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxExportXdgForeignHandle(JI)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxExportXdgForeignHandle(JNIEnv *, jclass, jlong, jint);
+
+/* nativeLinuxGetWindowRect(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxGetWindowRect(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxGtkWindow(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxGtkWindow(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxHandles(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxHandles(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxInjectGdkScroll(JIIIII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxInjectGdkScroll(JNIEnv *, jclass, jlong, jint, jint, jint, jint, jint);
+
+/* nativeLinuxInjectGdkTouchpadPinch(JIIIII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxInjectGdkTouchpadPinch(JNIEnv *, jclass, jlong, jint, jint, jint, jint, jint);
+
+/* nativeLinuxMonitors(J)[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxMonitors(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxPopupAnchor(JIIIIIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxPopupAnchor(JNIEnv *, jclass, jlong, jint, jint, jint, jint, jint, jint, jint, jint);
+
+/* nativeLinuxPrimaryMonitorScaleMilli(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxPrimaryMonitorScaleMilli(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxPrimaryMonitorWorkArea(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxPrimaryMonitorWorkArea(JNIEnv *, jclass, jlong);
+
+/* nativeLinuxSetCsdCornerRadius(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxSetCsdCornerRadius(JNIEnv *, jclass, jlong, jint);
+
+/* nativeLinuxSetDialogOwner(JJZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxSetDialogOwner(JNIEnv *, jclass, jlong, jlong, jboolean);
+
+/* nativeLinuxUnexportXdgForeignHandle(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxUnexportXdgForeignHandle(JNIEnv *, jclass, jlong);
+
+/* nativeMacOsCurrentInputSource()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsCurrentInputSource(JNIEnv *, jclass);
+
+/* nativeMacOsInjectInsertText(JLjava/lang/String;JJ)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsInjectInsertText(JNIEnv *, jclass, jlong, jstring, jlong, jlong);
+
+/* nativeMacOsInjectMarkedText(JLjava/lang/String;II)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsInjectMarkedText(JNIEnv *, jclass, jlong, jstring, jint, jint);
+
+/* nativeMacOsKotoeriAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsKotoeriAvailable(JNIEnv *, jclass);
+
+/* nativeMacOsKotoeriRestore()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsKotoeriRestore(JNIEnv *, jclass);
+
+/* nativeMacOsKotoeriSelect(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsKotoeriSelect(JNIEnv *, jclass, jlong);
+
+/* nativeMacOsPostKeyToView(JILjava/lang/String;ZZ)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsPostKeyToView(JNIEnv *, jclass, jlong, jint, jstring, jboolean, jboolean);
+
+/* nativeMacOsProbeSheetParent(JJ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsProbeSheetParent(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMacOsQueryImeRect(J[D)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsQueryImeRect(JNIEnv *, jclass, jlong, jdoubleArray);
+
+/* nativeMacOsQueryTextInputClient(J[J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMacOsQueryTextInputClient(JNIEnv *, jclass, jlong, jlongArray);
+
+/* nativeMarkJvmExiting()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeMarkJvmExiting(JNIEnv *, jclass);
+
+/* nativeNsViewHandle(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeNsViewHandle(JNIEnv *, jclass, jlong);
+
+/* nativeNsWindowHandle(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeNsWindowHandle(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseShutdownBlock()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeReleaseShutdownBlock(JNIEnv *, jclass);
+
+/* nativeRequestClose(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeRequestClose(JNIEnv *, jclass, jlong);
+
+/* nativeRequestRedraw(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeRequestRedraw(JNIEnv *, jclass, jlong);
+
+/* nativeRunBlocking(Ldev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeRunBlocking(JNIEnv *, jclass, jobject);
+
+/* nativeScaleFactor(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeScaleFactor(JNIEnv *, jclass, jlong);
+
+/* nativeSetAlwaysOnBottom(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetAlwaysOnBottom(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetAlwaysOnTop(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetAlwaysOnTop(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetCursorIcon(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetCursorIcon(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetFocusable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetFocusable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetFullscreen(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetFullscreen(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetIgnoreCursorEvents(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetIgnoreCursorEvents(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetImeAllowed(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetImeAllowed(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetImeDocument(JLjava/lang/String;JJJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetImeDocument(JNIEnv *, jclass, jlong, jstring, jlong, jlong, jlong);
+
+/* nativeSetImeRect(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetImeRect(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetInnerSize(JDD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetInnerSize(JNIEnv *, jclass, jlong, jdouble, jdouble);
+
+/* nativeSetMaxInnerSize(JDD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetMaxInnerSize(JNIEnv *, jclass, jlong, jdouble, jdouble);
+
+/* nativeSetMaximizable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetMaximizable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetMaximized(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetMaximized(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetMinInnerSize(JDD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetMinInnerSize(JNIEnv *, jclass, jlong, jdouble, jdouble);
+
+/* nativeSetMinimizable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetMinimizable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetMinimized(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetMinimized(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetOuterPosition(JDD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetOuterPosition(JNIEnv *, jclass, jlong, jdouble, jdouble);
+
+/* nativeSetResizable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetResizable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetTitle(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetTitle(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeSetVisible(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetVisible(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetVisibleOnAllWorkspaces(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetVisibleOnAllWorkspaces(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetWindowIcon(JII[B)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetWindowIcon(JNIEnv *, jclass, jlong, jint, jint, jbyteArray);
+
+/* nativeShowErrorDialog(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeShowErrorDialog(JNIEnv *, jclass, jstring, jstring, jstring);
+
+/* nativeTakeMouseReleaseScreenPosition()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeTakeMouseReleaseScreenPosition(JNIEnv *, jclass);
+
+/* nativeWake()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeWake(JNIEnv *, jclass);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoEglBridge */
+
+/* nativeAttachWayland(JJIIII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(JNIEnv *, jclass, jlong, jlong, jint, jint, jint, jint);
+
+/* nativeAttachX11(JJII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachX11(JNIEnv *, jclass, jlong, jlong, jint, jint);
+
+/* nativeAttachedSize(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachedSize(JNIEnv *, jclass, jlong);
+
+/* nativeBufferAge(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeBufferAge(JNIEnv *, jclass, jlong);
+
+/* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDetach(JNIEnv *, jclass, jlong);
+
+/* nativeGetProcAddrFunctionPointer()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeGetProcAddrFunctionPointer(JNIEnv *, jclass);
+
+/* nativeHeight(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeHeight(JNIEnv *, jclass, jlong);
+
+/* nativeMakeCurrent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeMakeCurrent(JNIEnv *, jclass, jlong);
+
+/* nativePresent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresent(JNIEnv *, jclass, jlong);
+
+/* nativePresentWithDamage(J[II)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresentWithDamage(JNIEnv *, jclass, jlong, jintArray, jint);
+
+/* nativeQueryDrawableSize(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeQueryDrawableSize(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseCurrent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeReleaseCurrent(JNIEnv *, jclass, jlong);
+
+/* nativeResize(JIIF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeResize(JNIEnv *, jclass, jlong, jint, jint, jfloat);
+
+/* nativeSetContentOffset(JII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeSetContentOffset(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeSetInputRegion(J[FI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeSetInputRegion(JNIEnv *, jclass, jlong, jfloatArray, jint);
+
+/* nativeSetOpaqueRegion(JIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeSetOpaqueRegion(JNIEnv *, jclass, jlong, jint, jint, jint);
+
+/* nativeSetSubsurfaceSync(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeSetSubsurfaceSync(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetSwapInterval(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeSetSwapInterval(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTouchDrawable(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeTouchDrawable(JNIEnv *, jclass, jlong);
+
+/* nativeTryPreserve(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeTryPreserve(JNIEnv *, jclass, jlong);
+
+/* nativeWakePresent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeWakePresent(JNIEnv *, jclass, jlong);
+
+/* nativeWidth(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeWidth(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoGlBridge */
+
+/* nativeAttach(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeAttach(JNIEnv *, jclass, jlong);
+
+/* nativeBufferAge(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeBufferAge(JNIEnv *, jclass, jlong);
+
+/* nativeClearPresent(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeClearPresent(JNIEnv *, jclass, jlong, jint);
+
+/* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeDetach(JNIEnv *, jclass, jlong);
+
+/* nativeEglGetProcFn()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeEglGetProcFn(JNIEnv *, jclass);
+
+/* nativeEnsureCurrent(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeEnsureCurrent(JNIEnv *, jclass, jlong);
+
+/* nativeEnsureHeadlessContext()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeEnsureHeadlessContext(JNIEnv *, jclass);
+
+/* nativeHasMirror(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeHasMirror(JNIEnv *, jclass, jlong);
+
+/* nativeHeight(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeHeight(JNIEnv *, jclass, jlong);
+
+/* nativeMakeCurrent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeMakeCurrent(JNIEnv *, jclass, jlong);
+
+/* nativeNeedsRepaintOnMove(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeNeedsRepaintOnMove(JNIEnv *, jclass, jlong);
+
+/* nativePresent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresent(JNIEnv *, jclass, jlong);
+
+/* nativePresentWithDamage(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresentWithDamage(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeRenderSurfaceHandle(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeRenderSurfaceHandle(JNIEnv *, jclass, jlong);
+
+/* nativeResize(JIIF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResize(JNIEnv *, jclass, jlong, jint, jint, jfloat);
+
+/* nativeSetMirrorEnabled(JZ)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeSetMirrorEnabled(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetVSyncEnabled(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeSetVSyncEnabled(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeWidth(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeWidth(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge */
+
+/* nativeClear()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeClear(JNIEnv *, jclass);
+
+/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeIsAvailable(JNIEnv *, jclass);
+
+/* nativeOwnedGeneration()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeOwnedGeneration(JNIEnv *, jclass);
+
+/* nativeRequestContents(Ljava/lang/String;Ldev/nucleusframework/window/tao/ffi/NativeTaoLinuxClipboardBridge$BytesCallback;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeRequestContents(JNIEnv *, jclass, jstring, jobject);
+
+/* nativeRequestImagePng(Ldev/nucleusframework/window/tao/ffi/NativeTaoLinuxClipboardBridge$BytesCallback;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeRequestImagePng(JNIEnv *, jclass, jobject);
+
+/* nativeRequestTargetsUtf8(Ldev/nucleusframework/window/tao/ffi/NativeTaoLinuxClipboardBridge$BytesCallback;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeRequestTargetsUtf8(JNIEnv *, jclass, jobject);
+
+/* nativeRequestTextUtf8(Ldev/nucleusframework/window/tao/ffi/NativeTaoLinuxClipboardBridge$BytesCallback;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeRequestTextUtf8(JNIEnv *, jclass, jobject);
+
+/* nativeRequestUriListUtf8(Ldev/nucleusframework/window/tao/ffi/NativeTaoLinuxClipboardBridge$BytesCallback;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeRequestUriListUtf8(JNIEnv *, jclass, jobject);
+
+/* nativeWaitForContents(Ljava/lang/String;)[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForContents(JNIEnv *, jclass, jstring);
+
+/* nativeWaitForImagePng()[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForImagePng(JNIEnv *, jclass);
+
+/* nativeWaitForTargetsUtf8()[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForTargetsUtf8(JNIEnv *, jclass);
+
+/* nativeWaitForTextUtf8()[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForTextUtf8(JNIEnv *, jclass);
+
+/* nativeWaitForUriListUtf8()[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWaitForUriListUtf8(JNIEnv *, jclass);
+
+/* nativeWrite([B[Ljava/lang/String;[[B)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxClipboardBridge_nativeWrite(JNIEnv *, jclass, jbyteArray, jobjectArray, jobjectArray);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge */
+
+/* nativeRegister(JLdev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$Callback;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxDndBridge_nativeRegister(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeRevoke(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxDndBridge_nativeRevoke(JNIEnv *, jclass, jlong);
+
+/* nativeStartDrag(J[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I[IIIFIILdev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$DragPump;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxDndBridge_nativeStartDrag(JNIEnv *, jclass, jlong, jobjectArray, jstring, jstring, jint, jintArray, jint, jint, jfloat, jint, jint, jobject);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxIdentityBridge */
+
+/* nativeSetWaylandAppId(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxIdentityBridge_nativeSetWaylandAppId(JNIEnv *, jclass, jstring);
+
+/* nativeSetX11WmClass(Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxIdentityBridge_nativeSetX11WmClass(JNIEnv *, jclass, jstring);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxTextureBridge */
+
+/* nativeCloseFenceFd(I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeCloseFenceFd(JNIEnv *, jclass, jint);
+
+/* nativeDestroy(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeDestroy(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeGlTextureId(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeGlTextureId(JNIEnv *, jclass, jlong);
+
+/* nativeImportDmaBuf(IIIIIIJ)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeImportDmaBuf(JNIEnv *, jclass, jint, jint, jint, jint, jint, jint, jlong);
+
+/* nativeImportEglImage(JII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeImportEglImage(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeIsAttachmentCurrent(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeIsAttachmentCurrent(JNIEnv *, jclass, jlong);
+
+/* nativeIsDmaBufImportSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeIsDmaBufImportSupported(JNIEnv *, jclass);
+
+/* nativeIsNativeFenceSupported()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeIsNativeFenceSupported(JNIEnv *, jclass);
+
+/* nativeRestoreBinding()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeRestoreBinding(JNIEnv *, jclass);
+
+/* nativeSaveCurrentBinding()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeSaveCurrentBinding(JNIEnv *, jclass);
+
+/* nativeTestContextCreate()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestContextCreate(JNIEnv *, jclass);
+
+/* nativeTestContextDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestContextDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeTestCreateEglImage(IIIIIIJ)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestCreateEglImage(JNIEnv *, jclass, jint, jint, jint, jint, jint, jint, jlong);
+
+/* nativeTestDestroyEglImage(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestDestroyEglImage(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerCreate(III)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerCreate(JNIEnv *, jclass, jint, jint, jint);
+
+/* nativeTestProducerCreateYuv(IIII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerCreateYuv(JNIEnv *, jclass, jint, jint, jint, jint);
+
+/* nativeTestProducerDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerDrawPattern(JII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerDrawPattern(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeTestProducerDrawPatternFenced(JII)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerDrawPatternFenced(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeTestProducerFill(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerFill(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTestProducerPlaneCount(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerPlaneCount(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerPlaneFd(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerPlaneFd(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTestProducerPlaneModifier(JI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerPlaneModifier(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTestProducerPlaneOffset(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerPlaneOffset(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTestProducerPlaneStride(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeTestProducerPlaneStride(JNIEnv *, jclass, jlong, jint);
+
+/* nativeWaitFence(I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeWaitFence(JNIEnv *, jclass, jint);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxTouchBridge */
+
+/* nativeRegister(JLdev/nucleusframework/window/tao/ffi/NativeTaoLinuxTouchBridge$Callback;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTouchBridge_nativeRegister(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeRevoke(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTouchBridge_nativeRevoke(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxWidgetBridge */
+
+/* nativeAddInputBox(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeAddInputBox(JNIEnv *, jclass, jlong);
+
+/* nativeAttach(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeAttach(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeClaimKeyboardForCompose(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeClaimKeyboardForCompose(JNIEnv *, jclass, jlong);
+
+/* nativeConnectToplevelDraw(JLdev/nucleusframework/window/tao/ffi/NativeTaoLinuxWidgetBridge$ToplevelDrawCallback;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeConnectToplevelDraw(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDetach(JNIEnv *, jclass, jlong);
+
+/* nativeDiagCreateEntry()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagCreateEntry(JNIEnv *, jclass);
+
+/* nativeDiagDestroyWidget(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagDestroyWidget(JNIEnv *, jclass, jlong);
+
+/* nativeDiagEntryText(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagEntryText(JNIEnv *, jclass, jlong);
+
+/* nativeDiagFocusWidget(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagFocusWidget(JNIEnv *, jclass, jlong);
+
+/* nativeDiagWidgetFrame(JJ)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagWidgetFrame(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeDiagWidgetHasFocus(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagWidgetHasFocus(JNIEnv *, jclass, jlong);
+
+/* nativeDispatchPointer(JIIIIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDispatchPointer(JNIEnv *, jclass, jlong, jint, jint, jint, jint, jboolean);
+
+/* nativeDispatchScroll(JIIFF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDispatchScroll(JNIEnv *, jclass, jlong, jint, jint, jfloat, jfloat);
+
+/* nativeGtkVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeGtkVersion(JNIEnv *, jclass);
+
+/* nativeMoveInputBox(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeMoveInputBox(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeQueryPointerButtons(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeQueryPointerButtons(JNIEnv *, jclass, jlong);
+
+/* nativeQueueToplevelDraw(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeQueueToplevelDraw(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveInputBox(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeRemoveInputBox(JNIEnv *, jclass, jlong);
+
+/* nativeRequestKeyboardFocus(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeRequestKeyboardFocus(JNIEnv *, jclass, jlong);
+
+/* nativeSetFrame(JJIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeSetFrame(JNIEnv *, jclass, jlong, jlong, jint, jint, jint, jint);
+
+/* nativeSetInputBoxCallback(JLdev/nucleusframework/window/tao/ffi/NativeTaoLinuxWidgetBridge$OverlayInputCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeSetInputBoxCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeToplevelClientSize(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeToplevelClientSize(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsClipboardBridge */
+
+/* nativeChangeCount()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeChangeCount(JNIEnv *, jclass);
+
+/* nativeClear()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeClear(JNIEnv *, jclass);
+
+/* nativeReadData(Ljava/lang/String;)[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeReadData(JNIEnv *, jclass, jstring);
+
+/* nativeReadFileList()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeReadFileList(JNIEnv *, jclass);
+
+/* nativeReadString(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeReadString(JNIEnv *, jclass, jstring);
+
+/* nativeTypes()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeTypes(JNIEnv *, jclass);
+
+/* nativeWrite([Ljava/lang/String;[[B[Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeWrite(JNIEnv *, jclass, jobjectArray, jobjectArray, jobjectArray);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDecoBridge */
+
+/* nativeApplyContentMinSize(JDD)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeApplyContentMinSize(JNIEnv *, jclass, jlong, jdouble, jdouble);
+
+/* nativeGetContentRect(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeGetContentRect(JNIEnv *, jclass, jlong);
+
+/* nativeGetMonitors()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeGetMonitors(JNIEnv *, jclass);
+
+/* nativeGetPrimaryMonitorScaleMilli()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeGetPrimaryMonitorScaleMilli(JNIEnv *, jclass);
+
+/* nativeGetPrimaryMonitorWorkArea()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeGetPrimaryMonitorWorkArea(JNIEnv *, jclass);
+
+/* nativeGetWindowRect(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeGetWindowRect(JNIEnv *, jclass, jlong);
+
+/* nativeSetHiddenFromDock(Z)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeSetHiddenFromDock(JNIEnv *, jclass, jboolean);
+
+/* nativeSetOwner(JJZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDecoBridge_nativeSetOwner(JNIEnv *, jclass, jlong, jlong, jboolean);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge */
+
+/* nativeRegister(JLdev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$Callback;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeRegister(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeRevoke(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeRevoke(JNIEnv *, jclass, jlong);
+
+/* nativeStartDrag(J[Ljava/lang/String;Ljava/lang/String;ILdev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$DragPump;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag(JNIEnv *, jclass, jlong, jobjectArray, jstring, jint, jobject);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsNativeViewBridge */
+
+/* nativeAddSubview(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeAddSubview(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeAddSubviewAbove(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeAddSubviewAbove(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeCreateOverlay(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeCreateOverlay(JNIEnv *, jclass, jlong);
+
+/* nativeDiagButtonClicks(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagButtonClicks(JNIEnv *, jclass, jlong);
+
+/* nativeDiagCreateButton()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagCreateButton(JNIEnv *, jclass);
+
+/* nativeDiagCreateTextField()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagCreateTextField(JNIEnv *, jclass);
+
+/* nativeDiagOverlayClip(JJ)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagOverlayClip(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeDiagReleaseView(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagReleaseView(JNIEnv *, jclass, jlong);
+
+/* nativeDiagTextFieldString(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagTextFieldString(JNIEnv *, jclass, jlong);
+
+/* nativeDiagViewFrame(J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagViewFrame(JNIEnv *, jclass, jlong);
+
+/* nativeDiagViewIsEditing(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagViewIsEditing(JNIEnv *, jclass, jlong);
+
+/* nativeDiagViewIsFirstResponder(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDiagViewIsFirstResponder(JNIEnv *, jclass, jlong);
+
+/* nativeDispatchKeyToFirstResponder(JIII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDispatchKeyToFirstResponder(JNIEnv *, jclass, jlong, jint, jint, jint);
+
+/* nativeDispatchPointer(JJIFFIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDispatchPointer(JNIEnv *, jclass, jlong, jlong, jint, jfloat, jfloat, jint, jboolean);
+
+/* nativeDispatchScroll(JJFFFFI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeDispatchScroll(JNIEnv *, jclass, jlong, jlong, jfloat, jfloat, jfloat, jfloat, jint);
+
+/* nativeIsFirstResponder(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeIsFirstResponder(JNIEnv *, jclass, jlong);
+
+/* nativeMakeContentViewFirstResponder(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeMakeContentViewFirstResponder(JNIEnv *, jclass, jlong);
+
+/* nativeMakeFirstResponder(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeMakeFirstResponder(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseOverlay(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeReleaseOverlay(JNIEnv *, jclass, jlong);
+
+/* nativeRemoveSubview(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeRemoveSubview(JNIEnv *, jclass, jlong);
+
+/* nativeSetOverlayCallback(JLdev/nucleusframework/window/tao/ffi/NativeTaoMacOsNativeViewBridge$OverlayEventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeSetOverlayCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetOverlayFrame(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeSetOverlayFrame(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetOverlayRegions(J[FI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeSetOverlayRegions(JNIEnv *, jclass, jlong, jfloatArray, jint);
+
+/* nativeSetSubviewCornerRadius(JJF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeSetSubviewCornerRadius(JNIEnv *, jclass, jlong, jlong, jfloat);
+
+/* nativeSetSubviewFrame(JJIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeSetSubviewFrame(JNIEnv *, jclass, jlong, jlong, jint, jint, jint, jint);
+
+/* nativeSetSubviewFrameClipped(JJIIIIIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsNativeViewBridge_nativeSetSubviewFrameClipped(JNIEnv *, jclass, jlong, jlong, jint, jint, jint, jint, jint, jint, jint, jint);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsTextureBridge */
+
+/* nativeDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeImportIOSurface(JJII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeImportIOSurface(JNIEnv *, jclass, jlong, jlong, jint, jint);
+
+/* nativeImportMetalTexture(JJII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeImportMetalTexture(JNIEnv *, jclass, jlong, jlong, jint, jint);
+
+/* nativePixelFormat(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativePixelFormat(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseIOSurface(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeReleaseIOSurface(JNIEnv *, jclass, jlong);
+
+/* nativeRetainIOSurface(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeRetainIOSurface(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerCreate(II)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerCreate(JNIEnv *, jclass, jint, jint);
+
+/* nativeTestProducerDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerDevicePtr(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerDevicePtr(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerDrawPattern(JII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerDrawPattern(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeTestProducerFill(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerFill(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTestProducerIoSurface(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerIoSurface(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerQueuePtr(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTestProducerQueuePtr(JNIEnv *, jclass, jlong);
+
+/* nativeTexturePtr(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTextureBridge_nativeTexturePtr(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsTouchBridge */
+
+/* nativeAttachDirectTouch(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTouchBridge_nativeAttachDirectTouch(JNIEnv *, jclass, jlong);
+
+/* nativeHasDirectTouch(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTouchBridge_nativeHasDirectTouch(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoTextureBridge */
+
+/* nativeDestroy(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeDestroy(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeGlTextureId(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeGlTextureId(JNIEnv *, jclass, jlong);
+
+/* nativeImportD3D11SharedHandle(JJII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeImportD3D11SharedHandle(JNIEnv *, jclass, jlong, jlong, jint, jint);
+
+/* nativeIsSynchronized(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeIsSynchronized(JNIEnv *, jclass, jlong);
+
+/* nativeRestoreBinding()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeRestoreBinding(JNIEnv *, jclass);
+
+/* nativeSaveCurrentBinding()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeSaveCurrentBinding(JNIEnv *, jclass);
+
+/* nativeTestProducerCreate(IIZ)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeTestProducerCreate(JNIEnv *, jclass, jint, jint, jboolean);
+
+/* nativeTestProducerDestroy(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeTestProducerDestroy(JNIEnv *, jclass, jlong);
+
+/* nativeTestProducerDrawPattern(JII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeTestProducerDrawPattern(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeTestProducerFill(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeTestProducerFill(JNIEnv *, jclass, jlong, jint);
+
+/* nativeTestProducerSharedHandle(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeTestProducerSharedHandle(JNIEnv *, jclass, jlong);
+
+/* nativeUpdateFrame(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoTextureBridge_nativeUpdateFrame(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge */
+
+/* nativeAvailableFormats(J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeAvailableFormats(JNIEnv *, jclass, jlong);
+
+/* nativeClear(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeClear(JNIEnv *, jclass, jlong);
+
+/* nativeReadFileList(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeReadFileList(JNIEnv *, jclass, jlong);
+
+/* nativeReadRaw(JI)[B */
 JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeReadRaw(JNIEnv *, jclass, jlong, jint);
+
+/* nativeRegisterFormat(Ljava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeRegisterFormat(JNIEnv *, jclass, jstring);
+
+/* nativeSequenceNumber()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeSequenceNumber(JNIEnv *, jclass);
+
+/* nativeWrite(J[I[[BLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsClipboardBridge_nativeWrite(JNIEnv *, jclass, jlong, jintArray, jobjectArray, jstring);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge */
+
+/* nativeApplyTopmost(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeApplyTopmost(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeClientToScreen(JII)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeClientToScreen(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeDwmFlush()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeDwmFlush(JNIEnv *, jclass);
+
+/* nativeFontSmoothingPixelGeometry()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeFontSmoothingPixelGeometry(JNIEnv *, jclass);
+
+/* nativeGetFullscreenTargetSize(JZ)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeGetFullscreenTargetSize(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeGetMaximizedClientSize(J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeGetMaximizedClientSize(JNIEnv *, jclass, jlong);
+
+/* nativeGetMonitors()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeGetMonitors(JNIEnv *, jclass);
+
+/* nativeGetPrimaryMonitorScaleMilli()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeGetPrimaryMonitorScaleMilli(JNIEnv *, jclass);
+
+/* nativeGetPrimaryMonitorWorkArea()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeGetPrimaryMonitorWorkArea(JNIEnv *, jclass);
+
+/* nativeGetWindowRect(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeGetWindowRect(JNIEnv *, jclass, jlong);
+
+/* nativeInstallDecoration(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeInstallDecoration(JNIEnv *, jclass, jlong, jint);
+
+/* nativeInstallSystemFrame(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeInstallSystemFrame(JNIEnv *, jclass, jlong);
+
+/* nativeIsBackdropActive(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsBackdropActive(JNIEnv *, jclass, jlong);
+
+/* nativeIsCursorOverWindowOrOwnedPopup(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsCursorOverWindowOrOwnedPopup(JNIEnv *, jclass, jlong);
+
+/* nativeIsFullscreen(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsFullscreen(JNIEnv *, jclass, jlong);
+
+/* nativeIsMaximized(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsMaximized(JNIEnv *, jclass, jlong);
+
+/* nativeIsTopmost(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsTopmost(JNIEnv *, jclass, jlong);
+
+/* nativeIsWindowEnabled(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsWindowEnabled(JNIEnv *, jclass, jlong);
+
+/* nativeOwnerMonitorWorkArea(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeOwnerMonitorWorkArea(JNIEnv *, jclass, jlong);
+
+/* nativePrepareClose(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativePrepareClose(JNIEnv *, jclass, jlong);
+
+/* nativePrepareTitleBarTouchDrag(JIIII)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativePrepareTitleBarTouchDrag(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetBackdropStyle(JIIZI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBackdropStyle(JNIEnv *, jclass, jlong, jint, jint, jboolean, jint);
+
+/* nativeSetBackgroundColor(JIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBackgroundColor(JNIEnv *, jclass, jlong, jint, jboolean);
+
+/* nativeSetBorderColor(JIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBorderColor(JNIEnv *, jclass, jlong, jint, jboolean);
+
+/* nativeSetBorderlessChrome(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBorderlessChrome(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetCaptionButtonRects(J[I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetCaptionButtonRects(JNIEnv *, jclass, jlong, jintArray);
+
+/* nativeSetFullscreen(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetFullscreen(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetOwner(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetOwner(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeSetStartupBackgroundEraseEnabled(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetStartupBackgroundEraseEnabled(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetTitleBarHeight(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetTitleBarHeight(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetWindowEnabled(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetWindowEnabled(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetWindowOuterPositionPx(JII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetWindowOuterPositionPx(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeUninstallDecoration(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeUninstallDecoration(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDirectManipulationBridge */
+
+/* nativeBindInputWindow(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeBindInputWindow(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeDiagDirectManipulationInputWindow(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeDiagDirectManipulationInputWindow(JNIEnv *, jclass, jlong);
+
+/* nativeDiagDirectManipulationReplay(J[F)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeDiagDirectManipulationReplay(JNIEnv *, jclass, jlong, jfloatArray);
+
+/* nativeDiagDirectManipulationStats(J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeDiagDirectManipulationStats(JNIEnv *, jclass, jlong);
+
+/* nativeDiagDirectManipulationWheelFocus(Z)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeDiagDirectManipulationWheelFocus(JNIEnv *, jclass, jboolean);
+
+/* nativeDirectManipulationAttached(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeDirectManipulationAttached(JNIEnv *, jclass, jlong);
+
+/* nativeSetDirectManipulationEnabled(Z)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDirectManipulationBridge_nativeSetDirectManipulationEnabled(JNIEnv *, jclass, jboolean);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge */
+
+/* nativeRegister(JLdev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$Callback;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDndBridge_nativeRegister(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeRevoke(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDndBridge_nativeRevoke(JNIEnv *, jclass, jlong);
+
+/* nativeStartDrag(J[Ljava/lang/String;Ljava/lang/String;ILdev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$DragPump;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDndBridge_nativeStartDrag(JNIEnv *, jclass, jlong, jobjectArray, jstring, jint, jobject);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsNativeViewBridge */
+
+/* nativeAttach(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeAttach(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeClaimKeyboardForCompose(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeClaimKeyboardForCompose(JNIEnv *, jclass, jlong);
+
+/* nativeCursorPosInClient(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeCursorPosInClient(JNIEnv *, jclass, jlong);
+
+/* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDetach(JNIEnv *, jclass, jlong);
+
+/* nativeDiagCaptureScreen(IIII)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagCaptureScreen(JNIEnv *, jclass, jint, jint, jint, jint);
+
+/* nativeDiagCreateEdit()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagCreateEdit(JNIEnv *, jclass);
+
+/* nativeDiagDestroyWindow(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagDestroyWindow(JNIEnv *, jclass, jlong);
+
+/* nativeDiagFocusedHwnd()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagFocusedHwnd(JNIEnv *, jclass);
+
+/* nativeDiagInjectPen(JIZII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagInjectPen(JNIEnv *, jclass, jlong, jint, jboolean, jint, jint);
+
+/* nativeDiagPostMouse(JIIII)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagPostMouse(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeDiagPrintClient(J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagPrintClient(JNIEnv *, jclass, jlong);
+
+/* nativeDiagWindowFrame(J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagWindowFrame(JNIEnv *, jclass, jlong);
+
+/* nativeDiagWindowText(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDiagWindowText(JNIEnv *, jclass, jlong);
+
+/* nativeDispatchPointer(JJIFFIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDispatchPointer(JNIEnv *, jclass, jlong, jlong, jint, jfloat, jfloat, jint, jboolean);
+
+/* nativeDispatchScroll(JJFFFF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeDispatchScroll(JNIEnv *, jclass, jlong, jlong, jfloat, jfloat, jfloat, jfloat);
+
+/* nativeIsFocusInTree(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeIsFocusInTree(JNIEnv *, jclass, jlong);
+
+/* nativeQueryPointerButtons()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeQueryPointerButtons(JNIEnv *, jclass);
+
+/* nativeReleaseChildCapture(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeReleaseChildCapture(JNIEnv *, jclass, jlong);
+
+/* nativeSetCornerRadius(JJF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeSetCornerRadius(JNIEnv *, jclass, jlong, jlong, jfloat);
+
+/* nativeSetFrame(JJIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsNativeViewBridge_nativeSetFrame(JNIEnv *, jclass, jlong, jlong, jint, jint, jint, jint);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsOverlayBridge */
+
+/* nativeCreateOverlay(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeCreateOverlay(JNIEnv *, jclass, jlong);
+
+/* nativeMakeCurrent(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeMakeCurrent(JNIEnv *, jclass, jlong);
+
+/* nativeReleaseOverlay(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeReleaseOverlay(JNIEnv *, jclass, jlong);
+
+/* nativeSetCursor(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeSetCursor(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetOverlayCallback(JLdev/nucleusframework/window/tao/ffi/NativeTaoWindowsOverlayBridge$OverlayEventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeSetOverlayCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetOverlayFrame(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeSetOverlayFrame(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetOverlayKeyCallback(JLdev/nucleusframework/window/tao/ffi/NativeTaoWindowsOverlayBridge$OverlayKeyCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeSetOverlayKeyCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetOverlayRegions(J[FI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeSetOverlayRegions(JNIEnv *, jclass, jlong, jfloatArray, jint);
+
+/* nativeSwapBuffers(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsOverlayBridge_nativeSwapBuffers(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.PopupNativeBridge */
+
+/* nativeContentNsView(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeContentNsView(JNIEnv *, jclass, jlong);
+
+/* nativeCreatePanel(JIIII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeCreatePanel(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeInstallOutsideClickMonitor(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridge$OutsideClickListener;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeInstallOutsideClickMonitor(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeOrderFront(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeOrderFront(JNIEnv *, jclass, jlong);
+
+/* nativeOrderOut(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeOrderOut(JNIEnv *, jclass, jlong);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeSetEventCallback(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridge$EventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetEventCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetFocusable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetFocusable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetFrameInWindow(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetFrameInWindow(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetFrameOnScreen(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetFrameOnScreen(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetIgnoresMouseEvents(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetIgnoresMouseEvents(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetInteractiveRegions(J[FI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetInteractiveRegions(JNIEnv *, jclass, jlong, jfloatArray, jint);
+
+/* nativeSetPanelCursor(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetPanelCursor(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetRegionHitTestEnabled(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetRegionHitTestEnabled(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeUninstallOutsideClickMonitor(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeUninstallOutsideClickMonitor(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeLinux */
+
+/* nativeCreatePanel(IIII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeCreatePanel(JNIEnv *, jclass, jint, jint, jint, jint);
+
+/* nativeDisplayPtr()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeDisplayPtr(JNIEnv *, jclass);
+
+/* nativeInstallOutsideClickMonitor(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$OutsideClickListener;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeInstallOutsideClickMonitor(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeIsAvailable()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeIsAvailable(JNIEnv *, jclass);
+
+/* nativePrimaryWorkArea()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativePrimaryWorkArea(JNIEnv *, jclass);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeScale()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeScale(JNIEnv *, jclass);
+
+/* nativeSetDnDCallback(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$DnDCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSetDnDCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetEventCallback(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$EventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSetEventCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetFocusable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSetFocusable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetFrameOnScreen(JIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSetFrameOnScreen(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeSetPanelCursor(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSetPanelCursor(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetPanelVisible(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSetPanelVisible(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSmokeXdndDrop(JLjava/lang/String;[B)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeSmokeXdndDrop(JNIEnv *, jclass, jlong, jstring, jbyteArray);
+
+/* nativeUninstallOutsideClickMonitor(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeUninstallOutsideClickMonitor(JNIEnv *, jclass, jlong);
+
+/* nativeWindowXid(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeLinux_nativeWindowXid(JNIEnv *, jclass, jlong);
 
 /* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows */
+
+/* nativeContentHwnd(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeContentHwnd(JNIEnv *, jclass, jlong);
+
+/* nativeCreatePanel(JIIII)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeCreatePanel(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+
+/* nativeInstallOutsideClickMonitor(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$OutsideClickListener;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeInstallOutsideClickMonitor(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeMakeCurrent(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeMakeCurrent(JNIEnv *, jclass, jlong);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeSetEventCallback(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$EventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetEventCallback(JNIEnv *, jclass, jlong, jobject);
+
+/* nativeSetFocusable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetFocusable(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSetFrameInWindow(JIIIIIIII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetFrameInWindow(JNIEnv *, jclass, jlong, jint, jint, jint, jint, jint, jint, jint, jint);
+
+/* nativeSetHighResTimer(Z)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetHighResTimer(JNIEnv *, jclass, jboolean);
+
+/* nativeSetPanelCursor(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetPanelCursor(JNIEnv *, jclass, jlong, jint);
+
+/* nativeSetPanelVisible(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetPanelVisible(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeSwapBuffers(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSwapBuffers(JNIEnv *, jclass, jlong);
+
+/* nativeUninstallOutsideClickMonitor(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeUninstallOutsideClickMonitor(JNIEnv *, jclass, jlong);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onDirectManipulation(JIIIFFFFF)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onDirectManipulation(JNIEnv *env, jobject receiver, jlong handle, jint kind, jint status, jint previousStatus, jfloat scale, jfloat offsetX, jfloat offsetY, jfloat focalX, jfloat focalY) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onDirectManipulation", "(JIIIFFFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, kind, status, previousStatus, scale, offsetX, offsetY, focalX, focalY);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onDirectManipulation(JavaVM *vm, jobject receiver, jlong handle, jint kind, jint status, jint previousStatus, jfloat scale, jfloat offsetX, jfloat offsetY, jfloat focalX, jfloat focalY) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onDirectManipulation(env, receiver, handle, kind, status, previousStatus, scale, offsetX, offsetY, focalX, focalY);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onEndSession(ZZ)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onEndSession(JNIEnv *env, jobject receiver, jboolean ending, jboolean nested) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onEndSession", "(ZZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, ending, nested);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onEndSession(JavaVM *vm, jobject receiver, jboolean ending, jboolean nested) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onEndSession(env, receiver, ending, nested);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onEvent(JIII)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onEvent(JNIEnv *env, jobject receiver, jlong handle, jint code, jint a, jint b) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onEvent", "(JIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, code, a, b);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onEvent(JavaVM *vm, jobject receiver, jlong handle, jint code, jint a, jint b) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onEvent(env, receiver, handle, code, a, b);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onImeCommit(JLjava/lang/String;)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onImeCommit(JNIEnv *env, jobject receiver, jlong handle, jstring text) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onImeCommit", "(JLjava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, text);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onImeCommit(JavaVM *vm, jobject receiver, jlong handle, jstring text) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onImeCommit(env, receiver, handle, text);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onImePreedit(JLjava/lang/String;)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onImePreedit(JNIEnv *env, jobject receiver, jlong handle, jstring text) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onImePreedit", "(JLjava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, text);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onImePreedit(JavaVM *vm, jobject receiver, jlong handle, jstring text) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onImePreedit(env, receiver, handle, text);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onImeReplaceCommit(JLjava/lang/String;JJ)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onImeReplaceCommit(JNIEnv *env, jobject receiver, jlong handle, jstring text, jlong replacementStart, jlong replacementLength) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onImeReplaceCommit", "(JLjava/lang/String;JJ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, text, replacementStart, replacementLength);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onImeReplaceCommit(JavaVM *vm, jobject receiver, jlong handle, jstring text, jlong replacementStart, jlong replacementLength) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onImeReplaceCommit(env, receiver, handle, text, replacementStart, replacementLength);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onKeyEvent(JIIIIIZ)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onKeyEvent(JNIEnv *env, jobject receiver, jlong handle, jint type, jint vkCode, jint keyLocation, jint modifiers, jint codePoint, jboolean isRepeat) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onKeyEvent", "(JIIIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, type, vkCode, keyLocation, modifiers, codePoint, isRepeat);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onKeyEvent(JavaVM *vm, jobject receiver, jlong handle, jint type, jint vkCode, jint keyLocation, jint modifiers, jint codePoint, jboolean isRepeat) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onKeyEvent(env, receiver, handle, type, vkCode, keyLocation, modifiers, codePoint, isRepeat);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onQueryEndSession(I)I */
-static inline jint nucleus_call_TaoApplication_EventDispatcher_onQueryEndSession(JNIEnv *env, jobject receiver, jint flags) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onQueryEndSession", "(I)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, flags);
-}
-static inline jint nucleus_cb_TaoApplication_EventDispatcher_onQueryEndSession(JavaVM *vm, jobject receiver, jint flags) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoApplication_EventDispatcher_onQueryEndSession(env, receiver, flags);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onScrollGesture(JIII)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onScrollGesture(JNIEnv *env, jobject receiver, jlong handle, jint phase, jint dxFixed, jint dyFixed) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onScrollGesture", "(JIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, phase, dxFixed, dyFixed);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onScrollGesture(JavaVM *vm, jobject receiver, jlong handle, jint phase, jint dxFixed, jint dyFixed) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onScrollGesture(env, receiver, handle, phase, dxFixed, dyFixed);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onTouchInput(JIJIIII)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onTouchInput(JNIEnv *env, jobject receiver, jlong handle, jint phase, jlong arg2, jint xFixed, jint yFixed, jint forceFixed, jint kind) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onTouchInput", "(JIJIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, phase, arg2, xFixed, yFixed, forceFixed, kind);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onTouchInput(JavaVM *vm, jobject receiver, jlong handle, jint phase, jlong arg2, jint xFixed, jint yFixed, jint forceFixed, jint kind) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onTouchInput(env, receiver, handle, phase, arg2, xFixed, yFixed, forceFixed, kind);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.TaoApplication$EventDispatcher.onTrackpadGesture(JIIIII)V */
-static inline void nucleus_call_TaoApplication_EventDispatcher_onTrackpadGesture(JNIEnv *env, jobject receiver, jlong handle, jint kind, jint phase, jint xFixed, jint yFixed, jint valueFixed) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/TaoApplication$EventDispatcher", "onTrackpadGesture", "(JIIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, kind, phase, xFixed, yFixed, valueFixed);
-}
-static inline void nucleus_cb_TaoApplication_EventDispatcher_onTrackpadGesture(JavaVM *vm, jobject receiver, jlong handle, jint kind, jint phase, jint xFixed, jint yFixed, jint valueFixed) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoApplication_EventDispatcher_onTrackpadGesture(env, receiver, handle, kind, phase, xFixed, yFixed, valueFixed);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.clipboard.TaoLinuxAwtClipboard$ResumeOnBytes.onBytes([B)V */
-static inline void nucleus_call_TaoLinuxAwtClipboard_ResumeOnBytes_onBytes(JNIEnv *env, jobject receiver, jbyteArray bytes) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/clipboard/TaoLinuxAwtClipboard$ResumeOnBytes", "onBytes", "([B)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, bytes);
-}
-static inline void nucleus_cb_TaoLinuxAwtClipboard_ResumeOnBytes_onBytes(JavaVM *vm, jobject receiver, jbyteArray bytes) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoLinuxAwtClipboard_ResumeOnBytes_onBytes(env, receiver, bytes);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.deco.TaoLinuxOverlayControllerImpl$InputCallback.onEvent(IIIII)V */
-static inline void nucleus_call_TaoLinuxOverlayControllerImpl_InputCallback_onEvent(JNIEnv *env, jobject receiver, jint type, jint xLogical, jint yLogical, jint button, jint pressed) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/deco/TaoLinuxOverlayControllerImpl$InputCallback", "onEvent", "(IIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, xLogical, yLogical, button, pressed);
-}
-static inline void nucleus_cb_TaoLinuxOverlayControllerImpl_InputCallback_onEvent(JavaVM *vm, jobject receiver, jint type, jint xLogical, jint yLogical, jint button, jint pressed) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoLinuxOverlayControllerImpl_InputCallback_onEvent(env, receiver, type, xLogical, yLogical, button, pressed);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.deco.TaoLinuxOverlayControllerImpl$InputCallback.onScroll(IIFF)V */
-static inline void nucleus_call_TaoLinuxOverlayControllerImpl_InputCallback_onScroll(JNIEnv *env, jobject receiver, jint xLogical, jint yLogical, jfloat dx, jfloat dy) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/deco/TaoLinuxOverlayControllerImpl$InputCallback", "onScroll", "(IIFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, xLogical, yLogical, dx, dy);
-}
-static inline void nucleus_cb_TaoLinuxOverlayControllerImpl_InputCallback_onScroll(JavaVM *vm, jobject receiver, jint xLogical, jint yLogical, jfloat dx, jfloat dy) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoLinuxOverlayControllerImpl_InputCallback_onScroll(env, receiver, xLogical, yLogical, dx, dy);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeMetalBridge.onFullscreenPrepare(JII)V */
-static inline void nucleus_call_NativeMetalBridge_onFullscreenPrepare(JNIEnv *env, jlong nsViewPtr, jint widthPx, jint heightPx) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeMetalBridge", "onFullscreenPrepare", "(JII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsViewPtr, widthPx, heightPx);
-}
-static inline void nucleus_cb_NativeMetalBridge_onFullscreenPrepare(JavaVM *vm, jlong nsViewPtr, jint widthPx, jint heightPx) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMetalBridge_onFullscreenPrepare(env, nsViewPtr, widthPx, heightPx);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeMetalBridge.onMenuBarOffsetChanged(JF)V */
-static inline void nucleus_call_NativeMetalBridge_onMenuBarOffsetChanged(JNIEnv *env, jlong nsViewPtr, jfloat offset) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeMetalBridge", "onMenuBarOffsetChanged", "(JF)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsViewPtr, offset);
-}
-static inline void nucleus_cb_NativeMetalBridge_onMenuBarOffsetChanged(JavaVM *vm, jlong nsViewPtr, jfloat offset) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMetalBridge_onMenuBarOffsetChanged(env, nsViewPtr, offset);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeMetalBridge.onOcclusionChanged(JZ)V */
-static inline void nucleus_call_NativeMetalBridge_onOcclusionChanged(JNIEnv *env, jlong nsViewPtr, jboolean visible) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeMetalBridge", "onOcclusionChanged", "(JZ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsViewPtr, visible);
-}
-static inline void nucleus_cb_NativeMetalBridge_onOcclusionChanged(JavaVM *vm, jlong nsViewPtr, jboolean visible) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMetalBridge_onOcclusionChanged(env, nsViewPtr, visible);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeMetalBridge.onWindowResized(JII)V */
-static inline void nucleus_call_NativeMetalBridge_onWindowResized(JNIEnv *env, jlong nsViewPtr, jint widthPx, jint heightPx) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeMetalBridge", "onWindowResized", "(JII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsViewPtr, widthPx, heightPx);
-}
-static inline void nucleus_cb_NativeMetalBridge_onWindowResized(JavaVM *vm, jlong nsViewPtr, jint widthPx, jint heightPx) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMetalBridge_onWindowResized(env, nsViewPtr, widthPx, heightPx);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11yAction(JJI)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11yAction(JNIEnv *env, jlong handle, jlong nodeId, jint action) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11yAction", "(JJI)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle, nodeId, action);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11yAction(JavaVM *vm, jlong handle, jlong nodeId, jint action) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11yAction(env, handle, nodeId, action);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11yActionByNsView(JJI)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11yActionByNsView(JNIEnv *env, jlong nsView, jlong nodeId, jint action) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11yActionByNsView", "(JJI)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsView, nodeId, action);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11yActionByNsView(JavaVM *vm, jlong nsView, jlong nodeId, jint action) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11yActionByNsView(env, nsView, nodeId, action);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11yCustomAction(JJI)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11yCustomAction(JNIEnv *env, jlong nsView, jlong nodeId, jint index) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11yCustomAction", "(JJI)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsView, nodeId, index);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11yCustomAction(JavaVM *vm, jlong nsView, jlong nodeId, jint index) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11yCustomAction(env, nsView, nodeId, index);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11yScrollBy(JJFF)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11yScrollBy(JNIEnv *env, jlong nsView, jlong nodeId, jfloat dx, jfloat dy) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11yScrollBy", "(JJFF)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsView, nodeId, dx, dy);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11yScrollBy(JavaVM *vm, jlong nsView, jlong nodeId, jfloat dx, jfloat dy) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11yScrollBy(env, nsView, nodeId, dx, dy);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11ySetSelection(JJII)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11ySetSelection(JNIEnv *env, jlong nsView, jlong nodeId, jint start, jint end) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11ySetSelection", "(JJII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsView, nodeId, start, end);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11ySetSelection(JavaVM *vm, jlong nsView, jlong nodeId, jint start, jint end) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11ySetSelection(env, nsView, nodeId, start, end);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11ySetText(JJLjava/lang/String;)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11ySetText(JNIEnv *env, jlong nsView, jlong nodeId, jstring text) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11ySetText", "(JJLjava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsView, nodeId, text);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11ySetText(JavaVM *vm, jlong nsView, jlong nodeId, jstring text) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11ySetText(env, nsView, nodeId, text);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchA11ySetValue(JJD)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchA11ySetValue(JNIEnv *env, jlong nsView, jlong nodeId, jdouble value) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchA11ySetValue", "(JJD)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, nsView, nodeId, value);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchA11ySetValue(JavaVM *vm, jlong nsView, jlong nodeId, jdouble value) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchA11ySetValue(env, nsView, nodeId, value);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.dispatchDeepLink(Ljava/lang/String;)V */
-static inline void nucleus_call_NativeTaoBridge_dispatchDeepLink(JNIEnv *env, jstring uri) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "dispatchDeepLink", "(Ljava/lang/String;)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, uri);
-}
-static inline void nucleus_cb_NativeTaoBridge_dispatchDeepLink(JavaVM *vm, jstring uri) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_dispatchDeepLink(env, uri);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge.onA11yActivated()V */
-static inline void nucleus_call_NativeTaoBridge_onA11yActivated(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge", "onA11yActivated", "()V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
-}
-static inline void nucleus_cb_NativeTaoBridge_onA11yActivated(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_onA11yActivated(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onDirectManipulation(JIIIFFFFF)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onDirectManipulation(JNIEnv *env, jobject receiver, jlong handle, jint kind, jint status, jint previousStatus, jfloat scale, jfloat offsetX, jfloat offsetY, jfloat focalX, jfloat focalY) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onDirectManipulation", "(JIIIFFFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, kind, status, previousStatus, scale, offsetX, offsetY, focalX, focalY);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onDirectManipulation(JavaVM *vm, jobject receiver, jlong handle, jint kind, jint status, jint previousStatus, jfloat scale, jfloat offsetX, jfloat offsetY, jfloat focalX, jfloat focalY) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onDirectManipulation(env, receiver, handle, kind, status, previousStatus, scale, offsetX, offsetY, focalX, focalY);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onEndSession(ZZ)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onEndSession(JNIEnv *env, jobject receiver, jboolean ending, jboolean nested) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onEndSession", "(ZZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, ending, nested);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onEndSession(JavaVM *vm, jobject receiver, jboolean ending, jboolean nested) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onEndSession(env, receiver, ending, nested);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onEvent(JIII)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onEvent(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onEvent", "(JIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onEvent(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onEvent(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onImeCommit(JLjava/lang/String;)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onImeCommit(JNIEnv *env, jobject receiver, jlong handle, jstring text) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onImeCommit", "(JLjava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, text);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onImeCommit(JavaVM *vm, jobject receiver, jlong handle, jstring text) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onImeCommit(env, receiver, handle, text);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onImePreedit(JLjava/lang/String;)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onImePreedit(JNIEnv *env, jobject receiver, jlong handle, jstring text) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onImePreedit", "(JLjava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, text);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onImePreedit(JavaVM *vm, jobject receiver, jlong handle, jstring text) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onImePreedit(env, receiver, handle, text);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onImeReplaceCommit(JLjava/lang/String;JJ)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onImeReplaceCommit(JNIEnv *env, jobject receiver, jlong handle, jstring text, jlong replacementStart, jlong replacementLength) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onImeReplaceCommit", "(JLjava/lang/String;JJ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, text, replacementStart, replacementLength);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onImeReplaceCommit(JavaVM *vm, jobject receiver, jlong handle, jstring text, jlong replacementStart, jlong replacementLength) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onImeReplaceCommit(env, receiver, handle, text, replacementStart, replacementLength);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onKeyEvent(JIIIIIZ)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jint arg4, jint arg5, jboolean arg6) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onKeyEvent", "(JIIIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jint arg4, jint arg5, jboolean arg6) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onKeyEvent(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onQueryEndSession(I)I */
-static inline jint nucleus_call_NativeTaoBridge_EventCallback_onQueryEndSession(JNIEnv *env, jobject receiver, jint flags) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onQueryEndSession", "(I)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, flags);
-}
-static inline jint nucleus_cb_NativeTaoBridge_EventCallback_onQueryEndSession(JavaVM *vm, jobject receiver, jint flags) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoBridge_EventCallback_onQueryEndSession(env, receiver, flags);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onScrollGesture(JIII)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onScrollGesture(JNIEnv *env, jobject receiver, jlong handle, jint phase, jint dxFixed, jint dyFixed) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onScrollGesture", "(JIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, phase, dxFixed, dyFixed);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onScrollGesture(JavaVM *vm, jobject receiver, jlong handle, jint phase, jint dxFixed, jint dyFixed) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onScrollGesture(env, receiver, handle, phase, dxFixed, dyFixed);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onTouchInput(JIJIIII)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onTouchInput(JNIEnv *env, jobject receiver, jlong handle, jint phase, jlong arg2, jint xFixed, jint yFixed, jint forceFixed, jint kind) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onTouchInput", "(JIJIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, phase, arg2, xFixed, yFixed, forceFixed, kind);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onTouchInput(JavaVM *vm, jobject receiver, jlong handle, jint phase, jlong arg2, jint xFixed, jint yFixed, jint forceFixed, jint kind) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onTouchInput(env, receiver, handle, phase, arg2, xFixed, yFixed, forceFixed, kind);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoBridge$EventCallback.onTrackpadGesture(JIIIII)V */
-static inline void nucleus_call_NativeTaoBridge_EventCallback_onTrackpadGesture(JNIEnv *env, jobject receiver, jlong handle, jint kind, jint phase, jint xFixed, jint yFixed, jint valueFixed) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoBridge$EventCallback", "onTrackpadGesture", "(JIIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, kind, phase, xFixed, yFixed, valueFixed);
-}
-static inline void nucleus_cb_NativeTaoBridge_EventCallback_onTrackpadGesture(JavaVM *vm, jobject receiver, jlong handle, jint kind, jint phase, jint xFixed, jint yFixed, jint valueFixed) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoBridge_EventCallback_onTrackpadGesture(env, receiver, handle, kind, phase, xFixed, yFixed, valueFixed);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge$BytesCallback.onBytes([B)V */
-static inline void nucleus_call_NativeTaoLinuxClipboardBridge_BytesCallback_onBytes(JNIEnv *env, jobject receiver, jbyteArray arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxClipboardBridge$BytesCallback", "onBytes", "([B)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
-}
-static inline void nucleus_cb_NativeTaoLinuxClipboardBridge_BytesCallback_onBytes(JavaVM *vm, jobject receiver, jbyteArray arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxClipboardBridge_BytesCallback_onBytes(env, receiver, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge$Callback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragData(JNIEnv *env, jobject receiver, jlong arg0, jobjectArray arg1, jstring arg2, jobjectArray arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$Callback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline void nucleus_cb_NativeTaoLinuxDndBridge_Callback_onDragData(JavaVM *vm, jobject receiver, jlong arg0, jobjectArray arg1, jstring arg2, jobjectArray arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragData(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge$Callback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragEnter(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$Callback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_NativeTaoLinuxDndBridge_Callback_onDragEnter(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragEnter(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge$Callback.onDragLeave(J)V */
-static inline void nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragLeave(JNIEnv *env, jobject receiver, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$Callback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
-}
-static inline void nucleus_cb_NativeTaoLinuxDndBridge_Callback_onDragLeave(JavaVM *vm, jobject receiver, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragLeave(env, receiver, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge$Callback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragOver(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$Callback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_NativeTaoLinuxDndBridge_Callback_onDragOver(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoLinuxDndBridge_Callback_onDragOver(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge$Callback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_NativeTaoLinuxDndBridge_Callback_onDrop(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$Callback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-}
-static inline jint nucleus_cb_NativeTaoLinuxDndBridge_Callback_onDrop(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoLinuxDndBridge_Callback_onDrop(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge$DragPump.pump()V */
-static inline void nucleus_call_NativeTaoLinuxDndBridge_DragPump_pump(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxDndBridge$DragPump", "pump", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_NativeTaoLinuxDndBridge_DragPump_pump(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxDndBridge_DragPump_pump(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxTouchBridge$Callback.onTouchEvent(JII[J[J[JJJ)V */
-static inline void nucleus_call_NativeTaoLinuxTouchBridge_Callback_onTouchEvent(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jlongArray arg3, jlongArray arg4, jlongArray arg5, jlong arg6, jlong arg7) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxTouchBridge$Callback", "onTouchEvent", "(JII[J[J[JJJ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
-}
-static inline void nucleus_cb_NativeTaoLinuxTouchBridge_Callback_onTouchEvent(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jlongArray arg3, jlongArray arg4, jlongArray arg5, jlong arg6, jlong arg7) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxTouchBridge_Callback_onTouchEvent(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxTouchBridge$Callback.onTrackpadGesture(JIIJJJ)V */
-static inline void nucleus_call_NativeTaoLinuxTouchBridge_Callback_onTrackpadGesture(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jlong arg3, jlong arg4, jlong arg5) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxTouchBridge$Callback", "onTrackpadGesture", "(JIIJJJ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5);
-}
-static inline void nucleus_cb_NativeTaoLinuxTouchBridge_Callback_onTrackpadGesture(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jlong arg3, jlong arg4, jlong arg5) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxTouchBridge_Callback_onTrackpadGesture(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxWidgetBridge$OverlayInputCallback.onEvent(IIIII)V */
-static inline void nucleus_call_NativeTaoLinuxWidgetBridge_OverlayInputCallback_onEvent(JNIEnv *env, jobject receiver, jint arg0, jint arg1, jint arg2, jint arg3, jint arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxWidgetBridge$OverlayInputCallback", "onEvent", "(IIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline void nucleus_cb_NativeTaoLinuxWidgetBridge_OverlayInputCallback_onEvent(JavaVM *vm, jobject receiver, jint arg0, jint arg1, jint arg2, jint arg3, jint arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxWidgetBridge_OverlayInputCallback_onEvent(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoLinuxWidgetBridge$ToplevelDrawCallback.onToplevelDraw()V */
-static inline void nucleus_call_NativeTaoLinuxWidgetBridge_ToplevelDrawCallback_onToplevelDraw(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoLinuxWidgetBridge$ToplevelDrawCallback", "onToplevelDraw", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_NativeTaoLinuxWidgetBridge_ToplevelDrawCallback_onToplevelDraw(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoLinuxWidgetBridge_ToplevelDrawCallback_onToplevelDraw(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge$Callback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragData(JNIEnv *env, jobject receiver, jlong arg0, jobjectArray arg1, jstring arg2, jobjectArray arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$Callback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline void nucleus_cb_NativeTaoMacOsDndBridge_Callback_onDragData(JavaVM *vm, jobject receiver, jlong arg0, jobjectArray arg1, jstring arg2, jobjectArray arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragData(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge$Callback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragEnter(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$Callback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_NativeTaoMacOsDndBridge_Callback_onDragEnter(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragEnter(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge$Callback.onDragLeave(J)V */
-static inline void nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragLeave(JNIEnv *env, jobject receiver, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$Callback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
-}
-static inline void nucleus_cb_NativeTaoMacOsDndBridge_Callback_onDragLeave(JavaVM *vm, jobject receiver, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragLeave(env, receiver, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge$Callback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragOver(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$Callback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_NativeTaoMacOsDndBridge_Callback_onDragOver(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoMacOsDndBridge_Callback_onDragOver(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge$Callback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_NativeTaoMacOsDndBridge_Callback_onDrop(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$Callback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-}
-static inline jint nucleus_cb_NativeTaoMacOsDndBridge_Callback_onDrop(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoMacOsDndBridge_Callback_onDrop(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge$DragPump.pump()V */
-static inline void nucleus_call_NativeTaoMacOsDndBridge_DragPump_pump(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$DragPump", "pump", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_NativeTaoMacOsDndBridge_DragPump_pump(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoMacOsDndBridge_DragPump_pump(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge.nativeFontSmoothingPixelGeometry()I */
-static inline jint nucleus_call_NativeTaoWindowsDecoBridge_nativeFontSmoothingPixelGeometry(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDecoBridge", "nativeFontSmoothingPixelGeometry", "()I", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticIntMethod(env, cls, mid);
-}
-static inline jint nucleus_cb_NativeTaoWindowsDecoBridge_nativeFontSmoothingPixelGeometry(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoWindowsDecoBridge_nativeFontSmoothingPixelGeometry(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge.onDisplayOn(J)V */
-static inline void nucleus_call_NativeTaoWindowsDecoBridge_onDisplayOn(JNIEnv *env, jlong hwnd) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDecoBridge", "onDisplayOn", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, hwnd);
-}
-static inline void nucleus_cb_NativeTaoWindowsDecoBridge_onDisplayOn(JavaVM *vm, jlong hwnd) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsDecoBridge_onDisplayOn(env, hwnd);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge.onFullscreenSizeChanged(JII)V */
-static inline void nucleus_call_NativeTaoWindowsDecoBridge_onFullscreenSizeChanged(JNIEnv *env, jlong hwnd, jint widthPx, jint heightPx) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDecoBridge", "onFullscreenSizeChanged", "(JII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, hwnd, widthPx, heightPx);
-}
-static inline void nucleus_cb_NativeTaoWindowsDecoBridge_onFullscreenSizeChanged(JavaVM *vm, jlong hwnd, jint widthPx, jint heightPx) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsDecoBridge_onFullscreenSizeChanged(env, hwnd, widthPx, heightPx);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge.onShownWithOwner(J)V */
-static inline void nucleus_call_NativeTaoWindowsDecoBridge_onShownWithOwner(JNIEnv *env, jlong hwnd) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDecoBridge", "onShownWithOwner", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, hwnd);
-}
-static inline void nucleus_cb_NativeTaoWindowsDecoBridge_onShownWithOwner(JavaVM *vm, jlong hwnd) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsDecoBridge_onShownWithOwner(env, hwnd);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge$Callback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragData(JNIEnv *env, jobject receiver, jlong arg0, jobjectArray arg1, jstring arg2, jobjectArray arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$Callback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline void nucleus_cb_NativeTaoWindowsDndBridge_Callback_onDragData(JavaVM *vm, jobject receiver, jlong arg0, jobjectArray arg1, jstring arg2, jobjectArray arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragData(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge$Callback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragEnter(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$Callback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_NativeTaoWindowsDndBridge_Callback_onDragEnter(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragEnter(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge$Callback.onDragLeave(J)V */
-static inline void nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragLeave(JNIEnv *env, jobject receiver, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$Callback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
-}
-static inline void nucleus_cb_NativeTaoWindowsDndBridge_Callback_onDragLeave(JavaVM *vm, jobject receiver, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragLeave(env, receiver, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge$Callback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragOver(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$Callback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_NativeTaoWindowsDndBridge_Callback_onDragOver(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoWindowsDndBridge_Callback_onDragOver(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge$Callback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_NativeTaoWindowsDndBridge_Callback_onDrop(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$Callback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-}
-static inline jint nucleus_cb_NativeTaoWindowsDndBridge_Callback_onDrop(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeTaoWindowsDndBridge_Callback_onDrop(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge$DragPump.pump()V */
-static inline void nucleus_call_NativeTaoWindowsDndBridge_DragPump_pump(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsDndBridge$DragPump", "pump", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_NativeTaoWindowsDndBridge_DragPump_pump(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsDndBridge_DragPump_pump(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsOverlayBridge$OverlayEventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_NativeTaoWindowsOverlayBridge_OverlayEventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint arg0, jfloat arg1, jfloat arg2, jint arg3, jint arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsOverlayBridge$OverlayEventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline void nucleus_cb_NativeTaoWindowsOverlayBridge_OverlayEventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint arg0, jfloat arg1, jfloat arg2, jint arg3, jint arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsOverlayBridge_OverlayEventCallback_onPointerEvent(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsOverlayBridge$OverlayEventCallback.onScroll(FFFF)V */
-static inline void nucleus_call_NativeTaoWindowsOverlayBridge_OverlayEventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat arg0, jfloat arg1, jfloat arg2, jfloat arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsOverlayBridge$OverlayEventCallback", "onScroll", "(FFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline void nucleus_cb_NativeTaoWindowsOverlayBridge_OverlayEventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat arg0, jfloat arg1, jfloat arg2, jfloat arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeTaoWindowsOverlayBridge_OverlayEventCallback_onScroll(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.NativeTaoWindowsOverlayBridge$OverlayKeyCallback.onKeyEvent(IIII)Z */
-static inline jboolean nucleus_call_NativeTaoWindowsOverlayBridge_OverlayKeyCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint arg0, jint arg1, jint arg2, jint arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/NativeTaoWindowsOverlayBridge$OverlayKeyCallback", "onKeyEvent", "(IIII)Z", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallBooleanMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline jboolean nucleus_cb_NativeTaoWindowsOverlayBridge_OverlayKeyCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint arg0, jint arg1, jint arg2, jint arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_NativeTaoWindowsOverlayBridge_OverlayKeyCallback_onKeyEvent(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeLinux$DnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$DnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_PopupNativeBridgeLinux_DnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDragEnter(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeLinux$DnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$DnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
-}
-static inline void nucleus_cb_PopupNativeBridgeLinux_DnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDragLeave(env, receiver, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeLinux$DnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$DnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jint nucleus_cb_PopupNativeBridgeLinux_DnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDragOver(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeLinux$DnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeLinux$DnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-}
-static inline jint nucleus_cb_PopupNativeBridgeLinux_DnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong arg0, jint arg1, jint arg2, jint arg3, jobjectArray arg4, jstring arg5, jobjectArray arg6) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_PopupNativeBridgeLinux_DnDCallback_onDrop(env, receiver, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows$EventCallback.onKeyEvent(IIIIZ)V */
-static inline void nucleus_call_PopupNativeBridgeWindows_EventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$EventCallback", "onKeyEvent", "(IIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline void nucleus_cb_PopupNativeBridgeWindows_EventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint arg0, jint arg1, jint arg2, jint arg3, jboolean arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_PopupNativeBridgeWindows_EventCallback_onKeyEvent(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows$EventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_PopupNativeBridgeWindows_EventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint arg0, jfloat arg1, jfloat arg2, jint arg3, jint arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$EventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline void nucleus_cb_PopupNativeBridgeWindows_EventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint arg0, jfloat arg1, jfloat arg2, jint arg3, jint arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_PopupNativeBridgeWindows_EventCallback_onPointerEvent(env, receiver, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows$EventCallback.onScroll(FFFF)V */
-static inline void nucleus_call_PopupNativeBridgeWindows_EventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat arg0, jfloat arg1, jfloat arg2, jfloat arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$EventCallback", "onScroll", "(FFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1, arg2, arg3);
-}
-static inline void nucleus_cb_PopupNativeBridgeWindows_EventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat arg0, jfloat arg1, jfloat arg2, jfloat arg3) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_PopupNativeBridgeWindows_EventCallback_onScroll(env, receiver, arg0, arg1, arg2, arg3);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows$OutsideClickListener.onOutsideClick(II)V */
-static inline void nucleus_call_PopupNativeBridgeWindows_OutsideClickListener_onOutsideClick(JNIEnv *env, jobject receiver, jint arg0, jint arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$OutsideClickListener", "onOutsideClick", "(II)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, arg1);
-}
-static inline void nucleus_cb_PopupNativeBridgeWindows_OutsideClickListener_onOutsideClick(JavaVM *vm, jobject receiver, jint arg0, jint arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_PopupNativeBridgeWindows_OutsideClickListener_onOutsideClick(env, receiver, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayer$PopupEventCallback.onKeyEvent(IIIIZ)V */
-static inline void nucleus_call_TaoPopupSceneLayer_PopupEventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayer$PopupEventCallback", "onKeyEvent", "(IIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, vkCode, codePoint, modifiers, isRepeat);
-}
-static inline void nucleus_cb_TaoPopupSceneLayer_PopupEventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayer_PopupEventCallback_onKeyEvent(env, receiver, type, vkCode, codePoint, modifiers, isRepeat);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayer$PopupEventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_TaoPopupSceneLayer_PopupEventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayer$PopupEventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, x, y, button, modifiers);
-}
-static inline void nucleus_cb_TaoPopupSceneLayer_PopupEventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayer_PopupEventCallback_onPointerEvent(env, receiver, type, x, y, button, modifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayer$PopupEventCallback.onScroll(FFFFZI)V */
-static inline void nucleus_call_TaoPopupSceneLayer_PopupEventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy, jboolean precise, jint gesturePhase) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayer$PopupEventCallback", "onScroll", "(FFFFZI)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, x, y, dx, dy, precise, gesturePhase);
-}
-static inline void nucleus_cb_TaoPopupSceneLayer_PopupEventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy, jboolean precise, jint gesturePhase) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayer_PopupEventCallback_onScroll(env, receiver, x, y, dx, dy, precise, gesturePhase);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayer$PopupOutsideListener.onOutsideClick(II)V */
-static inline void nucleus_call_TaoPopupSceneLayer_PopupOutsideListener_onOutsideClick(JNIEnv *env, jobject receiver, jint type, jint button) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayer$PopupOutsideListener", "onOutsideClick", "(II)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, button);
-}
-static inline void nucleus_cb_TaoPopupSceneLayer_PopupOutsideListener_onOutsideClick(JavaVM *vm, jobject receiver, jint type, jint button) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayer_PopupOutsideListener_onOutsideClick(env, receiver, type, button);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayerWindows$PopupEventCallback.onKeyEvent(IIIIZ)V */
-static inline void nucleus_call_TaoPopupSceneLayerWindows_PopupEventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayerWindows$PopupEventCallback", "onKeyEvent", "(IIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, vkCode, codePoint, modifiers, isRepeat);
-}
-static inline void nucleus_cb_TaoPopupSceneLayerWindows_PopupEventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayerWindows_PopupEventCallback_onKeyEvent(env, receiver, type, vkCode, codePoint, modifiers, isRepeat);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayerWindows$PopupEventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_TaoPopupSceneLayerWindows_PopupEventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayerWindows$PopupEventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, x, y, button, modifiers);
-}
-static inline void nucleus_cb_TaoPopupSceneLayerWindows_PopupEventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayerWindows_PopupEventCallback_onPointerEvent(env, receiver, type, x, y, button, modifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayerWindows$PopupEventCallback.onScroll(FFFF)V */
-static inline void nucleus_call_TaoPopupSceneLayerWindows_PopupEventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayerWindows$PopupEventCallback", "onScroll", "(FFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, x, y, dx, dy);
-}
-static inline void nucleus_cb_TaoPopupSceneLayerWindows_PopupEventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayerWindows_PopupEventCallback_onScroll(env, receiver, x, y, dx, dy);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoPopupSceneLayerWindows$PopupOutsideListener.onOutsideClick(II)V */
-static inline void nucleus_call_TaoPopupSceneLayerWindows_PopupOutsideListener_onOutsideClick(JNIEnv *env, jobject receiver, jint type, jint button) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoPopupSceneLayerWindows$PopupOutsideListener", "onOutsideClick", "(II)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, button);
-}
-static inline void nucleus_cb_TaoPopupSceneLayerWindows_PopupOutsideListener_onOutsideClick(JavaVM *vm, jobject receiver, jint type, jint button) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoPopupSceneLayerWindows_PopupOutsideListener_onOutsideClick(env, receiver, type, button);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$InboundDnDCallback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragData(JNIEnv *env, jobject receiver, jlong hwnd, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$InboundDnDCallback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, hwnd, files, text, uris);
-}
-static inline void nucleus_cb_TaoStandalonePopupHost_InboundDnDCallback_onDragData(JavaVM *vm, jobject receiver, jlong hwnd, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragData(env, receiver, hwnd, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$InboundDnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$InboundDnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, hwnd, x, y, keyState, hasData);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHost_InboundDnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragEnter(env, receiver, hwnd, x, y, keyState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$InboundDnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong hwnd) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$InboundDnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, hwnd);
-}
-static inline void nucleus_cb_TaoStandalonePopupHost_InboundDnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong hwnd) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragLeave(env, receiver, hwnd);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$InboundDnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$InboundDnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, hwnd, x, y, keyState, hasData);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHost_InboundDnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDragOver(env, receiver, hwnd, x, y, keyState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$InboundDnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$InboundDnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, hwnd, x, y, keyState, files, text, uris);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHost_InboundDnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHost_InboundDnDCallback_onDrop(env, receiver, hwnd, x, y, keyState, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$PanelEventCallback.onKeyEvent(IIIIZ)V */
-static inline void nucleus_call_TaoStandalonePopupHost_PanelEventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$PanelEventCallback", "onKeyEvent", "(IIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, vkCode, codePoint, modifiers, isRepeat);
-}
-static inline void nucleus_cb_TaoStandalonePopupHost_PanelEventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHost_PanelEventCallback_onKeyEvent(env, receiver, type, vkCode, codePoint, modifiers, isRepeat);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$PanelEventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_TaoStandalonePopupHost_PanelEventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$PanelEventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, x, y, button, modifiers);
-}
-static inline void nucleus_cb_TaoStandalonePopupHost_PanelEventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHost_PanelEventCallback_onPointerEvent(env, receiver, type, x, y, button, modifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$PanelEventCallback.onScroll(FFFF)V */
-static inline void nucleus_call_TaoStandalonePopupHost_PanelEventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$PanelEventCallback", "onScroll", "(FFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, x, y, dx, dy);
-}
-static inline void nucleus_cb_TaoStandalonePopupHost_PanelEventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHost_PanelEventCallback_onScroll(env, receiver, x, y, dx, dy);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHost$PanelOutsideClickListener.onOutsideClick(II)V */
-static inline void nucleus_call_TaoStandalonePopupHost_PanelOutsideClickListener_onOutsideClick(JNIEnv *env, jobject receiver, jint type, jint button) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHost$PanelOutsideClickListener", "onOutsideClick", "(II)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, button);
-}
-static inline void nucleus_cb_TaoStandalonePopupHost_PanelOutsideClickListener_onOutsideClick(JavaVM *vm, jobject receiver, jint type, jint button) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHost_PanelOutsideClickListener_onOutsideClick(env, receiver, type, button);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$InboundDnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$InboundDnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, handle, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragEnter(env, receiver, handle, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$InboundDnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong handle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$InboundDnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong handle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragLeave(env, receiver, handle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$InboundDnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$InboundDnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, handle, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDragOver(env, receiver, handle, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$InboundDnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong handle, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$InboundDnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, handle, x, y, modState, files, text, uris);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHostLinux_InboundDnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong handle, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHostLinux_InboundDnDCallback_onDrop(env, receiver, handle, x, y, modState, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$PanelEventCallback.onKeyEvent(IIIIZ)V */
-static inline void nucleus_call_TaoStandalonePopupHostLinux_PanelEventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$PanelEventCallback", "onKeyEvent", "(IIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, vkCode, codePoint, modifiers, isRepeat);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostLinux_PanelEventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostLinux_PanelEventCallback_onKeyEvent(env, receiver, type, vkCode, codePoint, modifiers, isRepeat);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$PanelEventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_TaoStandalonePopupHostLinux_PanelEventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$PanelEventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, x, y, button, modifiers);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostLinux_PanelEventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostLinux_PanelEventCallback_onPointerEvent(env, receiver, type, x, y, button, modifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$PanelEventCallback.onScroll(FFFF)V */
-static inline void nucleus_call_TaoStandalonePopupHostLinux_PanelEventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$PanelEventCallback", "onScroll", "(FFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, x, y, dx, dy);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostLinux_PanelEventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostLinux_PanelEventCallback_onScroll(env, receiver, x, y, dx, dy);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostLinux$PanelOutsideClickListener.onOutsideClick(II)V */
-static inline void nucleus_call_TaoStandalonePopupHostLinux_PanelOutsideClickListener_onOutsideClick(JNIEnv *env, jobject receiver, jint type, jint button) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostLinux$PanelOutsideClickListener", "onOutsideClick", "(II)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, button);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostLinux_PanelOutsideClickListener_onOutsideClick(JavaVM *vm, jobject receiver, jint type, jint button) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostLinux_PanelOutsideClickListener_onOutsideClick(env, receiver, type, button);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$InboundDnDCallback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragData(JNIEnv *env, jobject receiver, jlong nsView, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$InboundDnDCallback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, nsView, files, text, uris);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostMac_InboundDnDCallback_onDragData(JavaVM *vm, jobject receiver, jlong nsView, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragData(env, receiver, nsView, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$InboundDnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$InboundDnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, nsView, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHostMac_InboundDnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragEnter(env, receiver, nsView, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$InboundDnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong nsView) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$InboundDnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, nsView);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostMac_InboundDnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong nsView) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragLeave(env, receiver, nsView);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$InboundDnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$InboundDnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, nsView, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHostMac_InboundDnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDragOver(env, receiver, nsView, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$InboundDnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong nsView, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$InboundDnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, nsView, x, y, modState, files, text, uris);
-}
-static inline jint nucleus_cb_TaoStandalonePopupHostMac_InboundDnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong nsView, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoStandalonePopupHostMac_InboundDnDCallback_onDrop(env, receiver, nsView, x, y, modState, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$PanelEventCallback.onKeyEvent(IIIIZ)V */
-static inline void nucleus_call_TaoStandalonePopupHostMac_PanelEventCallback_onKeyEvent(JNIEnv *env, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$PanelEventCallback", "onKeyEvent", "(IIIIZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, vkCode, codePoint, modifiers, isRepeat);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostMac_PanelEventCallback_onKeyEvent(JavaVM *vm, jobject receiver, jint type, jint vkCode, jint codePoint, jint modifiers, jboolean isRepeat) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostMac_PanelEventCallback_onKeyEvent(env, receiver, type, vkCode, codePoint, modifiers, isRepeat);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$PanelEventCallback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_TaoStandalonePopupHostMac_PanelEventCallback_onPointerEvent(JNIEnv *env, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$PanelEventCallback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, x, y, button, modifiers);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostMac_PanelEventCallback_onPointerEvent(JavaVM *vm, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostMac_PanelEventCallback_onPointerEvent(env, receiver, type, x, y, button, modifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$PanelEventCallback.onScroll(FFFFZI)V */
-static inline void nucleus_call_TaoStandalonePopupHostMac_PanelEventCallback_onScroll(JNIEnv *env, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy, jboolean precise, jint gesturePhase) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$PanelEventCallback", "onScroll", "(FFFFZI)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, x, y, dx, dy, precise, gesturePhase);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostMac_PanelEventCallback_onScroll(JavaVM *vm, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy, jboolean precise, jint gesturePhase) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostMac_PanelEventCallback_onScroll(env, receiver, x, y, dx, dy, precise, gesturePhase);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.popup.TaoStandalonePopupHostMac$PanelOutsideClickListener.onOutsideClick(II)V */
-static inline void nucleus_call_TaoStandalonePopupHostMac_PanelOutsideClickListener_onOutsideClick(JNIEnv *env, jobject receiver, jint type, jint button) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/popup/TaoStandalonePopupHostMac$PanelOutsideClickListener", "onOutsideClick", "(II)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, button);
-}
-static inline void nucleus_cb_TaoStandalonePopupHostMac_PanelOutsideClickListener_onOutsideClick(JavaVM *vm, jobject receiver, jint type, jint button) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoStandalonePopupHostMac_PanelOutsideClickListener_onOutsideClick(env, receiver, type, button);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHost$InboundDnDCallback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragData(JNIEnv *env, jobject receiver, jlong nsView, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHost$InboundDnDCallback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, nsView, files, text, uris);
-}
-static inline void nucleus_cb_TaoComposeSceneHost_InboundDnDCallback_onDragData(JavaVM *vm, jobject receiver, jlong nsView, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragData(env, receiver, nsView, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHost$InboundDnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHost$InboundDnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, nsView, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoComposeSceneHost_InboundDnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragEnter(env, receiver, nsView, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHost$InboundDnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong nsView) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHost$InboundDnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, nsView);
-}
-static inline void nucleus_cb_TaoComposeSceneHost_InboundDnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong nsView) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragLeave(env, receiver, nsView);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHost$InboundDnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHost$InboundDnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, nsView, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoComposeSceneHost_InboundDnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong nsView, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDragOver(env, receiver, nsView, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHost$InboundDnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong nsView, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHost$InboundDnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, nsView, x, y, modState, files, text, uris);
-}
-static inline jint nucleus_cb_TaoComposeSceneHost_InboundDnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong nsView, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHost_InboundDnDCallback_onDrop(env, receiver, nsView, x, y, modState, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHost$OutboundDragPump.pump()V */
-static inline void nucleus_call_TaoComposeSceneHost_OutboundDragPump_pump(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHost$OutboundDragPump", "pump", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_TaoComposeSceneHost_OutboundDragPump_pump(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHost_OutboundDragPump_pump(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundDnDCallback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragData(JNIEnv *env, jobject receiver, jlong handle, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundDnDCallback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, files, text, uris);
-}
-static inline void nucleus_cb_TaoComposeSceneHostLinux_InboundDnDCallback_onDragData(JavaVM *vm, jobject receiver, jlong handle, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragData(env, receiver, handle, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundDnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundDnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, handle, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoComposeSceneHostLinux_InboundDnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragEnter(env, receiver, handle, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundDnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong handle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundDnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle);
-}
-static inline void nucleus_cb_TaoComposeSceneHostLinux_InboundDnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong handle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragLeave(env, receiver, handle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundDnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundDnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, handle, x, y, modState, hasData);
-}
-static inline jint nucleus_cb_TaoComposeSceneHostLinux_InboundDnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong handle, jint x, jint y, jint modState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDragOver(env, receiver, handle, x, y, modState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundDnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong handle, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundDnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, handle, x, y, modState, files, text, uris);
-}
-static inline jint nucleus_cb_TaoComposeSceneHostLinux_InboundDnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong handle, jint x, jint y, jint modState, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHostLinux_InboundDnDCallback_onDrop(env, receiver, handle, x, y, modState, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundTouchCallback.onTouchEvent(JII[J[J[JJJ)V */
-static inline void nucleus_call_TaoComposeSceneHostLinux_InboundTouchCallback_onTouchEvent(JNIEnv *env, jobject receiver, jlong handle, jint eventType, jint count, jlongArray ids, jlongArray xsFixed, jlongArray ysFixed, jlong pressedMask, jlong timestampMillis) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundTouchCallback", "onTouchEvent", "(JII[J[J[JJJ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, eventType, count, ids, xsFixed, ysFixed, pressedMask, timestampMillis);
-}
-static inline void nucleus_cb_TaoComposeSceneHostLinux_InboundTouchCallback_onTouchEvent(JavaVM *vm, jobject receiver, jlong handle, jint eventType, jint count, jlongArray ids, jlongArray xsFixed, jlongArray ysFixed, jlong pressedMask, jlong timestampMillis) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostLinux_InboundTouchCallback_onTouchEvent(env, receiver, handle, eventType, count, ids, xsFixed, ysFixed, pressedMask, timestampMillis);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$InboundTouchCallback.onTrackpadGesture(JIIJJJ)V */
-static inline void nucleus_call_TaoComposeSceneHostLinux_InboundTouchCallback_onTrackpadGesture(JNIEnv *env, jobject receiver, jlong handle, jint kind, jint phase, jlong xFixed, jlong yFixed, jlong valueFixed) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$InboundTouchCallback", "onTrackpadGesture", "(JIIJJJ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, handle, kind, phase, xFixed, yFixed, valueFixed);
-}
-static inline void nucleus_cb_TaoComposeSceneHostLinux_InboundTouchCallback_onTrackpadGesture(JavaVM *vm, jobject receiver, jlong handle, jint kind, jint phase, jlong xFixed, jlong yFixed, jlong valueFixed) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostLinux_InboundTouchCallback_onTrackpadGesture(env, receiver, handle, kind, phase, xFixed, yFixed, valueFixed);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostLinux$OutboundDragPump.pump()V */
-static inline void nucleus_call_TaoComposeSceneHostLinux_OutboundDragPump_pump(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostLinux$OutboundDragPump", "pump", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_TaoComposeSceneHostLinux_OutboundDragPump_pump(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostLinux_OutboundDragPump_pump(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows$InboundDnDCallback.onDragData(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V */
-static inline void nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragData(JNIEnv *env, jobject receiver, jlong hwnd, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostWindows$InboundDnDCallback", "onDragData", "(J[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, hwnd, files, text, uris);
-}
-static inline void nucleus_cb_TaoComposeSceneHostWindows_InboundDnDCallback_onDragData(JavaVM *vm, jobject receiver, jlong hwnd, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragData(env, receiver, hwnd, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows$InboundDnDCallback.onDragEnter(JIIIZ)I */
-static inline jint nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragEnter(JNIEnv *env, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostWindows$InboundDnDCallback", "onDragEnter", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, hwnd, x, y, keyState, hasData);
-}
-static inline jint nucleus_cb_TaoComposeSceneHostWindows_InboundDnDCallback_onDragEnter(JavaVM *vm, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragEnter(env, receiver, hwnd, x, y, keyState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows$InboundDnDCallback.onDragLeave(J)V */
-static inline void nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragLeave(JNIEnv *env, jobject receiver, jlong hwnd) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostWindows$InboundDnDCallback", "onDragLeave", "(J)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, hwnd);
-}
-static inline void nucleus_cb_TaoComposeSceneHostWindows_InboundDnDCallback_onDragLeave(JavaVM *vm, jobject receiver, jlong hwnd) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragLeave(env, receiver, hwnd);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows$InboundDnDCallback.onDragOver(JIIIZ)I */
-static inline jint nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragOver(JNIEnv *env, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostWindows$InboundDnDCallback", "onDragOver", "(JIIIZ)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, hwnd, x, y, keyState, hasData);
-}
-static inline jint nucleus_cb_TaoComposeSceneHostWindows_InboundDnDCallback_onDragOver(JavaVM *vm, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jboolean hasData) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDragOver(env, receiver, hwnd, x, y, keyState, hasData);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows$InboundDnDCallback.onDrop(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I */
-static inline jint nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDrop(JNIEnv *env, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jobjectArray files, jstring text, jobjectArray uris) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostWindows$InboundDnDCallback", "onDrop", "(JIII[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)I", JNI_FALSE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallIntMethod(env, receiver, mid, hwnd, x, y, keyState, files, text, uris);
-}
-static inline jint nucleus_cb_TaoComposeSceneHostWindows_InboundDnDCallback_onDrop(JavaVM *vm, jobject receiver, jlong hwnd, jint x, jint y, jint keyState, jobjectArray files, jstring text, jobjectArray uris) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_TaoComposeSceneHostWindows_InboundDnDCallback_onDrop(env, receiver, hwnd, x, y, keyState, files, text, uris);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.window.tao.scene.TaoComposeSceneHostWindows$OutboundDragPump.pump()V */
-static inline void nucleus_call_TaoComposeSceneHostWindows_OutboundDragPump_pump(JNIEnv *env, jobject receiver) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/TaoComposeSceneHostWindows$OutboundDragPump", "pump", "()V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid);
-}
-static inline void nucleus_cb_TaoComposeSceneHostWindows_OutboundDragPump_pump(JavaVM *vm, jobject receiver) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TaoComposeSceneHostWindows_OutboundDragPump_pump(env, receiver);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.WindowsNativeViewBlendingOverlay$Callback.onPointerEvent(IFFII)V */
-static inline void nucleus_call_WindowsNativeViewBlendingOverlay_Callback_onPointerEvent(JNIEnv *env, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/WindowsNativeViewBlendingOverlay$Callback", "onPointerEvent", "(IFFII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, type, x, y, button, modifiers);
-}
-static inline void nucleus_cb_WindowsNativeViewBlendingOverlay_Callback_onPointerEvent(JavaVM *vm, jobject receiver, jint type, jfloat x, jfloat y, jint button, jint modifiers) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WindowsNativeViewBlendingOverlay_Callback_onPointerEvent(env, receiver, type, x, y, button, modifiers);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.window.tao.scene.WindowsNativeViewBlendingOverlay$Callback.onScroll(FFFF)V */
-static inline void nucleus_call_WindowsNativeViewBlendingOverlay_Callback_onScroll(JNIEnv *env, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/window/tao/scene/WindowsNativeViewBlendingOverlay$Callback", "onScroll", "(FFFF)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, x, y, dx, dy);
-}
-static inline void nucleus_cb_WindowsNativeViewBlendingOverlay_Callback_onScroll(JavaVM *vm, jobject receiver, jfloat x, jfloat y, jfloat dx, jfloat dy) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WindowsNativeViewBlendingOverlay_Callback_onScroll(env, receiver, x, y, dx, dy);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_WINDOW_RUNTIME_JNI_H */

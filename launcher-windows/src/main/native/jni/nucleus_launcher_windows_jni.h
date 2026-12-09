@@ -6,62 +6,73 @@
 #define NUCLEUS_LAUNCHER_WINDOWS_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.launcher.windows.NativeWindowsBadgeBridge */
+
+/* nativeClearBadge()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsBadgeBridge_nativeClearBadge(JNIEnv *, jclass);
+
+/* nativeInitialize(Ljava/lang/String;Z)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsBadgeBridge_nativeInitialize(JNIEnv *, jclass, jstring, jboolean);
+
+/* nativeSetBadgeGlyph(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsBadgeBridge_nativeSetBadgeGlyph(JNIEnv *, jclass, jstring);
+
+/* nativeSetBadgeNumber(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsBadgeBridge_nativeSetBadgeNumber(JNIEnv *, jclass, jint);
+
+/* nativeUninitialize()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsBadgeBridge_nativeUninitialize(JNIEnv *, jclass);
 
 /* dev.nucleusframework.launcher.windows.NativeWindowsJumpListBridge */
+
+/* nativeAddUserTasks([Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[Ljava/lang/String;[I[Z)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeAddUserTasks(JNIEnv *, jclass, jobjectArray, jobjectArray, jobjectArray, jintArray, jobjectArray, jintArray, jbooleanArray);
+
+/* nativeAppendCategory(Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[Ljava/lang/String;[I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeAppendCategory(JNIEnv *, jclass, jstring, jobjectArray, jobjectArray, jobjectArray, jintArray, jobjectArray, jintArray);
+
+/* nativeAppendKnownCategory(I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeAppendKnownCategory(JNIEnv *, jclass, jint);
+
+/* nativeBeginList(Ljava/lang/String;Z)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeBeginList(JNIEnv *, jclass, jstring, jboolean);
+
+/* nativeCommitList()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeCommitList(JNIEnv *, jclass);
+
+/* nativeDeleteList(Ljava/lang/String;Z)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeDeleteList(JNIEnv *, jclass, jstring, jboolean);
+
+/* nativeSetProcessAppId(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsJumpListBridge_nativeSetProcessAppId(JNIEnv *, jclass, jstring);
 
 /* dev.nucleusframework.launcher.windows.NativeWindowsTaskbarBridge */
+
+/* nativeClearOverlayIcon(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeClearOverlayIcon(JNIEnv *, jclass, jlong);
+
+/* nativeGetHwnd(Ljava/awt/Window;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeGetHwnd(JNIEnv *, jclass, jobject);
+
+/* nativeSetOverlayIcon(JILjava/lang/String;ILjava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeSetOverlayIcon(JNIEnv *, jclass, jlong, jint, jstring, jint, jstring);
+
+/* nativeThumbBarSetButtons(J[I[Ljava/lang/String;[I[I[Ljava/lang/String;[ILjava/lang/Object;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeThumbBarSetButtons(JNIEnv *, jclass, jlong, jintArray, jobjectArray, jintArray, jintArray, jobjectArray, jintArray, jobject);
+
+/* nativeThumbBarUnregister(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeThumbBarUnregister(JNIEnv *, jclass, jlong);
+
+/* nativeThumbBarUpdateButtons(J[I[Ljava/lang/String;[I[I[Ljava/lang/String;[I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeThumbBarUpdateButtons(JNIEnv *, jclass, jlong, jintArray, jobjectArray, jintArray, jintArray, jobjectArray, jintArray);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.launcher.windows.ThumbBarClickListener.onThumbButtonClick(I)V */
-static inline void nucleus_call_ThumbBarClickListener_onThumbButtonClick(JNIEnv *env, jobject receiver, jint arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/launcher/windows/ThumbBarClickListener", "onThumbButtonClick", "(I)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0);
-}
-static inline void nucleus_cb_ThumbBarClickListener_onThumbButtonClick(JavaVM *vm, jobject receiver, jint arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_ThumbBarClickListener_onThumbButtonClick(env, receiver, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_LAUNCHER_WINDOWS_JNI_H */

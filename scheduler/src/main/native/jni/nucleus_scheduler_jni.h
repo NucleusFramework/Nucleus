@@ -6,334 +6,94 @@
 #define NUCLEUS_SCHEDULER_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni */
+
+/* nativeDisableUnitFiles([Ljava/lang/String;Z)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeDisableUnitFiles(JNIEnv *, jclass, jobjectArray, jboolean);
+
+/* nativeEnableUnitFiles([Ljava/lang/String;Z)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeEnableUnitFiles(JNIEnv *, jclass, jobjectArray, jboolean);
+
+/* nativeGetTimerNextElapseUSec(Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeGetTimerNextElapseUSec(JNIEnv *, jclass, jstring);
+
+/* nativeGetUnitActiveState(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeGetUnitActiveState(JNIEnv *, jclass, jstring);
+
+/* nativeGetUnitFileState(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeGetUnitFileState(JNIEnv *, jclass, jstring);
+
+/* nativeReload()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeReload(JNIEnv *, jclass);
+
+/* nativeStartUnit(Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_nativeStartUnit(JNIEnv *, jclass, jstring);
 
 /* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni */
+
+/* nativeComputeNextFireTime(IIII[I)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeComputeNextFireTime(JNIEnv *, jclass, jint, jint, jint, jint, jintArray);
+
+/* nativeDeleteFile(Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeDeleteFile(JNIEnv *, jclass, jstring);
+
+/* nativeIsJobLoaded(Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeIsJobLoaded(JNIEnv *, jclass, jstring);
+
+/* nativeLaunchctlLoad(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeLaunchctlLoad(JNIEnv *, jclass, jstring);
+
+/* nativeLaunchctlUnload(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeLaunchctlUnload(JNIEnv *, jclass, jstring);
+
+/* nativeScheduleRetry(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeScheduleRetry(JNIEnv *, jclass, jstring, jstring, jobjectArray, jlong);
+
+/* nativeWritePlist(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;IIIIZ[I)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_MacOSLaunchdSchedulerJni_nativeWritePlist(JNIEnv *, jclass, jstring, jstring, jobjectArray, jint, jint, jint, jint, jboolean, jintArray);
 
 /* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni */
+
+/* nativeCreateDailyTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeCreateDailyTask(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jint, jint);
+
+/* nativeCreateLogonTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeCreateLogonTask(JNIEnv *, jclass, jstring, jstring, jstring, jstring);
+
+/* nativeCreateOnceTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeCreateOnceTask(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jstring);
+
+/* nativeCreatePeriodicTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeCreatePeriodicTask(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jint, jint);
+
+/* nativeCreateWeeklyTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeCreateWeeklyTask(JNIEnv *, jclass, jstring, jstring, jstring, jstring, jint, jint, jint);
+
+/* nativeDeleteFolder(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeDeleteFolder(JNIEnv *, jclass, jstring);
+
+/* nativeDeleteTask(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeDeleteTask(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeGetTaskNames(Ljava/lang/String;)[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeGetTaskNames(JNIEnv *, jclass, jstring);
+
+/* nativeGetTaskNextRunTime(Ljava/lang/String;Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeGetTaskNextRunTime(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeGetTaskState(Ljava/lang/String;Ljava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeGetTaskState(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeTaskExists(Ljava/lang/String;Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_scheduler_internal_WindowsTaskSchedulerJni_nativeTaskExists(JNIEnv *, jclass, jstring, jstring);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeDisableUnitFiles([Ljava/lang/String;Z)Ljava/lang/String; */
-static inline jstring nucleus_call_LinuxSystemdSchedulerJni_nativeDisableUnitFiles(JNIEnv *env, jobjectArray arg0, jboolean arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeDisableUnitFiles", "([Ljava/lang/String;Z)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1);
-}
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeEnableUnitFiles([Ljava/lang/String;Z)Ljava/lang/String; */
-static inline jstring nucleus_call_LinuxSystemdSchedulerJni_nativeEnableUnitFiles(JNIEnv *env, jobjectArray arg0, jboolean arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeEnableUnitFiles", "([Ljava/lang/String;Z)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1);
-}
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeGetTimerNextElapseUSec(Ljava/lang/String;)J */
-static inline jlong nucleus_call_LinuxSystemdSchedulerJni_nativeGetTimerNextElapseUSec(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeGetTimerNextElapseUSec", "(Ljava/lang/String;)J", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticLongMethod(env, cls, mid, arg0);
-}
-static inline jlong nucleus_cb_LinuxSystemdSchedulerJni_nativeGetTimerNextElapseUSec(JavaVM *vm, jstring arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jlong result = nucleus_call_LinuxSystemdSchedulerJni_nativeGetTimerNextElapseUSec(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeGetUnitActiveState(Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_LinuxSystemdSchedulerJni_nativeGetUnitActiveState(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeGetUnitActiveState", "(Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeGetUnitFileState(Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_LinuxSystemdSchedulerJni_nativeGetUnitFileState(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeGetUnitFileState", "(Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeReload()Z */
-static inline jboolean nucleus_call_LinuxSystemdSchedulerJni_nativeReload(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeReload", "()Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid);
-}
-static inline jboolean nucleus_cb_LinuxSystemdSchedulerJni_nativeReload(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_LinuxSystemdSchedulerJni_nativeReload(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.LinuxSystemdSchedulerJni.nativeStartUnit(Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_LinuxSystemdSchedulerJni_nativeStartUnit(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/LinuxSystemdSchedulerJni", "nativeStartUnit", "(Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0);
-}
-static inline jboolean nucleus_cb_LinuxSystemdSchedulerJni_nativeStartUnit(JavaVM *vm, jstring arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_LinuxSystemdSchedulerJni_nativeStartUnit(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeComputeNextFireTime(IIII[I)J */
-static inline jlong nucleus_call_MacOSLaunchdSchedulerJni_nativeComputeNextFireTime(JNIEnv *env, jint arg0, jint arg1, jint arg2, jint arg3, jintArray arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeComputeNextFireTime", "(IIII[I)J", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticLongMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4);
-}
-static inline jlong nucleus_cb_MacOSLaunchdSchedulerJni_nativeComputeNextFireTime(JavaVM *vm, jint arg0, jint arg1, jint arg2, jint arg3, jintArray arg4) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jlong result = nucleus_call_MacOSLaunchdSchedulerJni_nativeComputeNextFireTime(env, arg0, arg1, arg2, arg3, arg4);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeDeleteFile(Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_MacOSLaunchdSchedulerJni_nativeDeleteFile(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeDeleteFile", "(Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0);
-}
-static inline jboolean nucleus_cb_MacOSLaunchdSchedulerJni_nativeDeleteFile(JavaVM *vm, jstring arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_MacOSLaunchdSchedulerJni_nativeDeleteFile(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeIsJobLoaded(Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_MacOSLaunchdSchedulerJni_nativeIsJobLoaded(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeIsJobLoaded", "(Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0);
-}
-static inline jboolean nucleus_cb_MacOSLaunchdSchedulerJni_nativeIsJobLoaded(JavaVM *vm, jstring arg0) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_MacOSLaunchdSchedulerJni_nativeIsJobLoaded(env, arg0);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeLaunchctlLoad(Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_MacOSLaunchdSchedulerJni_nativeLaunchctlLoad(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeLaunchctlLoad", "(Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeLaunchctlUnload(Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_MacOSLaunchdSchedulerJni_nativeLaunchctlUnload(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeLaunchctlUnload", "(Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeScheduleRetry(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;J)Ljava/lang/String; */
-static inline jstring nucleus_call_MacOSLaunchdSchedulerJni_nativeScheduleRetry(JNIEnv *env, jstring arg0, jstring arg1, jobjectArray arg2, jlong arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeScheduleRetry", "(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;J)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3);
-}
-
-/* dev.nucleusframework.scheduler.internal.MacOSLaunchdSchedulerJni.nativeWritePlist(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;IIIIZ[I)Ljava/lang/String; */
-static inline jstring nucleus_call_MacOSLaunchdSchedulerJni_nativeWritePlist(JNIEnv *env, jstring arg0, jstring arg1, jobjectArray arg2, jint arg3, jint arg4, jint arg5, jint arg6, jboolean arg7, jintArray arg8) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/MacOSLaunchdSchedulerJni", "nativeWritePlist", "(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;IIIIZ[I)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeCreateDailyTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeCreateDailyTask(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jint arg4, jint arg5) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeCreateDailyTask", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4, arg5);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeCreateLogonTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeCreateLogonTask(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeCreateLogonTask", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeCreateOnceTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeCreateOnceTask(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jstring arg4) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeCreateOnceTask", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeCreatePeriodicTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeCreatePeriodicTask(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jint arg4, jint arg5) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeCreatePeriodicTask", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4, arg5);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeCreateWeeklyTask(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeCreateWeeklyTask(JNIEnv *env, jstring arg0, jstring arg1, jstring arg2, jstring arg3, jint arg4, jint arg5, jint arg6) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeCreateWeeklyTask", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeDeleteFolder(Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeDeleteFolder(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeDeleteFolder", "(Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeDeleteTask(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
-static inline jstring nucleus_call_WindowsTaskSchedulerJni_nativeDeleteTask(JNIEnv *env, jstring arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeDeleteTask", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jstring)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0, arg1);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeGetTaskNames(Ljava/lang/String;)[Ljava/lang/String; */
-static inline jobjectArray nucleus_call_WindowsTaskSchedulerJni_nativeGetTaskNames(JNIEnv *env, jstring arg0) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeGetTaskNames", "(Ljava/lang/String;)[Ljava/lang/String;", JNI_TRUE)) return NULL;
-    return (jobjectArray)NUCLEUS_JNI_ENV_FN(env)->CallStaticObjectMethod(env, cls, mid, arg0);
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeGetTaskNextRunTime(Ljava/lang/String;Ljava/lang/String;)J */
-static inline jlong nucleus_call_WindowsTaskSchedulerJni_nativeGetTaskNextRunTime(JNIEnv *env, jstring arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeGetTaskNextRunTime", "(Ljava/lang/String;Ljava/lang/String;)J", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticLongMethod(env, cls, mid, arg0, arg1);
-}
-static inline jlong nucleus_cb_WindowsTaskSchedulerJni_nativeGetTaskNextRunTime(JavaVM *vm, jstring arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jlong result = nucleus_call_WindowsTaskSchedulerJni_nativeGetTaskNextRunTime(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeGetTaskState(Ljava/lang/String;Ljava/lang/String;)I */
-static inline jint nucleus_call_WindowsTaskSchedulerJni_nativeGetTaskState(JNIEnv *env, jstring arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeGetTaskState", "(Ljava/lang/String;Ljava/lang/String;)I", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticIntMethod(env, cls, mid, arg0, arg1);
-}
-static inline jint nucleus_cb_WindowsTaskSchedulerJni_nativeGetTaskState(JavaVM *vm, jstring arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_WindowsTaskSchedulerJni_nativeGetTaskState(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.scheduler.internal.WindowsTaskSchedulerJni.nativeTaskExists(Ljava/lang/String;Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_WindowsTaskSchedulerJni_nativeTaskExists(JNIEnv *env, jstring arg0, jstring arg1) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/scheduler/internal/WindowsTaskSchedulerJni", "nativeTaskExists", "(Ljava/lang/String;Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, arg0, arg1);
-}
-static inline jboolean nucleus_cb_WindowsTaskSchedulerJni_nativeTaskExists(JavaVM *vm, jstring arg0, jstring arg1) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_WindowsTaskSchedulerJni_nativeTaskExists(env, arg0, arg1);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
 
 #endif /* NUCLEUS_SCHEDULER_JNI_H */

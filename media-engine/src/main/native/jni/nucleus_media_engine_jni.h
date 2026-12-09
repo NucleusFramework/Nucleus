@@ -12,78 +12,216 @@ extern "C" {
 #endif
 
 /* dev.nucleusframework.mediaplayer.linux.LinuxMediaBridge */
+
+/* nAddTimedMetadata(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nAddTimedMetadata(JNIEnv *, jclass, jlong, jstring, jstring, jstring, jstring, jlong, jlong);
+
+/* nBufferedRanges(J)[D */
 JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nBufferedRanges(JNIEnv *, jclass, jlong);
+
+/* nClearTrackSelection(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nClearTrackSelection(JNIEnv *, jclass, jlong, jint);
+
+/* nDisplayedFrame(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nDisplayedFrame(JNIEnv *, jclass, jlong);
+
+/* nGpuUnavailableReason()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nGpuUnavailableReason(JNIEnv *, jclass);
+
+/* nInit()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nInit(JNIEnv *, jclass);
+
+/* nLiveSessions()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nLiveSessions(JNIEnv *, jclass);
+
+/* nOpen(JLjava/lang/String;Z)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nOpen(JNIEnv *, jclass, jlong, jstring, jboolean);
+
+/* nOutputLevel(J)F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nOutputLevel(JNIEnv *, jclass, jlong);
+
+/* nPause(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nPause(JNIEnv *, jclass, jlong);
+
+/* nPlay(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nPlay(JNIEnv *, jclass, jlong);
+
+/* nPosition(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nPosition(JNIEnv *, jclass, jlong);
+
+/* nRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nRelease(JNIEnv *, jclass, jlong);
+
+/* nSeek(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSeek(JNIEnv *, jclass, jlong, jlong);
+
+/* nSeekableEnd(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSeekableEnd(JNIEnv *, jclass, jlong);
+
+/* nSeekableStart(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSeekableStart(JNIEnv *, jclass, jlong);
+
+/* nSelectTrack(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSelectTrack(JNIEnv *, jclass, jlong, jstring);
+
+/* nSetAudioEffects(JF[F[F)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetAudioEffects(JNIEnv *, jclass, jlong, jfloat, jfloatArray, jfloatArray);
+
+/* nSetLooping(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetLooping(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetPreservesPitch(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetPreservesPitch(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetRate(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetRate(JNIEnv *, jclass, jlong, jfloat);
+
+/* nSetSeekMode(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetSeekMode(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetVariants(J[I[I[J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetVariants(JNIEnv *, jclass, jlong, jintArray, jintArray, jlongArray);
+
+/* nSetVolume(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nSetVolume(JNIEnv *, jclass, jlong, jfloat);
+
+/* nStats(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nStats(JNIEnv *, jclass, jlong);
+
+/* nThumbnail(Ljava/lang/String;J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_linux_LinuxMediaBridge_nThumbnail(JNIEnv *, jclass, jstring, jlong);
 
 /* dev.nucleusframework.mediaplayer.macos.MacMediaBridge */
+
+/* nBufferedRanges(J)[D */
 JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nBufferedRanges(JNIEnv *, jclass, jlong);
+
+/* nClearTrackSelection(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nClearTrackSelection(JNIEnv *, jclass, jlong, jint);
+
+/* nDisplayedFrame(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nDisplayedFrame(JNIEnv *, jclass, jlong);
+
+/* nLiveSessions()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nLiveSessions(JNIEnv *, jclass);
+
+/* nOpen(JLjava/lang/String;Z)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOpen(JNIEnv *, jclass, jlong, jstring, jboolean);
+
+/* nOpenWithMimeType(JLjava/lang/String;ZLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOpenWithMimeType(JNIEnv *, jclass, jlong, jstring, jboolean, jstring);
+
+/* nOutputLevel(J)F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nOutputLevel(JNIEnv *, jclass, jlong);
+
+/* nPause(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nPause(JNIEnv *, jclass, jlong);
+
+/* nPlay(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nPlay(JNIEnv *, jclass, jlong);
+
+/* nPosition(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nPosition(JNIEnv *, jclass, jlong);
+
+/* nRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nRelease(JNIEnv *, jclass, jlong);
+
+/* nSeek(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSeek(JNIEnv *, jclass, jlong, jlong);
+
+/* nSeekableEnd(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSeekableEnd(JNIEnv *, jclass, jlong);
+
+/* nSeekableStart(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSeekableStart(JNIEnv *, jclass, jlong);
+
+/* nSelectTrack(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSelectTrack(JNIEnv *, jclass, jlong, jstring);
+
+/* nSetAudioEffects(JF[F[F)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetAudioEffects(JNIEnv *, jclass, jlong, jfloat, jfloatArray, jfloatArray);
+
+/* nSetLooping(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetLooping(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetPreservesPitch(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetPreservesPitch(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetRate(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetRate(JNIEnv *, jclass, jlong, jfloat);
+
+/* nSetSeekMode(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetSeekMode(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetVolume(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nSetVolume(JNIEnv *, jclass, jlong, jfloat);
+
+/* nStats(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nStats(JNIEnv *, jclass, jlong);
+
+/* nThumbnail(Ljava/lang/String;J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nThumbnail(JNIEnv *, jclass, jstring, jlong);
 
 /* dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge */
+
+/* nBufferedRanges(J)[D */
 JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nBufferedRanges(JNIEnv *, jclass, jlong);
+
+/* nClearTrackSelection(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nClearTrackSelection(JNIEnv *, jclass, jlong, jint);
+
+/* nDisplayedFrame(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nDisplayedFrame(JNIEnv *, jclass, jlong);
+
+/* nLiveSessions()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nLiveSessions(JNIEnv *, jclass);
+
+/* nOpen(JLjava/lang/String;Z)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpen(JNIEnv *, jclass, jlong, jstring, jboolean);
+
+/* nOutputLevel(J)F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOutputLevel(JNIEnv *, jclass, jlong);
+
+/* nPause(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPause(JNIEnv *, jclass, jlong);
+
+/* nPlay(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPlay(JNIEnv *, jclass, jlong);
+
+/* nPosition(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nPosition(JNIEnv *, jclass, jlong);
+
+/* nRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nRelease(JNIEnv *, jclass, jlong);
+
+/* nSeek(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSeek(JNIEnv *, jclass, jlong, jlong);
+
+/* nSeekableEnd(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSeekableEnd(JNIEnv *, jclass, jlong);
+
+/* nSeekableStart(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSeekableStart(JNIEnv *, jclass, jlong);
+
+/* nSelectTrack(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSelectTrack(JNIEnv *, jclass, jlong, jstring);
+
+/* nSetAudioEffects(JF[F[F)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetAudioEffects(JNIEnv *, jclass, jlong, jfloat, jfloatArray, jfloatArray);
+
+/* nSetLooping(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetLooping(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetRate(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetRate(JNIEnv *, jclass, jlong, jfloat);
+
+/* nSetVolume(JF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nSetVolume(JNIEnv *, jclass, jlong, jfloat);
+
+/* nStats(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nStats(JNIEnv *, jclass, jlong);
+
+/* nThumbnail(Ljava/lang/String;J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nThumbnail(JNIEnv *, jclass, jstring, jlong);
 
 #ifdef __cplusplus

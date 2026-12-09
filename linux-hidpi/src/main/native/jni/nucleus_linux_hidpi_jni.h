@@ -12,8 +12,14 @@ extern "C" {
 #endif
 
 /* dev.nucleusframework.hidpi.LinuxStartupBridge */
+
+/* nativeApplyScaleToEnv(I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_hidpi_LinuxStartupBridge_nativeApplyScaleToEnv(JNIEnv *, jclass, jint);
+
+/* nativeGetScaleFactor()D */
 JNIEXPORT jdouble JNICALL Java_dev_nucleusframework_hidpi_LinuxStartupBridge_nativeGetScaleFactor(JNIEnv *, jclass);
+
+/* nativeSetMallocArenaMax(I)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_hidpi_LinuxStartupBridge_nativeSetMallocArenaMax(JNIEnv *, jclass, jint);
 
 #ifdef __cplusplus

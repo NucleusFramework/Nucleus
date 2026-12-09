@@ -6,64 +6,39 @@
 #define NUCLEUS_SCREEN_CAPTURE_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.screencapture.internal.NativeScreenCapture */
+
+/* nativeBackend()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativeBackend(JNIEnv *, jclass);
+
+/* nativeCaptureDisplay(Ljava/lang/String;IIIIZ[I[Ljava/lang/String;)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativeCaptureDisplay(JNIEnv *, jclass, jstring, jint, jint, jint, jint, jboolean, jintArray, jobjectArray);
+
+/* nativeCaptureWindow(JZ[I[Ljava/lang/String;)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativeCaptureWindow(JNIEnv *, jclass, jlong, jboolean, jintArray, jobjectArray);
+
+/* nativeListDisplays(Ldev/nucleusframework/screencapture/internal/DisplayCollector;[Ljava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativeListDisplays(JNIEnv *, jclass, jobject, jobjectArray);
+
+/* nativeListWindows(Ldev/nucleusframework/screencapture/internal/WindowCollector;[Ljava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativeListWindows(JNIEnv *, jclass, jobject, jobjectArray);
+
+/* nativePermissionStatus()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativePermissionStatus(JNIEnv *, jclass);
+
+/* nativePortalScreenshot(ZI[I[Ljava/lang/String;)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativePortalScreenshot(JNIEnv *, jclass, jboolean, jint, jintArray, jobjectArray);
+
+/* nativeRequestPermission()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_screencapture_internal_NativeScreenCapture_nativeRequestPermission(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.screencapture.internal.DisplayCollector.add(Ljava/lang/String;Ljava/lang/String;IIIIIIFZ)V */
-static inline void nucleus_call_DisplayCollector_add(JNIEnv *env, jobject receiver, jstring arg0, jstring name, jint x, jint y, jint width, jint height, jint widthPx, jint heightPx, jfloat scaleFactor, jboolean isPrimary) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/screencapture/internal/DisplayCollector", "add", "(Ljava/lang/String;Ljava/lang/String;IIIIIIFZ)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, name, x, y, width, height, widthPx, heightPx, scaleFactor, isPrimary);
-}
-static inline void nucleus_cb_DisplayCollector_add(JavaVM *vm, jobject receiver, jstring arg0, jstring name, jint x, jint y, jint width, jint height, jint widthPx, jint heightPx, jfloat scaleFactor, jboolean isPrimary) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_DisplayCollector_add(env, receiver, arg0, name, x, y, width, height, widthPx, heightPx, scaleFactor, isPrimary);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.screencapture.internal.WindowCollector.add(J[B[BJIIII)V */
-static inline void nucleus_call_WindowCollector_add(JNIEnv *env, jobject receiver, jlong arg0, jbyteArray title, jbyteArray appName, jlong pid, jint x, jint y, jint width, jint height) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/screencapture/internal/WindowCollector", "add", "(J[B[BJIIII)V", JNI_FALSE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallVoidMethod(env, receiver, mid, arg0, title, appName, pid, x, y, width, height);
-}
-static inline void nucleus_cb_WindowCollector_add(JavaVM *vm, jobject receiver, jlong arg0, jbyteArray title, jbyteArray appName, jlong pid, jint x, jint y, jint width, jint height) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_WindowCollector_add(env, receiver, arg0, title, appName, pid, x, y, width, height);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_SCREEN_CAPTURE_JNI_H */

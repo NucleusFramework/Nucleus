@@ -110,6 +110,23 @@ API_AVAILABLE(macos(10.14))
         UNNotificationContent *content = request.content;
         jlong dateMs = (jlong)([notification.date timeIntervalSince1970] * 1000.0);
 
+        jclass cls = (*env)->FindClass(env, BRIDGE_CLASS);
+        if (cls == NULL) {
+            clearException(env);
+            releaseEnv(didAttach);
+            completionHandler(defaultOptions);
+            return;
+        }
+
+        jmethodID method = (*env)->GetStaticMethodID(env, cls, "onWillPresentNotification",
+            "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;)I");
+        if (method == NULL) {
+            clearException(env);
+            releaseEnv(didAttach);
+            completionHandler(defaultOptions);
+            return;
+        }
+
         jstring jIdentifier = toJStringNonNull(env, request.identifier);
         jstring jTitle = toJStringNonNull(env, content.title);
         jstring jSubtitle = toJStringNonNull(env, content.subtitle);
@@ -117,7 +134,8 @@ API_AVAILABLE(macos(10.14))
         jstring jCategoryId = toJStringNonNull(env, content.categoryIdentifier);
         jstring jThreadId = toJStringNonNull(env, content.threadIdentifier);
 
-        jint result = nucleus_call_NativeMacNotificationBridge_onWillPresentNotification(env, jIdentifier, jTitle, jSubtitle, jBody, dateMs, jCategoryId, jThreadId);
+        jint result = (*env)->CallStaticIntMethod(env, cls, method,
+            jIdentifier, jTitle, jSubtitle, jBody, dateMs, jCategoryId, jThreadId);
 
         BOOL hadException = nucleus_jni_clear_exception(env);
         releaseEnv(didAttach);
@@ -156,6 +174,23 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
             userText = ((UNTextInputNotificationResponse *)response).userText;
         }
 
+        jclass cls = (*env)->FindClass(env, BRIDGE_CLASS);
+        if (cls == NULL) {
+            clearException(env);
+            releaseEnv(didAttach);
+            completionHandler();
+            return;
+        }
+
+        jmethodID method = (*env)->GetStaticMethodID(env, cls, "onDidReceiveResponse",
+            "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+        if (method == NULL) {
+            clearException(env);
+            releaseEnv(didAttach);
+            completionHandler();
+            return;
+        }
+
         jstring jActionId = toJStringNonNull(env, response.actionIdentifier);
         jstring jIdentifier = toJStringNonNull(env, request.identifier);
         jstring jTitle = toJStringNonNull(env, content.title);
@@ -165,7 +200,8 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
         jstring jThreadId = toJStringNonNull(env, content.threadIdentifier);
         jstring jUserText = toJString(env, userText); // nullable — stays toJString
 
-        nucleus_call_NativeMacNotificationBridge_onDidReceiveResponse(env, jActionId, jIdentifier, jTitle, jSubtitle, jBody, dateMs, jCategoryId, jThreadId, jUserText);
+        (*env)->CallStaticVoidMethod(env, cls, method,
+            jActionId, jIdentifier, jTitle, jSubtitle, jBody, dateMs, jCategoryId, jThreadId, jUserText);
 
         clearException(env);
         releaseEnv(didAttach);
@@ -182,6 +218,21 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
         JNIEnv *env = getEnv(&didAttach);
         if (env == NULL) return;
 
+        jclass cls = (*env)->FindClass(env, BRIDGE_CLASS);
+        if (cls == NULL) {
+            clearException(env);
+            releaseEnv(didAttach);
+            return;
+        }
+
+        jmethodID method = (*env)->GetStaticMethodID(env, cls, "onOpenSettings",
+            "(ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;)V");
+        if (method == NULL) {
+            clearException(env);
+            releaseEnv(didAttach);
+            return;
+        }
+
         if (notification != nil) {
             UNNotificationRequest *request = notification.request;
             UNNotificationContent *content = request.content;
@@ -194,9 +245,11 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
             jstring jCategoryId = toJString(env, content.categoryIdentifier);
             jstring jThreadId = toJString(env, content.threadIdentifier);
 
-            nucleus_call_NativeMacNotificationBridge_onOpenSettings(env, JNI_TRUE, jId, jTitle, jSubtitle, jBody, dateMs, jCategoryId, jThreadId);
+            (*env)->CallStaticVoidMethod(env, cls, method,
+                JNI_TRUE, jId, jTitle, jSubtitle, jBody, dateMs, jCategoryId, jThreadId);
         } else {
-            nucleus_call_NativeMacNotificationBridge_onOpenSettings(env, JNI_FALSE, NULL, NULL, NULL, NULL, (jlong)0, NULL, NULL);
+            (*env)->CallStaticVoidMethod(env, cls, method,
+                JNI_FALSE, NULL, NULL, NULL, NULL, (jlong)0, NULL, NULL);
         }
 
         clearException(env);
@@ -269,9 +322,16 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeR
                     JNIEnv *cbEnv = getEnv(&didAttach);
                     if (cbEnv == NULL) return;
 
-                    jstring jError = error ? toJString(cbEnv, [error localizedDescription]) : NULL;
-                    nucleus_call_NativeMacNotificationBridge_onAuthorizationResult(cbEnv, callbackId,
-                        granted ? JNI_TRUE : JNI_FALSE, jError);
+                    jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                    if (cls != NULL) {
+                        jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                            "onAuthorizationResult", "(JZLjava/lang/String;)V");
+                        if (method != NULL) {
+                            jstring jError = error ? toJString(cbEnv, [error localizedDescription]) : NULL;
+                            (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId,
+                                granted ? JNI_TRUE : JNI_FALSE, jError);
+                        }
+                    }
                     clearException(cbEnv);
                     releaseEnv(didAttach);
                 }
@@ -323,11 +383,18 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeG
                     scheduled = (jint)settings.scheduledDeliverySetting;
                 }
 
-                nucleus_call_NativeMacNotificationBridge_onNotificationSettings(cbEnv, callbackId,
-                    authStatus, soundSetting, badgeSetting, alertSetting,
-                    ncSetting, lockSetting, alertStyle, showPreviews,
-                    criticalSetting, providesSettings,
-                    timeSensitive, directMessages, scheduled);
+                jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                if (cls != NULL) {
+                    jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                        "onNotificationSettings", "(JIIIIIIIIIZIII)V");
+                    if (method != NULL) {
+                        (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId,
+                            authStatus, soundSetting, badgeSetting, alertSetting,
+                            ncSetting, lockSetting, alertStyle, showPreviews,
+                            criticalSetting, providesSettings,
+                            timeSensitive, directMessages, scheduled);
+                    }
+                }
                 clearException(cbEnv);
                 releaseEnv(didAttach);
             }
@@ -460,8 +527,15 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeA
                     JNIEnv *cbEnv = getEnv(&didAttach);
                     if (cbEnv == NULL) return;
 
-                    jstring jError = error ? toJString(cbEnv, [error localizedDescription]) : NULL;
-                    nucleus_call_NativeMacNotificationBridge_onRequestAdded(cbEnv, callbackId, jError);
+                    jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                    if (cls != NULL) {
+                        jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                            "onRequestAdded", "(JLjava/lang/String;)V");
+                        if (method != NULL) {
+                            jstring jError = error ? toJString(cbEnv, [error localizedDescription]) : NULL;
+                            (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId, jError);
+                        }
+                    }
                     clearException(cbEnv);
                     releaseEnv(didAttach);
                 }
@@ -553,9 +627,17 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeG
                     (*cbEnv)->SetDoubleArrayRegion(cbEnv, jTriggerIntervals, i, 1, &trigInterval);
                 }
 
-                nucleus_call_NativeMacNotificationBridge_onPendingNotifications(cbEnv, callbackId,
-                    jIds, jTitles, jSubtitles, jBodies, jCatIds, jThreadIds,
-                    jTriggerTypes, jTriggerRepeats, jTriggerIntervals);
+                jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                if (cls != NULL) {
+                    jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                        "onPendingNotifications",
+                        "(J[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[Z[D)V");
+                    if (method != NULL) {
+                        (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId,
+                            jIds, jTitles, jSubtitles, jBodies, jCatIds, jThreadIds,
+                            jTriggerTypes, jTriggerRepeats, jTriggerIntervals);
+                    }
+                }
                 clearException(cbEnv);
                 releaseEnv(didAttach);
             }
@@ -631,8 +713,16 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeG
                     (*cbEnv)->SetLongArrayRegion(cbEnv, jDates, i, 1, &dateMs);
                 }
 
-                nucleus_call_NativeMacNotificationBridge_onDeliveredNotifications(cbEnv, callbackId,
-                    jIds, jTitles, jSubtitles, jBodies, jDates, jCatIds, jThreadIds);
+                jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                if (cls != NULL) {
+                    jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                        "onDeliveredNotifications",
+                        "(J[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[J[Ljava/lang/String;[Ljava/lang/String;)V");
+                    if (method != NULL) {
+                        (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId,
+                            jIds, jTitles, jSubtitles, jBodies, jDates, jCatIds, jThreadIds);
+                    }
+                }
                 clearException(cbEnv);
                 releaseEnv(didAttach);
             }
@@ -803,11 +893,19 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeG
                     }
                 }
 
-                nucleus_call_NativeMacNotificationBridge_onNotificationCategories(cbEnv, callbackId,
-                    jCatIds, jCatOptions,
-                    jActionCatIndices, jActionIds, jActionTitles,
-                    jActionOptions, jActionIsTextInput,
-                    jActionBtnTitles, jActionPlaceholders);
+                jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                if (cls != NULL) {
+                    jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                        "onNotificationCategories",
+                        "(J[Ljava/lang/String;[I[I[Ljava/lang/String;[Ljava/lang/String;[I[Z[Ljava/lang/String;[Ljava/lang/String;)V");
+                    if (method != NULL) {
+                        (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId,
+                            jCatIds, jCatOptions,
+                            jActionCatIndices, jActionIds, jActionTitles,
+                            jActionOptions, jActionIsTextInput,
+                            jActionBtnTitles, jActionPlaceholders);
+                    }
+                }
                 clearException(cbEnv);
                 releaseEnv(didAttach);
             }
@@ -825,8 +923,15 @@ static void fireBadgeResult(jlong callbackId, NSError * _Nullable error) {
     JNIEnv *cbEnv = getEnv(&didAttach);
     if (cbEnv == NULL) return;
 
-    jstring jError = error ? toJString(cbEnv, [error localizedDescription]) : NULL;
-    nucleus_call_NativeMacNotificationBridge_onBadgeResult(cbEnv, callbackId, jError);
+    jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+    if (cls != NULL) {
+        jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+            "onBadgeResult", "(JLjava/lang/String;)V");
+        if (method != NULL) {
+            jstring jError = error ? toJString(cbEnv, [error localizedDescription]) : NULL;
+            (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId, jError);
+        }
+    }
     clearException(cbEnv);
     releaseEnv(didAttach);
 }
@@ -876,7 +981,14 @@ Java_dev_nucleusframework_notification_macos_NativeMacNotificationBridge_nativeG
                 JNIEnv *cbEnv = getEnv(&didAttach);
                 if (cbEnv == NULL) return;
 
-                nucleus_call_NativeMacNotificationBridge_onBadgeCount(cbEnv, callbackId, (jint)badgeVal);
+                jclass cls = (*cbEnv)->FindClass(cbEnv, BRIDGE_CLASS);
+                if (cls != NULL) {
+                    jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv, cls,
+                        "onBadgeCount", "(JI)V");
+                    if (method != NULL) {
+                        (*cbEnv)->CallStaticVoidMethod(cbEnv, cls, method, callbackId, (jint)badgeVal);
+                    }
+                }
                 clearException(cbEnv);
                 releaseEnv(didAttach);
             }

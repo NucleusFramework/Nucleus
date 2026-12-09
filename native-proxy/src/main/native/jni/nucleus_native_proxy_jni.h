@@ -12,20 +12,42 @@ extern "C" {
 #endif
 
 /* dev.nucleusframework.nativeproxy.linux.LinuxProxyBridge */
+
+/* nativeGetProxyConfig()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_nativeproxy_linux_LinuxProxyBridge_nativeGetProxyConfig(JNIEnv *, jclass);
+
+/* nativeWaitForConfigChange(I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_nativeproxy_linux_LinuxProxyBridge_nativeWaitForConfigChange(JNIEnv *, jclass, jint);
+
+/* nativeWakeWatcher()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_nativeproxy_linux_LinuxProxyBridge_nativeWakeWatcher(JNIEnv *, jclass);
 
 /* dev.nucleusframework.nativeproxy.macos.MacOsProxyBridge */
+
+/* nativeGetProxyConfig()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_nativeproxy_macos_MacOsProxyBridge_nativeGetProxyConfig(JNIEnv *, jclass);
+
+/* nativeResolveProxyForUrl(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_nativeproxy_macos_MacOsProxyBridge_nativeResolveProxyForUrl(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeWaitForConfigChange(I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_nativeproxy_macos_MacOsProxyBridge_nativeWaitForConfigChange(JNIEnv *, jclass, jint);
+
+/* nativeWakeWatcher()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_nativeproxy_macos_MacOsProxyBridge_nativeWakeWatcher(JNIEnv *, jclass);
 
 /* dev.nucleusframework.nativeproxy.windows.WindowsProxyBridge */
+
+/* nativeGetProxyConfig()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_nativeproxy_windows_WindowsProxyBridge_nativeGetProxyConfig(JNIEnv *, jclass);
+
+/* nativeResolveProxyForUrl(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_nativeproxy_windows_WindowsProxyBridge_nativeResolveProxyForUrl(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeWaitForConfigChange(I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_nativeproxy_windows_WindowsProxyBridge_nativeWaitForConfigChange(JNIEnv *, jclass, jint);
+
+/* nativeWakeWatcher()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_nativeproxy_windows_WindowsProxyBridge_nativeWakeWatcher(JNIEnv *, jclass);
 
 #ifdef __cplusplus

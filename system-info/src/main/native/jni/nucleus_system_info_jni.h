@@ -6,706 +6,1135 @@
 #define NUCLEUS_SYSTEM_INFO_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge */
+
+/* nativeAvailableMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeAvailableMemory(JNIEnv *, jclass);
+
+/* nativeBatteryAmperage()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryAmperage(JNIEnv *, jclass);
+
+/* nativeBatteryCurrentCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryCurrentCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryCycleCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryCycleCount(JNIEnv *, jclass);
+
+/* nativeBatteryDesignCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryDesignCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryExternalConnected()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryExternalConnected(JNIEnv *, jclass);
+
+/* nativeBatteryFullyCharged()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryFullyCharged(JNIEnv *, jclass);
+
+/* nativeBatteryIsCharging()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryIsCharging(JNIEnv *, jclass);
+
+/* nativeBatteryManufacturer()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryManufacturer(JNIEnv *, jclass);
+
+/* nativeBatteryMaxCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryMaxCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryModelName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryModelName(JNIEnv *, jclass);
+
+/* nativeBatteryPresent()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryPresent(JNIEnv *, jclass);
+
+/* nativeBatterySerialNumber()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatterySerialNumber(JNIEnv *, jclass);
+
+/* nativeBatteryTemperature()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryTemperature(JNIEnv *, jclass);
+
+/* nativeBatteryTimeRemaining()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryTimeRemaining(JNIEnv *, jclass);
+
+/* nativeBatteryVoltage()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBatteryVoltage(JNIEnv *, jclass);
+
+/* nativeBootTime()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeBootTime(JNIEnv *, jclass);
+
+/* nativeComponentCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeComponentCount(JNIEnv *, jclass);
+
+/* nativeComponentCriticalTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeComponentCriticalTemperatures(JNIEnv *, jclass);
+
+/* nativeComponentLabels()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeComponentLabels(JNIEnv *, jclass);
+
+/* nativeComponentMaxTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeComponentMaxTemperatures(JNIEnv *, jclass);
+
+/* nativeComponentTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeComponentTemperatures(JNIEnv *, jclass);
+
+/* nativeCpuArch()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuArch(JNIEnv *, jclass);
+
+/* nativeCpuBrands()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuBrands(JNIEnv *, jclass);
+
+/* nativeCpuCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuCount(JNIEnv *, jclass);
+
+/* nativeCpuFrequencies()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuFrequencies(JNIEnv *, jclass);
+
+/* nativeCpuNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuNames(JNIEnv *, jclass);
+
+/* nativeCpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuUsages(JNIEnv *, jclass);
+
+/* nativeCpuVendorIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeCpuVendorIds(JNIEnv *, jclass);
+
+/* nativeDiskAvailableSpaces()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskAvailableSpaces(JNIEnv *, jclass);
+
+/* nativeDiskConnections()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskConnections(JNIEnv *, jclass);
+
+/* nativeDiskCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskCount(JNIEnv *, jclass);
+
+/* nativeDiskFileSystems()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskFileSystems(JNIEnv *, jclass);
+
+/* nativeDiskKinds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskKinds(JNIEnv *, jclass);
+
+/* nativeDiskMountPoints()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskMountPoints(JNIEnv *, jclass);
+
+/* nativeDiskNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskNames(JNIEnv *, jclass);
+
+/* nativeDiskReadOnly()[Z */
 JNIEXPORT jbooleanArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskReadOnly(JNIEnv *, jclass);
+
+/* nativeDiskRemovable()[Z */
 JNIEXPORT jbooleanArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskRemovable(JNIEnv *, jclass);
+
+/* nativeDiskTotalSpaces()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskTotalSpaces(JNIEnv *, jclass);
+
+/* nativeDiskVolumeIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDiskVolumeIds(JNIEnv *, jclass);
+
+/* nativeDistributionId()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeDistributionId(JNIEnv *, jclass);
+
+/* nativeFreeMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeFreeMemory(JNIEnv *, jclass);
+
+/* nativeFreeSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeFreeSwap(JNIEnv *, jclass);
+
+/* nativeGlobalCpuUsage()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGlobalCpuUsage(JNIEnv *, jclass);
+
+/* nativeGpuCoreClocks()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuCoreClocks(JNIEnv *, jclass);
+
+/* nativeGpuCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuCount(JNIEnv *, jclass);
+
+/* nativeGpuDedicatedSystemMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuDedicatedSystemMemories(JNIEnv *, jclass);
+
+/* nativeGpuDedicatedVideoMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuDedicatedVideoMemories(JNIEnv *, jclass);
+
+/* nativeGpuDeviceIds()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuDeviceIds(JNIEnv *, jclass);
+
+/* nativeGpuDriverVersions()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuDriverVersions(JNIEnv *, jclass);
+
+/* nativeGpuFanSpeeds()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuFanSpeeds(JNIEnv *, jclass);
+
+/* nativeGpuMemoryClocks()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuMemoryClocks(JNIEnv *, jclass);
+
+/* nativeGpuMemoryUsed()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuMemoryUsed(JNIEnv *, jclass);
+
+/* nativeGpuNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuNames(JNIEnv *, jclass);
+
+/* nativeGpuPowerDraws()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuPowerDraws(JNIEnv *, jclass);
+
+/* nativeGpuSharedSystemMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuSharedSystemMemories(JNIEnv *, jclass);
+
+/* nativeGpuTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuTemperatures(JNIEnv *, jclass);
+
+/* nativeGpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuUsages(JNIEnv *, jclass);
+
+/* nativeGpuVendorIds()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeGpuVendorIds(JNIEnv *, jclass);
+
+/* nativeHostName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeHostName(JNIEnv *, jclass);
+
+/* nativeIdleTimeSeconds()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeIdleTimeSeconds(JNIEnv *, jclass);
+
+/* nativeKernelVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeKernelVersion(JNIEnv *, jclass);
+
+/* nativeLongOsVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeLongOsVersion(JNIEnv *, jclass);
+
+/* nativeMotherboardAssetTag()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeMotherboardAssetTag(JNIEnv *, jclass);
+
+/* nativeMotherboardName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeMotherboardName(JNIEnv *, jclass);
+
+/* nativeMotherboardSerial()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeMotherboardSerial(JNIEnv *, jclass);
+
+/* nativeMotherboardVendor()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeMotherboardVendor(JNIEnv *, jclass);
+
+/* nativeMotherboardVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeMotherboardVersion(JNIEnv *, jclass);
+
+/* nativeNetworkCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkCount(JNIEnv *, jclass);
+
+/* nativeNetworkErrorsReceived()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkErrorsReceived(JNIEnv *, jclass);
+
+/* nativeNetworkErrorsTransmitted()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkErrorsTransmitted(JNIEnv *, jclass);
+
+/* nativeNetworkMacAddresses()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkMacAddresses(JNIEnv *, jclass);
+
+/* nativeNetworkMtus()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkMtus(JNIEnv *, jclass);
+
+/* nativeNetworkNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkNames(JNIEnv *, jclass);
+
+/* nativeNetworkReceivedBytes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkReceivedBytes(JNIEnv *, jclass);
+
+/* nativeNetworkReceivedPackets()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkReceivedPackets(JNIEnv *, jclass);
+
+/* nativeNetworkTransmittedBytes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkTransmittedBytes(JNIEnv *, jclass);
+
+/* nativeNetworkTransmittedPackets()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeNetworkTransmittedPackets(JNIEnv *, jclass);
+
+/* nativeOsName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeOsName(JNIEnv *, jclass);
+
+/* nativeOsVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeOsVersion(JNIEnv *, jclass);
+
+/* nativePhysicalCoreCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativePhysicalCoreCount(JNIEnv *, jclass);
+
+/* nativeProcessByPid(J[J[F[Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessByPid(JNIEnv *, jclass, jlong, jlongArray, jfloatArray, jobjectArray);
+
+/* nativeProcessCmds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessCmds(JNIEnv *, jclass);
+
+/* nativeProcessCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessCount(JNIEnv *, jclass);
+
+/* nativeProcessCpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessCpuUsages(JNIEnv *, jclass);
+
+/* nativeProcessCwds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessCwds(JNIEnv *, jclass);
+
+/* nativeProcessExes()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessExes(JNIEnv *, jclass);
+
+/* nativeProcessMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessMemories(JNIEnv *, jclass);
+
+/* nativeProcessNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessNames(JNIEnv *, jclass);
+
+/* nativeProcessParentPids()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessParentPids(JNIEnv *, jclass);
+
+/* nativeProcessPids()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessPids(JNIEnv *, jclass);
+
+/* nativeProcessRoots()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessRoots(JNIEnv *, jclass);
+
+/* nativeProcessRunTimes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessRunTimes(JNIEnv *, jclass);
+
+/* nativeProcessStartTimes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessStartTimes(JNIEnv *, jclass);
+
+/* nativeProcessStatuses()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessStatuses(JNIEnv *, jclass);
+
+/* nativeProcessVirtualMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProcessVirtualMemories(JNIEnv *, jclass);
+
+/* nativeProductFamily()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductFamily(JNIEnv *, jclass);
+
+/* nativeProductName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductName(JNIEnv *, jclass);
+
+/* nativeProductSerial()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductSerial(JNIEnv *, jclass);
+
+/* nativeProductSku()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductSku(JNIEnv *, jclass);
+
+/* nativeProductUuid()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductUuid(JNIEnv *, jclass);
+
+/* nativeProductVendor()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductVendor(JNIEnv *, jclass);
+
+/* nativeProductVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeProductVersion(JNIEnv *, jclass);
+
+/* nativeQueryConnectivity()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeQueryConnectivity(JNIEnv *, jclass);
+
+/* nativeQueryPower(Z)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeQueryPower(JNIEnv *, jclass, jboolean);
+
+/* nativeRenderTier()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeRenderTier(JNIEnv *, jclass);
+
+/* nativeSetPowerInhibitors(ZZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeSetPowerInhibitors(JNIEnv *, jclass, jboolean, jboolean);
+
+/* nativeStartConnectivityMonitor()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeStartConnectivityMonitor(JNIEnv *, jclass);
+
+/* nativeStartDiskMonitor()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeStartDiskMonitor(JNIEnv *, jclass);
+
+/* nativeStartPowerMonitor(JZLjava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeStartPowerMonitor(JNIEnv *, jclass, jlong, jboolean, jstring);
+
+/* nativeStopConnectivityMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeStopConnectivityMonitor(JNIEnv *, jclass);
+
+/* nativeStopDiskMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeStopDiskMonitor(JNIEnv *, jclass);
+
+/* nativeStopPowerMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeStopPowerMonitor(JNIEnv *, jclass);
+
+/* nativeTotalMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeTotalMemory(JNIEnv *, jclass);
+
+/* nativeTotalSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeTotalSwap(JNIEnv *, jclass);
+
+/* nativeUptime()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUptime(JNIEnv *, jclass);
+
+/* nativeUsedMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUsedMemory(JNIEnv *, jclass);
+
+/* nativeUsedSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUsedSwap(JNIEnv *, jclass);
+
+/* nativeUserCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUserCount(JNIEnv *, jclass);
+
+/* nativeUserGroupIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUserGroupIds(JNIEnv *, jclass);
+
+/* nativeUserGroups()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUserGroups(JNIEnv *, jclass);
+
+/* nativeUserIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUserIds(JNIEnv *, jclass);
+
+/* nativeUserNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_linux_NativeLinuxSystemInfoBridge_nativeUserNames(JNIEnv *, jclass);
 
 /* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge */
+
+/* nativeAvailableMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeAvailableMemory(JNIEnv *, jclass);
+
+/* nativeBatteryAmperage()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryAmperage(JNIEnv *, jclass);
+
+/* nativeBatteryCurrentCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryCurrentCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryCycleCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryCycleCount(JNIEnv *, jclass);
+
+/* nativeBatteryDesignCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryDesignCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryExternalConnected()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryExternalConnected(JNIEnv *, jclass);
+
+/* nativeBatteryFullyCharged()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryFullyCharged(JNIEnv *, jclass);
+
+/* nativeBatteryIsCharging()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryIsCharging(JNIEnv *, jclass);
+
+/* nativeBatteryManufacturer()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryManufacturer(JNIEnv *, jclass);
+
+/* nativeBatteryMaxCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryMaxCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryModelName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryModelName(JNIEnv *, jclass);
+
+/* nativeBatteryPresent()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryPresent(JNIEnv *, jclass);
+
+/* nativeBatterySerialNumber()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatterySerialNumber(JNIEnv *, jclass);
+
+/* nativeBatteryTemperature()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryTemperature(JNIEnv *, jclass);
+
+/* nativeBatteryTimeRemaining()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryTimeRemaining(JNIEnv *, jclass);
+
+/* nativeBatteryVoltage()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBatteryVoltage(JNIEnv *, jclass);
+
+/* nativeBootTime()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeBootTime(JNIEnv *, jclass);
+
+/* nativeComponentCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeComponentCount(JNIEnv *, jclass);
+
+/* nativeComponentCriticalTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeComponentCriticalTemperatures(JNIEnv *, jclass);
+
+/* nativeComponentLabels()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeComponentLabels(JNIEnv *, jclass);
+
+/* nativeComponentMaxTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeComponentMaxTemperatures(JNIEnv *, jclass);
+
+/* nativeComponentTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeComponentTemperatures(JNIEnv *, jclass);
+
+/* nativeCpuArch()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuArch(JNIEnv *, jclass);
+
+/* nativeCpuBrands()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuBrands(JNIEnv *, jclass);
+
+/* nativeCpuCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuCount(JNIEnv *, jclass);
+
+/* nativeCpuFrequencies()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuFrequencies(JNIEnv *, jclass);
+
+/* nativeCpuNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuNames(JNIEnv *, jclass);
+
+/* nativeCpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuUsages(JNIEnv *, jclass);
+
+/* nativeCpuVendorIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeCpuVendorIds(JNIEnv *, jclass);
+
+/* nativeDiskAvailableSpaces()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskAvailableSpaces(JNIEnv *, jclass);
+
+/* nativeDiskConnections()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskConnections(JNIEnv *, jclass);
+
+/* nativeDiskCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskCount(JNIEnv *, jclass);
+
+/* nativeDiskFileSystems()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskFileSystems(JNIEnv *, jclass);
+
+/* nativeDiskKinds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskKinds(JNIEnv *, jclass);
+
+/* nativeDiskMountPoints()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskMountPoints(JNIEnv *, jclass);
+
+/* nativeDiskNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskNames(JNIEnv *, jclass);
+
+/* nativeDiskReadOnly()[Z */
 JNIEXPORT jbooleanArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskReadOnly(JNIEnv *, jclass);
+
+/* nativeDiskRemovable()[Z */
 JNIEXPORT jbooleanArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskRemovable(JNIEnv *, jclass);
+
+/* nativeDiskTotalSpaces()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskTotalSpaces(JNIEnv *, jclass);
+
+/* nativeDiskVolumeIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDiskVolumeIds(JNIEnv *, jclass);
+
+/* nativeDistributionId()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeDistributionId(JNIEnv *, jclass);
+
+/* nativeFreeMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeFreeMemory(JNIEnv *, jclass);
+
+/* nativeFreeSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeFreeSwap(JNIEnv *, jclass);
+
+/* nativeGlobalCpuUsage()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGlobalCpuUsage(JNIEnv *, jclass);
+
+/* nativeGpuCoreClocks()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuCoreClocks(JNIEnv *, jclass);
+
+/* nativeGpuCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuCount(JNIEnv *, jclass);
+
+/* nativeGpuDedicatedSystemMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuDedicatedSystemMemories(JNIEnv *, jclass);
+
+/* nativeGpuDedicatedVideoMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuDedicatedVideoMemories(JNIEnv *, jclass);
+
+/* nativeGpuDeviceIds()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuDeviceIds(JNIEnv *, jclass);
+
+/* nativeGpuDriverVersions()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuDriverVersions(JNIEnv *, jclass);
+
+/* nativeGpuFanSpeeds()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuFanSpeeds(JNIEnv *, jclass);
+
+/* nativeGpuMemoryClocks()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuMemoryClocks(JNIEnv *, jclass);
+
+/* nativeGpuMemoryUsed()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuMemoryUsed(JNIEnv *, jclass);
+
+/* nativeGpuNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuNames(JNIEnv *, jclass);
+
+/* nativeGpuPowerDraws()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuPowerDraws(JNIEnv *, jclass);
+
+/* nativeGpuSharedSystemMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuSharedSystemMemories(JNIEnv *, jclass);
+
+/* nativeGpuTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuTemperatures(JNIEnv *, jclass);
+
+/* nativeGpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuUsages(JNIEnv *, jclass);
+
+/* nativeGpuVendorIds()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpuVendorIds(JNIEnv *, jclass);
+
+/* nativeHostName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeHostName(JNIEnv *, jclass);
+
+/* nativeIdleTimeSeconds()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeIdleTimeSeconds(JNIEnv *, jclass);
+
+/* nativeKernelVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeKernelVersion(JNIEnv *, jclass);
+
+/* nativeLongOsVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeLongOsVersion(JNIEnv *, jclass);
+
+/* nativeMotherboardAssetTag()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeMotherboardAssetTag(JNIEnv *, jclass);
+
+/* nativeMotherboardName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeMotherboardName(JNIEnv *, jclass);
+
+/* nativeMotherboardSerial()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeMotherboardSerial(JNIEnv *, jclass);
+
+/* nativeMotherboardVendor()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeMotherboardVendor(JNIEnv *, jclass);
+
+/* nativeMotherboardVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeMotherboardVersion(JNIEnv *, jclass);
+
+/* nativeNetworkCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkCount(JNIEnv *, jclass);
+
+/* nativeNetworkErrorsReceived()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkErrorsReceived(JNIEnv *, jclass);
+
+/* nativeNetworkErrorsTransmitted()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkErrorsTransmitted(JNIEnv *, jclass);
+
+/* nativeNetworkMacAddresses()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkMacAddresses(JNIEnv *, jclass);
+
+/* nativeNetworkMtus()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkMtus(JNIEnv *, jclass);
+
+/* nativeNetworkNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkNames(JNIEnv *, jclass);
+
+/* nativeNetworkReceivedBytes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkReceivedBytes(JNIEnv *, jclass);
+
+/* nativeNetworkReceivedPackets()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkReceivedPackets(JNIEnv *, jclass);
+
+/* nativeNetworkTransmittedBytes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkTransmittedBytes(JNIEnv *, jclass);
+
+/* nativeNetworkTransmittedPackets()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeNetworkTransmittedPackets(JNIEnv *, jclass);
+
+/* nativeOsName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeOsName(JNIEnv *, jclass);
+
+/* nativeOsVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeOsVersion(JNIEnv *, jclass);
+
+/* nativePhysicalCoreCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativePhysicalCoreCount(JNIEnv *, jclass);
+
+/* nativeProcessByPid(J[J[F[Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessByPid(JNIEnv *, jclass, jlong, jlongArray, jfloatArray, jobjectArray);
+
+/* nativeProcessCmds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessCmds(JNIEnv *, jclass);
+
+/* nativeProcessCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessCount(JNIEnv *, jclass);
+
+/* nativeProcessCpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessCpuUsages(JNIEnv *, jclass);
+
+/* nativeProcessCwds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessCwds(JNIEnv *, jclass);
+
+/* nativeProcessExes()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessExes(JNIEnv *, jclass);
+
+/* nativeProcessMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessMemories(JNIEnv *, jclass);
+
+/* nativeProcessNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessNames(JNIEnv *, jclass);
+
+/* nativeProcessParentPids()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessParentPids(JNIEnv *, jclass);
+
+/* nativeProcessPids()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessPids(JNIEnv *, jclass);
+
+/* nativeProcessRoots()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessRoots(JNIEnv *, jclass);
+
+/* nativeProcessRunTimes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessRunTimes(JNIEnv *, jclass);
+
+/* nativeProcessStartTimes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessStartTimes(JNIEnv *, jclass);
+
+/* nativeProcessStatuses()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessStatuses(JNIEnv *, jclass);
+
+/* nativeProcessVirtualMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProcessVirtualMemories(JNIEnv *, jclass);
+
+/* nativeProductFamily()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductFamily(JNIEnv *, jclass);
+
+/* nativeProductName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductName(JNIEnv *, jclass);
+
+/* nativeProductSerial()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductSerial(JNIEnv *, jclass);
+
+/* nativeProductSku()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductSku(JNIEnv *, jclass);
+
+/* nativeProductUuid()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductUuid(JNIEnv *, jclass);
+
+/* nativeProductVendor()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductVendor(JNIEnv *, jclass);
+
+/* nativeProductVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeProductVersion(JNIEnv *, jclass);
+
+/* nativeQueryConnectivity()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeQueryConnectivity(JNIEnv *, jclass);
+
+/* nativeQueryPower()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeQueryPower(JNIEnv *, jclass);
+
+/* nativeRenderTier()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeRenderTier(JNIEnv *, jclass);
+
+/* nativeSetPowerInhibitors(ZZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeSetPowerInhibitors(JNIEnv *, jclass, jboolean, jboolean);
+
+/* nativeStartConnectivityMonitor()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStartConnectivityMonitor(JNIEnv *, jclass);
+
+/* nativeStartDiskMonitor()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStartDiskMonitor(JNIEnv *, jclass);
+
+/* nativeStartEjectApproval()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStartEjectApproval(JNIEnv *, jclass);
+
+/* nativeStartPowerMonitor(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStartPowerMonitor(JNIEnv *, jclass, jlong);
+
+/* nativeStopConnectivityMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStopConnectivityMonitor(JNIEnv *, jclass);
+
+/* nativeStopDiskMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStopDiskMonitor(JNIEnv *, jclass);
+
+/* nativeStopEjectApproval()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStopEjectApproval(JNIEnv *, jclass);
+
+/* nativeStopPowerMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeStopPowerMonitor(JNIEnv *, jclass);
+
+/* nativeTotalMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeTotalMemory(JNIEnv *, jclass);
+
+/* nativeTotalSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeTotalSwap(JNIEnv *, jclass);
+
+/* nativeUptime()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUptime(JNIEnv *, jclass);
+
+/* nativeUsedMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUsedMemory(JNIEnv *, jclass);
+
+/* nativeUsedSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUsedSwap(JNIEnv *, jclass);
+
+/* nativeUserCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUserCount(JNIEnv *, jclass);
+
+/* nativeUserGroupIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUserGroupIds(JNIEnv *, jclass);
+
+/* nativeUserGroups()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUserGroups(JNIEnv *, jclass);
+
+/* nativeUserIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUserIds(JNIEnv *, jclass);
+
+/* nativeUserNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeUserNames(JNIEnv *, jclass);
 
 /* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge */
+
+/* nativeAvailableMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeAvailableMemory(JNIEnv *, jclass);
+
+/* nativeBatteryAmperage()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryAmperage(JNIEnv *, jclass);
+
+/* nativeBatteryCurrentCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryCurrentCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryCycleCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryCycleCount(JNIEnv *, jclass);
+
+/* nativeBatteryDesignCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryDesignCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryExternalConnected()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryExternalConnected(JNIEnv *, jclass);
+
+/* nativeBatteryFullyCharged()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryFullyCharged(JNIEnv *, jclass);
+
+/* nativeBatteryIsCharging()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryIsCharging(JNIEnv *, jclass);
+
+/* nativeBatteryManufacturer()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryManufacturer(JNIEnv *, jclass);
+
+/* nativeBatteryMaxCapacity()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryMaxCapacity(JNIEnv *, jclass);
+
+/* nativeBatteryModelName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryModelName(JNIEnv *, jclass);
+
+/* nativeBatteryPresent()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryPresent(JNIEnv *, jclass);
+
+/* nativeBatterySerialNumber()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatterySerialNumber(JNIEnv *, jclass);
+
+/* nativeBatteryTemperature()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryTemperature(JNIEnv *, jclass);
+
+/* nativeBatteryTimeRemaining()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryTimeRemaining(JNIEnv *, jclass);
+
+/* nativeBatteryVoltage()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBatteryVoltage(JNIEnv *, jclass);
+
+/* nativeBootTime()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeBootTime(JNIEnv *, jclass);
+
+/* nativeComponentCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeComponentCount(JNIEnv *, jclass);
+
+/* nativeComponentCriticalTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeComponentCriticalTemperatures(JNIEnv *, jclass);
+
+/* nativeComponentLabels()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeComponentLabels(JNIEnv *, jclass);
+
+/* nativeComponentMaxTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeComponentMaxTemperatures(JNIEnv *, jclass);
+
+/* nativeComponentTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeComponentTemperatures(JNIEnv *, jclass);
+
+/* nativeCpuArch()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuArch(JNIEnv *, jclass);
+
+/* nativeCpuBrands()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuBrands(JNIEnv *, jclass);
+
+/* nativeCpuCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuCount(JNIEnv *, jclass);
+
+/* nativeCpuFrequencies()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuFrequencies(JNIEnv *, jclass);
+
+/* nativeCpuNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuNames(JNIEnv *, jclass);
+
+/* nativeCpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuUsages(JNIEnv *, jclass);
+
+/* nativeCpuVendorIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeCpuVendorIds(JNIEnv *, jclass);
+
+/* nativeDiskAvailableSpaces()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskAvailableSpaces(JNIEnv *, jclass);
+
+/* nativeDiskConnections()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskConnections(JNIEnv *, jclass);
+
+/* nativeDiskCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskCount(JNIEnv *, jclass);
+
+/* nativeDiskFileSystems()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskFileSystems(JNIEnv *, jclass);
+
+/* nativeDiskKinds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskKinds(JNIEnv *, jclass);
+
+/* nativeDiskMountPoints()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskMountPoints(JNIEnv *, jclass);
+
+/* nativeDiskNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskNames(JNIEnv *, jclass);
+
+/* nativeDiskReadOnly()[Z */
 JNIEXPORT jbooleanArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskReadOnly(JNIEnv *, jclass);
+
+/* nativeDiskRemovable()[Z */
 JNIEXPORT jbooleanArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskRemovable(JNIEnv *, jclass);
+
+/* nativeDiskTotalSpaces()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskTotalSpaces(JNIEnv *, jclass);
+
+/* nativeDiskVolumeIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDiskVolumeIds(JNIEnv *, jclass);
+
+/* nativeDistributionId()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeDistributionId(JNIEnv *, jclass);
+
+/* nativeFreeMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeFreeMemory(JNIEnv *, jclass);
+
+/* nativeFreeSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeFreeSwap(JNIEnv *, jclass);
+
+/* nativeGlobalCpuUsage()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGlobalCpuUsage(JNIEnv *, jclass);
+
+/* nativeGpuCoreClocks()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuCoreClocks(JNIEnv *, jclass);
+
+/* nativeGpuCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuCount(JNIEnv *, jclass);
+
+/* nativeGpuDedicatedSystemMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuDedicatedSystemMemories(JNIEnv *, jclass);
+
+/* nativeGpuDedicatedVideoMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuDedicatedVideoMemories(JNIEnv *, jclass);
+
+/* nativeGpuDeviceIds()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuDeviceIds(JNIEnv *, jclass);
+
+/* nativeGpuDriverVersions()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuDriverVersions(JNIEnv *, jclass);
+
+/* nativeGpuFanSpeeds()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuFanSpeeds(JNIEnv *, jclass);
+
+/* nativeGpuMemoryClocks()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuMemoryClocks(JNIEnv *, jclass);
+
+/* nativeGpuMemoryUsed()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuMemoryUsed(JNIEnv *, jclass);
+
+/* nativeGpuNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuNames(JNIEnv *, jclass);
+
+/* nativeGpuPowerDraws()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuPowerDraws(JNIEnv *, jclass);
+
+/* nativeGpuSharedSystemMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuSharedSystemMemories(JNIEnv *, jclass);
+
+/* nativeGpuTemperatures()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuTemperatures(JNIEnv *, jclass);
+
+/* nativeGpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuUsages(JNIEnv *, jclass);
+
+/* nativeGpuVendorIds()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeGpuVendorIds(JNIEnv *, jclass);
+
+/* nativeHostName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeHostName(JNIEnv *, jclass);
+
+/* nativeIdleTimeSeconds()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeIdleTimeSeconds(JNIEnv *, jclass);
+
+/* nativeKernelVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeKernelVersion(JNIEnv *, jclass);
+
+/* nativeLongOsVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeLongOsVersion(JNIEnv *, jclass);
+
+/* nativeMotherboardAssetTag()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeMotherboardAssetTag(JNIEnv *, jclass);
+
+/* nativeMotherboardName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeMotherboardName(JNIEnv *, jclass);
+
+/* nativeMotherboardSerial()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeMotherboardSerial(JNIEnv *, jclass);
+
+/* nativeMotherboardVendor()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeMotherboardVendor(JNIEnv *, jclass);
+
+/* nativeMotherboardVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeMotherboardVersion(JNIEnv *, jclass);
+
+/* nativeNetworkCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkCount(JNIEnv *, jclass);
+
+/* nativeNetworkErrorsReceived()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkErrorsReceived(JNIEnv *, jclass);
+
+/* nativeNetworkErrorsTransmitted()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkErrorsTransmitted(JNIEnv *, jclass);
+
+/* nativeNetworkMacAddresses()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkMacAddresses(JNIEnv *, jclass);
+
+/* nativeNetworkMtus()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkMtus(JNIEnv *, jclass);
+
+/* nativeNetworkNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkNames(JNIEnv *, jclass);
+
+/* nativeNetworkReceivedBytes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkReceivedBytes(JNIEnv *, jclass);
+
+/* nativeNetworkReceivedPackets()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkReceivedPackets(JNIEnv *, jclass);
+
+/* nativeNetworkTransmittedBytes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkTransmittedBytes(JNIEnv *, jclass);
+
+/* nativeNetworkTransmittedPackets()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeNetworkTransmittedPackets(JNIEnv *, jclass);
+
+/* nativeOsName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeOsName(JNIEnv *, jclass);
+
+/* nativeOsVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeOsVersion(JNIEnv *, jclass);
+
+/* nativePhysicalCoreCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativePhysicalCoreCount(JNIEnv *, jclass);
+
+/* nativeProcessByPid(J[J[Ljava/lang/String;)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessByPid(JNIEnv *, jclass, jlong, jlongArray, jobjectArray);
+
+/* nativeProcessCmds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessCmds(JNIEnv *, jclass);
+
+/* nativeProcessCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessCount(JNIEnv *, jclass);
+
+/* nativeProcessCpuUsages()[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessCpuUsages(JNIEnv *, jclass);
+
+/* nativeProcessCwds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessCwds(JNIEnv *, jclass);
+
+/* nativeProcessExes()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessExes(JNIEnv *, jclass);
+
+/* nativeProcessMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessMemories(JNIEnv *, jclass);
+
+/* nativeProcessNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessNames(JNIEnv *, jclass);
+
+/* nativeProcessParentPids()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessParentPids(JNIEnv *, jclass);
+
+/* nativeProcessPids()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessPids(JNIEnv *, jclass);
+
+/* nativeProcessRoots()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessRoots(JNIEnv *, jclass);
+
+/* nativeProcessRunTimes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessRunTimes(JNIEnv *, jclass);
+
+/* nativeProcessStartTimes()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessStartTimes(JNIEnv *, jclass);
+
+/* nativeProcessStatuses()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessStatuses(JNIEnv *, jclass);
+
+/* nativeProcessVirtualMemories()[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProcessVirtualMemories(JNIEnv *, jclass);
+
+/* nativeProductFamily()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductFamily(JNIEnv *, jclass);
+
+/* nativeProductName()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductName(JNIEnv *, jclass);
+
+/* nativeProductSerial()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductSerial(JNIEnv *, jclass);
+
+/* nativeProductSku()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductSku(JNIEnv *, jclass);
+
+/* nativeProductUuid()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductUuid(JNIEnv *, jclass);
+
+/* nativeProductVendor()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductVendor(JNIEnv *, jclass);
+
+/* nativeProductVersion()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeProductVersion(JNIEnv *, jclass);
+
+/* nativeQueryConnectivity()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeQueryConnectivity(JNIEnv *, jclass);
+
+/* nativeQueryPower()[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeQueryPower(JNIEnv *, jclass);
+
+/* nativeRenderTier()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeRenderTier(JNIEnv *, jclass);
+
+/* nativeStartConnectivityMonitor()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStartConnectivityMonitor(JNIEnv *, jclass);
+
+/* nativeStartDiskMonitor()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStartDiskMonitor(JNIEnv *, jclass);
+
+/* nativeStartEjectApproval()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStartEjectApproval(JNIEnv *, jclass);
+
+/* nativeStartPowerMonitor(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStartPowerMonitor(JNIEnv *, jclass, jlong);
+
+/* nativeStopConnectivityMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStopConnectivityMonitor(JNIEnv *, jclass);
+
+/* nativeStopDiskMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStopDiskMonitor(JNIEnv *, jclass);
+
+/* nativeStopEjectApproval()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStopEjectApproval(JNIEnv *, jclass);
+
+/* nativeStopPowerMonitor()V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeStopPowerMonitor(JNIEnv *, jclass);
+
+/* nativeTotalMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeTotalMemory(JNIEnv *, jclass);
+
+/* nativeTotalSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeTotalSwap(JNIEnv *, jclass);
+
+/* nativeUptime()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUptime(JNIEnv *, jclass);
+
+/* nativeUsedMemory()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUsedMemory(JNIEnv *, jclass);
+
+/* nativeUsedSwap()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUsedSwap(JNIEnv *, jclass);
+
+/* nativeUserCount()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUserCount(JNIEnv *, jclass);
+
+/* nativeUserGroupIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUserGroupIds(JNIEnv *, jclass);
+
+/* nativeUserGroups()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUserGroups(JNIEnv *, jclass);
+
+/* nativeUserIds()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUserIds(JNIEnv *, jclass);
+
+/* nativeUserNames()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeUserNames(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge.onConnectivityChanged(ZII)V */
-static inline void nucleus_call_NativeLinuxSystemInfoBridge_onConnectivityChanged(JNIEnv *env, jboolean available, jint metered, jint level) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/linux/NativeLinuxSystemInfoBridge", "onConnectivityChanged", "(ZII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, available, metered, level);
-}
-static inline void nucleus_cb_NativeLinuxSystemInfoBridge_onConnectivityChanged(JavaVM *vm, jboolean available, jint metered, jint level) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxSystemInfoBridge_onConnectivityChanged(env, available, metered, level);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge.onDisksChanged()V */
-static inline void nucleus_call_NativeLinuxSystemInfoBridge_onDisksChanged(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/linux/NativeLinuxSystemInfoBridge", "onDisksChanged", "()V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
-}
-static inline void nucleus_cb_NativeLinuxSystemInfoBridge_onDisksChanged(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxSystemInfoBridge_onDisksChanged(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge.onPowerEvent(JIJ)V */
-static inline void nucleus_call_NativeLinuxSystemInfoBridge_onPowerEvent(JNIEnv *env, jlong generation, jint kind, jlong value) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/linux/NativeLinuxSystemInfoBridge", "onPowerEvent", "(JIJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, kind, value);
-}
-static inline void nucleus_cb_NativeLinuxSystemInfoBridge_onPowerEvent(JavaVM *vm, jlong generation, jint kind, jlong value) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxSystemInfoBridge_onPowerEvent(env, generation, kind, value);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge.onPowerShuttingDown(JJ)V */
-static inline void nucleus_call_NativeLinuxSystemInfoBridge_onPowerShuttingDown(JNIEnv *env, jlong generation, jlong budgetMs) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/linux/NativeLinuxSystemInfoBridge", "onPowerShuttingDown", "(JJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, budgetMs);
-}
-static inline void nucleus_cb_NativeLinuxSystemInfoBridge_onPowerShuttingDown(JavaVM *vm, jlong generation, jlong budgetMs) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxSystemInfoBridge_onPowerShuttingDown(env, generation, budgetMs);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge.onPowerState(J[I)V */
-static inline void nucleus_call_NativeLinuxSystemInfoBridge_onPowerState(JNIEnv *env, jlong generation, jintArray values) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/linux/NativeLinuxSystemInfoBridge", "onPowerState", "(J[I)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, values);
-}
-static inline void nucleus_cb_NativeLinuxSystemInfoBridge_onPowerState(JavaVM *vm, jlong generation, jintArray values) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxSystemInfoBridge_onPowerState(env, generation, values);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.linux.NativeLinuxSystemInfoBridge.onPowerSuspending(JJ)V */
-static inline void nucleus_call_NativeLinuxSystemInfoBridge_onPowerSuspending(JNIEnv *env, jlong generation, jlong budgetMs) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/linux/NativeLinuxSystemInfoBridge", "onPowerSuspending", "(JJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, budgetMs);
-}
-static inline void nucleus_cb_NativeLinuxSystemInfoBridge_onPowerSuspending(JavaVM *vm, jlong generation, jlong budgetMs) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeLinuxSystemInfoBridge_onPowerSuspending(env, generation, budgetMs);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onConnectivityChanged(ZII)V */
-static inline void nucleus_call_NativeMacOsSystemInfoBridge_onConnectivityChanged(JNIEnv *env, jboolean available, jint metered, jint level) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onConnectivityChanged", "(ZII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, available, metered, level);
-}
-static inline void nucleus_cb_NativeMacOsSystemInfoBridge_onConnectivityChanged(JavaVM *vm, jboolean available, jint metered, jint level) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacOsSystemInfoBridge_onConnectivityChanged(env, available, metered, level);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onDisksChanged()V */
-static inline void nucleus_call_NativeMacOsSystemInfoBridge_onDisksChanged(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onDisksChanged", "()V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
-}
-static inline void nucleus_cb_NativeMacOsSystemInfoBridge_onDisksChanged(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacOsSystemInfoBridge_onDisksChanged(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onEjectRequest(Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_NativeMacOsSystemInfoBridge_onEjectRequest(JNIEnv *env, jstring mountPoint) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onEjectRequest", "(Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, mountPoint);
-}
-static inline jboolean nucleus_cb_NativeMacOsSystemInfoBridge_onEjectRequest(JavaVM *vm, jstring mountPoint) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_NativeMacOsSystemInfoBridge_onEjectRequest(env, mountPoint);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onPowerEvent(JIJ)V */
-static inline void nucleus_call_NativeMacOsSystemInfoBridge_onPowerEvent(JNIEnv *env, jlong generation, jint kind, jlong value) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onPowerEvent", "(JIJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, kind, value);
-}
-static inline void nucleus_cb_NativeMacOsSystemInfoBridge_onPowerEvent(JavaVM *vm, jlong generation, jint kind, jlong value) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacOsSystemInfoBridge_onPowerEvent(env, generation, kind, value);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onPowerShuttingDown(JJ)V */
-static inline void nucleus_call_NativeMacOsSystemInfoBridge_onPowerShuttingDown(JNIEnv *env, jlong generation, jlong budgetMs) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onPowerShuttingDown", "(JJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, budgetMs);
-}
-static inline void nucleus_cb_NativeMacOsSystemInfoBridge_onPowerShuttingDown(JavaVM *vm, jlong generation, jlong budgetMs) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacOsSystemInfoBridge_onPowerShuttingDown(env, generation, budgetMs);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onPowerState(J[I)V */
-static inline void nucleus_call_NativeMacOsSystemInfoBridge_onPowerState(JNIEnv *env, jlong generation, jintArray values) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onPowerState", "(J[I)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, values);
-}
-static inline void nucleus_cb_NativeMacOsSystemInfoBridge_onPowerState(JavaVM *vm, jlong generation, jintArray values) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacOsSystemInfoBridge_onPowerState(env, generation, values);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.macos.NativeMacOsSystemInfoBridge.onPowerSuspending(JJ)V */
-static inline void nucleus_call_NativeMacOsSystemInfoBridge_onPowerSuspending(JNIEnv *env, jlong generation, jlong budgetMs) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/macos/NativeMacOsSystemInfoBridge", "onPowerSuspending", "(JJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, budgetMs);
-}
-static inline void nucleus_cb_NativeMacOsSystemInfoBridge_onPowerSuspending(JavaVM *vm, jlong generation, jlong budgetMs) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeMacOsSystemInfoBridge_onPowerSuspending(env, generation, budgetMs);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge.onConnectivityChanged(ZII)V */
-static inline void nucleus_call_NativeWindowsSystemInfoBridge_onConnectivityChanged(JNIEnv *env, jboolean available, jint metered, jint level) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/windows/NativeWindowsSystemInfoBridge", "onConnectivityChanged", "(ZII)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, available, metered, level);
-}
-static inline void nucleus_cb_NativeWindowsSystemInfoBridge_onConnectivityChanged(JavaVM *vm, jboolean available, jint metered, jint level) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeWindowsSystemInfoBridge_onConnectivityChanged(env, available, metered, level);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge.onDisksChanged()V */
-static inline void nucleus_call_NativeWindowsSystemInfoBridge_onDisksChanged(JNIEnv *env) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/windows/NativeWindowsSystemInfoBridge", "onDisksChanged", "()V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid);
-}
-static inline void nucleus_cb_NativeWindowsSystemInfoBridge_onDisksChanged(JavaVM *vm) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeWindowsSystemInfoBridge_onDisksChanged(env);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge.onEjectRequest(Ljava/lang/String;)Z */
-static inline jboolean nucleus_call_NativeWindowsSystemInfoBridge_onEjectRequest(JNIEnv *env, jstring mountPoint) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/windows/NativeWindowsSystemInfoBridge", "onEjectRequest", "(Ljava/lang/String;)Z", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticBooleanMethod(env, cls, mid, mountPoint);
-}
-static inline jboolean nucleus_cb_NativeWindowsSystemInfoBridge_onEjectRequest(JavaVM *vm, jstring mountPoint) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jboolean result = nucleus_call_NativeWindowsSystemInfoBridge_onEjectRequest(env, mountPoint);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
-
-/* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge.onPowerEvent(JIJ)V */
-static inline void nucleus_call_NativeWindowsSystemInfoBridge_onPowerEvent(JNIEnv *env, jlong generation, jint kind, jlong value) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/windows/NativeWindowsSystemInfoBridge", "onPowerEvent", "(JIJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, kind, value);
-}
-static inline void nucleus_cb_NativeWindowsSystemInfoBridge_onPowerEvent(JavaVM *vm, jlong generation, jint kind, jlong value) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeWindowsSystemInfoBridge_onPowerEvent(env, generation, kind, value);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge.onPowerState(J[I)V */
-static inline void nucleus_call_NativeWindowsSystemInfoBridge_onPowerState(JNIEnv *env, jlong generation, jintArray values) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/windows/NativeWindowsSystemInfoBridge", "onPowerState", "(J[I)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, values);
-}
-static inline void nucleus_cb_NativeWindowsSystemInfoBridge_onPowerState(JavaVM *vm, jlong generation, jintArray values) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeWindowsSystemInfoBridge_onPowerState(env, generation, values);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.systeminfo.windows.NativeWindowsSystemInfoBridge.onPowerSuspending(JJ)V */
-static inline void nucleus_call_NativeWindowsSystemInfoBridge_onPowerSuspending(JNIEnv *env, jlong generation, jlong budgetMs) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/systeminfo/windows/NativeWindowsSystemInfoBridge", "onPowerSuspending", "(JJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, generation, budgetMs);
-}
-static inline void nucleus_cb_NativeWindowsSystemInfoBridge_onPowerSuspending(JavaVM *vm, jlong generation, jlong budgetMs) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeWindowsSystemInfoBridge_onPowerSuspending(env, generation, budgetMs);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_SYSTEM_INFO_JNI_H */

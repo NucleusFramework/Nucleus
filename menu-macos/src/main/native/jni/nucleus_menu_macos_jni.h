@@ -6,186 +6,210 @@
 #define NUCLEUS_MENU_MACOS_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.menu.macos.NativeNsMenuBridge */
+
+/* nativeCreateItem(Ljava/lang/String;Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeCreateItem(JNIEnv *, jclass, jstring, jstring);
+
+/* nativeCreateMenu(Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeCreateMenu(JNIEnv *, jclass, jstring);
+
+/* nativeCreateSearchFieldItem(Ljava/lang/String;D)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeCreateSearchFieldItem(JNIEnv *, jclass, jstring, jdouble);
+
+/* nativeCreateSectionHeader(Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeCreateSectionHeader(JNIEnv *, jclass, jstring);
+
+/* nativeCreateSeparatorItem()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeCreateSeparatorItem(JNIEnv *, jclass);
+
+/* nativeGetMainMenu()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeGetMainMenu(JNIEnv *, jclass);
+
+/* nativeItemGetBool(JI)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemGetBool(JNIEnv *, jclass, jlong, jint);
+
+/* nativeItemGetInt(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemGetInt(JNIEnv *, jclass, jlong, jint);
+
+/* nativeItemGetMenu(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemGetMenu(JNIEnv *, jclass, jlong);
+
+/* nativeItemGetParentItem(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemGetParentItem(JNIEnv *, jclass, jlong);
+
+/* nativeItemGetString(JI)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemGetString(JNIEnv *, jclass, jlong, jint);
+
+/* nativeItemGetSubmenu(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemGetSubmenu(JNIEnv *, jclass, jlong);
+
+/* nativeItemSetBadge(JIILjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetBadge(JNIEnv *, jclass, jlong, jint, jint, jstring);
+
+/* nativeItemSetBool(JIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetBool(JNIEnv *, jclass, jlong, jint, jboolean);
+
+/* nativeItemSetHasAction(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetHasAction(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeItemSetImage(JILjava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetImage(JNIEnv *, jclass, jlong, jint, jstring, jstring);
+
+/* nativeItemSetInt(JII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetInt(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeItemSetStateImage(JIILjava/lang/String;Ljava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetStateImage(JNIEnv *, jclass, jlong, jint, jint, jstring, jstring);
+
+/* nativeItemSetString(JILjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetString(JNIEnv *, jclass, jlong, jint, jstring);
+
+/* nativeItemSetSubmenu(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeItemSetSubmenu(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMenuAddItem(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuAddItem(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMenuAddItemWithTitle(JLjava/lang/String;Ljava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuAddItemWithTitle(JNIEnv *, jclass, jlong, jstring, jstring);
+
+/* nativeMenuBarGetHeight()F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuBarGetHeight(JNIEnv *, jclass);
+
+/* nativeMenuBarIsVisible()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuBarIsVisible(JNIEnv *, jclass);
+
+/* nativeMenuBarSetVisible(Z)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuBarSetVisible(JNIEnv *, jclass, jboolean);
+
+/* nativeMenuCancelTracking(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuCancelTracking(JNIEnv *, jclass, jlong);
+
+/* nativeMenuCancelTrackingWithoutAnimation(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuCancelTrackingWithoutAnimation(JNIEnv *, jclass, jlong);
+
+/* nativeMenuGetBool(JI)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetBool(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuGetFloat(JI)F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetFloat(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuGetHighlightedItem(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetHighlightedItem(JNIEnv *, jclass, jlong);
+
+/* nativeMenuGetInt(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetInt(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuGetItems(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetItems(JNIEnv *, jclass, jlong);
+
+/* nativeMenuGetNumberOfItems(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetNumberOfItems(JNIEnv *, jclass, jlong);
+
+/* nativeMenuGetSelectedItems(J)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetSelectedItems(JNIEnv *, jclass, jlong);
+
+/* nativeMenuGetSize(J)[F */
 JNIEXPORT jfloatArray JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetSize(JNIEnv *, jclass, jlong);
+
+/* nativeMenuGetString(JI)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetString(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuGetSupermenu(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuGetSupermenu(JNIEnv *, jclass, jlong);
+
+/* nativeMenuIndexOfItem(JJ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuIndexOfItem(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMenuIndexOfItemWithSubmenu(JJ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuIndexOfItemWithSubmenu(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMenuIndexOfItemWithTag(JI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuIndexOfItemWithTag(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuIndexOfItemWithTitle(JLjava/lang/String;)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuIndexOfItemWithTitle(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeMenuInsertItem(JJI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuInsertItem(JNIEnv *, jclass, jlong, jlong, jint);
+
+/* nativeMenuInsertItemWithTitle(JLjava/lang/String;Ljava/lang/String;I)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuInsertItemWithTitle(JNIEnv *, jclass, jlong, jstring, jstring, jint);
+
+/* nativeMenuItemAtIndex(JI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuItemAtIndex(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuItemChanged(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuItemChanged(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMenuItemWithTag(JI)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuItemWithTag(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuItemWithTitle(JLjava/lang/String;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuItemWithTitle(JNIEnv *, jclass, jlong, jstring);
+
+/* nativeMenuPerformActionForItemAtIndex(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuPerformActionForItemAtIndex(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuPopUp(JJFF)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuPopUp(JNIEnv *, jclass, jlong, jlong, jfloat, jfloat);
+
+/* nativeMenuPopUpAtCursor(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuPopUpAtCursor(JNIEnv *, jclass, jlong);
+
+/* nativeMenuRemoveAllItems(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuRemoveAllItems(JNIEnv *, jclass, jlong);
+
+/* nativeMenuRemoveItem(JJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuRemoveItem(JNIEnv *, jclass, jlong, jlong);
+
+/* nativeMenuRemoveItemAtIndex(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuRemoveItemAtIndex(JNIEnv *, jclass, jlong, jint);
+
+/* nativeMenuSetBool(JIZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSetBool(JNIEnv *, jclass, jlong, jint, jboolean);
+
+/* nativeMenuSetDelegate(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSetDelegate(JNIEnv *, jclass, jlong, jboolean);
+
+/* nativeMenuSetFloat(JIF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSetFloat(JNIEnv *, jclass, jlong, jint, jfloat);
+
+/* nativeMenuSetInt(JII)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSetInt(JNIEnv *, jclass, jlong, jint, jint);
+
+/* nativeMenuSetString(JILjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSetString(JNIEnv *, jclass, jlong, jint, jstring);
+
+/* nativeMenuSetSubmenuForItem(JJJ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSetSubmenuForItem(JNIEnv *, jclass, jlong, jlong, jlong);
+
+/* nativeMenuSizeToFit(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuSizeToFit(JNIEnv *, jclass, jlong);
+
+/* nativeMenuUpdate(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeMenuUpdate(JNIEnv *, jclass, jlong);
+
+/* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeSetHelpMenu(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeSetHelpMenu(JNIEnv *, jclass, jlong);
+
+/* nativeSetMainMenu(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeSetMainMenu(JNIEnv *, jclass, jlong);
+
+/* nativeSetWindowsMenu(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_menu_macos_NativeNsMenuBridge_nativeSetWindowsMenu(JNIEnv *, jclass, jlong);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.menu.macos.NativeNsMenuBridge.onMenuDidClose(J)V */
-static inline void nucleus_call_NativeNsMenuBridge_onMenuDidClose(JNIEnv *env, jlong menuHandle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/menu/macos/NativeNsMenuBridge", "onMenuDidClose", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, menuHandle);
-}
-static inline void nucleus_cb_NativeNsMenuBridge_onMenuDidClose(JavaVM *vm, jlong menuHandle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeNsMenuBridge_onMenuDidClose(env, menuHandle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.menu.macos.NativeNsMenuBridge.onMenuItemAction(J)V */
-static inline void nucleus_call_NativeNsMenuBridge_onMenuItemAction(JNIEnv *env, jlong handle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/menu/macos/NativeNsMenuBridge", "onMenuItemAction", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, handle);
-}
-static inline void nucleus_cb_NativeNsMenuBridge_onMenuItemAction(JavaVM *vm, jlong handle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeNsMenuBridge_onMenuItemAction(env, handle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.menu.macos.NativeNsMenuBridge.onMenuNeedsUpdate(J)V */
-static inline void nucleus_call_NativeNsMenuBridge_onMenuNeedsUpdate(JNIEnv *env, jlong menuHandle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/menu/macos/NativeNsMenuBridge", "onMenuNeedsUpdate", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, menuHandle);
-}
-static inline void nucleus_cb_NativeNsMenuBridge_onMenuNeedsUpdate(JavaVM *vm, jlong menuHandle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeNsMenuBridge_onMenuNeedsUpdate(env, menuHandle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.menu.macos.NativeNsMenuBridge.onMenuWillHighlightItem(JJ)V */
-static inline void nucleus_call_NativeNsMenuBridge_onMenuWillHighlightItem(JNIEnv *env, jlong menuHandle, jlong itemHandle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/menu/macos/NativeNsMenuBridge", "onMenuWillHighlightItem", "(JJ)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, menuHandle, itemHandle);
-}
-static inline void nucleus_cb_NativeNsMenuBridge_onMenuWillHighlightItem(JavaVM *vm, jlong menuHandle, jlong itemHandle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeNsMenuBridge_onMenuWillHighlightItem(env, menuHandle, itemHandle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.menu.macos.NativeNsMenuBridge.onMenuWillOpen(J)V */
-static inline void nucleus_call_NativeNsMenuBridge_onMenuWillOpen(JNIEnv *env, jlong menuHandle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/menu/macos/NativeNsMenuBridge", "onMenuWillOpen", "(J)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, menuHandle);
-}
-static inline void nucleus_cb_NativeNsMenuBridge_onMenuWillOpen(JavaVM *vm, jlong menuHandle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_NativeNsMenuBridge_onMenuWillOpen(env, menuHandle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
-
-/* dev.nucleusframework.menu.macos.NativeNsMenuBridge.onNumberOfItemsInMenu(J)I */
-static inline jint nucleus_call_NativeNsMenuBridge_onNumberOfItemsInMenu(JNIEnv *env, jlong menuHandle) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/menu/macos/NativeNsMenuBridge", "onNumberOfItemsInMenu", "(J)I", JNI_TRUE)) return 0;
-    return NUCLEUS_JNI_ENV_FN(env)->CallStaticIntMethod(env, cls, mid, menuHandle);
-}
-static inline jint nucleus_cb_NativeNsMenuBridge_onNumberOfItemsInMenu(JavaVM *vm, jlong menuHandle) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return 0;
-    jint result = nucleus_call_NativeNsMenuBridge_onNumberOfItemsInMenu(env, menuHandle);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-    return result;
-}
 
 #endif /* NUCLEUS_MENU_MACOS_JNI_H */

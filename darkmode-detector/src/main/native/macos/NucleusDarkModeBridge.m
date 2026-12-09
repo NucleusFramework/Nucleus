@@ -39,12 +39,41 @@ Java_dev_nucleusframework_darkmodedetector_mac_NativeDarkModeBridge_nativeStartO
                      queue:nil
                 usingBlock:^(NSNotification *note) {
                     @autoreleasepool {
+                        if (g_jvm == NULL) return;
+
+                        JNIEnv *cbEnv = NULL;
+                        jint attached = (*g_jvm)->GetEnv(g_jvm, (void **)&cbEnv, JNI_VERSION_1_8);
+                        BOOL didAttach = NO;
+                        if (attached == JNI_EDETACHED) {
+                            if ((*g_jvm)->AttachCurrentThreadAsDaemon(g_jvm, (void **)&cbEnv, NULL) != JNI_OK) {
+                                return;
+                            }
+                            didAttach = YES;
+                        } else if (attached != JNI_OK) {
+                            return;
+                        }
+
                         NSString *style = [[NSUserDefaults standardUserDefaults]
                                             stringForKey:@"AppleInterfaceStyle"];
                         jboolean isDark = (style != nil &&
                             [style rangeOfString:@"dark" options:NSCaseInsensitiveSearch].location != NSNotFound)
                             ? JNI_TRUE : JNI_FALSE;
-                        nucleus_cb_NativeDarkModeBridge_onThemeChanged(g_jvm, isDark);
+
+                        jclass bridgeClass = (*cbEnv)->FindClass(cbEnv,
+                            "dev/nucleusframework/darkmodedetector/mac/NativeDarkModeBridge");
+                        if (bridgeClass != NULL) {
+                            jmethodID method = (*cbEnv)->GetStaticMethodID(cbEnv,
+                                bridgeClass, "onThemeChanged", "(Z)V");
+                            if (method != NULL) {
+                                (*cbEnv)->CallStaticVoidMethod(cbEnv, bridgeClass, method, isDark);
+                            }
+                        }
+
+                        nucleus_jni_clear_exception(cbEnv);
+
+                        if (didAttach) {
+                            (*g_jvm)->DetachCurrentThread(g_jvm);
+                        }
                     }
                 }];
 }

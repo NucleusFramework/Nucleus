@@ -6,44 +6,23 @@
 #define NUCLEUS_GRAALVM_RUNTIME_JNI_H
 
 #include <jni.h>
-#include "../../../../../native-common/nucleus_jni.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* dev.nucleusframework.graalvm.locale.NativeLocaleBridge */
+
+/* nativePreferredLanguageTag()Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_graalvm_locale_NativeLocaleBridge_nativePreferredLanguageTag(JNIEnv *, jclass);
 
 /* dev.nucleusframework.graalvm.signal.TerminationSignals */
+
+/* nativeInstall()Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_graalvm_signal_TerminationSignals_nativeInstall(JNIEnv *, jclass);
 
 #ifdef __cplusplus
 }
 #endif
-
-/*
- * Kotlin methods native code calls (@NativeImageAccess(jni = true)). nucleus_call_* runs on a
- * thread the JVM knows and leaves any exception pending, a failed class or method lookup
- * included (the result is then 0 / NULL); nucleus_cb_* (primitive or void results) attaches the
- * thread when needed, reports and clears any exception, then detaches. Receivers must be
- * references valid on the calling thread (global references across threads).
- */
-
-/* dev.nucleusframework.graalvm.signal.TerminationSignals.onTerminationSignal(I)V */
-static inline void nucleus_call_TerminationSignals_onTerminationSignal(JNIEnv *env, jint signal) {
-    static jclass cls;
-    static jmethodID mid;
-    if (!nucleus_jni_resolve_method(env, &cls, &mid, "dev/nucleusframework/graalvm/signal/TerminationSignals", "onTerminationSignal", "(I)V", JNI_TRUE)) return;
-    NUCLEUS_JNI_ENV_FN(env)->CallStaticVoidMethod(env, cls, mid, signal);
-}
-static inline void nucleus_cb_TerminationSignals_onTerminationSignal(JavaVM *vm, jint signal) {
-    jboolean attached;
-    JNIEnv *env = nucleus_jni_enter(vm, &attached);
-    if (env == NULL) return;
-    nucleus_call_TerminationSignals_onTerminationSignal(env, signal);
-    nucleus_jni_clear_exception(env);
-    nucleus_jni_leave(vm, attached);
-}
 
 #endif /* NUCLEUS_GRAALVM_RUNTIME_JNI_H */

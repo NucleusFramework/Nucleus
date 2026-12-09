@@ -12,9 +12,13 @@ extern "C" {
 #endif
 
 /* dev.nucleusframework.nativessl.mac.NativeSslBridge */
+
+/* nativeGetSystemCertificates()[[B */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_nativessl_mac_NativeSslBridge_nativeGetSystemCertificates(JNIEnv *, jclass);
 
 /* dev.nucleusframework.nativessl.windows.WindowsSslBridge */
+
+/* nativeGetSystemCertificates()[[B */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_nativessl_windows_WindowsSslBridge_nativeGetSystemCertificates(JNIEnv *, jclass);
 
 #ifdef __cplusplus
