@@ -250,8 +250,7 @@ class LinuxPowerNativeMonkeyTest {
             model.collecting = false
             fake.awaitInhibitors("sleep=0 shutdown=0", context = ::context)
             awaitThreads(probe, ::context)
-            val open = fake.value("portal-open")
-            if (open != "requests=0 sessions=0") fail("portal objects left open: $open. ${context()}")
+            fake.awaitValue("portal-open", "requests=0 sessions=0", context = ::context)
         } catch (e: AssertionError) {
             throw AssertionError("power monkey failed. ${context()}", e)
         }
