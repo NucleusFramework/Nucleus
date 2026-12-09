@@ -1,6 +1,7 @@
 package dev.nucleusframework.tray.internal.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to `libnucleus_tray.so` (`nucleus_tray_linux.c`): a StatusNotifierItem with a
@@ -10,6 +11,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * connection, and applies the newest published state there. A handle from [nativeCreate] stays
  * valid until [nativeDispose].
  */
+@NativeImageAccess(jni = true)
 internal object LinuxNativeBridge {
     private val loaded = NativeLibraryLoader.load("nucleus_tray", LinuxNativeBridge::class.java)
     val isLoaded: Boolean get() = loaded
@@ -61,6 +63,7 @@ internal object LinuxNativeBridge {
 
     /** A primary click (`Activate`), with the position the host reported. */
     interface ClickCallback {
+        @NativeImageAccess(jni = true)
         fun onClick(
             x: Int,
             y: Int,

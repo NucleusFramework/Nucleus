@@ -1,6 +1,7 @@
 package dev.nucleusframework.servicemanagement.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -84,6 +85,7 @@ internal object NativeMacServiceManagementBridge {
 
     /** Called by native code when [nativeUnregister] completes. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onUnregisterResult(
         callbackId: Long,
         error: String?,

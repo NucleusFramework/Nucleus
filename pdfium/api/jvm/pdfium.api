@@ -1,3 +1,899 @@
+public final class dev/nucleusframework/pdfium/FPDF_BSTR {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_BSTR$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_BSTR;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getLen-impl (J)I
+	public final fun getPointer ()J
+	public static final fun getStr-impl (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setLen-impl (JI)V
+	public static final fun setStr-impl (JJ)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_BSTR$Companion {
+	public final fun alloc-XMdWCv8 ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_COLORSCHEME {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_COLORSCHEME$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_COLORSCHEME;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getPath_fill_color-impl (J)J
+	public static final fun getPath_stroke_color-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getText_fill_color-impl (J)J
+	public static final fun getText_stroke_color-impl (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setPath_fill_color-impl (JJ)V
+	public static final fun setPath_stroke_color-impl (JJ)V
+	public static final fun setText_fill_color-impl (JJ)V
+	public static final fun setText_stroke_color-impl (JJ)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_COLORSCHEME$Companion {
+	public final fun alloc-g86chRA ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_CharsetFontMap {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_CharsetFontMap$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_CharsetFontMap;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getCharset-impl (J)I
+	public static final fun getFontname-impl (J)J
+	public final fun getPointer ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setCharset-impl (JI)V
+	public static final fun setFontname-impl (JJ)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_CharsetFontMap$Companion {
+	public final fun alloc-gi9tZ3s ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEACCESS {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_FILEACCESS$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_FILEACCESS;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getM_FileLen-impl (J)J
+	public static final fun getM_GetBlock-impl (J)J
+	public static final fun getM_Param-impl (J)J
+	public final fun getPointer ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokem_GetBlock-impl (JJJJ)I
+	public static final fun release-impl (J)V
+	public static final fun setM_FileLen-impl (JJ)V
+	public static final fun setM_GetBlock-impl (JJ)V
+	public static final fun setM_Param-impl (JJ)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEACCESS$Companion {
+	public final fun alloc-6NLrquA ()J
+	public final fun create-Y5RrqmU (Ldev/nucleusframework/pdfium/FPDF_FILEACCESSHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEACCESSHandler {
+	public fun <init> ()V
+	public final fun getM_GetBlock ()Lkotlin/jvm/functions/Function4;
+	public final fun setM_GetBlock (Lkotlin/jvm/functions/Function4;)V
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEHANDLER {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_FILEHANDLER$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_FILEHANDLER;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getClientData-impl (J)J
+	public static final fun getFlush-impl (J)J
+	public static final fun getGetSize-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getReadBlock-impl (J)J
+	public static final fun getRelease-impl (J)J
+	public static final fun getTruncate-impl (J)J
+	public static final fun getWriteBlock-impl (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeFlush-impl (J)I
+	public static final fun invokeGetSize-impl (J)J
+	public static final fun invokeReadBlock-impl (JJJJ)I
+	public static final fun invokeRelease-impl (J)V
+	public static final fun invokeTruncate-impl (JJ)I
+	public static final fun invokeWriteBlock-impl (JJJJ)I
+	public static final fun release-impl (J)V
+	public static final fun setClientData-impl (JJ)V
+	public static final fun setFlush-impl (JJ)V
+	public static final fun setGetSize-impl (JJ)V
+	public static final fun setReadBlock-impl (JJ)V
+	public static final fun setRelease-impl (JJ)V
+	public static final fun setTruncate-impl (JJ)V
+	public static final fun setWriteBlock-impl (JJ)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEHANDLER$Companion {
+	public final fun alloc-SZLkyn8 ()J
+	public final fun create-LRiXT5k (Ldev/nucleusframework/pdfium/FPDF_FILEHANDLERHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEHANDLERHandler {
+	public fun <init> ()V
+	public final fun getFlush ()Lkotlin/jvm/functions/Function1;
+	public final fun getGetSize ()Lkotlin/jvm/functions/Function1;
+	public final fun getReadBlock ()Lkotlin/jvm/functions/Function4;
+	public final fun getRelease ()Lkotlin/jvm/functions/Function1;
+	public final fun getTruncate ()Lkotlin/jvm/functions/Function2;
+	public final fun getWriteBlock ()Lkotlin/jvm/functions/Function4;
+	public final fun setFlush (Lkotlin/jvm/functions/Function1;)V
+	public final fun setGetSize (Lkotlin/jvm/functions/Function1;)V
+	public final fun setReadBlock (Lkotlin/jvm/functions/Function4;)V
+	public final fun setRelease (Lkotlin/jvm/functions/Function1;)V
+	public final fun setTruncate (Lkotlin/jvm/functions/Function2;)V
+	public final fun setWriteBlock (Lkotlin/jvm/functions/Function4;)V
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEWRITE {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_FILEWRITE$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_FILEWRITE;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getPointer ()J
+	public static final fun getVersion-impl (J)I
+	public static final fun getWriteBlock-impl (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeWriteBlock-impl (JJJ)I
+	public static final fun release-impl (J)V
+	public static final fun setVersion-impl (JI)V
+	public static final fun setWriteBlock-impl (JJ)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEWRITE$Companion {
+	public final fun alloc-wIt5wtE ()J
+	public final fun create-Y4Un9NI (Ldev/nucleusframework/pdfium/FPDF_FILEWRITEHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FILEWRITEHandler {
+	public fun <init> ()V
+	public final fun getWriteBlock ()Lkotlin/jvm/functions/Function3;
+	public final fun setWriteBlock (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FORMFILLINFO {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_FORMFILLINFO$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_FORMFILLINFO;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getFFI_DisplayCaret-impl (J)J
+	public static final fun getFFI_DoGoToAction-impl (J)J
+	public static final fun getFFI_DoURIAction-impl (J)J
+	public static final fun getFFI_DoURIActionWithKeyboardModifier-impl (J)J
+	public static final fun getFFI_DownloadFromURL-impl (J)J
+	public static final fun getFFI_EmailTo-impl (J)J
+	public static final fun getFFI_ExecuteNamedAction-impl (J)J
+	public static final fun getFFI_GetCurrentPage-impl (J)J
+	public static final fun getFFI_GetCurrentPageIndex-impl (J)J
+	public static final fun getFFI_GetLanguage-impl (J)J
+	public static final fun getFFI_GetLocalTime-impl (J)J
+	public static final fun getFFI_GetPage-impl (J)J
+	public static final fun getFFI_GetPageViewRect-impl (J)J
+	public static final fun getFFI_GetPlatform-impl (J)J
+	public static final fun getFFI_GetRotation-impl (J)J
+	public static final fun getFFI_GotoURL-impl (J)J
+	public static final fun getFFI_Invalidate-impl (J)J
+	public static final fun getFFI_KillTimer-impl (J)J
+	public static final fun getFFI_OnChange-impl (J)J
+	public static final fun getFFI_OnFocusChange-impl (J)J
+	public static final fun getFFI_OpenFile-impl (J)J
+	public static final fun getFFI_OutputSelectedRect-impl (J)J
+	public static final fun getFFI_PageEvent-impl (J)J
+	public static final fun getFFI_PopupMenu-impl (J)J
+	public static final fun getFFI_PostRequestURL-impl (J)J
+	public static final fun getFFI_PutRequestURL-impl (J)J
+	public static final fun getFFI_SetCurrentPage-impl (J)J
+	public static final fun getFFI_SetCursor-impl (J)J
+	public static final fun getFFI_SetTextFieldFocus-impl (J)J
+	public static final fun getFFI_SetTimer-impl (J)J
+	public static final fun getFFI_UploadTo-impl (J)J
+	public static final fun getM_pJsPlatform-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getRelease-impl (J)J
+	public static final fun getVersion-impl (J)I
+	public static final fun getXfa_disabled-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeFFI_DisplayCaret-impl (JJIDDDD)V
+	public static final fun invokeFFI_DoGoToAction-impl (JIIJI)V
+	public static final fun invokeFFI_DoURIAction-impl (JJ)V
+	public static final fun invokeFFI_DoURIActionWithKeyboardModifier-impl (JJI)V
+	public static final fun invokeFFI_DownloadFromURL-impl (JJ)J
+	public static final fun invokeFFI_EmailTo-impl (JJJJJJJ)V
+	public static final fun invokeFFI_ExecuteNamedAction-impl (JJ)V
+	public static final fun invokeFFI_GetCurrentPage-impl (JJ)J
+	public static final fun invokeFFI_GetCurrentPageIndex-impl (JJ)I
+	public static final fun invokeFFI_GetLanguage-impl (JJI)I
+	public static final fun invokeFFI_GetPage-impl (JJI)J
+	public static final fun invokeFFI_GetPageViewRect-impl (JJJJJJ)V
+	public static final fun invokeFFI_GetPlatform-impl (JJI)I
+	public static final fun invokeFFI_GetRotation-impl (JJ)I
+	public static final fun invokeFFI_GotoURL-impl (JJJ)V
+	public static final fun invokeFFI_Invalidate-impl (JJDDDD)V
+	public static final fun invokeFFI_KillTimer-impl (JI)V
+	public static final fun invokeFFI_OnChange-impl (J)V
+	public static final fun invokeFFI_OnFocusChange-impl (JJI)V
+	public static final fun invokeFFI_OpenFile-impl (JIJJ)J
+	public static final fun invokeFFI_OutputSelectedRect-impl (JJDDDD)V
+	public static final fun invokeFFI_PageEvent-impl (JIJ)V
+	public static final fun invokeFFI_PopupMenu-impl (JJJIFF)I
+	public static final fun invokeFFI_PostRequestURL-impl (JJJJJJJ)I
+	public static final fun invokeFFI_PutRequestURL-impl (JJJJ)I
+	public static final fun invokeFFI_SetCurrentPage-impl (JJI)V
+	public static final fun invokeFFI_SetCursor-impl (JI)V
+	public static final fun invokeFFI_SetTextFieldFocus-impl (JJJI)V
+	public static final fun invokeFFI_SetTimer-impl (JIJ)I
+	public static final fun invokeFFI_UploadTo-impl (JJIJ)V
+	public static final fun invokeRelease-impl (J)V
+	public static final fun release-impl (J)V
+	public static final fun setFFI_DisplayCaret-impl (JJ)V
+	public static final fun setFFI_DoGoToAction-impl (JJ)V
+	public static final fun setFFI_DoURIAction-impl (JJ)V
+	public static final fun setFFI_DoURIActionWithKeyboardModifier-impl (JJ)V
+	public static final fun setFFI_DownloadFromURL-impl (JJ)V
+	public static final fun setFFI_EmailTo-impl (JJ)V
+	public static final fun setFFI_ExecuteNamedAction-impl (JJ)V
+	public static final fun setFFI_GetCurrentPage-impl (JJ)V
+	public static final fun setFFI_GetCurrentPageIndex-impl (JJ)V
+	public static final fun setFFI_GetLanguage-impl (JJ)V
+	public static final fun setFFI_GetLocalTime-impl (JJ)V
+	public static final fun setFFI_GetPage-impl (JJ)V
+	public static final fun setFFI_GetPageViewRect-impl (JJ)V
+	public static final fun setFFI_GetPlatform-impl (JJ)V
+	public static final fun setFFI_GetRotation-impl (JJ)V
+	public static final fun setFFI_GotoURL-impl (JJ)V
+	public static final fun setFFI_Invalidate-impl (JJ)V
+	public static final fun setFFI_KillTimer-impl (JJ)V
+	public static final fun setFFI_OnChange-impl (JJ)V
+	public static final fun setFFI_OnFocusChange-impl (JJ)V
+	public static final fun setFFI_OpenFile-impl (JJ)V
+	public static final fun setFFI_OutputSelectedRect-impl (JJ)V
+	public static final fun setFFI_PageEvent-impl (JJ)V
+	public static final fun setFFI_PopupMenu-impl (JJ)V
+	public static final fun setFFI_PostRequestURL-impl (JJ)V
+	public static final fun setFFI_PutRequestURL-impl (JJ)V
+	public static final fun setFFI_SetCurrentPage-impl (JJ)V
+	public static final fun setFFI_SetCursor-impl (JJ)V
+	public static final fun setFFI_SetTextFieldFocus-impl (JJ)V
+	public static final fun setFFI_SetTimer-impl (JJ)V
+	public static final fun setFFI_UploadTo-impl (JJ)V
+	public static final fun setM_pJsPlatform-impl (JJ)V
+	public static final fun setRelease-impl (JJ)V
+	public static final fun setVersion-impl (JI)V
+	public static final fun setXfa_disabled-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FORMFILLINFO$Companion {
+	public final fun alloc-Nlski8E ()J
+	public final fun create-Ahffs2w (Ldev/nucleusframework/pdfium/FPDF_FORMFILLINFOHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_FORMFILLINFOHandler {
+	public fun <init> ()V
+	public final fun getFFI_DisplayCaret ()Lkotlin/jvm/functions/Function7;
+	public final fun getFFI_DoGoToAction ()Lkotlin/jvm/functions/Function5;
+	public final fun getFFI_DoURIAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_DoURIActionWithKeyboardModifier ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_DownloadFromURL ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_EmailTo ()Lkotlin/jvm/functions/Function7;
+	public final fun getFFI_ExecuteNamedAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_GetCurrentPage ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_GetCurrentPageIndex ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_GetLanguage ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_GetPage ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_GetPageViewRect ()Lkotlin/jvm/functions/Function6;
+	public final fun getFFI_GetPlatform ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_GetRotation ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_GotoURL ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_Invalidate ()Lkotlin/jvm/functions/Function6;
+	public final fun getFFI_KillTimer ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_OnChange ()Lkotlin/jvm/functions/Function1;
+	public final fun getFFI_OnFocusChange ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_OpenFile ()Lkotlin/jvm/functions/Function4;
+	public final fun getFFI_OutputSelectedRect ()Lkotlin/jvm/functions/Function6;
+	public final fun getFFI_PageEvent ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_PopupMenu ()Lkotlin/jvm/functions/Function6;
+	public final fun getFFI_PostRequestURL ()Lkotlin/jvm/functions/Function7;
+	public final fun getFFI_PutRequestURL ()Lkotlin/jvm/functions/Function4;
+	public final fun getFFI_SetCurrentPage ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_SetCursor ()Lkotlin/jvm/functions/Function2;
+	public final fun getFFI_SetTextFieldFocus ()Lkotlin/jvm/functions/Function4;
+	public final fun getFFI_SetTimer ()Lkotlin/jvm/functions/Function3;
+	public final fun getFFI_UploadTo ()Lkotlin/jvm/functions/Function4;
+	public final fun getRelease ()Lkotlin/jvm/functions/Function1;
+	public final fun setFFI_DisplayCaret (Lkotlin/jvm/functions/Function7;)V
+	public final fun setFFI_DoGoToAction (Lkotlin/jvm/functions/Function5;)V
+	public final fun setFFI_DoURIAction (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_DoURIActionWithKeyboardModifier (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_DownloadFromURL (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_EmailTo (Lkotlin/jvm/functions/Function7;)V
+	public final fun setFFI_ExecuteNamedAction (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_GetCurrentPage (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_GetCurrentPageIndex (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_GetLanguage (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_GetPage (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_GetPageViewRect (Lkotlin/jvm/functions/Function6;)V
+	public final fun setFFI_GetPlatform (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_GetRotation (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_GotoURL (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_Invalidate (Lkotlin/jvm/functions/Function6;)V
+	public final fun setFFI_KillTimer (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_OnChange (Lkotlin/jvm/functions/Function1;)V
+	public final fun setFFI_OnFocusChange (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_OpenFile (Lkotlin/jvm/functions/Function4;)V
+	public final fun setFFI_OutputSelectedRect (Lkotlin/jvm/functions/Function6;)V
+	public final fun setFFI_PageEvent (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_PopupMenu (Lkotlin/jvm/functions/Function6;)V
+	public final fun setFFI_PostRequestURL (Lkotlin/jvm/functions/Function7;)V
+	public final fun setFFI_PutRequestURL (Lkotlin/jvm/functions/Function4;)V
+	public final fun setFFI_SetCurrentPage (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_SetCursor (Lkotlin/jvm/functions/Function2;)V
+	public final fun setFFI_SetTextFieldFocus (Lkotlin/jvm/functions/Function4;)V
+	public final fun setFFI_SetTimer (Lkotlin/jvm/functions/Function3;)V
+	public final fun setFFI_UploadTo (Lkotlin/jvm/functions/Function4;)V
+	public final fun setRelease (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_IMAGEOBJ_METADATA {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_IMAGEOBJ_METADATA$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_IMAGEOBJ_METADATA;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getBits_per_pixel-impl (J)I
+	public static final fun getColorspace-impl (J)I
+	public static final fun getHeight-impl (J)I
+	public static final fun getHorizontal_dpi-impl (J)F
+	public static final fun getMarked_content_id-impl (J)I
+	public final fun getPointer ()J
+	public static final fun getVertical_dpi-impl (J)F
+	public static final fun getWidth-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setBits_per_pixel-impl (JI)V
+	public static final fun setColorspace-impl (JI)V
+	public static final fun setHeight-impl (JI)V
+	public static final fun setHorizontal_dpi-impl (JF)V
+	public static final fun setMarked_content_id-impl (JI)V
+	public static final fun setVertical_dpi-impl (JF)V
+	public static final fun setWidth-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_IMAGEOBJ_METADATA$Companion {
+	public final fun alloc-KQV6WL4 ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_LIBRARY_CONFIG {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_LIBRARY_CONFIG$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_LIBRARY_CONFIG;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getM_BrotliEnabled-impl (J)I
+	public static final fun getM_FontLibraryType-impl (J)I
+	public static final fun getM_RendererType-impl (J)I
+	public static final fun getM_pIsolate-impl (J)J
+	public static final fun getM_pPlatform-impl (J)J
+	public static final fun getM_pUserFontPaths-impl (J)J
+	public static final fun getM_v8EmbedderSlot-impl (J)I
+	public final fun getPointer ()J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setM_BrotliEnabled-impl (JI)V
+	public static final fun setM_FontLibraryType-impl (JI)V
+	public static final fun setM_RendererType-impl (JI)V
+	public static final fun setM_pIsolate-impl (JJ)V
+	public static final fun setM_pPlatform-impl (JJ)V
+	public static final fun setM_pUserFontPaths-impl (JJ)V
+	public static final fun setM_v8EmbedderSlot-impl (JI)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_LIBRARY_CONFIG$Companion {
+	public final fun alloc-lz97A5g ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_SYSFONTINFO {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_SYSFONTINFO$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_SYSFONTINFO;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getDeleteFont-impl (J)J
+	public static final fun getEnumFonts-impl (J)J
+	public static final fun getGetFaceName-impl (J)J
+	public static final fun getGetFont-impl (J)J
+	public static final fun getGetFontCharset-impl (J)J
+	public static final fun getGetFontData-impl (J)J
+	public static final fun getMapFont-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getRelease-impl (J)J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeDeleteFont-impl (JJ)V
+	public static final fun invokeEnumFonts-impl (JJ)V
+	public static final fun invokeGetFaceName-impl (JJJJ)J
+	public static final fun invokeGetFont-impl (JJ)J
+	public static final fun invokeGetFontCharset-impl (JJ)I
+	public static final fun invokeGetFontData-impl (JJIJJ)J
+	public static final fun invokeMapFont-impl (JIIIIJJ)J
+	public static final fun invokeRelease-impl (J)V
+	public static final fun release-impl (J)V
+	public static final fun setDeleteFont-impl (JJ)V
+	public static final fun setEnumFonts-impl (JJ)V
+	public static final fun setGetFaceName-impl (JJ)V
+	public static final fun setGetFont-impl (JJ)V
+	public static final fun setGetFontCharset-impl (JJ)V
+	public static final fun setGetFontData-impl (JJ)V
+	public static final fun setMapFont-impl (JJ)V
+	public static final fun setRelease-impl (JJ)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_SYSFONTINFO$Companion {
+	public final fun alloc-7pKoeWM ()J
+	public final fun create-nKNCtZw (Ldev/nucleusframework/pdfium/FPDF_SYSFONTINFOHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_SYSFONTINFOHandler {
+	public fun <init> ()V
+	public final fun getDeleteFont ()Lkotlin/jvm/functions/Function2;
+	public final fun getEnumFonts ()Lkotlin/jvm/functions/Function2;
+	public final fun getGetFaceName ()Lkotlin/jvm/functions/Function4;
+	public final fun getGetFont ()Lkotlin/jvm/functions/Function2;
+	public final fun getGetFontCharset ()Lkotlin/jvm/functions/Function2;
+	public final fun getGetFontData ()Lkotlin/jvm/functions/Function5;
+	public final fun getMapFont ()Lkotlin/jvm/functions/Function7;
+	public final fun getRelease ()Lkotlin/jvm/functions/Function1;
+	public final fun setDeleteFont (Lkotlin/jvm/functions/Function2;)V
+	public final fun setEnumFonts (Lkotlin/jvm/functions/Function2;)V
+	public final fun setGetFaceName (Lkotlin/jvm/functions/Function4;)V
+	public final fun setGetFont (Lkotlin/jvm/functions/Function2;)V
+	public final fun setGetFontCharset (Lkotlin/jvm/functions/Function2;)V
+	public final fun setGetFontData (Lkotlin/jvm/functions/Function5;)V
+	public final fun setMapFont (Lkotlin/jvm/functions/Function7;)V
+	public final fun setRelease (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_SYSTEMTIME {
+	public static final field Companion Ldev/nucleusframework/pdfium/FPDF_SYSTEMTIME$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FPDF_SYSTEMTIME;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getPointer ()J
+	public static final fun getWDay-impl (J)I
+	public static final fun getWDayOfWeek-impl (J)I
+	public static final fun getWHour-impl (J)I
+	public static final fun getWMilliseconds-impl (J)I
+	public static final fun getWMinute-impl (J)I
+	public static final fun getWMonth-impl (J)I
+	public static final fun getWSecond-impl (J)I
+	public static final fun getWYear-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setWDay-impl (JI)V
+	public static final fun setWDayOfWeek-impl (JI)V
+	public static final fun setWHour-impl (JI)V
+	public static final fun setWMilliseconds-impl (JI)V
+	public static final fun setWMinute-impl (JI)V
+	public static final fun setWMonth-impl (JI)V
+	public static final fun setWSecond-impl (JI)V
+	public static final fun setWYear-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FPDF_SYSTEMTIME$Companion {
+	public final fun alloc-ln2TzhE ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FS_MATRIX {
+	public static final field Companion Ldev/nucleusframework/pdfium/FS_MATRIX$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FS_MATRIX;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getA-impl (J)F
+	public static final fun getB-impl (J)F
+	public static final fun getC-impl (J)F
+	public static final fun getD-impl (J)F
+	public static final fun getE-impl (J)F
+	public static final fun getF-impl (J)F
+	public final fun getPointer ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setA-impl (JF)V
+	public static final fun setB-impl (JF)V
+	public static final fun setC-impl (JF)V
+	public static final fun setD-impl (JF)V
+	public static final fun setE-impl (JF)V
+	public static final fun setF-impl (JF)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FS_MATRIX$Companion {
+	public final fun alloc-hp21xE0 ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FS_POINTF {
+	public static final field Companion Ldev/nucleusframework/pdfium/FS_POINTF$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FS_POINTF;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getPointer ()J
+	public static final fun getX-impl (J)F
+	public static final fun getY-impl (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setX-impl (JF)V
+	public static final fun setY-impl (JF)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FS_POINTF$Companion {
+	public final fun alloc-92I_BaE ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FS_QUADPOINTSF {
+	public static final field Companion Ldev/nucleusframework/pdfium/FS_QUADPOINTSF$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FS_QUADPOINTSF;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getPointer ()J
+	public static final fun getX1-impl (J)F
+	public static final fun getX2-impl (J)F
+	public static final fun getX3-impl (J)F
+	public static final fun getX4-impl (J)F
+	public static final fun getY1-impl (J)F
+	public static final fun getY2-impl (J)F
+	public static final fun getY3-impl (J)F
+	public static final fun getY4-impl (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setX1-impl (JF)V
+	public static final fun setX2-impl (JF)V
+	public static final fun setX3-impl (JF)V
+	public static final fun setX4-impl (JF)V
+	public static final fun setY1-impl (JF)V
+	public static final fun setY2-impl (JF)V
+	public static final fun setY3-impl (JF)V
+	public static final fun setY4-impl (JF)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FS_QUADPOINTSF$Companion {
+	public final fun alloc-8_mcgZs ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FS_RECTF {
+	public static final field Companion Ldev/nucleusframework/pdfium/FS_RECTF$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FS_RECTF;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getBottom-impl (J)F
+	public static final fun getLeft-impl (J)F
+	public final fun getPointer ()J
+	public static final fun getRight-impl (J)F
+	public static final fun getTop-impl (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setBottom-impl (JF)V
+	public static final fun setLeft-impl (JF)V
+	public static final fun setRight-impl (JF)V
+	public static final fun setTop-impl (JF)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FS_RECTF$Companion {
+	public final fun alloc-iOTUs-I ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FS_SIZEF {
+	public static final field Companion Ldev/nucleusframework/pdfium/FS_SIZEF$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FS_SIZEF;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getHeight-impl (J)F
+	public final fun getPointer ()J
+	public static final fun getWidth-impl (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun setHeight-impl (JF)V
+	public static final fun setWidth-impl (JF)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FS_SIZEF$Companion {
+	public final fun alloc-Qy1q82U ()J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FX_DOWNLOADHINTS {
+	public static final field Companion Ldev/nucleusframework/pdfium/FX_DOWNLOADHINTS$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FX_DOWNLOADHINTS;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getAddSegment-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeAddSegment-impl (JJJ)V
+	public static final fun release-impl (J)V
+	public static final fun setAddSegment-impl (JJ)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FX_DOWNLOADHINTS$Companion {
+	public final fun alloc-dv-PVB4 ()J
+	public final fun create-nxHC3z4 (Ldev/nucleusframework/pdfium/FX_DOWNLOADHINTSHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FX_DOWNLOADHINTSHandler {
+	public fun <init> ()V
+	public final fun getAddSegment ()Lkotlin/jvm/functions/Function3;
+	public final fun setAddSegment (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/nucleusframework/pdfium/FX_FILEAVAIL {
+	public static final field Companion Ldev/nucleusframework/pdfium/FX_FILEAVAIL$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/FX_FILEAVAIL;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getIsDataAvail-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeIsDataAvail-impl (JJJ)I
+	public static final fun release-impl (J)V
+	public static final fun setIsDataAvail-impl (JJ)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/FX_FILEAVAIL$Companion {
+	public final fun alloc-tMVoQZA ()J
+	public final fun create-4y4MDCc (Ldev/nucleusframework/pdfium/FX_FILEAVAILHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/FX_FILEAVAILHandler {
+	public fun <init> ()V
+	public final fun getIsDataAvail ()Lkotlin/jvm/functions/Function3;
+	public final fun setIsDataAvail (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/nucleusframework/pdfium/IFSDK_PAUSE {
+	public static final field Companion Ldev/nucleusframework/pdfium/IFSDK_PAUSE$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/IFSDK_PAUSE;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getNeedToPauseNow-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getUser-impl (J)J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeNeedToPauseNow-impl (J)I
+	public static final fun release-impl (J)V
+	public static final fun setNeedToPauseNow-impl (JJ)V
+	public static final fun setUser-impl (JJ)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/IFSDK_PAUSE$Companion {
+	public final fun alloc-zmAofn4 ()J
+	public final fun create-dsB-PdY (Ldev/nucleusframework/pdfium/IFSDK_PAUSEHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/IFSDK_PAUSEHandler {
+	public fun <init> ()V
+	public final fun getNeedToPauseNow ()Lkotlin/jvm/functions/Function1;
+	public final fun setNeedToPauseNow (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/nucleusframework/pdfium/IPDF_JSPLATFORM {
+	public static final field Companion Ldev/nucleusframework/pdfium/IPDF_JSPLATFORM$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/IPDF_JSPLATFORM;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getApp_alert-impl (J)J
+	public static final fun getApp_beep-impl (J)J
+	public static final fun getApp_response-impl (J)J
+	public static final fun getDoc_getFilePath-impl (J)J
+	public static final fun getDoc_gotoPage-impl (J)J
+	public static final fun getDoc_mail-impl (J)J
+	public static final fun getDoc_print-impl (J)J
+	public static final fun getDoc_submitForm-impl (J)J
+	public static final fun getField_browse-impl (J)J
+	public static final fun getM_isolate-impl (J)J
+	public static final fun getM_pFormfillinfo-impl (J)J
+	public static final fun getM_v8EmbedderSlot-impl (J)I
+	public final fun getPointer ()J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeDoc_getFilePath-impl (JJI)I
+	public static final fun invokeDoc_gotoPage-impl (JI)V
+	public static final fun invokeDoc_mail-impl (JJIIJJJJJ)V
+	public static final fun invokeDoc_print-impl (JIIIIIIII)V
+	public static final fun invokeDoc_submitForm-impl (JJIJ)V
+	public static final fun invokeField_browse-impl (JJI)I
+	public static final fun invokeapp_alert-impl (JJJII)I
+	public static final fun invokeapp_beep-impl (JI)V
+	public static final fun invokeapp_response-impl (JJJJJIJI)I
+	public static final fun release-impl (J)V
+	public static final fun setApp_alert-impl (JJ)V
+	public static final fun setApp_beep-impl (JJ)V
+	public static final fun setApp_response-impl (JJ)V
+	public static final fun setDoc_getFilePath-impl (JJ)V
+	public static final fun setDoc_gotoPage-impl (JJ)V
+	public static final fun setDoc_mail-impl (JJ)V
+	public static final fun setDoc_print-impl (JJ)V
+	public static final fun setDoc_submitForm-impl (JJ)V
+	public static final fun setField_browse-impl (JJ)V
+	public static final fun setM_isolate-impl (JJ)V
+	public static final fun setM_pFormfillinfo-impl (JJ)V
+	public static final fun setM_v8EmbedderSlot-impl (JI)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/IPDF_JSPLATFORM$Companion {
+	public final fun alloc-0E7iNsA ()J
+	public final fun create-9RVuY-8 (Ldev/nucleusframework/pdfium/IPDF_JSPLATFORMHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/IPDF_JSPLATFORMHandler {
+	public fun <init> ()V
+	public final fun getApp_alert ()Lkotlin/jvm/functions/Function5;
+	public final fun getApp_beep ()Lkotlin/jvm/functions/Function2;
+	public final fun getApp_response ()Lkotlin/jvm/functions/Function8;
+	public final fun getDoc_getFilePath ()Lkotlin/jvm/functions/Function3;
+	public final fun getDoc_gotoPage ()Lkotlin/jvm/functions/Function2;
+	public final fun getDoc_mail ()Lkotlin/jvm/functions/Function9;
+	public final fun getDoc_print ()Lkotlin/jvm/functions/Function9;
+	public final fun getDoc_submitForm ()Lkotlin/jvm/functions/Function4;
+	public final fun getField_browse ()Lkotlin/jvm/functions/Function3;
+	public final fun setApp_alert (Lkotlin/jvm/functions/Function5;)V
+	public final fun setApp_beep (Lkotlin/jvm/functions/Function2;)V
+	public final fun setApp_response (Lkotlin/jvm/functions/Function8;)V
+	public final fun setDoc_getFilePath (Lkotlin/jvm/functions/Function3;)V
+	public final fun setDoc_gotoPage (Lkotlin/jvm/functions/Function2;)V
+	public final fun setDoc_mail (Lkotlin/jvm/functions/Function9;)V
+	public final fun setDoc_print (Lkotlin/jvm/functions/Function9;)V
+	public final fun setDoc_submitForm (Lkotlin/jvm/functions/Function4;)V
+	public final fun setField_browse (Lkotlin/jvm/functions/Function3;)V
+}
+
+public final class dev/nucleusframework/pdfium/PdfiumCallbacks {
+	public static final field INSTANCE Ldev/nucleusframework/pdfium/PdfiumCallbacks;
+	public final fun getOnError ()Lkotlin/jvm/functions/Function1;
+	public final fun getRegisteredCount ()I
+	public final fun setOnError (Lkotlin/jvm/functions/Function1;)V
+}
+
 public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FLATTEN_FAIL I
 	public static final field FLATTEN_NOTHINGTODO I
@@ -34,7 +930,16 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FPDF_ANNOT_CARET I
 	public static final field FPDF_ANNOT_CIRCLE I
 	public static final field FPDF_ANNOT_FILEATTACHMENT I
+	public static final field FPDF_ANNOT_FLAG_HIDDEN I
+	public static final field FPDF_ANNOT_FLAG_INVISIBLE I
+	public static final field FPDF_ANNOT_FLAG_LOCKED I
 	public static final field FPDF_ANNOT_FLAG_NONE I
+	public static final field FPDF_ANNOT_FLAG_NOROTATE I
+	public static final field FPDF_ANNOT_FLAG_NOVIEW I
+	public static final field FPDF_ANNOT_FLAG_NOZOOM I
+	public static final field FPDF_ANNOT_FLAG_PRINT I
+	public static final field FPDF_ANNOT_FLAG_READONLY I
+	public static final field FPDF_ANNOT_FLAG_TOGGLENOVIEW I
 	public static final field FPDF_ANNOT_FREETEXT I
 	public static final field FPDF_ANNOT_HIGHLIGHT I
 	public static final field FPDF_ANNOT_INK I
@@ -107,8 +1012,17 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FPDF_FORMFIELD_XFA_PUSHBUTTON I
 	public static final field FPDF_FORMFIELD_XFA_SIGNATURE I
 	public static final field FPDF_FORMFIELD_XFA_TEXTFIELD I
+	public static final field FPDF_FORMFLAG_CHOICE_COMBO I
+	public static final field FPDF_FORMFLAG_CHOICE_EDIT I
+	public static final field FPDF_FORMFLAG_CHOICE_MULTI_SELECT I
+	public static final field FPDF_FORMFLAG_NOEXPORT I
 	public static final field FPDF_FORMFLAG_NONE I
+	public static final field FPDF_FORMFLAG_READONLY I
+	public static final field FPDF_FORMFLAG_REQUIRED I
+	public static final field FPDF_FORMFLAG_TEXT_MULTILINE I
+	public static final field FPDF_FORMFLAG_TEXT_PASSWORD I
 	public static final field FPDF_GRAYSCALE I
+	public static final field FPDF_INCREMENTAL I
 	public static final field FPDF_LCD_TEXT I
 	public static final field FPDF_LINECAP_BUTT I
 	public static final field FPDF_LINECAP_PROJECTING_SQUARE I
@@ -119,6 +1033,7 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FPDF_MATCHCASE I
 	public static final field FPDF_MATCHWHOLEWORD I
 	public static final field FPDF_NO_CATCH I
+	public static final field FPDF_NO_INCREMENTAL I
 	public static final field FPDF_NO_NATIVETEXT I
 	public static final field FPDF_OBJECT_ARRAY I
 	public static final field FPDF_OBJECT_BOOLEAN I
@@ -147,6 +1062,7 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FPDF_PRINTMODE_POSTSCRIPT3_TYPE42 I
 	public static final field FPDF_PRINTMODE_POSTSCRIPT3_TYPE42_PASSTHROUGH I
 	public static final field FPDF_PRINTMODE_TEXTONLY I
+	public static final field FPDF_REMOVE_SECURITY I
 	public static final field FPDF_REMOVE_SECURITY_DEPRECATED I
 	public static final field FPDF_RENDER_DONE I
 	public static final field FPDF_RENDER_FAILED I
@@ -162,6 +1078,7 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FPDF_SEGMENT_LINETO I
 	public static final field FPDF_SEGMENT_MOVETO I
 	public static final field FPDF_SEGMENT_UNKNOWN I
+	public static final field FPDF_SUBSET_NEW_FONTS I
 	public static final field FPDF_UNSP_ANNOT_3DANNOT I
 	public static final field FPDF_UNSP_ANNOT_ATTACHMENT I
 	public static final field FPDF_UNSP_ANNOT_MOVIE I
@@ -199,6 +1116,9 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field FXFONT_CYRILLIC_CHARSET I
 	public static final field FXFONT_DEFAULT_CHARSET I
 	public static final field FXFONT_EASTERNEUROPEAN_CHARSET I
+	public static final field FXFONT_FF_FIXEDPITCH I
+	public static final field FXFONT_FF_ROMAN I
+	public static final field FXFONT_FF_SCRIPT I
 	public static final field FXFONT_FW_BOLD I
 	public static final field FXFONT_FW_NORMAL I
 	public static final field FXFONT_GB2312_CHARSET I
@@ -259,6 +1179,21 @@ public final class dev/nucleusframework/pdfium/PdfiumConstantsKt {
 	public static final field PDF_LINEARIZATION_UNKNOWN I
 	public static final field PDF_LINEARIZED I
 	public static final field PDF_NOT_LINEARIZED I
+}
+
+public final class dev/nucleusframework/pdfium/PdfiumFieldKind : java/lang/Enum {
+	public static final field CLONG Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field F32 Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field F64 Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field I16 Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field I32 Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field I64 Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field I8 Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field PTR Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static final field SIZE Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/pdfium/PdfiumFieldKind;
+	public static fun values ()[Ldev/nucleusframework/pdfium/PdfiumFieldKind;
 }
 
 public final class dev/nucleusframework/pdfium/PdfiumJni {
@@ -738,22 +1673,89 @@ public final class dev/nucleusframework/pdfium/PdfiumMemory {
 	public final fun alloc (I)J
 	public final fun fill (JII)V
 	public final fun free (J)V
+	public final fun getByte (J)B
+	public final fun getCLongSize ()I
 	public final fun getDouble (J)D
 	public final fun getFloat (J)F
 	public final fun getInt (J)I
+	public final fun getLong (J)J
 	public final fun getPointer (J)J
 	public final fun getPointerSize ()I
+	public final fun getShort (J)S
 	public final fun read (J[BII)V
 	public static synthetic fun read$default (Ldev/nucleusframework/pdfium/PdfiumMemory;J[BIIILjava/lang/Object;)V
+	public final fun setByte (JB)V
+	public final fun setDouble (JD)V
+	public final fun setFloat (JF)V
 	public final fun setInt (JI)V
+	public final fun setLong (JJ)V
+	public final fun setShort (JS)V
 	public final fun write (J[BII)V
 	public static synthetic fun write$default (Ldev/nucleusframework/pdfium/PdfiumMemory;J[BIIILjava/lang/Object;)V
 }
 
 public final class dev/nucleusframework/pdfium/PdfiumMemoryKt {
+	public static final fun allocUtf16 (Ldev/nucleusframework/pdfium/PdfiumMemory;Ljava/lang/String;)J
 	public static final fun allocUtf8 (Ldev/nucleusframework/pdfium/PdfiumMemory;Ljava/lang/String;)J
+	public static final fun getCLong (Ldev/nucleusframework/pdfium/PdfiumMemory;J)J
+	public static final fun getSize (Ldev/nucleusframework/pdfium/PdfiumMemory;J)J
 	public static final fun readBytes (Ldev/nucleusframework/pdfium/PdfiumMemory;JI)[B
+	public static final fun readCString (Ldev/nucleusframework/pdfium/PdfiumMemory;JI)Ljava/lang/String;
+	public static synthetic fun readCString$default (Ldev/nucleusframework/pdfium/PdfiumMemory;JIILjava/lang/Object;)Ljava/lang/String;
 	public static final fun readUtf16 (Ldev/nucleusframework/pdfium/PdfiumMemory;JI)Ljava/lang/String;
+	public static final fun readWideString (Ldev/nucleusframework/pdfium/PdfiumMemory;JI)Ljava/lang/String;
+	public static synthetic fun readWideString$default (Ldev/nucleusframework/pdfium/PdfiumMemory;JIILjava/lang/Object;)Ljava/lang/String;
+	public static final fun setCLong (Ldev/nucleusframework/pdfium/PdfiumMemory;JJ)V
+	public static final fun setPointer (Ldev/nucleusframework/pdfium/PdfiumMemory;JJ)V
+	public static final fun setSize (Ldev/nucleusframework/pdfium/PdfiumMemory;JJ)V
 	public static final fun withAlloc (Ldev/nucleusframework/pdfium/PdfiumMemory;ILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/pdfium/PdfiumStructLayout {
+	public static final field Companion Ldev/nucleusframework/pdfium/PdfiumStructLayout$Companion;
+	public fun <init> ([Ldev/nucleusframework/pdfium/PdfiumFieldKind;)V
+	public final fun getSize ()I
+	public final fun offset (I)I
+}
+
+public final class dev/nucleusframework/pdfium/PdfiumStructLayout$Companion {
+	public final fun allocate (I)J
+}
+
+public final class dev/nucleusframework/pdfium/PdfiumStructsKt {
+	public static final fun invokeTimerCallback (JI)V
+}
+
+public final class dev/nucleusframework/pdfium/UNSUPPORT_INFO {
+	public static final field Companion Ldev/nucleusframework/pdfium/UNSUPPORT_INFO$Companion;
+	public static final synthetic fun box-impl (J)Ldev/nucleusframework/pdfium/UNSUPPORT_INFO;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getFSDK_UnSupport_Handler-impl (J)J
+	public final fun getPointer ()J
+	public static final fun getVersion-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun invokeFSDK_UnSupport_Handler-impl (JI)V
+	public static final fun release-impl (J)V
+	public static final fun setFSDK_UnSupport_Handler-impl (JJ)V
+	public static final fun setVersion-impl (JI)V
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class dev/nucleusframework/pdfium/UNSUPPORT_INFO$Companion {
+	public final fun alloc-r4RT2MA ()J
+	public final fun create-4GLaaoA (Ldev/nucleusframework/pdfium/UNSUPPORT_INFOHandler;)J
+	public final fun getSIZE ()I
+}
+
+public final class dev/nucleusframework/pdfium/UNSUPPORT_INFOHandler {
+	public fun <init> ()V
+	public final fun getFSDK_UnSupport_Handler ()Lkotlin/jvm/functions/Function2;
+	public final fun setFSDK_UnSupport_Handler (Lkotlin/jvm/functions/Function2;)V
 }
 

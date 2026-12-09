@@ -2,6 +2,7 @@ package dev.nucleusframework.darkmodedetector.mac
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.darkmodedetector.debugln
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
@@ -24,6 +25,7 @@ internal object NativeDarkModeBridge {
     external fun nativeStopObserving()
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onThemeChanged(isDark: Boolean) {
         debugln(TAG) { "Theme change detected via JNI. Dark mode: $isDark" }
         listeners.forEach { it.accept(isDark) }

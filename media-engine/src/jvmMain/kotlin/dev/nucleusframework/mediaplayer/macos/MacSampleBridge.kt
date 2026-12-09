@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.macos
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -10,6 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
  * Renderers are ids allocated here; decoded frames come back from VideoToolbox's threads.
  */
 @Suppress("TooManyFunctions", "LongParameterList") // one per native entry point and callback
+@NativeImageAccess(jni = true, members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal object MacSampleBridge {
     private val renderers = ConcurrentHashMap<Long, MacSampleRenderer>()
     private val nextId = AtomicLong(1)

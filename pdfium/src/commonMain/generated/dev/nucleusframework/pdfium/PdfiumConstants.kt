@@ -93,6 +93,33 @@ public const val FPDF_ANNOT_REDACT: Int = 28
 /** `FPDF_ANNOT_FLAG_NONE` (fpdf_annot.h). */
 public const val FPDF_ANNOT_FLAG_NONE: Int = 0
 
+/** `FPDF_ANNOT_FLAG_INVISIBLE` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_INVISIBLE: Int = 0x1
+
+/** `FPDF_ANNOT_FLAG_HIDDEN` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_HIDDEN: Int = 0x2
+
+/** `FPDF_ANNOT_FLAG_PRINT` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_PRINT: Int = 0x4
+
+/** `FPDF_ANNOT_FLAG_NOZOOM` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_NOZOOM: Int = 0x8
+
+/** `FPDF_ANNOT_FLAG_NOROTATE` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_NOROTATE: Int = 0x10
+
+/** `FPDF_ANNOT_FLAG_NOVIEW` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_NOVIEW: Int = 0x20
+
+/** `FPDF_ANNOT_FLAG_READONLY` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_READONLY: Int = 0x40
+
+/** `FPDF_ANNOT_FLAG_LOCKED` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_LOCKED: Int = 0x80
+
+/** `FPDF_ANNOT_FLAG_TOGGLENOVIEW` (fpdf_annot.h). */
+public const val FPDF_ANNOT_FLAG_TOGGLENOVIEW: Int = 0x100
+
 /** `FPDF_ANNOT_APPEARANCEMODE_NORMAL` (fpdf_annot.h). */
 public const val FPDF_ANNOT_APPEARANCEMODE_NORMAL: Int = 0
 
@@ -107,6 +134,30 @@ public const val FPDF_ANNOT_APPEARANCEMODE_COUNT: Int = 3
 
 /** `FPDF_FORMFLAG_NONE` (fpdf_annot.h). */
 public const val FPDF_FORMFLAG_NONE: Int = 0
+
+/** `FPDF_FORMFLAG_READONLY` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_READONLY: Int = 0x1
+
+/** `FPDF_FORMFLAG_REQUIRED` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_REQUIRED: Int = 0x2
+
+/** `FPDF_FORMFLAG_NOEXPORT` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_NOEXPORT: Int = 0x4
+
+/** `FPDF_FORMFLAG_TEXT_MULTILINE` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_TEXT_MULTILINE: Int = 0x1000
+
+/** `FPDF_FORMFLAG_TEXT_PASSWORD` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_TEXT_PASSWORD: Int = 0x2000
+
+/** `FPDF_FORMFLAG_CHOICE_COMBO` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_CHOICE_COMBO: Int = 0x20000
+
+/** `FPDF_FORMFLAG_CHOICE_EDIT` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_CHOICE_EDIT: Int = 0x40000
+
+/** `FPDF_FORMFLAG_CHOICE_MULTI_SELECT` (fpdf_annot.h). */
+public const val FPDF_FORMFLAG_CHOICE_MULTI_SELECT: Int = 0x200000
 
 /** `FPDF_ANNOT_AACTION_KEY_STROKE` (fpdf_annot.h). */
 public const val FPDF_ANNOT_AACTION_KEY_STROKE: Int = 12
@@ -603,8 +654,20 @@ public const val FPDF_RENDER_DONE: Int = 2
 /** `FPDF_RENDER_FAILED` (fpdf_progressive.h). */
 public const val FPDF_RENDER_FAILED: Int = 3
 
+/** `FPDF_INCREMENTAL` (fpdf_save.h). */
+public const val FPDF_INCREMENTAL: Int = 0x1
+
+/** `FPDF_NO_INCREMENTAL` (fpdf_save.h). */
+public const val FPDF_NO_INCREMENTAL: Int = 0x2
+
 /** `FPDF_REMOVE_SECURITY_DEPRECATED` (fpdf_save.h). */
 public const val FPDF_REMOVE_SECURITY_DEPRECATED: Int = 3
+
+/** `FPDF_REMOVE_SECURITY` (fpdf_save.h). */
+public const val FPDF_REMOVE_SECURITY: Int = 0x4
+
+/** `FPDF_SUBSET_NEW_FONTS` (fpdf_save.h). */
+public const val FPDF_SUBSET_NEW_FONTS: Int = 0x8
 
 /** `FXFONT_ANSI_CHARSET` (fpdf_sysfontinfo.h). */
 public const val FXFONT_ANSI_CHARSET: Int = 0
@@ -647,6 +710,15 @@ public const val FXFONT_THAI_CHARSET: Int = 222
 
 /** `FXFONT_EASTERNEUROPEAN_CHARSET` (fpdf_sysfontinfo.h). */
 public const val FXFONT_EASTERNEUROPEAN_CHARSET: Int = 238
+
+/** `FXFONT_FF_FIXEDPITCH` (fpdf_sysfontinfo.h). */
+public const val FXFONT_FF_FIXEDPITCH: Int = 0x1
+
+/** `FXFONT_FF_ROMAN` (fpdf_sysfontinfo.h). */
+public const val FXFONT_FF_ROMAN: Int = 0x10
+
+/** `FXFONT_FF_SCRIPT` (fpdf_sysfontinfo.h). */
+public const val FXFONT_FF_SCRIPT: Int = 0x40
 
 /** `FXFONT_FW_NORMAL` (fpdf_sysfontinfo.h). */
 public const val FXFONT_FW_NORMAL: Int = 400

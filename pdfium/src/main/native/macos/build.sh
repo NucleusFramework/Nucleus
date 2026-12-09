@@ -9,6 +9,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SHARED="$SCRIPT_DIR/../shared"
+NATIVE_COMMON="$SCRIPT_DIR/../../../../../native-common"
 OUTPUT_DIR="${NATIVE_LIBS_OUTPUT_DIR:-$SCRIPT_DIR/../../resources/nucleus/native}"
 
 if [ -z "${JAVA_HOME:-}" ]; then
@@ -35,9 +36,9 @@ build_arch() {
     clang -arch "$arch" -dynamiclib -std=c11 -O2 -fvisibility=hidden \
         -Wall -Wextra -Wno-unused-parameter \
         -mmacosx-version-min=13.0 \
-        -I"$SHARED" -I"$pdfium/include" \
+        -I"$SHARED" -I"$NATIVE_COMMON" -I"$pdfium/include" \
         -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" \
-        "$SHARED/pdfium_jni_generated.c" "$SHARED/pdfium_jni.c" \
+        "$SHARED/pdfium_jni_generated.c" "$SHARED/pdfium_jni.c" "$SHARED/pdfium_callbacks_generated.c" \
         -L"$out_dir" -lpdfium \
         -Wl,-dead_strip \
         -install_name @rpath/libnucleus_pdfium.dylib \

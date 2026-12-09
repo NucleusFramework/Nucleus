@@ -1,6 +1,7 @@
 package dev.nucleusframework.window
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
@@ -14,6 +15,7 @@ internal object NativeLayoutDirectionBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeIsRTL(): Boolean
 
     /**
@@ -22,6 +24,7 @@ internal object NativeLayoutDirectionBridge {
      * or `null` if the schema is unavailable (non-GNOME desktop).
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeGetButtonLayout(): String?
 
     @JvmStatic
@@ -34,6 +37,7 @@ internal object NativeLayoutDirectionBridge {
      * Called from native code when the button-layout GSettings value changes.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onButtonLayoutChanged(layout: String) {
         buttonLayoutListeners.forEach { it.accept(layout) }
     }

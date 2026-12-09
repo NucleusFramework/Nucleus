@@ -1,6 +1,8 @@
 package dev.nucleusframework.mediaplayer.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -13,6 +15,7 @@ private val logger = TaggedLogger("LinuxMediaBridge")
  * through the static methods from each session's bus thread and GStreamer's streaming threads.
  */
 @Suppress("TooManyFunctions") // one per native entry point and callback
+@NativeImageAccess(jni = true, members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal object LinuxMediaBridge {
     val isLoaded: Boolean =
         try {

@@ -1,6 +1,7 @@
 package dev.nucleusframework.scheduler.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_scheduler"
 
@@ -30,6 +31,7 @@ internal object MacOSLaunchdSchedulerJni {
      * @param calendarDays   array of weekdays for day-range patterns, or null
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeWritePlist(
         plistPath: String,
         label: String,
@@ -45,19 +47,23 @@ internal object MacOSLaunchdSchedulerJni {
     // -- launchctl load/unload (NSTask, still subprocess) ---------------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeLaunchctlLoad(plistPath: String): String?
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeLaunchctlUnload(plistPath: String): String?
 
     // -- Job state query (SMJobCopyDictionary, no subprocess) -----------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeIsJobLoaded(jobLabel: String): Boolean
 
     // -- File management ------------------------------------------------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeDeleteFile(path: String): Boolean
 
     // -- Next fire time computation (NSCalendar) ------------------------------
@@ -68,6 +74,7 @@ internal object MacOSLaunchdSchedulerJni {
      * @return epoch milliseconds, or 0 if unknown
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeComputeNextFireTime(
         intervalSeconds: Int,
         calendarDay: Int,
@@ -83,6 +90,7 @@ internal object MacOSLaunchdSchedulerJni {
      * via dispatch_after. The plist persists on disk even if the app crashes.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeScheduleRetry(
         plistPath: String,
         label: String,

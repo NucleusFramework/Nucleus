@@ -16,6 +16,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(libs.compose.foundation)
     testImplementation(kotlin("test"))
@@ -26,6 +27,7 @@ dependencies {
 // ---------- Native JNI builds ----------
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_layout_direction")
     windows("nucleus_layout_direction")
     linux("nucleus_layout_direction")

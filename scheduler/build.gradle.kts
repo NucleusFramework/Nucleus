@@ -15,6 +15,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(project(":system-info"))
     api(libs.kotlinx.serialization.json)
@@ -34,6 +35,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     windows("nucleus_scheduler")
     macos("nucleus_scheduler")
     linux("nucleus_scheduler_linux")

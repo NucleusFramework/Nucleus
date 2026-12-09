@@ -1,6 +1,7 @@
 package dev.nucleusframework.screencapture.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.screencapture.CaptureRegion
 import dev.nucleusframework.screencapture.CaptureWindow
 
@@ -11,6 +12,7 @@ import dev.nucleusframework.screencapture.CaptureWindow
  * and fill `result` with `[status, width, height]`; `message[0]` receives a diagnostic on
  * failure. Status codes are the `STATUS_*` constants.
  */
+@NativeImageAccess(jni = true)
 internal object NativeScreenCapture {
     const val STATUS_OK = 0
     const val STATUS_UNSUPPORTED = 1
@@ -100,6 +102,7 @@ internal class DisplayCollector {
     val displays = mutableListOf<RawDisplay>()
 
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun add(
         id: String,
         name: String,
@@ -123,6 +126,7 @@ internal class WindowCollector {
     // Titles arrive as UTF-8 bytes: JNI's NewStringUTF takes modified UTF-8, which an emoji
     // in a title is not, and X11 titles are not always valid UTF-8 at all.
     @Suppress("LongParameterList")
+    @NativeImageAccess(jni = true)
     fun add(
         id: Long,
         title: ByteArray,

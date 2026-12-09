@@ -1,6 +1,7 @@
 package dev.nucleusframework.nativeproxy.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.nativeproxy.errorln
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -15,6 +16,7 @@ private const val LIBRARY_NAME = "nucleus_proxy"
  * Every entry point degrades to a neutral value when the native library could
  * not be loaded, so callers never have to guard the load state themselves.
  */
+@NativeImageAccess(jni = true)
 internal object MacOsProxyBridge {
     /** Index of the WinInet-style proxy string in the [nativeGetProxyConfig] result. */
     const val INDEX_PROXY = 0

@@ -1,6 +1,7 @@
 package dev.nucleusframework.media.control.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_media_control_macos"
 
@@ -27,12 +28,14 @@ internal object NativeMacOsBridge {
     // ---- Native methods ------------------------------------------------
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeConfigure(
         dbusName: String,
         displayName: String,
     )
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeSetMetadata(
         title: String?,
         artist: String?,
@@ -42,18 +45,22 @@ internal object NativeMacOsBridge {
     )
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeSetPlaybackState(
         status: Int,
         positionMs: Long,
     )
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeSetVolume(volume: Double)
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeStartListening(): Boolean
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     external fun nativeStopListening()
 
     // ---- Callback from native -------------------------------------------
@@ -61,6 +68,7 @@ internal object NativeMacOsBridge {
     // dispatching to the UI thread if needed.
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMediaControlEvent(eventJson: String) {
         userCallback?.invoke(eventJson)
     }

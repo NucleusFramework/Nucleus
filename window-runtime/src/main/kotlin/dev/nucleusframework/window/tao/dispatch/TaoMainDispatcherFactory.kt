@@ -1,5 +1,7 @@
 package dev.nucleusframework.window.tao.dispatch
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.internal.MainDispatcherFactory
@@ -33,6 +35,7 @@ import kotlinx.coroutines.internal.MainDispatcherFactory
 private const val LOAD_PRIORITY = 100
 
 @OptIn(InternalCoroutinesApi::class)
+@NativeImageAccess(members = [Member.CONSTRUCTORS])
 internal class TaoMainDispatcherFactory : MainDispatcherFactory {
     override val loadPriority: Int = LOAD_PRIORITY
 

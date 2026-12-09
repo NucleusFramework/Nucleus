@@ -16,6 +16,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(project(":sf-symbols"))
     api(libs.compose.desktop.common)
@@ -34,6 +35,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_menu_macos")
 }
 

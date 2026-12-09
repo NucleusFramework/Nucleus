@@ -5,6 +5,7 @@ import dev.nucleusframework.core.runtime.NucleusUiThread
 import dev.nucleusframework.globalhotkey.HotKeyEvent
 import dev.nucleusframework.globalhotkey.HotKeyEventListener
 import dev.nucleusframework.globalhotkey.HotKeyState
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -54,6 +55,7 @@ internal object NativeWindowsHotKeyBridge {
 
     // Called from native code when a hotkey fires
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onHotKey(
         id: Long,
         keyCode: Int,

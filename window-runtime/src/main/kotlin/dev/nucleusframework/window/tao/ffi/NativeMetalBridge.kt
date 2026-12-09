@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.render.MetalFrame
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +57,7 @@ internal object NativeMetalBridge {
     // Called from native (macOS main thread) when the menu bar offset
     // changes. MutableStateFlow.value is thread-safe.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onMenuBarOffsetChanged(
         nsViewPtr: Long,
         offset: Float,
@@ -94,6 +96,7 @@ internal object NativeMetalBridge {
      * the frame has to be presented before this returns.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onFullscreenPrepare(
         nsViewPtr: Long,
         widthPx: Int,
@@ -131,6 +134,7 @@ internal object NativeMetalBridge {
      * own dispatch, so that step keeps the `Resized` event path.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onWindowResized(
         nsViewPtr: Long,
         widthPx: Int,
@@ -178,6 +182,7 @@ internal object NativeMetalBridge {
     /** Called from native `windowDidChangeOcclusionState:` on the AppKit main thread. */
     @JvmStatic
     @Suppress("unused") // called from JNI
+    @NativeImageAccess(jni = true)
     fun onOcclusionChanged(
         nsViewPtr: Long,
         visible: Boolean,

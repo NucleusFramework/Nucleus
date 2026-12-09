@@ -1,8 +1,0 @@
-{
-  "reflection": [
-    {
-      "type": "dev.nucleusframework.securestorage.NativeSecureStorageBridge",
-      "jniAccessible": true
-    }
-  ]
-}

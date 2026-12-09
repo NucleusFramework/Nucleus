@@ -1,6 +1,7 @@
 package dev.nucleusframework.location
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -88,6 +89,7 @@ internal object NativeLocationBridge {
     /** Called from native code; `NaN` marks a value the platform did not report. */
     @Suppress("LongParameterList")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onLocation(
         sessionId: Long,
         latitude: Double,
@@ -118,6 +120,7 @@ internal object NativeLocationBridge {
 
     /** Called from native code. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onError(
         sessionId: Long,
         kind: Int,
@@ -129,6 +132,7 @@ internal object NativeLocationBridge {
 
     /** Called from native code. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAuthorization(
         requestId: Long,
         status: Int,

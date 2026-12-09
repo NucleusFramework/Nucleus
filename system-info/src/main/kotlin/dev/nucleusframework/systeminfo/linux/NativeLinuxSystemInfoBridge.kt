@@ -1,6 +1,7 @@
 package dev.nucleusframework.systeminfo.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.systeminfo.connectivityInfoOf
 import dev.nucleusframework.systeminfo.powerEventOf
 import dev.nucleusframework.systeminfo.powerStateOf
@@ -295,6 +296,7 @@ internal object NativeLinuxSystemInfoBridge {
 
     // Called from the native monitor thread on every connectivity change.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onConnectivityChanged(
         available: Boolean,
         metered: Int,
@@ -323,6 +325,7 @@ internal object NativeLinuxSystemInfoBridge {
 
     // Called from the native power monitor thread on every state change.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerState(
         generation: Long,
         values: IntArray,
@@ -332,6 +335,7 @@ internal object NativeLinuxSystemInfoBridge {
 
     // Called from the native power monitor thread for the events that run no handler.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerEvent(
         generation: Long,
         kind: Int,
@@ -343,6 +347,7 @@ internal object NativeLinuxSystemInfoBridge {
     // Called from the native power monitor thread before the machine sleeps; the delay lock is
     // released when this returns.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerSuspending(
         generation: Long,
         budgetMs: Long,
@@ -353,6 +358,7 @@ internal object NativeLinuxSystemInfoBridge {
     // Called from the native power monitor thread before the session ends; the delay lock (or the
     // portal's logout query) is released when this returns.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerShuttingDown(
         generation: Long,
         budgetMs: Long,
@@ -362,6 +368,7 @@ internal object NativeLinuxSystemInfoBridge {
 
     // Called from the native monitor thread whenever the mount table changed.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onDisksChanged() {
         LinuxSystemInfo.diskMonitor.onChanged()
     }

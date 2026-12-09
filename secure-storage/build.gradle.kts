@@ -77,6 +77,7 @@ kotlin {
             // Code both JVMs share (java.io only): the crash-safe secret file writer.
             kotlin.srcDir("src/jvmShared/kotlin")
             dependencies {
+                compileOnly(project(":graalvm-annotations"))
                 implementation(project(":core-runtime"))
                 implementation(libs.cryptography.provider.jdk)
             }
@@ -113,6 +114,7 @@ tasks.named<Test>("jvmTest") {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_secure_storage", "Compiles the Rust keyring bridge into macOS dylibs (arm64 + x64)")
     linux("nucleus_secure_storage", "Compiles the Rust keyring bridge into the host Linux shared library")
     windows("nucleus_secure_storage", "Compiles the Rust keyring bridge into Windows DLLs (x64 + ARM64)")

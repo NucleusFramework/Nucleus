@@ -50,6 +50,7 @@ kotlin {
         jvmMain {
             resources.srcDir("src/main/resources")
             dependencies {
+                compileOnly(project(":graalvm-annotations"))
                 implementation(project(":core-runtime"))
             }
         }
@@ -60,6 +61,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_authentication", "Compiles the Rust authentication bridge into macOS dylibs (arm64 + x64)")
     linux("nucleus_authentication", "Compiles the Rust authentication bridge into the host Linux shared library")
     windows("nucleus_authentication", "Compiles the Rust authentication bridge into Windows DLLs (x64 + ARM64)")

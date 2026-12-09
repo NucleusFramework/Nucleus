@@ -1,6 +1,7 @@
 package dev.nucleusframework.tray.internal.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to `libnucleus_tray.dylib` (`nucleus_tray_macos.m`).
@@ -9,6 +10,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * side applies published states there, newest first. A handle from [nativeCreateTray] stays valid
  * until [nativeDispose].
  */
+@NativeImageAccess(jni = true)
 internal object MacNativeBridge {
     private val loaded = NativeLibraryLoader.load("nucleus_tray", MacNativeBridge::class.java)
     val isLoaded: Boolean get() = loaded
@@ -90,6 +92,7 @@ internal object MacNativeBridge {
 
     /** Menu-bar appearance changes, called on the AppKit main thread. */
     interface ThemeChangeCallback {
+        @NativeImageAccess(jni = true)
         fun onThemeChanged(isDark: Int)
     }
 }

@@ -1,6 +1,8 @@
 package dev.nucleusframework.webview.web.linux
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.permission.WebPermissionRequest
 import dev.nucleusframework.webview.permission.WebPermissionResource
 import dev.nucleusframework.webview.util.KLogger
@@ -22,6 +24,7 @@ import java.util.concurrent.atomic.AtomicLong
  * exactly one waiter, and every waiter of a view is answered (null) when the view is released.
  */
 @Suppress("TooManyFunctions") // One entry per JNI function and callback: the native side defines the surface.
+@NativeImageAccess(jni = true, members = [Member.METHODS, Member.FIELDS])
 internal object WebKitLinuxBridge {
     val isLoaded: Boolean = NativeLibraryLoader.load("nucleus_webview", WebKitLinuxBridge::class.java)
 
@@ -115,6 +118,7 @@ internal object WebKitLinuxBridge {
 
     /** Every listener must allow a navigation; a listener that throws allows it. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnNavigate(
         handle: Long,
         url: String,
@@ -132,6 +136,7 @@ internal object WebKitLinuxBridge {
      * when no handler is installed or no recognized resource was requested (WebKitGTK denies it).
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnPermissionRequest(
         handle: Long,
         requestId: Long,
@@ -179,6 +184,7 @@ internal object WebKitLinuxBridge {
      * U+0000 and lone surrogates there, which a C string would have lost.
      */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnIpcMessage(
         handle: Long,
         json: String,
@@ -190,6 +196,7 @@ internal object WebKitLinuxBridge {
 
     /** A main-frame load failed; [navigation] is the count of finished navigations it made. */
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnLoadError(
         handle: Long,
         navigation: Long,
@@ -203,6 +210,7 @@ internal object WebKitLinuxBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnJsResult(
         handle: Long,
         requestId: Long,
@@ -212,6 +220,7 @@ internal object WebKitLinuxBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnCookiesResult(
         handle: Long,
         requestId: Long,
@@ -221,6 +230,7 @@ internal object WebKitLinuxBridge {
     // `handle` is part of the JNI signature; the request id identifies the waiter.
     @Suppress("UnusedParameter")
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun nativeOnScreenshotResult(
         handle: Long,
         requestId: Long,

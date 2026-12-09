@@ -14,6 +14,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(project(":service-management-macos"))
 
@@ -37,6 +38,7 @@ tasks.test {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     windows("nucleus_autolaunch")
     linux("nucleus_autolaunch_linux")
 }

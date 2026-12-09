@@ -1,5 +1,6 @@
 package dev.nucleusframework.widget.windows
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -20,6 +21,7 @@ internal class WidgetProviderDispatcher(
             (if (provider is WidgetProviderMessage) FLAG_MESSAGE else 0) or
             (if (provider is WidgetResourceProvider) FLAG_RESOURCE else 0)
 
+    @NativeImageAccess(jni = true)
     fun createWidget(
         id: String,
         definitionId: String,
@@ -27,11 +29,13 @@ internal class WidgetProviderDispatcher(
         isActive: Boolean,
     ): Boolean = dispatch("createWidget") { provider.createWidget(context(id, definitionId, size, isActive)) }
 
+    @NativeImageAccess(jni = true)
     fun deleteWidget(
         widgetId: String,
         customState: String,
     ): Boolean = dispatch("deleteWidget") { provider.deleteWidget(widgetId, customState) }
 
+    @NativeImageAccess(jni = true)
     fun onActionInvoked(
         id: String,
         definitionId: String,
@@ -47,6 +51,7 @@ internal class WidgetProviderDispatcher(
             )
         }
 
+    @NativeImageAccess(jni = true)
     fun onWidgetContextChanged(
         id: String,
         definitionId: String,
@@ -57,6 +62,7 @@ internal class WidgetProviderDispatcher(
             provider.onWidgetContextChanged(WidgetContextChangedArgs(context(id, definitionId, size, isActive)))
         }
 
+    @NativeImageAccess(jni = true)
     fun activate(
         id: String,
         definitionId: String,
@@ -64,8 +70,10 @@ internal class WidgetProviderDispatcher(
         isActive: Boolean,
     ): Boolean = dispatch("activate") { provider.activate(context(id, definitionId, size, isActive)) }
 
+    @NativeImageAccess(jni = true)
     fun deactivate(widgetId: String): Boolean = dispatch("deactivate") { provider.deactivate(widgetId) }
 
+    @NativeImageAccess(jni = true)
     fun onCustomizationRequested(
         id: String,
         definitionId: String,
@@ -79,6 +87,7 @@ internal class WidgetProviderDispatcher(
             )
         }
 
+    @NativeImageAccess(jni = true)
     fun onAnalyticsInfoReported(
         id: String,
         definitionId: String,
@@ -92,6 +101,7 @@ internal class WidgetProviderDispatcher(
             )
         }
 
+    @NativeImageAccess(jni = true)
     fun onErrorInfoReported(
         id: String,
         definitionId: String,
@@ -105,6 +115,7 @@ internal class WidgetProviderDispatcher(
             )
         }
 
+    @NativeImageAccess(jni = true)
     fun onMessageReceived(
         id: String,
         definitionId: String,
@@ -119,6 +130,7 @@ internal class WidgetProviderDispatcher(
         }
 
     /** [argsHandle] is an AddRef'd `IWidgetResourceRequestedArgs*`, owned from here on. */
+    @NativeImageAccess(jni = true)
     fun onResourceRequested(
         id: String,
         definitionId: String,

@@ -4,6 +4,7 @@ package dev.nucleusframework.window.tao.deco
 
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.IntSize
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.TaoMouseButton
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxWidgetBridge
 
@@ -104,6 +105,7 @@ internal class TaoLinuxOverlayControllerImpl(
     private inner class InputCallback(
         private val ownerKey: Any,
     ) : NativeTaoLinuxWidgetBridge.OverlayInputCallback {
+        @NativeImageAccess(jni = true)
         override fun onEvent(
             type: Int,
             xLogical: Int,
@@ -147,6 +149,7 @@ internal class TaoLinuxOverlayControllerImpl(
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onScroll(
             xLogical: Int,
             yLogical: Int,

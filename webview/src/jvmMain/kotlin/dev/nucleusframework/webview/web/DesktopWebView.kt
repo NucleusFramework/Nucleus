@@ -1,5 +1,7 @@
 package dev.nucleusframework.webview.web
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.jsbridge.WebViewJsBridge
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.linux.LinuxWebKitNativeWebView
@@ -14,6 +16,7 @@ import java.net.URL
  * On Linux (WebKit2GTK), macOS (WKWebView) and Windows (WebView2) via
  * Tao/NativeView all operations hit the real native backend.
  */
+@NativeImageAccess(members = [Member.CONSTRUCTORS, Member.METHODS])
 internal class DesktopWebView(
     override val nativeWebView: NativeWebView,
     override val scope: CoroutineScope,

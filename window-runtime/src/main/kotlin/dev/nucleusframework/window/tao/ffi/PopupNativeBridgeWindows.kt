@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * Windows counterpart to the macOS [PopupNativeBridge]. Each
@@ -13,6 +14,7 @@ import dev.nucleusframework.core.runtime.NativeLibraryLoader
  * draw-bounds HWND used for Compose-drawn elevation.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object PopupNativeBridgeWindows {
     private const val LIBRARY_NAME = "nucleus_tao_windows_native_view"
 
@@ -20,6 +22,7 @@ internal object PopupNativeBridgeWindows {
 
     interface EventCallback {
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onPointerEvent(
             type: Int,
             x: Float,
@@ -29,6 +32,7 @@ internal object PopupNativeBridgeWindows {
         )
 
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onScroll(
             x: Float,
             y: Float,
@@ -38,6 +42,7 @@ internal object PopupNativeBridgeWindows {
 
         /** [type] = 1 down, 2 up. [isRepeat]: a key-down sent again because the key is held. */
         @Suppress("FunctionParameterNaming")
+        @NativeImageAccess(jni = true)
         fun onKeyEvent(
             type: Int,
             vkCode: Int,
@@ -49,6 +54,7 @@ internal object PopupNativeBridgeWindows {
 
     interface OutsideClickListener {
         /** [type] = 1 (always Press). [button] = 1 primary, 2 secondary, 3 other. */
+        @NativeImageAccess(jni = true)
         fun onOutsideClick(
             type: Int,
             button: Int,

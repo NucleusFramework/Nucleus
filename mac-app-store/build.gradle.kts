@@ -15,6 +15,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     api(libs.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
@@ -35,6 +36,7 @@ kotlin {
 // macOS only: StoreKit 2 (Swift) behind an Objective-C JNI shim. Windows and Linux answer
 // "unsupported" from Kotlin, with no library.
 nucleusNative {
+    reachabilityMetadata()
     macos("nucleus_macstore", "Compiles the StoreKit 2 bridge (Swift + Objective-C JNI shim) into macOS dylibs")
 }
 

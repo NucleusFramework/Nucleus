@@ -9,6 +9,11 @@
       "type": "dev.nucleusframework.pdfium.PdfiumMemory",
       "jniAccessible": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "dev.nucleusframework.pdfium.PdfiumCallbackJni",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
     }
   ]
 }

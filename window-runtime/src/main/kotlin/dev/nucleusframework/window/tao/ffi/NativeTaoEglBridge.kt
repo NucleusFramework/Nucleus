@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_egl"
 
@@ -22,6 +23,7 @@ private const val LIBRARY_NAME = "nucleus_tao_egl"
  * as the GLX path.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeTaoEglBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeTaoEglBridge::class.java)
 

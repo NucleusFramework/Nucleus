@@ -2,6 +2,7 @@ package dev.nucleusframework.systemcolor.linux
 
 import androidx.compose.ui.graphics.Color
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.systemcolor.debugln
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
@@ -49,6 +50,7 @@ internal object NativeLinuxSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onAccentColorChanged(
         r: Float,
         g: Float,
@@ -60,6 +62,7 @@ internal object NativeLinuxSystemColorBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onHighContrastChanged(isHigh: Boolean) {
         debugln(TAG) { "High contrast mode changed: $isHigh" }
         contrastListeners.forEach { it.accept(isHigh) }

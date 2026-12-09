@@ -37,7 +37,7 @@ kotlin {
     }
 
     android {
-        namespace = "dev.nucleusframework.pdf"
+        namespace = "dev.nucleusframework.pdf.compose"
         compileSdk = 37
         minSdk = 24
         withHostTest {}
@@ -186,3 +186,11 @@ kotlin.sourceSets.named("webTest") {
 tasks
     .matching { it.name == "jsTestProcessResources" || it.name == "wasmJsTestProcessResources" }
     .configureEach { dependsOn(":pdf:generatePdfiumWeb", ":pdf:stagePdfWorker") }
+
+tasks.named<Test>("jvmTest") {
+    // Reader benchmark (PdfReaderBenchmarkTest): -PpdfBench=<file.pdf> [-PpdfBenchJfr=<out.jfr>].
+    systemProperty("nucleus.pdf.bench", providers.gradleProperty("pdfBench").orNull ?: "")
+    providers.gradleProperty("pdfBenchJfr").orNull?.let {
+        jvmArgs("-XX:StartFlightRecording=filename=$it,settings=profile")
+    }
+}

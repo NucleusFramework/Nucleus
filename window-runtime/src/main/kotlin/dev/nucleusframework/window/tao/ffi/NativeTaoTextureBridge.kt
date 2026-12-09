@@ -1,5 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+
 /**
  * JNI bridge for external GPU texture import (TextureView) on Windows.
  * The native code lives in `nucleus_tao_texture.c`, compiled into
@@ -13,6 +15,7 @@ package dev.nucleusframework.window.tao.ffi
  * producer thread.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeTaoTextureBridge {
     val isLoaded: Boolean get() = NativeTaoGlBridge.isLoaded
 

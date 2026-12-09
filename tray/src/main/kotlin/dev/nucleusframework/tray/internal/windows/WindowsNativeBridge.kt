@@ -1,11 +1,13 @@
 package dev.nucleusframework.tray.internal.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 /**
  * JNI bridge to `nucleus_tray.dll`. Every call taking a tray handle, except [nativeWakeTray] and
  * [nativeGetIdentity], must come from that tray's own thread (see `tray.h`).
  */
+@NativeImageAccess(jni = true)
 internal object WindowsNativeBridge {
     init {
         NativeLibraryLoader.load("nucleus_tray", WindowsNativeBridge::class.java)

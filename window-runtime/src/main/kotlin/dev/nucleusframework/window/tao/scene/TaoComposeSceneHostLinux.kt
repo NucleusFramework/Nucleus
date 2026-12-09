@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.core.runtime.LinuxDesktopEnvironment
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.TaoEventCode
@@ -1166,6 +1167,7 @@ internal class TaoComposeSceneHostLinux(
      */
     private inner class OutboundDragPump :
         dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge.DragPump {
+        @NativeImageAccess(jni = true)
         override fun pump() {
             dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
                 .pump()
@@ -1202,6 +1204,7 @@ internal class TaoComposeSceneHostLinux(
             dev.nucleusframework.window.tao.dnd.TaoSceneDnD
                 .InboundState()
 
+        @NativeImageAccess(jni = true)
         override fun onDragData(
             handle: Long,
             files: Array<String>?,
@@ -1220,6 +1223,7 @@ internal class TaoComposeSceneHostLinux(
         // private target (satellite / tab drags), which must be accepted. A
         // drag offering none of the registered targets never gets here —
         // `platform/linux/dnd.rs` refuses it natively (#1027).
+        @NativeImageAccess(jni = true)
         override fun onDragEnter(
             handle: Long,
             x: Int,
@@ -1235,6 +1239,7 @@ internal class TaoComposeSceneHostLinux(
                 dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge.DROP_EFFECT_NONE
             }
 
+        @NativeImageAccess(jni = true)
         override fun onDragOver(
             handle: Long,
             x: Int,
@@ -1250,11 +1255,13 @@ internal class TaoComposeSceneHostLinux(
                 dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge.DROP_EFFECT_NONE
             }
 
+        @NativeImageAccess(jni = true)
         override fun onDragLeave(handle: Long) {
             dnd
                 .onDragLeave(node())
         }
 
+        @NativeImageAccess(jni = true)
         override fun onDrop(
             handle: Long,
             x: Int,
@@ -1308,6 +1315,7 @@ internal class TaoComposeSceneHostLinux(
     private inner class InboundTouchCallback : NativeTaoLinuxTouchBridge.Callback {
         private val eventTime = TaoTouchEventTime()
 
+        @NativeImageAccess(jni = true)
         override fun onTouchEvent(
             handle: Long,
             eventType: Int,
@@ -1383,6 +1391,7 @@ internal class TaoComposeSceneHostLinux(
             }
         }
 
+        @NativeImageAccess(jni = true)
         override fun onTrackpadGesture(
             handle: Long,
             kind: Int,

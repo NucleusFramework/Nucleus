@@ -48,6 +48,196 @@ public final class dev/nucleusframework/pdf/PageTextLayout$Companion {
 	public final fun getEmpty ()Ldev/nucleusframework/pdf/PageTextLayout;
 }
 
+public final class dev/nucleusframework/pdf/PdfAnnotation {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfAnnotation$Companion;
+	public fun <init> (ILdev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/util/List;ILdev/nucleusframework/pdf/PdfFormField;)V
+	public final fun component1 ()I
+	public final fun component10 ()Ldev/nucleusframework/pdf/PdfFormField;
+	public final fun component2 ()Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public final fun component3 ()Ldev/nucleusframework/pdf/PdfRect;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun component7 ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()I
+	public final fun copy (ILdev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/util/List;ILdev/nucleusframework/pdf/PdfFormField;)Ldev/nucleusframework/pdf/PdfAnnotation;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfAnnotation;ILdev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/util/List;ILdev/nucleusframework/pdf/PdfFormField;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfAnnotation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getColor ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun getContents ()Ljava/lang/String;
+	public final fun getFlags ()I
+	public final fun getFormField ()Ldev/nucleusframework/pdf/PdfFormField;
+	public final fun getIndex ()I
+	public final fun getInteriorColor ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun getQuadPoints ()Ljava/util/List;
+	public final fun getRect ()Ldev/nucleusframework/pdf/PdfRect;
+	public final fun getType ()Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfAnnotation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfAnnotation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfAnnotation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfAnnotation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAnnotation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAnnotationSpec {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfAnnotationSpec$Companion;
+	public fun <init> (Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public final fun component2 ()Ldev/nucleusframework/pdf/PdfRect;
+	public final fun component3 ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun component4 ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/Float;
+	public final fun copy (Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Float;)Ldev/nucleusframework/pdf/PdfAnnotationSpec;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfAnnotationSpec;Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Float;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfAnnotationSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getBorderWidth ()Ljava/lang/Float;
+	public final fun getColor ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun getContents ()Ljava/lang/String;
+	public final fun getInkStrokes ()Ljava/util/List;
+	public final fun getInteriorColor ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun getQuadPoints ()Ljava/util/List;
+	public final fun getRect ()Ldev/nucleusframework/pdf/PdfRect;
+	public final fun getType ()Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfAnnotationSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfAnnotationSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfAnnotationSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfAnnotationSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAnnotationSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAnnotationType : java/lang/Enum {
+	public static final field CARET Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field CIRCLE Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field FILE_ATTACHMENT Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field FREE_TEXT Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field HIGHLIGHT Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field INK Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field LINE Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field LINK Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field MOVIE Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field POLYGON Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field POLYLINE Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field POPUP Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field PRINTER_MARK Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field REDACT Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field RICH_MEDIA Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field SCREEN Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field SOUND Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field SQUARE Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field SQUIGGLY Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field STAMP Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field STRIKEOUT Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field TEXT Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field THREED Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field TRAP_NET Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field UNDERLINE Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field UNKNOWN Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field WATERMARK Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field WIDGET Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static final field XFA_WIDGET Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfAnnotationType;
+	public static fun values ()[Ldev/nucleusframework/pdf/PdfAnnotationType;
+}
+
+public final class dev/nucleusframework/pdf/PdfAnnotationUpdate {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfAnnotationUpdate$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/nucleusframework/pdf/PdfRect;
+	public final fun component2 ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun component3 ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfAnnotationUpdate;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfAnnotationUpdate;Ldev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfColor;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfAnnotationUpdate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getColor ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun getContents ()Ljava/lang/String;
+	public final fun getInteriorColor ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun getRect ()Ldev/nucleusframework/pdf/PdfRect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfAnnotationUpdate$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfAnnotationUpdate$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfAnnotationUpdate;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfAnnotationUpdate;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAnnotationUpdate$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAttachment {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfAttachment$Companion;
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Ldev/nucleusframework/pdf/PdfAttachment;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfAttachment;ILjava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfAttachment;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfAttachment$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfAttachment$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfAttachment;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfAttachment;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfAttachment$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/nucleusframework/pdf/PdfBitmap {
 	public static final field BYTES_PER_PIXEL I
 	public fun <init> (II[B)V
@@ -57,24 +247,677 @@ public final class dev/nucleusframework/pdf/PdfBitmap {
 	public final fun getWidth ()I
 }
 
+public final class dev/nucleusframework/pdf/PdfBookmark {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfBookmark$Companion;
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;)Ldev/nucleusframework/pdf/PdfBookmark;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfBookmark;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfBookmark;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getPageIndex ()I
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfBookmark$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfBookmark$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfBookmark;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfBookmark;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfBookmark$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfColor {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfColor$Companion;
+	public fun <init> (IIII)V
+	public synthetic fun <init> (IIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Ldev/nucleusframework/pdf/PdfColor;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfColor;IIIIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfColor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlpha ()I
+	public final fun getBlue ()I
+	public final fun getGreen ()I
+	public final fun getRed ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfColor$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfColor$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfColor;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfColor;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfColor$Companion {
+	public final fun getHIGHLIGHT ()Ldev/nucleusframework/pdf/PdfColor;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/nucleusframework/pdf/PdfDocument : java/lang/AutoCloseable {
-	public synthetic fun <init> (Ldev/nucleusframework/pdf/internal/PdfiumEngine;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final field DEFAULT_FONT_SIZE F
+	public static final field DEFAULT_SEARCH_LIMIT I
+	public static final field LETTER_HEIGHT F
+	public static final field LETTER_WIDTH F
+	public final fun addAnnotation (ILdev/nucleusframework/pdf/PdfAnnotationSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun addImage (ILdev/nucleusframework/pdf/PdfRect;Ldev/nucleusframework/pdf/PdfBitmap;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun addText (ILjava/lang/String;FFFLdev/nucleusframework/pdf/PdfStandardFont;Ldev/nucleusframework/pdf/PdfColor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addText$default (Ldev/nucleusframework/pdf/PdfDocument;ILjava/lang/String;FFFLdev/nucleusframework/pdf/PdfStandardFont;Ldev/nucleusframework/pdf/PdfColor;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun annotations (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun attachmentBytes (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun attachments (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun close ()V
+	public final fun deletePage (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun flattenPage (IZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun flattenPage$default (Ldev/nucleusframework/pdf/PdfDocument;IZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun formEvent (ILdev/nucleusframework/pdf/PdfFormEvent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getMetadata ()Ldev/nucleusframework/pdf/PdfMetadata;
 	public final fun getPageCount ()I
+	public final fun importPages (Ldev/nucleusframework/pdf/PdfDocument;Ljava/util/List;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun importPages$default (Ldev/nucleusframework/pdf/PdfDocument;Ldev/nucleusframework/pdf/PdfDocument;Ljava/util/List;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun info (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun insertBlankPage (IFFLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun insertBlankPage$default (Ldev/nucleusframework/pdf/PdfDocument;IFFLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun markText (Ldev/nucleusframework/pdf/PdfSearchMatch;Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun markText$default (Ldev/nucleusframework/pdf/PdfDocument;Ldev/nucleusframework/pdf/PdfSearchMatch;Ldev/nucleusframework/pdf/PdfAnnotationType;Ldev/nucleusframework/pdf/PdfColor;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun movePages (Ljava/util/List;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun outline (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageLabel (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pageLinks (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pageRotation (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pageSize (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pageText (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun pageTextLayout (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun removeAnnotation (IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun renderPage (IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun renderPage$default (Ldev/nucleusframework/pdf/PdfDocument;IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun renderPageInto (IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun rotatePage (IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun save (Ldev/nucleusframework/pdf/PdfSaveOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun save$default (Ldev/nucleusframework/pdf/PdfDocument;Ldev/nucleusframework/pdf/PdfSaveOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun search (Ljava/lang/String;ZZLkotlin/ranges/IntRange;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun search$default (Ldev/nucleusframework/pdf/PdfDocument;Ljava/lang/String;ZZLkotlin/ranges/IntRange;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun selectFormFieldOption (IIIZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun selectFormFieldOption$default (Ldev/nucleusframework/pdf/PdfDocument;IIIZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun setFormFieldChecked (IIZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setFormFieldText (IILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun signatures (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun updateAnnotation (IILdev/nucleusframework/pdf/PdfAnnotationUpdate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/pdf/PdfDocumentInfo {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfDocumentInfo$Companion;
+	public fun <init> (IJIIZZII)V
+	public final fun allows (Ldev/nucleusframework/pdf/PdfPermission;)Z
+	public final fun component1 ()I
+	public final fun component2 ()J
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun copy (IJIIZZII)Ldev/nucleusframework/pdf/PdfDocumentInfo;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfDocumentInfo;IJIIZZIIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfDocumentInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachmentCount ()I
+	public final fun getFileVersion ()I
+	public final fun getHasValidCrossReferenceTable ()Z
+	public final fun getPageMode ()I
+	public final fun getPermissions ()J
+	public final fun getSecurityHandlerRevision ()I
+	public final fun getSignatureCount ()I
+	public fun hashCode ()I
+	public final fun isTagged ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfDocumentInfo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfDocumentInfo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfDocumentInfo;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfDocumentInfo;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfDocumentInfo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/nucleusframework/pdf/PdfDocument_directKt {
+	public static final fun createPdfDocument (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun getPdfiumDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public static final fun openPdfDocument ([BLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun openPdfDocument$default ([BLjava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun refreshAfterRawEdit (Ldev/nucleusframework/pdf/PdfDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun renderPageInto (Ldev/nucleusframework/pdf/PdfDocument;IIILdev/nucleusframework/pdf/RenderQuality;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun withPdfiumHandles (Ldev/nucleusframework/pdf/PdfDocument;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$Companion;
+	public abstract fun getModifiers ()I
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Char : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$Char$Companion;
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/nucleusframework/pdf/PdfFormEvent$Char;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$Char;IIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$Char;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChar ()I
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$Char$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$Char$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$Char;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$Char;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Char$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$DoubleClick : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick$Companion;
+	public fun <init> (FFI)V
+	public synthetic fun <init> (FFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy (FFI)Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick;FFIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$DoubleClick$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$DoubleClick;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$DoubleClick$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$KeyDown : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown$Companion;
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown;IIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKeyCode ()I
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$KeyDown$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$KeyDown;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$KeyDown$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$KeyUp : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp$Companion;
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp;IIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKeyCode ()I
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$KeyUp$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$KeyUp;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$KeyUp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$KillFocus : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$KillFocus$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$KillFocus;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$KillFocus$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$MouseDown : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown$Companion;
+	public fun <init> (FFI)V
+	public synthetic fun <init> (FFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy (FFI)Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown;FFIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$MouseDown$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$MouseDown;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$MouseDown$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$MouseMove : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove$Companion;
+	public fun <init> (FFI)V
+	public synthetic fun <init> (FFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy (FFI)Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove;FFIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$MouseMove$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$MouseMove;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$MouseMove$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$MouseUp : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp$Companion;
+	public fun <init> (FFI)V
+	public synthetic fun <init> (FFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy (FFI)Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp;FFIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$MouseUp$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$MouseUp;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$MouseUp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Redo : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$Redo$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/nucleusframework/pdf/PdfFormEvent$Redo;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$Redo;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$Redo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$Redo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$Redo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$Redo;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$Redo;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Redo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection$Companion;
+	public fun <init> (Ljava/lang/String;I)V
+	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection;Ljava/lang/String;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$ReplaceSelection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$SelectAll : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$SelectAll$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$SelectAll;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$SelectAll$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Undo : dev/nucleusframework/pdf/PdfFormEvent {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEvent$Undo$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/nucleusframework/pdf/PdfFormEvent$Undo;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEvent$Undo;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEvent$Undo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getModifiers ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEvent$Undo$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEvent$Undo$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEvent$Undo;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEvent$Undo;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEvent$Undo$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEventResult {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormEventResult$Companion;
+	public fun <init> (ZLjava/util/List;ZILjava/lang/String;Ljava/lang/String;Ljava/util/List;II)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()I
+	public final fun component9 ()I
+	public final fun copy (ZLjava/util/List;ZILjava/lang/String;Ljava/lang/String;Ljava/util/List;II)Ldev/nucleusframework/pdf/PdfFormEventResult;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormEventResult;ZLjava/util/List;ZILjava/lang/String;Ljava/lang/String;Ljava/util/List;IIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormEventResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChanged ()Z
+	public final fun getCursor ()I
+	public final fun getFocusedAnnotationIndex ()I
+	public final fun getFocusedText ()Ljava/lang/String;
+	public final fun getGoToPage ()I
+	public final fun getHandled ()Z
+	public final fun getInvalidatedPages ()Ljava/util/List;
+	public final fun getSelectedText ()Ljava/lang/String;
+	public final fun getUris ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormEventResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormEventResult$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormEventResult;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormEventResult;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormEventResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormField {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormField$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/pdf/PdfFormFieldType;Ljava/lang/String;IZLjava/util/List;Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()I
+	public final fun copy (Ljava/lang/String;Ldev/nucleusframework/pdf/PdfFormFieldType;Ljava/lang/String;IZLjava/util/List;Ljava/lang/String;I)Ldev/nucleusframework/pdf/PdfFormField;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormField;Ljava/lang/String;Ldev/nucleusframework/pdf/PdfFormFieldType;Ljava/lang/String;IZLjava/util/List;Ljava/lang/String;IILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormField;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlternateName ()Ljava/lang/String;
+	public final fun getControlIndex ()I
+	public final fun getFlags ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOptions ()Ljava/util/List;
+	public final fun getType ()Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isChecked ()Z
+	public final fun isReadOnly ()Z
+	public final fun isRequired ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormField$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormField$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormField;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormField;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormField$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormFieldType : java/lang/Enum {
+	public static final field CHECKBOX Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field COMBO_BOX Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field LIST_BOX Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field PUSH_BUTTON Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field RADIO_BUTTON Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field SIGNATURE Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field TEXT_FIELD Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static final field UNKNOWN Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfFormFieldType;
+	public static fun values ()[Ldev/nucleusframework/pdf/PdfFormFieldType;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormOption {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfFormOption$Companion;
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Ldev/nucleusframework/pdf/PdfFormOption;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfFormOption;Ljava/lang/String;ZILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfFormOption;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isSelected ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfFormOption$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfFormOption$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfFormOption;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfFormOption;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfFormOption$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/nucleusframework/pdf/PdfFormatException : java/lang/Exception {
@@ -128,6 +971,246 @@ public final class dev/nucleusframework/pdf/PdfMetadata {
 
 public final class dev/nucleusframework/pdf/PdfPasswordException : java/lang/Exception {
 	public fun <init> ()V
+}
+
+public final class dev/nucleusframework/pdf/PdfPermission : java/lang/Enum {
+	public static final field ANNOTATE Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field ASSEMBLE Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field COPY Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field EXTRACT_FOR_ACCESSIBILITY Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field FILL_FORMS Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field MODIFY Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field PRINT Ldev/nucleusframework/pdf/PdfPermission;
+	public static final field PRINT_HIGH_QUALITY Ldev/nucleusframework/pdf/PdfPermission;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfPermission;
+	public static fun values ()[Ldev/nucleusframework/pdf/PdfPermission;
+}
+
+public final class dev/nucleusframework/pdf/PdfPoint {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfPoint$Companion;
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/nucleusframework/pdf/PdfPoint;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfPoint;FFILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfPoint$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfPoint$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfPoint;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfPoint;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfPoint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfQuad {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfQuad$Companion;
+	public fun <init> (FFFFFFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun copy (FFFFFFFF)Ldev/nucleusframework/pdf/PdfQuad;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfQuad;FFFFFFFFILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfQuad;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Ldev/nucleusframework/pdf/PdfRect;
+	public final fun getX1 ()F
+	public final fun getX2 ()F
+	public final fun getX3 ()F
+	public final fun getX4 ()F
+	public final fun getY1 ()F
+	public final fun getY2 ()F
+	public final fun getY3 ()F
+	public final fun getY4 ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfQuad$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfQuad$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfQuad;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfQuad;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfQuad$Companion {
+	public final fun of (Ldev/nucleusframework/pdf/PdfRect;)Ldev/nucleusframework/pdf/PdfQuad;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfRect {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfRect$Companion;
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Ldev/nucleusframework/pdf/PdfRect;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfRect;FFFFILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfRect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getHeight ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfRect$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfRect$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfRect;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfRect;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfRect$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfSaveOptions {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfSaveOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZLjava/lang/Integer;)V
+	public synthetic fun <init> (ZZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (ZZLjava/lang/Integer;)Ldev/nucleusframework/pdf/PdfSaveOptions;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfSaveOptions;ZZLjava/lang/Integer;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfSaveOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIncremental ()Z
+	public final fun getRemoveSecurity ()Z
+	public final fun getVersion ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfSaveOptions$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfSaveOptions$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfSaveOptions;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfSaveOptions;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfSaveOptions$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfSearchMatch {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfSearchMatch$Companion;
+	public fun <init> (IIILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (IIILjava/util/List;)Ldev/nucleusframework/pdf/PdfSearchMatch;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfSearchMatch;IIILjava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfSearchMatch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCharCount ()I
+	public final fun getCharIndex ()I
+	public final fun getPageIndex ()I
+	public final fun getRects ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfSearchMatch$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfSearchMatch$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfSearchMatch;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfSearchMatch;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfSearchMatch$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfSignature {
+	public static final field Companion Ldev/nucleusframework/pdf/PdfSignature$Companion;
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;II)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ldev/nucleusframework/pdf/PdfSignature;
+	public static synthetic fun copy$default (Ldev/nucleusframework/pdf/PdfSignature;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Ldev/nucleusframework/pdf/PdfSignature;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentsSize ()I
+	public final fun getDocMdpPermission ()I
+	public final fun getIndex ()I
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getSigningTime ()Ljava/lang/String;
+	public final fun getSubFilter ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/nucleusframework/pdf/PdfSignature$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/nucleusframework/pdf/PdfSignature$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/nucleusframework/pdf/PdfSignature;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/nucleusframework/pdf/PdfSignature;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfSignature$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/nucleusframework/pdf/PdfStandardFont : java/lang/Enum {
+	public static final field COURIER Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field COURIER_BOLD Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field HELVETICA Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field HELVETICA_BOLD Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field HELVETICA_OBLIQUE Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field SYMBOL Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field TIMES_BOLD Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field TIMES_ITALIC Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field TIMES_ROMAN Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static final field ZAPF_DINGBATS Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/pdf/PdfStandardFont;
+	public static fun values ()[Ldev/nucleusframework/pdf/PdfStandardFont;
 }
 
 public final class dev/nucleusframework/pdf/RenderQuality : java/lang/Enum {

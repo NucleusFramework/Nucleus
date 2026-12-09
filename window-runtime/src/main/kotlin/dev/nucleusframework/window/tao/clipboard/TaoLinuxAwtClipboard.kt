@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao.clipboard
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxClipboardBridge
 import kotlinx.coroutines.CancellableContinuation
@@ -172,6 +173,7 @@ internal class TaoLinuxAwtClipboard : TaoNativeAwtClipboard() {
     private class ResumeOnBytes(
         private val continuation: CancellableContinuation<ByteArray?>,
     ) : NativeTaoLinuxClipboardBridge.BytesCallback {
+        @NativeImageAccess(jni = true)
         override fun onBytes(bytes: ByteArray?) {
             // Resuming an already-cancelled continuation is a no-op, so a
             // caller that gave up while GTK was fetching is not an error.

@@ -1,5 +1,6 @@
 package dev.nucleusframework.core.runtime
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -13,6 +14,7 @@ internal object JniExceptionReporter {
     private val logger = Logger.getLogger(JniExceptionReporter::class.java.name)
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun report(thrown: Throwable?) {
         if (thrown == null) return
         logger.log(

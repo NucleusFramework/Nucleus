@@ -1,5 +1,7 @@
 package dev.nucleusframework.webview.cookie
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import dev.nucleusframework.webview.util.KLogger
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.linux.LinuxWebKitNativeWebView
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.Json
  * Desktop cookie manager. Backed by WebKit2GTK on Linux, WKWebView on macOS,
  * and WebView2 on Windows.
  */
+@NativeImageAccess(members = [Member.CONSTRUCTORS, Member.METHODS])
 internal class DesktopCookieManager : CookieManager {
     @Volatile
     private var nativeWebView: NativeWebView? = null
@@ -146,6 +149,7 @@ internal class DesktopCookieManager : CookieManager {
 }
 
 @Serializable
+@NativeImageAccess(members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 private data class NativeCookieDto(
     val name: String,
     val value: String,

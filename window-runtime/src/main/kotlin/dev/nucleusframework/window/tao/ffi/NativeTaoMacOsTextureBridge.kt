@@ -1,5 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+
 /**
  * JNI bridge for external GPU texture import (TextureView) on macOS.
  * The native code lives in `texture.m`, compiled into
@@ -16,6 +18,7 @@ package dev.nucleusframework.window.tao.ffi
  * safe from any single producer thread.
  */
 @Suppress("TooManyFunctions")
+@NativeImageAccess(jni = true)
 internal object NativeTaoMacOsTextureBridge {
     val isLoaded: Boolean get() = NativeMetalBridge.isLoaded
 

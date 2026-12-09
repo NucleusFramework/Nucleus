@@ -27,10 +27,11 @@ internal object PdfWriter {
         info: String = "<< /Producer (Nucleus torture) >>",
         annotations: List<String> = emptyList(),
         padding: Int = 0,
+        catalogExtra: String = "",
     ): ByteArray {
         // 1 catalog, 2 pages, 3 font, 4 info, then per page (page, content), then annotations.
         val objects = ArrayList<String>()
-        objects += "<< /Type /Catalog /Pages 2 0 R >>"
+        objects += "<< /Type /Catalog /Pages 2 0 R $catalogExtra>>"
         val kids = pages.indices.joinToString(" ") { "${5 + it * 2} 0 R" }
         objects += "<< /Type /Pages /Kids [$kids] /Count ${pages.size} >>"
         objects += "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
@@ -183,6 +184,67 @@ internal object NonBmpPdf {
                 listOf(
                     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 8 0 R >>",
                     "<< /Length ${cmap.length} >>\nstream\n${cmap}endstream",
+                ),
+        )
+    }
+}
+
+/**
+ * The document of [PdfFeaturesTest]: an outline, page labels, an AcroForm (text field, check
+ * box, combo box), an embedded file and searchable text on both pages.
+ */
+internal object FeaturesPdf {
+    private fun stream(
+        dict: String,
+        content: String,
+    ) = "<< $dict /Length ${content.length} >>\nstream\n${content}endstream"
+
+    val bytes: ByteArray by lazy {
+        // Objects: 5/6 page 1, 7/8 page 2, then 9.. below.
+        PdfWriter.write(
+            pages =
+                listOf(
+                    PdfWriter.Page(
+                        612,
+                        792,
+                        "BT /F1 18 Tf 72 700 Td (Hello target, and target again) Tj ET\n",
+                        "/Annots [9 0 R 10 0 R 11 0 R] ",
+                    ),
+                    PdfWriter.Page(300, 400, "BT /F1 12 Tf 20 300 Td (Second target page) Tj ET\n"),
+                ),
+            info = "<< /Title (Features) >>",
+            catalogExtra =
+                "/AcroForm 12 0 R /Outlines 13 0 R /Names << /EmbeddedFiles 20 0 R >> " +
+                    "/PageLabels << /Nums [0 << /S /r >> 1 << /P (A-) /S /D /St 3 >>] >> ",
+            annotations =
+                listOf(
+                    // 9: text field
+                    "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Ada) /Rect [72 600 272 620] " +
+                        "/P 5 0 R /DA (/Helv 12 Tf 0 g) /F 4 >>",
+                    // 10: check box
+                    "<< /Type /Annot /Subtype /Widget /FT /Btn /T (agree) /V /Off /AS /Off /Rect [72 560 92 580] " +
+                        "/P 5 0 R /DA (/ZaDb 12 Tf 0 g) /MK << /CA (4) >> /F 4 " +
+                        "/AP << /N << /Yes 17 0 R /Off 18 0 R >> >> >>",
+                    // 11: combo box
+                    "<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (color) /Opt [(Red) (Green) (Blue)] " +
+                        "/V (Green) /Rect [72 520 272 540] /P 5 0 R /DA (/Helv 12 Tf 0 g) /F 4 >>",
+                    // 12: the form
+                    "<< /Fields [9 0 R 10 0 R 11 0 R] /DA (/Helv 0 Tf 0 g) " +
+                        "/DR << /Font << /Helv 3 0 R /ZaDb 19 0 R >> >> >>",
+                    // 13..16: the outline
+                    "<< /Type /Outlines /First 14 0 R /Last 15 0 R /Count 3 >>",
+                    "<< /Title (Chapter 1) /Parent 13 0 R /Next 15 0 R /First 16 0 R /Last 16 0 R /Count 1 " +
+                        "/Dest [5 0 R /Fit] >>",
+                    "<< /Title (Chapter 2) /Parent 13 0 R /Prev 14 0 R /Dest [7 0 R /Fit] >>",
+                    "<< /Title (Section 1.1) /Parent 14 0 R /A << /S /URI /URI (https://example.com/s11) >> >>",
+                    // 17, 18: the check box's appearances; 19: its font
+                    stream("/Type /XObject /Subtype /Form /BBox [0 0 20 20]", "0 0 0 rg 4 4 12 12 re f\n"),
+                    stream("/Type /XObject /Subtype /Form /BBox [0 0 20 20]", ""),
+                    "<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>",
+                    // 20..22: the embedded file
+                    "<< /Names [(notes.txt) 21 0 R] >>",
+                    "<< /Type /Filespec /F (notes.txt) /UF (notes.txt) /EF << /F 22 0 R >> >>",
+                    stream("/Type /EmbeddedFile", "hello world"),
                 ),
         )
     }

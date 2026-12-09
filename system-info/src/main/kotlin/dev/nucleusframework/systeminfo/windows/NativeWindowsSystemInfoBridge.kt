@@ -1,6 +1,7 @@
 package dev.nucleusframework.systeminfo.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.systeminfo.connectivityInfoOf
 import dev.nucleusframework.systeminfo.powerEventOf
 import dev.nucleusframework.systeminfo.powerStateOf
@@ -295,6 +296,7 @@ internal object NativeWindowsSystemInfoBridge {
 
     // Called from the monitor's STA thread on every connectivity change.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onConnectivityChanged(
         available: Boolean,
         metered: Int,
@@ -314,6 +316,7 @@ internal object NativeWindowsSystemInfoBridge {
 
     // Called on every state change, from a system pool thread or the monitor's thread.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerState(
         generation: Long,
         values: IntArray,
@@ -323,6 +326,7 @@ internal object NativeWindowsSystemInfoBridge {
 
     // Called from a system pool thread on resume.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerEvent(
         generation: Long,
         kind: Int,
@@ -333,6 +337,7 @@ internal object NativeWindowsSystemInfoBridge {
 
     // Called from the system pool thread of PBT_APMSUSPEND: the machine sleeps once this returns.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerSuspending(
         generation: Long,
         budgetMs: Long,
@@ -343,6 +348,7 @@ internal object NativeWindowsSystemInfoBridge {
     // Called from the volume window's thread whenever a volume appeared, disappeared or
     // changed media.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onDisksChanged() {
         WindowsSystemInfo.diskMonitor.onChanged()
     }
@@ -350,5 +356,6 @@ internal object NativeWindowsSystemInfoBridge {
     // Called from a thread-pool thread when a watched volume is about to be removed;
     // returns whether the removal may proceed.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onEjectRequest(mountPoint: String): Boolean = WindowsSystemInfo.onEjectRequest(mountPoint)
 }

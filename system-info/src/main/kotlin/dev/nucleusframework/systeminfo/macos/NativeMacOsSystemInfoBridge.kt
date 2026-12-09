@@ -1,6 +1,7 @@
 package dev.nucleusframework.systeminfo.macos
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.systeminfo.connectivityInfoOf
 import dev.nucleusframework.systeminfo.powerEventOf
 import dev.nucleusframework.systeminfo.powerStateOf
@@ -299,6 +300,7 @@ internal object NativeMacOsSystemInfoBridge {
 
     // Called from the NWPathMonitor queue on every connectivity change.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onConnectivityChanged(
         available: Boolean,
         metered: Int,
@@ -322,6 +324,7 @@ internal object NativeMacOsSystemInfoBridge {
 
     // Called from the native power monitor thread on every state change.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerState(
         generation: Long,
         values: IntArray,
@@ -331,6 +334,7 @@ internal object NativeMacOsSystemInfoBridge {
 
     // Called from the native power monitor thread for the events that run no handler.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerEvent(
         generation: Long,
         kind: Int,
@@ -342,6 +346,7 @@ internal object NativeMacOsSystemInfoBridge {
     // Called from the native power monitor thread on kIOMessageSystemWillSleep; the sleep is
     // allowed (IOAllowPowerChange) when this returns.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerSuspending(
         generation: Long,
         budgetMs: Long,
@@ -352,6 +357,7 @@ internal object NativeMacOsSystemInfoBridge {
     // Called on AppKit's main thread on NSWorkspaceWillPowerOffNotification; the main thread (and
     // with it the logout) waits until this returns.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onPowerShuttingDown(
         generation: Long,
         budgetMs: Long,
@@ -362,6 +368,7 @@ internal object NativeMacOsSystemInfoBridge {
     // Called from the DiskArbitration queue whenever a volume appeared, disappeared or was
     // (un)mounted.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onDisksChanged() {
         MacOsSystemInfo.diskMonitor.onChanged()
     }
@@ -369,5 +376,6 @@ internal object NativeMacOsSystemInfoBridge {
     // Called from the DiskArbitration approval queue before a volume is unmounted; returns
     // whether the unmount may proceed.
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onEjectRequest(mountPoint: String): Boolean = MacOsSystemInfo.onEjectRequest(mountPoint)
 }

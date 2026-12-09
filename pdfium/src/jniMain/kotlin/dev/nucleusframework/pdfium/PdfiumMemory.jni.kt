@@ -3,7 +3,7 @@
 package dev.nucleusframework.pdfium
 
 /** JVM + Android: the C heap, through `pdfium_jni.c` in libnucleus_pdfium. */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // One accessor per C type: a table, not a design smell.
 public actual object PdfiumMemory {
     public actual val pointerSize: Int by lazy {
         PdfiumLibrary.ensureLoaded()
@@ -66,6 +66,84 @@ public actual object PdfiumMemory {
 
     /** The pointer stored at [pointer]. */
     public actual fun getPointer(pointer: Long): Long = nGetPointer(pointer)
+
+    /** `sizeof(unsigned long)` of this platform's C compiler. */
+    public actual val cLongSize: Int by lazy {
+        PdfiumLibrary.ensureLoaded()
+        nCLongSize()
+    }
+
+    /** The `int8_t` at [pointer]. */
+    public actual fun getByte(pointer: Long): Byte = nGetByte(pointer)
+
+    /** Writes the `int8_t` [value] at [pointer]. */
+    public actual fun setByte(
+        pointer: Long,
+        value: Byte,
+    ): Unit = nSetByte(pointer, value)
+
+    /** The `int16_t` at [pointer]. */
+    public actual fun getShort(pointer: Long): Short = nGetShort(pointer)
+
+    /** Writes the `int16_t` [value] at [pointer]. */
+    public actual fun setShort(
+        pointer: Long,
+        value: Short,
+    ): Unit = nSetShort(pointer, value)
+
+    /** The `int64_t` at [pointer]. */
+    public actual fun getLong(pointer: Long): Long = nGetLong(pointer)
+
+    /** Writes the `int64_t` [value] at [pointer]. */
+    public actual fun setLong(
+        pointer: Long,
+        value: Long,
+    ): Unit = nSetLong(pointer, value)
+
+    /** Writes the `float` [value] at [pointer]. */
+    public actual fun setFloat(
+        pointer: Long,
+        value: Float,
+    ): Unit = nSetFloat(pointer, value)
+
+    /** Writes the `double` [value] at [pointer]. */
+    public actual fun setDouble(
+        pointer: Long,
+        value: Double,
+    ): Unit = nSetDouble(pointer, value)
+
+    @JvmStatic private external fun nCLongSize(): Int
+
+    @JvmStatic private external fun nGetByte(pointer: Long): Byte
+
+    @JvmStatic private external fun nSetByte(
+        pointer: Long,
+        value: Byte,
+    )
+
+    @JvmStatic private external fun nGetShort(pointer: Long): Short
+
+    @JvmStatic private external fun nSetShort(
+        pointer: Long,
+        value: Short,
+    )
+
+    @JvmStatic private external fun nGetLong(pointer: Long): Long
+
+    @JvmStatic private external fun nSetLong(
+        pointer: Long,
+        value: Long,
+    )
+
+    @JvmStatic private external fun nSetFloat(
+        pointer: Long,
+        value: Float,
+    )
+
+    @JvmStatic private external fun nSetDouble(
+        pointer: Long,
+        value: Double,
+    )
 
     @JvmStatic private external fun nPointerSize(): Int
 

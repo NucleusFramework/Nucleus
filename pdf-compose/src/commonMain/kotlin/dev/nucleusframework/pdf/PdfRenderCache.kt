@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 internal class PdfRenderCache(
     private val maxBytes: Long,
 ) {
-    private data class Key(
+    data class Key(
         val pageIndex: Int,
         val widthBucket: Int,
     )
@@ -52,6 +52,31 @@ internal class PdfRenderCache(
         evictIfNeeded(protect = key)
     }
 
+    /** The widest render of page [pageIndex] in the cache, at whatever width, or null. */
+    fun anyWidth(pageIndex: Int): ImageBitmap? {
+        var best: ImageBitmap? = null
+        for ((key, bitmap) in entries) {
+            if (key.pageIndex == pageIndex &&
+                (best == null || bitmap.width > best.width)
+            ) {
+                best = bitmap
+            }
+        }
+        return best
+    }
+
+    /** Drops every render of page [pageIndex]. */
+    fun removePage(pageIndex: Int) {
+        val iter = entries.entries.iterator()
+        while (iter.hasNext()) {
+            val entry = iter.next()
+            if (entry.key.pageIndex != pageIndex) continue
+            val bytes = bytesOf(entry.value)
+            iter.remove()
+            currentBytes -= bytes
+        }
+    }
+
     fun clear() {
         entries.clear()
         currentBytes = 0L
@@ -75,6 +100,6 @@ internal class PdfRenderCache(
     companion object {
         private const val BUCKET = 32
 
-        private fun quantize(width: Int): Int = ((width + BUCKET - 1) / BUCKET) * BUCKET
+        fun quantize(width: Int): Int = ((width + BUCKET - 1) / BUCKET) * BUCKET
     }
 }

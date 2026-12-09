@@ -1,0 +1,51 @@
+{
+  "reflection": [
+    {
+      "type": "dev.nucleusframework.webview.web.NativeWebView",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "dev.nucleusframework.webview.cookie.NativeCookieDto[]"
+    },
+    {
+      "type": "dev.nucleusframework.webview.jsbridge.JsMessage",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "dev.nucleusframework.webview.jsbridge.WebViewJsBridge",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true
+    }
+  ],
+  "resources": [
+    {
+      "glob": "nucleus/native/**"
+    },
+    {
+      "glob": "META-INF/native-image/dev.nucleusframework/nucleus.webview/**"
+    }
+  ],
+  "serialization": [
+    {
+      "type": "dev.nucleusframework.webview.cookie.Cookie"
+    },
+    {
+      "type": "dev.nucleusframework.webview.cookie.Cookie$HTTPCookieSameSitePolicy"
+    },
+    {
+      "type": "dev.nucleusframework.webview.cookie.NativeCookieDto"
+    },
+    {
+      "type": "dev.nucleusframework.webview.jsbridge.JsMessage"
+    },
+    {
+      "type": "kotlin.collections.ArrayList"
+    },
+    {
+      "type": "kotlin.collections.EmptyList"
+    }
+  ]
+}

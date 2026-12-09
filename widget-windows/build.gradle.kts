@@ -16,6 +16,7 @@ val publishVersion =
         ?: "1.0.0"
 
 dependencies {
+    compileOnly(project(":graalvm-annotations"))
     implementation(project(":core-runtime"))
     // The Windows host of the Glance-like API (WindowsWidgetHost, found through ServiceLoader).
     api(project(":widget-runtime"))
@@ -36,6 +37,7 @@ kotlin {
 }
 
 nucleusNative {
+    reachabilityMetadata()
     windows("nucleus_widget_windows")
 }
 

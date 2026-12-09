@@ -1,6 +1,7 @@
 package dev.nucleusframework.window.tao.ffi
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 
 private const val LIBRARY_NAME = "nucleus_tao_macos_deco"
 
@@ -17,6 +18,7 @@ private const val LIBRARY_NAME = "nucleus_tao_macos_deco"
  * event-loop thread = Compose dispatcher thread). All [Long] handles are
  * NSView pointers, matching what [TaoWindow.nativeHandle] returns on macOS.
  */
+@NativeImageAccess(jni = true)
 internal object NativeTaoMacOsDecoBridge {
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeTaoMacOsDecoBridge::class.java)
 

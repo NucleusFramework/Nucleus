@@ -1,6 +1,7 @@
 package dev.nucleusframework.fswatcher
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 
@@ -237,6 +238,7 @@ internal object NativeFsWatcherBridge {
     ): Boolean
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onNativeEvent(
         watcherHandle: Long,
         registrationId: Long,
@@ -276,6 +278,7 @@ internal object NativeFsWatcherBridge {
     }
 
     @JvmStatic
+    @NativeImageAccess(jni = true)
     fun onNativeError(
         watcherHandle: Long,
         registrationId: Long,

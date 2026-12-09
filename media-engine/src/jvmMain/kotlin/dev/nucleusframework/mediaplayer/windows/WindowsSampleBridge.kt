@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.windows
 
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess.Member
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -11,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong
  * renderer's decoding thread.
  */
 @Suppress("TooManyFunctions", "LongParameterList") // one per native entry point and callback
+@NativeImageAccess(jni = true, members = [Member.CONSTRUCTORS, Member.METHODS, Member.FIELDS])
 internal object WindowsSampleBridge {
     private val renderers = ConcurrentHashMap<Long, WindowsSampleRenderer>()
     private val nextId = AtomicLong(1)

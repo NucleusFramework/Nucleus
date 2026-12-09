@@ -2,6 +2,7 @@ package dev.nucleusframework.store.microsoft.internal
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -101,6 +102,7 @@ internal object NativeStoreBridge : NativeTransport {
     /** Called by native code, on a native worker thread. */
     @JvmStatic
     @Suppress("TooGenericExceptionCaught", "unused")
+    @NativeImageAccess(jni = true)
     fun onResponse(
         id: Long,
         envelope: String,
@@ -115,6 +117,7 @@ internal object NativeStoreBridge : NativeTransport {
     /** Called by native code, on a native thread. */
     @JvmStatic
     @Suppress("TooGenericExceptionCaught", "unused")
+    @NativeImageAccess(jni = true)
     fun onEvent(json: String) {
         try {
             receiver?.onEvent(json)
