@@ -307,6 +307,21 @@ class LinuxPowerE2ETest {
         assertEquals("requests=0 sessions=0", fake.value("portal-open"), "every portal monitor closed")
     }
 
+    // A portal too slow to reply to CreateMonitor within the call timeout still creates the
+    // monitor: it must stay pending and be closed by stop(), or it outlives the generation (the
+    // stress test above failed on loaded CI runners with "sessions=1").
+    @Test
+    fun `a CreateMonitor reply past the call timeout still leaves no monitor behind`() {
+        if (!harness.start()) return
+        val fake = harness.services("portal-inhibit", "create-delay=2500")
+        val probe = harness.watch(sandboxed = true)
+        probe.child.await("STATE .*")
+        fake.child.await("NOTE monitor .*")
+        probe.command("stop")
+        fake.child.await("NOTE session-closed .*")
+        assertEquals("requests=0 sessions=0", fake.value("portal-open"))
+    }
+
     @Test
     fun `a monitor stopped before the portal answered cancels its request`() {
         if (!harness.start()) return

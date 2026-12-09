@@ -8,6 +8,8 @@ Usage: fake_power_services.py SERVICE[,SERVICE...] [OPTION...]
             deny-inhibit  Inhibit() fails with AccessDenied
             portal-deny   the portal's CreateMonitor answers Response 2 (cancelled)
             response-delay=MS  the portal answers CreateMonitor MS later
+            create-delay=MS    the portal blocks MS before replying to CreateMonitor (a starved
+                               portal: past the client's 2 s call timeout)
 
 Serves on DBUS_SESSION_BUS_ADDRESS (the tests point the system bus at the same private daemon).
 Prints "ready" once every name is owned, then reads one command per line on stdin and answers
@@ -183,6 +185,7 @@ def portal_call(connection, sender, path, interface, method, params, invocation)
         request_id = conn.register_object(request, iface(PORTAL_XML, "org.freedesktop.portal.Request"),
                                           request_call, None, None)
         pending_requests[request] = (request_id, session)
+        time.sleep(int(OPTION_VALUES.get("create-delay", "0")) / 1000)
         invocation.return_value(GLib.Variant("(o)", (request,)))
         code = 2 if "portal-deny" in OPTIONS else 0
 
