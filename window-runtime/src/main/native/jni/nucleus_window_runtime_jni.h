@@ -437,6 +437,12 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBri
 /* nativeBufferAge(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeBufferAge(JNIEnv *, jclass, jlong);
 
+/* nativeContextLossStatus(J)I */
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeContextLossStatus(JNIEnv *, jclass, jlong);
+
+/* nativeDebugInjectContextLoss(JI)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDebugInjectContextLoss(JNIEnv *, jclass, jlong, jint);
+
 /* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDetach(JNIEnv *, jclass, jlong);
 
@@ -445,6 +451,9 @@ JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBri
 
 /* nativeHeight(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeHeight(JNIEnv *, jclass, jlong);
+
+/* nativeIsRobust(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeIsRobust(JNIEnv *, jclass, jlong);
 
 /* nativeMakeCurrent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeMakeCurrent(JNIEnv *, jclass, jlong);
@@ -493,8 +502,8 @@ JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBrid
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoGlBridge */
 
-/* nativeAttach(J)J */
-JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeAttach(JNIEnv *, jclass, jlong);
+/* nativeAttach(JJ)J */
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeAttach(JNIEnv *, jclass, jlong, jlong);
 
 /* nativeBufferAge(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeBufferAge(JNIEnv *, jclass, jlong);
@@ -520,20 +529,23 @@ JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlB
 /* nativeHeight(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeHeight(JNIEnv *, jclass, jlong);
 
-/* nativeMakeCurrent(J)V */
-JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeMakeCurrent(JNIEnv *, jclass, jlong);
+/* nativeMakeCurrent(J)I */
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeMakeCurrent(JNIEnv *, jclass, jlong);
 
 /* nativeNeedsRepaintOnMove(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeNeedsRepaintOnMove(JNIEnv *, jclass, jlong);
 
-/* nativePresent(J)V */
-JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresent(JNIEnv *, jclass, jlong);
+/* nativePresent(J)I */
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresent(JNIEnv *, jclass, jlong);
 
-/* nativePresentWithDamage(JIIII)V */
-JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresentWithDamage(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
+/* nativePresentWithDamage(JIIII)I */
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresentWithDamage(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
 
 /* nativeRenderSurfaceHandle(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeRenderSurfaceHandle(JNIEnv *, jclass, jlong);
+
+/* nativeResetDisplay([J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(JNIEnv *, jclass, jlongArray);
 
 /* nativeResize(JIIF)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResize(JNIEnv *, jclass, jlong, jint, jint, jfloat);
@@ -1084,6 +1096,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindows
 /* nativePrepareTitleBarTouchDrag(JIIII)[J */
 JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativePrepareTitleBarTouchDrag(JNIEnv *, jclass, jlong, jint, jint, jint, jint);
 
+/* nativeRestoreTransparency(J)I */
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeRestoreTransparency(JNIEnv *, jclass, jlong);
+
 /* nativeSetBackdropStyle(JIIZI)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBackdropStyle(JNIEnv *, jclass, jlong, jint, jint, jboolean, jint);
 
@@ -1356,8 +1371,17 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridg
 /* nativeMakeCurrent(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeMakeCurrent(JNIEnv *, jclass, jlong);
 
+/* nativePanelDeviceLost(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativePanelDeviceLost(JNIEnv *, jclass, jlong);
+
 /* nativeRelease(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeRelease(JNIEnv *, jclass, jlong);
+
+/* nativeReleasePanelGraphics(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeReleasePanelGraphics(JNIEnv *, jclass, jlong);
+
+/* nativeRestorePanelGraphics(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeRestorePanelGraphics(JNIEnv *, jclass, jlong);
 
 /* nativeSetEventCallback(JLdev/nucleusframework/window/tao/ffi/PopupNativeBridgeWindows$EventCallback;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetEventCallback(JNIEnv *, jclass, jlong, jobject);
@@ -1377,8 +1401,8 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridg
 /* nativeSetPanelVisible(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSetPanelVisible(JNIEnv *, jclass, jlong, jboolean);
 
-/* nativeSwapBuffers(J)V */
-JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSwapBuffers(JNIEnv *, jclass, jlong);
+/* nativeSwapBuffers(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeSwapBuffers(JNIEnv *, jclass, jlong);
 
 /* nativeUninstallOutsideClickMonitor(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridgeWindows_nativeUninstallOutsideClickMonitor(JNIEnv *, jclass, jlong);
