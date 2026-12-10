@@ -5,6 +5,8 @@
 // build a `Key(nativeKeyCode, nativeKeyLocation)` that matches Compose Desktop
 // exactly.
 
+use std::collections::HashMap;
+
 use tao::keyboard::{Key, KeyCode};
 
 // AWT KEY_LOCATION_*
@@ -95,6 +97,27 @@ pub fn map_event(
         return (vk, location);
     }
     (layout_letter_vk(vk, unmodified).unwrap_or(vk), location)
+}
+
+/// The VK and location each held key was pressed with. The layout can change while
+/// a key is down, and its release has to name the key its press named.
+#[derive(Default)]
+pub struct HeldKeys(HashMap<KeyCode, (i32, i32)>);
+
+impl HeldKeys {
+    /// `mapped` (from [`map_event`]) for a new press, the press's own for its
+    /// repeats and its release. A release whose press went elsewhere keeps `mapped`.
+    pub fn press(&mut self, physical: KeyCode, repeat: bool, mapped: (i32, i32)) -> (i32, i32) {
+        if !repeat {
+            self.0.insert(physical, mapped);
+            return mapped;
+        }
+        *self.0.entry(physical).or_insert(mapped)
+    }
+
+    pub fn release(&mut self, physical: KeyCode, mapped: (i32, i32)) -> (i32, i32) {
+        self.0.remove(&physical).unwrap_or(mapped)
+    }
 }
 
 /// The VK of the letter `unmodified` puts on a key whose position is `vk`, or of
@@ -430,6 +453,22 @@ mod tests {
         // QWERTY, and Caps Lock
         assert_eq!(on_layout(KeyCode::KeyA, "a"), 65);
         assert_eq!(on_layout(KeyCode::KeyA, "A"), 65);
+    }
+
+    #[test]
+    fn a_held_key_keeps_the_name_of_its_press() {
+        let (q, a) = ((81, LOC_STANDARD), (65, LOC_STANDARD));
+        let mut held = HeldKeys::default();
+        // Pressed on QWERTY, then the layout becomes AZERTY.
+        assert_eq!(held.press(KeyCode::KeyQ, false, q), q);
+        assert_eq!(held.press(KeyCode::KeyQ, true, a), q);
+        assert_eq!(held.release(KeyCode::KeyQ, a), q);
+        // The next press follows the new layout, even after a lost release.
+        assert_eq!(held.press(KeyCode::KeyQ, false, a), a);
+        assert_eq!(held.press(KeyCode::KeyQ, false, q), q);
+        assert_eq!(held.release(KeyCode::KeyQ, q), q);
+        // Pressed in another window.
+        assert_eq!(held.release(KeyCode::KeyQ, a), a);
     }
 
     #[test]
