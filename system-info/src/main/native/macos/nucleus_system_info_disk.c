@@ -35,6 +35,7 @@
 #include <DiskArbitration/DiskArbitration.h>
 #include <IOKit/IOKitLib.h>
 #include <dispatch/dispatch.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_DISKS 256
 #define STATFS_TIMEOUT_MS 1000

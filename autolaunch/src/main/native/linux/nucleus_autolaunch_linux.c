@@ -14,6 +14,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_autolaunch_jni.h"
 #include <gio/gio.h>
 #include <glib/gstdio.h>
 #include <string.h>

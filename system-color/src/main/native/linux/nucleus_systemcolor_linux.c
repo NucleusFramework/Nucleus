@@ -8,6 +8,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_system_color_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <dbus/dbus.h>
 #include <stdlib.h>

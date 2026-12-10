@@ -34,6 +34,7 @@
 #include <objc/message.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Slots and codes mirrored in PowerMonitor.kt (powerStateOf / powerEventOf).
 #define SLOT_SOURCE       0

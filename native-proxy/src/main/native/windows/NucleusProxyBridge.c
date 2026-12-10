@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "../jni/nucleus_native_proxy_jni.h"
 #include <windows.h>
 #include <winhttp.h>
 

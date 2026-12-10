@@ -60,6 +60,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include <dlfcn.h>
 #include <pthread.h>
 #include <fcntl.h>

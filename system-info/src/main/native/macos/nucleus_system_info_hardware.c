@@ -4,6 +4,7 @@
 #include "nucleus_system_info_common.h"
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Read a string property from IOPlatformExpertDevice
 static char *read_platform_property(const char *property_name) {

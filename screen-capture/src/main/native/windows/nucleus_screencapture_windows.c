@@ -22,6 +22,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <jni.h>
+#include "../jni/nucleus_screen_capture_jni.h"
 
 #include "../../../../../native-common/nucleus_jni.h"
 

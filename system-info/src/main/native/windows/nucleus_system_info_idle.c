@@ -1,6 +1,7 @@
 // Idle time detection via GetLastInputInfo + GetTickCount64 on Windows.
 
 #include "nucleus_system_info_common.h"
+#include "../jni/nucleus_system_info_jni.h"
 
 JNIEXPORT jlong JNICALL
 Java_dev_nucleusframework_systeminfo_windows_NativeWindowsSystemInfoBridge_nativeIdleTimeSeconds(

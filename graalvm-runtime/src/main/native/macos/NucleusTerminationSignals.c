@@ -1,5 +1,6 @@
 #include <dispatch/dispatch.h>
 #include <jni.h>
+#include "../jni/nucleus_graalvm_runtime_jni.h"
 #include <signal.h>
 #include <stdint.h>
 #include <unistd.h>

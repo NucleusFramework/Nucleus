@@ -20,6 +20,7 @@
 #include <mferror.h>
 #include <wrl/client.h>
 #include <jni.h>
+#include "../jni/nucleus_media_engine_jni.h"
 
 #include <atomic>
 #include <cstdio>

@@ -28,6 +28,7 @@
 #include <sys/statvfs.h>
 #include <sys/sysmacros.h>
 #include <time.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_DISKS 256
 #define MAX_STACK_DEPTH 8

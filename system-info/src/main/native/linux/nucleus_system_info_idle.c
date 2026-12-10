@@ -6,6 +6,7 @@
 #include "nucleus_system_info_common.h"
 
 #include <dlfcn.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // ---------------------------------------------------------------------------
 // X11 / XScreenSaver types and function pointers (dlopen libXss + libX11)

@@ -13,6 +13,7 @@
 #include <dlfcn.h>
 #include <math.h>
 #include <jni.h>
+#include "../jni/nucleus_screen_capture_jni.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

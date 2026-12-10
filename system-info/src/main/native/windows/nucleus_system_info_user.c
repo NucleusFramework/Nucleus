@@ -4,6 +4,7 @@
 #include "nucleus_system_info_common.h"
 #include <lm.h>
 #include <sddl.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #pragma comment(lib, "netapi32.lib")
 

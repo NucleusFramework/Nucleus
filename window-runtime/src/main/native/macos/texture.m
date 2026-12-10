@@ -35,6 +35,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 
 // Pixel layouts the import accepts. Skia samples the wrapped texture as
 // premultiplied 8-bit RGBA; these are the two byte orders that map onto

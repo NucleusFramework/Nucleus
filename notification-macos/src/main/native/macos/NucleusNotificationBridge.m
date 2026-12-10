@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import <UserNotifications/UserNotifications.h>
 #include <jni.h>
+#include "../jni/nucleus_notification_macos_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 
 // ============================================================================

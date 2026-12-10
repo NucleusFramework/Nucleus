@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "../jni/nucleus_native_proxy_jni.h"
 #import <CFNetwork/CFProxySupport.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <SystemConfiguration/SystemConfiguration.h>

@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #include <jni.h>
+#include "../jni/nucleus_window_core_jni.h"
 
 JNIEXPORT jboolean JNICALL
 Java_dev_nucleusframework_window_NativeLayoutDirectionBridge_nativeIsRTL(

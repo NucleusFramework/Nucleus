@@ -1,6 +1,5 @@
 package dev.nucleusframework.window.tao
 
-import java.io.File
 import java.lang.reflect.Executable
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -21,7 +20,7 @@ class TaoReachabilityMetadataDriftTest {
         val entries =
             (
                 Json(
-                    metadata().readText(),
+                    metadata(),
                 ).parse() as Map<String, Any?>
             )["reflection"] as List<Map<String, Any?>>
         var checked = 0
@@ -48,7 +47,7 @@ class TaoReachabilityMetadataDriftTest {
                     }
                 }
             }
-        assertTrue(checked > 0, "no method entries found in ${metadata()}")
+        assertTrue(checked > 0, "no method entries found in $METADATA_PATH")
         if (drift.isNotEmpty()) fail("reachability-metadata.json drifted:\n" + drift.joinToString("\n"))
     }
 
@@ -65,11 +64,10 @@ class TaoReachabilityMetadataDriftTest {
                 .toList()
         }
 
-    private fun metadata(): File =
-        listOf(File("src/main/resources"), File("window-runtime/src/main/resources"))
-            .map { File(it, METADATA_PATH) }
-            .firstOrNull { it.isFile }
-            ?: error("reachability-metadata.json not found from ${File(".").absolutePath}")
+    /** Generated from @NativeImageAccess into the main resources (generateReachabilityMetadata). */
+    private fun metadata(): String =
+        checkNotNull(javaClass.classLoader.getResource(METADATA_PATH)) { "$METADATA_PATH not on the test classpath" }
+            .readText()
 
     /** Just enough JSON for the metadata file: objects, arrays, strings, literals. */
     private class Json(

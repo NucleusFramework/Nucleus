@@ -9,6 +9,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_tray_jni.h"
 #include <windows.h>
 #include <stdint.h>
 #include <stdlib.h>

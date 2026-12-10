@@ -8,6 +8,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_scheduler_jni.h"
 #include <gio/gio.h>
 #include <string.h>
 #include <stdio.h>
@@ -25,10 +26,7 @@
 
 /* ---- JNI class name macro --------------------------------------------- */
 
-#define JNI_PREFIX Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_
-#define CONCAT2(a, b) a##b
-#define CONCAT(a, b) CONCAT2(a, b)
-#define JNI_FN(name) CONCAT(JNI_PREFIX, name)
+#define JNI_FN(name) Java_dev_nucleusframework_scheduler_internal_LinuxSystemdSchedulerJni_##name
 
 /* ---- Global state ----------------------------------------------------- */
 

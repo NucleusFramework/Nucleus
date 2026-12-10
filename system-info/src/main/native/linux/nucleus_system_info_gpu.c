@@ -8,6 +8,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <sys/types.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // ---------------------------------------------------------------------------
 // NVML types and function pointers (loaded at runtime via dlopen)

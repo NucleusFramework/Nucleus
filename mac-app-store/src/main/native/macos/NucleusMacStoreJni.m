@@ -4,6 +4,7 @@
 #import <Foundation/Foundation.h>
 #include "../../../../../native-common/nucleus_jni.h"
 #include "nucleus_macstore.h"
+#include "../jni/nucleus_mac_app_store_jni.h"
 
 static JavaVM *gVm;
 static jclass gBridge;

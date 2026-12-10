@@ -7,6 +7,7 @@
 #include <mach/mach_host.h>
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_CPUS 1024
 

@@ -6,6 +6,7 @@
 #include <sys/proc_info.h>
 #include <mach/mach_time.h>
 #include <time.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_PROCS 8192
 

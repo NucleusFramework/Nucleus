@@ -5,6 +5,7 @@
 
 #include "nucleus_system_info_common.h"
 #include <IOKit/IOKitLib.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define MAX_COMPONENTS 256
 #define KERNEL_INDEX_SMC 2

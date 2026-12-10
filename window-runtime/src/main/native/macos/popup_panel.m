@@ -37,6 +37,7 @@
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #import "nucleus_tao_cursors.h"
 #include <stdatomic.h>

@@ -628,6 +628,7 @@ Java_dev_nucleusframework_systeminfo_macos_NativeMacOsSystemInfoBridge_nativeGpu
 // plain C here, and no framework link.
 
 #include <dlfcn.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 #define RENDER_TIER_UNKNOWN  0
 #define RENDER_TIER_SOFTWARE 1

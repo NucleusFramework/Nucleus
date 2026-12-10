@@ -4,6 +4,7 @@
 #include <IOKit/IOKitLib.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <limits.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Helper: get the first IOPMPowerSource properties dictionary. Caller must CFRelease.
 static CFDictionaryRef copy_battery_properties(void) {

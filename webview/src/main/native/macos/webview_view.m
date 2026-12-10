@@ -1,5 +1,6 @@
 #include "webview_internal.h"
 #include <os/lock.h>
+#include "../jni/nucleus_webview_jni.h"
 
 /* ── Registry ─────────────────────────────────────────────────────────── */
 

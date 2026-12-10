@@ -23,6 +23,7 @@
 
 #include "jni_utf8.h"
 #include "../../../../../native-common/nucleus_jni.h"
+#include "../jni/nucleus_tray_jni.h"
 
 #define BRIDGE(name) Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_##name
 

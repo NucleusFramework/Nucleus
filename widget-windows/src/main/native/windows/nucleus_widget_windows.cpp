@@ -39,6 +39,7 @@
 #include "widgets_abi.h"
 
 #include <jni.h>
+#include "../jni/nucleus_widget_windows_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 
 #include <atomic>

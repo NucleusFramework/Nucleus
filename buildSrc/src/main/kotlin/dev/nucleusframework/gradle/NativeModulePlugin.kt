@@ -50,7 +50,70 @@ import java.io.File
 class NativeModulePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         target.extensions.create<NativeModuleExtension>(NativeModuleExtension.NAME, target)
+        registerJniHeaderTasks(target)
     }
+
+    /**
+     * `generateJniHeaders` writes `src/main/native/jni/nucleus_<module>_jni.h` from the module's
+     * `external fun` declarations; `checkJniHeaders` (wired into `check`) fails when it is stale
+     * or when the native sources and the Kotlin declarations disagree on a `Java_…` symbol.
+     */
+    private fun registerJniHeaderTasks(project: Project) {
+        val nativeRoot = project.layout.projectDirectory.dir("src/main/native")
+        val header = nativeRoot.file("jni/nucleus_${project.name.replace('-', '_')}_jni.h")
+        val sources =
+            project.fileTree(nativeRoot).apply {
+                JNI_SOURCE_EXTENSIONS.forEach { include("**/*.$it") }
+                // Third-party trees (vendored tao, robius-speech), cargo's build output, and the
+                // generated header itself.
+                exclude("vendor/**", "robius-speech/**", "**/target/**", "jni/**")
+            }
+        fun JniHeaderTask.configureInputs() {
+            group = "verification"
+            moduleName.set(project.name)
+            headerFile.set(header)
+            nativeSources.from(sources)
+            classes.from(mainClasses(project))
+        }
+        // Like `apiDump`: it rewrites a committed source file, so it is run by hand, never as a
+        // dependency (a `check` that regenerated the header first could never find it stale).
+        val generate =
+            project.tasks.register<GenerateJniHeadersTask>("generateJniHeaders") {
+                description = "Writes the module's JNI header from its external fun declarations"
+                configureInputs()
+                doNotTrackState("Writes a committed source file")
+            }
+        val check =
+            project.tasks.register<CheckJniHeadersTask>("checkJniHeaders") {
+                description = "Checks the JNI header and the native Java_ exports against the external funs"
+                configureInputs()
+                committedHeader.from(header)
+                mustRunAfter(generate)
+                // A pure check: nothing to cache beyond Gradle's own up-to-date tracking.
+                outputs.upToDateWhen { true }
+            }
+        project.tasks.matching { it.name == "check" }.configureEach { dependsOn(check) }
+    }
+}
+
+/**
+ * The compiled classes of the module's JVM code: the `main` source set, or the `jvm` target's
+ * compile task in a multiplatform module (no Kotlin Gradle plugin on this classpath, hence by name).
+ */
+internal fun mainClasses(project: Project): ConfigurableFileCollection {
+    val classes = project.objects.fileCollection()
+    project.plugins.withType<JavaPlugin>().configureEach {
+        val main =
+            project.extensions
+                .getByType<JavaPluginExtension>()
+                .sourceSets
+                .named(SourceSet.MAIN_SOURCE_SET_NAME)
+        classes.from(main.map { it.output.classesDirs })
+    }
+    project.pluginManager.withPlugin(KOTLIN_MULTIPLATFORM_PLUGIN_ID) {
+        classes.from(project.tasks.named("compileKotlinJvm").map { it.outputs.files })
+    }
+    return classes
 }
 
 /** The `nucleusNative { }` block contributed by [NativeModulePlugin]. */
@@ -134,22 +197,16 @@ open class NativeModuleExtension(
                 this.metadataPath.set(metadataPath)
                 if (base.asFile.exists()) baseMetadata.set(base)
                 outputDir.set(project.layout.buildDirectory.dir("generated/nucleus-reachability-metadata"))
+                classes.from(mainClasses(project))
             }
         project.plugins.withType<JavaPlugin>().configureEach {
-            val main =
-                project.extensions
-                    .getByType<JavaPluginExtension>()
-                    .sourceSets
-                    .named(SourceSet.MAIN_SOURCE_SET_NAME)
-            generate.configure { classes.from(main.map { it.output.classesDirs }) }
-            main.configure { resources.srcDir(generate) }
+            project.extensions
+                .getByType<JavaPluginExtension>()
+                .sourceSets
+                .named(SourceSet.MAIN_SOURCE_SET_NAME)
+                .configure { resources.srcDir(generate) }
         }
-        // No Kotlin Gradle plugin on this classpath: the `jvm` target's classes are taken from
-        // their compile task by name.
         project.pluginManager.withPlugin(KOTLIN_MULTIPLATFORM_PLUGIN_ID) {
-            generate.configure {
-                classes.from(project.tasks.named("compileKotlinJvm").map { it.outputs.files })
-            }
             project.tasks
                 .withType<ProcessResources>()
                 .matching { it.name == KMP_PROCESS_RESOURCES_TASK_NAME }
@@ -183,6 +240,8 @@ open class NativeModuleExtension(
                 include("${target.sourceDirName}/**")
                 // Headers shared by the per-OS bridges of one module (tray's jni_utf8.h).
                 include("shared/**")
+                // The generated JNI header (generateJniHeaders).
+                include("jni/**")
                 // Vendored tao is patched in-tree (#533 discrete scroll lives
                 // there). Other vendor trees (accesskit forks, ANGLE headers)
                 // are large and rarely change independently of `src/**`.

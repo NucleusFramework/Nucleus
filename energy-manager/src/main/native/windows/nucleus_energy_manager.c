@@ -14,6 +14,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_energy_manager_jni.h"
 #include <windows.h>
 
 /* ---- /NODEFAULTLIB stubs ----------------------------------------- */

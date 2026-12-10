@@ -91,6 +91,7 @@
 
 #include <X11/XKBlib.h>
 #include <X11/cursorfont.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 
 /* ── Wire format (must stay in sync with TaoNativeWireFormat.kt) ────────── */
 

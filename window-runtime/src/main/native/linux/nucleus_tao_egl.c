@@ -56,6 +56,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include <errno.h>
 #include <poll.h>
 #include <stddef.h>

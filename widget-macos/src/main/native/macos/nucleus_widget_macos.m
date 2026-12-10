@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include "../../../../../native-common/nucleus_jni.h"
+#include "../jni/nucleus_widget_macos_jni.h"
 
 // WidgetKitBridge.swift
 extern void nucleus_wk_reload_timelines(const char *kind);

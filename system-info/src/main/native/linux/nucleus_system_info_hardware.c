@@ -2,6 +2,7 @@
 // Sources: /sys/class/dmi/id/
 
 #include "nucleus_system_info_common.h"
+#include "../jni/nucleus_system_info_jni.h"
 
 static jstring read_dmi_field(JNIEnv *env, const char *field) {
     char path[256];

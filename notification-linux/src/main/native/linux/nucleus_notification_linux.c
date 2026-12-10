@@ -16,6 +16,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_notification_linux_jni.h"
 #include "../../../../../native-common/nucleus_jni.h"
 #include <gio/gio.h>
 #include <string.h>

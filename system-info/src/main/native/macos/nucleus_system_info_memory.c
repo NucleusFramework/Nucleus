@@ -4,6 +4,7 @@
 #include "nucleus_system_info_common.h"
 #include <mach/mach.h>
 #include <mach/mach_host.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 static vm_size_t get_page_size(void) {
     static vm_size_t page_size = 0;

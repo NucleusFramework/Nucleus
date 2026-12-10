@@ -15,6 +15,7 @@
  */
 
 #include <jni.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 #include <windows.h>
 #include "nucleus_tao_windows_overlay_internal.h"
 

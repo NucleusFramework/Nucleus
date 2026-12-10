@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "../jni/nucleus_native_ssl_jni.h"
 #import <Security/Security.h>
 #import <CoreFoundation/CoreFoundation.h>
 

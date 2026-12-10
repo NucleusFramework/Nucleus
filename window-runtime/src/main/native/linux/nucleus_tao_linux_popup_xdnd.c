@@ -20,6 +20,7 @@
 #include <string.h>
 #include <strings.h>
 #include <time.h>
+#include "../jni/nucleus_window_runtime_jni.h"
 
 static jmethodID g_on_drag_enter = NULL; /* (JIIIZ)I */
 static jmethodID g_on_drag_over  = NULL; /* (JIIIZ)I */

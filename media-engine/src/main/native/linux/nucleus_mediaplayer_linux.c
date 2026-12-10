@@ -19,6 +19,7 @@
 #include <gst/pbutils/pbutils.h>
 #include <gst/video/video.h>
 #include <jni.h>
+#include "../jni/nucleus_media_engine_jni.h"
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>

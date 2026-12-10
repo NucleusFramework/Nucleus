@@ -1,8 +1,6 @@
 package dev.nucleusframework.fswatcher
 
 import java.lang.reflect.Method
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,7 +26,9 @@ class FsWatcherReachabilityMetadataTest {
     }
 
     private fun parseReachabilityMetadata(): List<ReflectedType> {
-        val json = Files.readString(Path.of(METADATA_PATH))
+        // Generated from @NativeImageAccess into the main resources (generateReachabilityMetadata).
+        val resource = checkNotNull(javaClass.classLoader.getResource(METADATA_PATH)) { "$METADATA_PATH missing" }
+        val json = resource.readText()
         return REFLECTION_ENTRY_REGEX
             .findAll(json)
             .map { match ->
@@ -86,7 +86,7 @@ class FsWatcherReachabilityMetadataTest {
 
     private companion object {
         const val METADATA_PATH =
-            "src/main/resources/META-INF/native-image/dev.nucleusframework/nucleus.fs-watcher/reachability-metadata.json"
+            "META-INF/native-image/dev.nucleusframework/nucleus.fs-watcher/reachability-metadata.json"
 
         val REFLECTION_ENTRY_REGEX =
             Regex(

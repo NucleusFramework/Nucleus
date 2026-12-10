@@ -2,6 +2,7 @@
 // Sources: Registry, GetTickCount64, GetComputerNameExW, GetNativeSystemInfo
 
 #include "nucleus_system_info_common.h"
+#include "../jni/nucleus_system_info_jni.h"
 
 #define NT_CURRENT_VERSION L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"
 

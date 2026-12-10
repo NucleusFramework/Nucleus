@@ -4,6 +4,7 @@
 #include "nucleus_system_info_common.h"
 #include <sys/types.h>
 #include <time.h>
+#include "../jni/nucleus_system_info_jni.h"
 
 // Map major macOS version to marketing name
 static const char *macos_codename(int major, int minor) {
