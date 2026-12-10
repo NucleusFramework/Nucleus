@@ -1078,8 +1078,14 @@ JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWin
 /* nativeIsFullscreen(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsFullscreen(JNIEnv *, jclass, jlong);
 
+/* nativeIsImmersiveDarkMode(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsImmersiveDarkMode(JNIEnv *, jclass, jlong);
+
 /* nativeIsMaximized(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsMaximized(JNIEnv *, jclass, jlong);
+
+/* nativeIsSystemDarkMode()Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsSystemDarkMode(JNIEnv *, jclass);
 
 /* nativeIsTopmost(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsTopmost(JNIEnv *, jclass, jlong);
