@@ -80,6 +80,11 @@ private class HlsJsStream(
         )
     }
 
+    override val bytesReceived: Long get() = hls?.let { hlsBytes(it).toLong() } ?: 0L
+
+    // hls.js's own bandwidth estimate (EWMA of its fragment loads), 0 before the first.
+    override val downloadBitsPerSecond: Long get() = hls?.let { hlsBandwidth(it).toLong() } ?: 0L
+
     override fun release() {
         if (released) return
         released = true
@@ -261,6 +266,16 @@ private fun loadHls(
              Hls.Events.SUBTITLE_TRACK_SWITCH, Hls.Events.AUDIO_TRACKS_UPDATED, Hls.Events.SUBTITLE_TRACKS_UPDATED]
                 .forEach(function (e) { hls.on(e, hls.__nucleusTracks); });
             hls.on(Hls.Events.SUBTITLE_FRAG_PROCESSED, hls.__nucleusCues);
+            // Bytes downloaded, for PlaybackStats: playlists and fragments (or parts), as loaded.
+            hls.__nucleusBytes = 0;
+            [Hls.Events.MANIFEST_LOADED, Hls.Events.LEVEL_LOADED, Hls.Events.AUDIO_TRACK_LOADED,
+             Hls.Events.SUBTITLE_TRACK_LOADED].forEach(function (e) {
+                hls.on(e, function (event, data) { if (data && data.stats) hls.__nucleusBytes += data.stats.loaded || 0; });
+            });
+            hls.on(Hls.Events.FRAG_LOADED, function (event, data) {
+                var loaded = data && (data.part || data.frag);
+                if (loaded && loaded.stats) hls.__nucleusBytes += loaded.stats.loaded || 0;
+            });
             ['timeupdate', 'seeked'].forEach(function (e) { video.addEventListener(e, hls.__nucleusCues); });
             // Timed ID3: the samples hls.js extracts (FRAG_PARSING_METADATA: an emsg-wrapped or
             // in-band ID3 tag and its time), decoded here (text frames, TXXX with its description).
@@ -339,3 +354,11 @@ private fun loadHls(
 
 @Suppress("UnusedParameter") // read by the JavaScript body
 private fun destroyHls(hls: JsAny): Unit = js("hls.destroy()")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun hlsBytes(hls: JsAny): Double = js("hls.__nucleusBytes || 0")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun hlsBandwidth(
+    hls: JsAny,
+): Double = js("(hls.bandwidthEstimate > 0 && isFinite(hls.bandwidthEstimate)) ? hls.bandwidthEstimate : 0")

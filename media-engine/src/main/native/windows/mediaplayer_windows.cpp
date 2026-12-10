@@ -19,9 +19,11 @@
 #include <mfreadwrite.h>
 #include <mferror.h>
 #include <wrl/client.h>
+#include <shellapi.h>
 #include <jni.h>
 #include "../jni/nucleus_media_engine_jni.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cmath>
@@ -771,6 +773,128 @@ void nmDetach() { g_vm->DetachCurrentThread(); }
 
 bool nmTrace() { return trace(); }
 
+bool nmSimulatedMissing(const char* codec) {
+    static const std::string list = [] {
+        char v[256] = {};
+        const DWORD n = GetEnvironmentVariableA("NUCLEUS_MEDIA_MISSING_CODECS", v, sizeof v);
+        return n > 0 && n < sizeof v ? "," + std::string(v) + "," : std::string();
+    }();
+    return !list.empty() && codec && list.find("," + std::string(codec) + ",") != std::string::npos;
+}
+
+bool nmHasDecoder(REFGUID major, REFGUID subtype, const char* name) {
+    if (nmSimulatedMissing(name)) return false;
+    MFT_REGISTER_TYPE_INFO in = {major, subtype};
+    IMFActivate** activates = nullptr;
+    UINT32 count = 0;
+    const GUID category = major == MFMediaType_Video ? MFT_CATEGORY_VIDEO_DECODER : MFT_CATEGORY_AUDIO_DECODER;
+    // Asynchronous (hardware) decoders count too: the media engine uses them.
+    MFTEnumEx(category, MFT_ENUM_FLAG_ALL & ~MFT_ENUM_FLAG_FIELDOFUSE, &in, nullptr, &activates, &count);
+    for (UINT32 i = 0; i < count; i++) activates[i]->Release();
+    CoTaskMemFree(activates);
+    return count > 0;
+}
+
+bool nmReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2D* texture, IDXGIKeyedMutex* keyed,
+                std::vector<int32_t>* pixels, UINT* width, UINT* height) {
+    if (!device || !context || !texture) return false;
+    D3D11_TEXTURE2D_DESC desc = {};
+    texture->GetDesc(&desc);
+    if (desc.Format != DXGI_FORMAT_R8G8B8A8_UNORM || !desc.Width || !desc.Height) return false;
+    D3D11_TEXTURE2D_DESC sd = desc;
+    sd.Usage = D3D11_USAGE_STAGING;
+    sd.BindFlags = 0;
+    sd.MiscFlags = 0;
+    sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Texture2D> staging;
+    if (FAILED(device->CreateTexture2D(&sd, nullptr, &staging))) return false;
+    if (keyed && keyed->AcquireSync(0, 200) != S_OK) return false;
+    context->CopyResource(staging.Get(), texture);
+    if (keyed) keyed->ReleaseSync(0);
+    D3D11_MAPPED_SUBRESOURCE mapped = {};
+    if (FAILED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped))) return false;
+    pixels->resize(static_cast<size_t>(desc.Width) * desc.Height);
+    for (UINT y = 0; y < desc.Height; y++) {
+        const BYTE* row = static_cast<const BYTE*>(mapped.pData) + static_cast<size_t>(y) * mapped.RowPitch;
+        int32_t* out = pixels->data() + static_cast<size_t>(y) * desc.Width;
+        for (UINT x = 0; x < desc.Width; x++) {
+            const BYTE* p = row + x * 4;
+            // RGBA in memory to 0xAARRGGBB; the video is opaque.
+            out[x] = static_cast<int32_t>(0xFF000000u | (static_cast<uint32_t>(p[0]) << 16) |
+                                          (static_cast<uint32_t>(p[1]) << 8) | p[2]);
+        }
+    }
+    context->Unmap(staging.Get(), 0);
+    *width = desc.Width;
+    *height = desc.Height;
+    return true;
+}
+
+namespace {
+
+// The codecs a decoder may be missing for, by the names the JVM side gives them (CodecError.codec).
+struct KnownCodec {
+    const char* name;
+    GUID major;
+    GUID subtype;
+};
+
+const KnownCodec* knownCodecs(size_t* count) {
+    static const KnownCodec table[] = {
+        {"H.264", MFMediaType_Video, MFVideoFormat_H264},
+        {"HEVC", MFMediaType_Video, MFVideoFormat_HEVC},
+        {"HEVC", MFMediaType_Video, MFVideoFormat_HEVC_ES},
+        {"VP8", MFMediaType_Video, MFVideoFormat_VP80},
+        {"VP9", MFMediaType_Video, MFVideoFormat_VP90},
+        {"AV1", MFMediaType_Video, MFVideoFormat_AV1},
+        {"MPEG-2", MFMediaType_Video, MFVideoFormat_MPEG2},
+        {"MPEG-4 Part 2", MFMediaType_Video, MFVideoFormat_MP4V},
+        {"MPEG-4 Part 2", MFMediaType_Video, MFVideoFormat_M4S2},
+        {"MPEG-4 Part 2", MFMediaType_Video, MFVideoFormat_MP4S},
+        {"VC-1", MFMediaType_Video, MFVideoFormat_WVC1},
+        {"VC-1", MFMediaType_Video, MFVideoFormat_WMV3},
+        {"WMV", MFMediaType_Video, MFVideoFormat_WMV2},
+        {"WMV", MFMediaType_Video, MFVideoFormat_WMV1},
+        {"Motion JPEG", MFMediaType_Video, MFVideoFormat_MJPG},
+        {"AAC", MFMediaType_Audio, MFAudioFormat_AAC},
+        {"MP3", MFMediaType_Audio, MFAudioFormat_MP3},
+        {"Opus", MFMediaType_Audio, MFAudioFormat_Opus},
+        {"FLAC", MFMediaType_Audio, MFAudioFormat_FLAC},
+        {"Vorbis", MFMediaType_Audio, MFAudioFormat_Vorbis},
+        {"AC-3", MFMediaType_Audio, MFAudioFormat_Dolby_AC3},
+        {"E-AC-3", MFMediaType_Audio, MFAudioFormat_Dolby_DDPlus},
+        {"ALAC", MFMediaType_Audio, MFAudioFormat_ALAC},
+        {"AMR", MFMediaType_Audio, MFAudioFormat_AMR_NB},
+    };
+    *count = sizeof table / sizeof table[0];
+    return table;
+}
+
+// Formats that need no decoder.
+bool uncompressed(REFGUID subtype) {
+    return subtype == MFAudioFormat_PCM || subtype == MFAudioFormat_Float || subtype == MFVideoFormat_NV12 ||
+           subtype == MFVideoFormat_RGB32 || subtype == MFVideoFormat_ARGB32 || subtype == MFVideoFormat_YUY2 ||
+           subtype == MFVideoFormat_I420 || subtype == MFVideoFormat_IYUV || subtype == MFVideoFormat_P010;
+}
+
+std::string codecName(REFGUID subtype) {
+    size_t n = 0;
+    const KnownCodec* table = knownCodecs(&n);
+    for (size_t i = 0; i < n; i++) {
+        if (table[i].subtype == subtype) return table[i].name;
+    }
+    // A FourCC-based subtype: its FourCC.
+    const DWORD fourcc = subtype.Data1;
+    char name[5] = {static_cast<char>(fourcc & 0xFF), static_cast<char>((fourcc >> 8) & 0xFF),
+                    static_cast<char>((fourcc >> 16) & 0xFF), static_cast<char>((fourcc >> 24) & 0xFF), 0};
+    for (int i = 0; i < 4; i++) {
+        if (name[i] < 0x20 || name[i] > 0x7E) return "unknown";
+    }
+    return name;
+}
+
+}  // namespace
+
 // ---- JNI entry points --------------------------------------------------------------------------
 
 extern "C" {
@@ -920,7 +1044,7 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
                                                                                                 jlong id) {
     auto s = find(id);
     if (!s) return nullptr;
-    jlong out[3] = {s->framesShown.load(), 0, 0};
+    jlong out[4] = {s->framesShown.load(), 0, 0, 0};
     {
         std::lock_guard<std::mutex> l(s->lock);
         if (s->engine && s->ready) {
@@ -930,6 +1054,13 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
                 if (SUCCEEDED(s->engineEx->GetStatistics(MF_MEDIA_ENGINE_STATISTIC_FRAMES_DROPPED, &v))) {
                     if (v.vt == VT_UI4) out[1] = v.ulVal;
                     else if (v.vt == VT_UI8) out[1] = static_cast<jlong>(v.uhVal.QuadPart);
+                }
+                PropVariantClear(&v);
+                // Bytes the network source read; a local file reads none.
+                if (!s->localFile && SUCCEEDED(s->engineEx->GetStatistics(MF_MEDIA_ENGINE_STATISTIC_BYTES_DOWNLOADED, &v))) {
+                    if (v.vt == VT_UI4) out[3] = v.ulVal;
+                    else if (v.vt == VT_UI8) out[3] = static_cast<jlong>(v.uhVal.QuadPart);
+                    else if (v.vt == VT_I8) out[3] = static_cast<jlong>(v.hVal.QuadPart);
                 }
                 PropVariantClear(&v);
             }
@@ -947,8 +1078,8 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
             }
         }
     }
-    jlongArray arr = e->NewLongArray(3);
-    if (arr) e->SetLongArrayRegion(arr, 0, 3, out);
+    jlongArray arr = e->NewLongArray(4);
+    if (arr) e->SetLongArrayRegion(arr, 0, 4, out);
     return arr;
 }
 
@@ -1098,6 +1229,87 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMedi
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nRelease(JNIEnv*, jclass,
                                                                                             jlong id) {
     release(id);
+}
+
+// The codecs of [uri]'s streams the machine has no decoder for (Media Foundation's own source
+// reads the container; nothing is decoded), or null when the source cannot be read.
+JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nMissingCodecs(
+    JNIEnv* e, jclass, jstring juri) {
+    const std::wstring uri = fromJava(e, juri);
+    ComPtr<IMFSourceReader> reader;
+    if (FAILED(MFCreateSourceReaderFromURL(uri.c_str(), nullptr, &reader))) return nullptr;
+    std::vector<std::string> missing;
+    for (DWORD i = 0; i < 64; i++) {
+        ComPtr<IMFMediaType> type;
+        const HRESULT hr = reader->GetNativeMediaType(i, 0, &type);
+        if (hr == MF_E_INVALIDSTREAMNUMBER) break;
+        if (FAILED(hr)) continue;
+        GUID major = GUID_NULL, sub = GUID_NULL;
+        type->GetGUID(MF_MT_MAJOR_TYPE, &major);
+        type->GetGUID(MF_MT_SUBTYPE, &sub);
+        if ((major != MFMediaType_Video && major != MFMediaType_Audio) || uncompressed(sub)) continue;
+        const std::string name = codecName(sub);
+        if (nmHasDecoder(major, sub, name.c_str())) continue;
+        if (std::find(missing.begin(), missing.end(), name) == missing.end()) missing.push_back(name);
+    }
+    jclass stringClass = e->FindClass("java/lang/String");
+    jobjectArray out = e->NewObjectArray(static_cast<jsize>(missing.size()), stringClass, nullptr);
+    for (size_t i = 0; out && i < missing.size(); i++) {
+        jstring s = e->NewStringUTF(missing[i].c_str());
+        e->SetObjectArrayElement(out, static_cast<jsize>(i), s);
+        e->DeleteLocalRef(s);
+    }
+    return out;
+}
+
+// Whether the machine decodes [codec] (a name of knownCodecs()).
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nHasCodec(JNIEnv* e, jclass,
+                                                                                                jstring jname) {
+    const char* chars = e->GetStringUTFChars(jname, nullptr);
+    const std::string name = chars ? chars : "";
+    if (chars) e->ReleaseStringUTFChars(jname, chars);
+    size_t n = 0;
+    const KnownCodec* table = knownCodecs(&n);
+    bool known = false;
+    for (size_t i = 0; i < n; i++) {
+        if (name != table[i].name) continue;
+        known = true;
+        if (nmHasDecoder(table[i].major, table[i].subtype, table[i].name)) return JNI_TRUE;
+    }
+    // A codec this table does not know is not one a remedy can be offered for.
+    return known ? JNI_FALSE : JNI_TRUE;
+}
+
+// Opens [uri] with its registered handler (a ms-windows-store: page); whether it started.
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpenUri(JNIEnv* e, jclass,
+                                                                                               jstring juri) {
+    const std::wstring uri = fromJava(e, juri);
+    const auto r = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", uri.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    return r > 32 ? JNI_TRUE : JNI_FALSE;
+}
+
+// The frame last transferred into the session's texture: [width, height, ARGB pixels...], or null.
+JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nCaptureFrame(JNIEnv* e, jclass,
+                                                                                                     jlong id) {
+    auto s = find(id);
+    if (!s || !s->device) return nullptr;
+    std::vector<int32_t> pixels;
+    UINT w = 0, h = 0;
+    {
+        std::lock_guard<std::mutex> l(s->lock);
+        if (!s->texture || s->framesShown.load() == 0) return nullptr;
+        if (!nmReadBack(s->device->device.Get(), s->device->context.Get(), s->texture.Get(), s->keyedMutex.Get(), &pixels,
+                        &w, &h)) {
+            return nullptr;
+        }
+    }
+    const jsize n = static_cast<jsize>(pixels.size() + 2);
+    jintArray out = e->NewIntArray(n);
+    if (!out) return nullptr;
+    const jint size[2] = {static_cast<jint>(w), static_cast<jint>(h)};
+    e->SetIntArrayRegion(out, 0, 2, size);
+    e->SetIntArrayRegion(out, 2, static_cast<jsize>(pixels.size()), reinterpret_cast<const jint*>(pixels.data()));
+    return out;
 }
 
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nLiveSessions(JNIEnv*, jclass) {

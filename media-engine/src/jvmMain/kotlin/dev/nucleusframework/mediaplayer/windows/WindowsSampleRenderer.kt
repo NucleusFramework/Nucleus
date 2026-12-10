@@ -1,6 +1,7 @@
 package dev.nucleusframework.mediaplayer.windows
 
 import dev.nucleusframework.mediaplayer.EqualizerBand
+import dev.nucleusframework.mediaplayer.VideoFrame
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.NativeVideoTexture
 import dev.nucleusframework.mediaplayer.engine.demuxed.AudioTrackConfig
@@ -79,6 +80,9 @@ internal class WindowsSampleRenderer private constructor(
     )
 
     override val outputLevelDb: Float? get() = WindowsSampleBridge.nOutputLevel(id).takeUnless { it.isNaN() }
+
+    override fun captureFrame(): VideoFrame? =
+        if (released) null else WindowsSampleBridge.nCaptureFrame(id)?.toVideoFrame()
 
     override fun release() {
         if (released) return

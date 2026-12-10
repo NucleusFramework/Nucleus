@@ -107,6 +107,13 @@ class WebConformanceTest {
             // Karma serves the fixtures over HTTP already.
             override fun httpFixtureUri(fixture: String): String = fixtureUri(fixture)
 
+            override suspend fun fixtureBytes(fixture: String): ByteArray? =
+                suspendCancellableCoroutine { c ->
+                    fetchLatin1(fixtureUri(fixture)) { data ->
+                        c.resume(data?.let { s -> ByteArray(s.length) { s[it].code.toByte() } })
+                    }
+                }
+
             // The karma middleware's switch (karma.config.d/media-conformance.js).
             override suspend fun setServerOffline(offline: Boolean): Boolean =
                 suspendCancellableCoroutine { c -> switchOffline(if (offline) "on" else "off") { c.resume(true) } }
@@ -191,9 +198,15 @@ class WebConformanceTest {
     fun conformance() =
         runTest(timeout = 30.minutes) {
             withContext(Dispatchers.Default) {
-                val only = scenarioFilter()
+                // Comma-separated name prefixes; empty runs every scenario.
+                val only = scenarioFilter().split(',').filter { it.isNotBlank() }
                 val failures = mutableListOf<String>()
-                for (scenario in PlayerConformance.scenarios.filter { only.isEmpty() || it.name.startsWith(only) }) {
+                val selected =
+                    PlayerConformance.scenarios.filter { s ->
+                        only.isEmpty() ||
+                            only.any { s.name.startsWith(it) }
+                    }
+                for (scenario in selected) {
                     val c = Conformance(host)
                     try {
                         scenario.run(c)
@@ -271,3 +284,18 @@ private fun switchOffline(
     state: String,
     done: () -> Unit,
 ): Unit = js("fetch('/fixtures/__offline/' + state).then(function () { done(); }, function () { done(); })")
+
+/** [url]'s body as one char per byte, or null. */
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun fetchLatin1(
+    url: String,
+    done: (String?) -> Unit,
+): Unit =
+    js(
+        """fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
+            if (!b) { done(null); return; }
+            var a = new Uint8Array(b), s = '';
+            for (var i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192));
+            done(s);
+        }, function () { done(null); })""",
+    )

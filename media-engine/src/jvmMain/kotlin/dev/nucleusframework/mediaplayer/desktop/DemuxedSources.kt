@@ -2,13 +2,17 @@
 
 package dev.nucleusframework.mediaplayer.desktop
 
+import dev.nucleusframework.mediaplayer.MediaDataSource
+import dev.nucleusframework.mediaplayer.MediaDataSources
 import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.demux.C
 import dev.nucleusframework.mediaplayer.demux.RandomAccessSource
+import dev.nucleusframework.mediaplayer.engine.BandwidthMeter
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.demuxed.DemuxedContainers
 import dev.nucleusframework.mediaplayer.engine.demuxed.SourceException
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -20,6 +24,12 @@ import java.net.URI
 internal object DemuxedSources {
     /** Opens [item]: a stored download, a local file or an HTTP(S) URL. Blocking; throws [SourceException]. */
     fun open(item: MediaItem): RandomAccessSource {
+        if (MediaDataSources.isDataUri(item.uri)) {
+            val source =
+                MediaDataSources.lookup(item.uri)
+                    ?: throw SourceException(SessionErrorKind.Source, "No data source registered for ${item.uri}")
+            return DataSourceAdapter(source)
+        }
         val uri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: item.uri)
         return if (uri.startsWith("http://", true) || uri.startsWith("https://", true)) {
             HttpSource(uri, item.headers).also { it.open() }
@@ -34,6 +44,13 @@ internal object DemuxedSources {
     fun routes(item: MediaItem): Boolean {
         val uri = MediaDownloads.storedUri(item.uri) ?: item.uri
         if (DemuxedContainers.hasExtension(uri)) return true
+        if (MediaDataSources.isDataUri(uri)) {
+            // An app source named without a known extension: its first bytes tell.
+            val source = MediaDataSources.lookup(uri) ?: return false
+            val head = ByteArray(DemuxedContainers.MAGIC_LENGTH)
+            val n = runCatching { DataSourceAdapter(source).readFully(head) }.getOrDefault(0)
+            return n == head.size && DemuxedContainers.hasMagic(head)
+        }
         if (uri.startsWith("http://", true) || uri.startsWith("https://", true)) return false
         val file = runCatching { File(toEngineUri(uri)) }.getOrNull() ?: return false
         if (!file.isFile) return false
@@ -41,6 +58,45 @@ internal object DemuxedSources {
         val n = runCatching { file.inputStream().use { it.readNBytes(head, 0, head.size) } }.getOrDefault(0)
         return n == head.size && DemuxedContainers.hasMagic(head)
     }
+}
+
+/**
+ * An app's [MediaDataSource] read the demuxer's blocking way: the reader runs on its own thread,
+ * so blocking on the source's suspending read costs nothing else. Closing it does not close the
+ * source, which the app owns until it unregisters it.
+ */
+private class DataSourceAdapter(
+    private val source: MediaDataSource,
+) : RandomAccessSource {
+    override val length: Long get() = source.size.takeIf { it >= 0 } ?: C.LENGTH_UNSET
+
+    override fun read(
+        position: Long,
+        buffer: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int {
+        if (this.length >= 0 && position >= this.length) return C.RESULT_END_OF_INPUT
+        val n =
+            try {
+                runBlocking { source.read(position, buffer, offset, length) }
+            } catch (e: IOException) {
+                throw SourceException(SessionErrorKind.Source, "Data source failed: ${e.message}", e)
+            }
+        return if (n <= 0) C.RESULT_END_OF_INPUT else n
+    }
+
+    fun readFully(buffer: ByteArray): Int {
+        var done = 0
+        while (done < buffer.size) {
+            val n = read(done.toLong(), buffer, done, buffer.size - done)
+            if (n <= 0) break
+            done += n
+        }
+        return done
+    }
+
+    override fun close() = Unit
 }
 
 private class FileSource(
@@ -81,6 +137,10 @@ private class HttpSource(
     private var streamPosition = -1L
 
     @Volatile private var closed = false
+
+    override val meter = BandwidthMeter()
+    private var pendingBytes = 0L
+    private var pendingNanos = 0L
 
     fun open() = connect(0)
 
@@ -137,10 +197,30 @@ private class HttpSource(
                 connect(position)
             }
         }
+        val started = System.nanoTime()
         val n = stream!!.read(buffer, offset, length)
         if (n < 0) return C.RESULT_END_OF_INPUT
         streamPosition += n
+        meter(n, System.nanoTime() - started)
         return n
+    }
+
+    /**
+     * Counts [bytes] at once and times them for the estimate: reads add up until they make a
+     * transfer long enough to measure (the time spent waiting in reads only, not between them).
+     */
+    private fun meter(
+        bytes: Int,
+        nanos: Long,
+    ) {
+        meter.onBytes(bytes.toLong())
+        pendingBytes += bytes
+        pendingNanos += nanos
+        if (pendingBytes >= TRANSFER_BYTES || pendingNanos >= TRANSFER_NANOS) {
+            meter.onTransfer(pendingBytes, pendingNanos / NANOS_PER_US, counted = true)
+            pendingBytes = 0
+            pendingNanos = 0
+        }
     }
 
     private fun disconnect() {
@@ -160,5 +240,8 @@ private class HttpSource(
     companion object {
         private const val TIMEOUT_MS = 15_000
         private const val SKIP_LIMIT = 256L * 1024
+        private const val TRANSFER_BYTES = 64L * 1024
+        private const val TRANSFER_NANOS = 100_000_000L
+        private const val NANOS_PER_US = 1_000L
     }
 }

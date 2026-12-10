@@ -257,6 +257,8 @@ internal class IosSampleRenderer(
                         }
                     }
                     VideoCodec.VP8 -> return@memScoped "VP8 has no decoder on iOS"
+                    VideoCodec.MPEG4, VideoCodec.MPEG2, VideoCodec.VC1, VideoCodec.WMV3 ->
+                        return@memScoped "${config.codec} has no decoder on iOS"
                 }
             if (status != OK || format.value == null) return@memScoped "format description: $status"
             val attributes: CFDictionaryRef? =

@@ -48,6 +48,7 @@ internal class WindowsDemuxedEngine(
             ioDispatcher = Dispatchers.IO,
             videoOutput = sink,
             trace = TRACE_LOG?.let { log -> { message -> log.info(message) } },
+            codecRemedies = WindowsCodecs::remedies,
         )
     }
 }

@@ -59,6 +59,18 @@ public final class dev/nucleusframework/mediaplayer/CacheConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/nucleusframework/mediaplayer/CodecRemedy {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCodec ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isFree ()Z
+	public final fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/mediaplayer/DownloadState : java/lang/Enum {
 	public static final field COMPLETED Ldev/nucleusframework/mediaplayer/DownloadState;
 	public static final field DOWNLOADING Ldev/nucleusframework/mediaplayer/DownloadState;
@@ -106,6 +118,40 @@ public final class dev/nucleusframework/mediaplayer/InterruptionMode : java/lang
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/InterruptionMode;
 	public static fun values ()[Ldev/nucleusframework/mediaplayer/InterruptionMode;
+}
+
+public final class dev/nucleusframework/mediaplayer/MediaChapter {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;JJ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun copy (Ljava/lang/String;JJ)Ldev/nucleusframework/mediaplayer/MediaChapter;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/MediaChapter;Ljava/lang/String;JJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/MediaChapter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndMs ()J
+	public final fun getStartMs ()J
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/nucleusframework/mediaplayer/MediaDataSource {
+	public fun close ()V
+	public abstract fun getSize ()J
+	public abstract fun read (J[BIILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/mediaplayer/MediaDataSource$DefaultImpls {
+	public static fun close (Ldev/nucleusframework/mediaplayer/MediaDataSource;)V
+}
+
+public final class dev/nucleusframework/mediaplayer/MediaDataSources {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/nucleusframework/mediaplayer/MediaDataSources;
+	public static final field SCHEME Ljava/lang/String;
+	public final fun register (Ldev/nucleusframework/mediaplayer/MediaDataSource;Ljava/lang/String;)Ljava/lang/String;
+	public final fun unregister (Ljava/lang/String;)V
 }
 
 public final class dev/nucleusframework/mediaplayer/MediaDownload {
@@ -167,11 +213,13 @@ public final class dev/nucleusframework/mediaplayer/MediaItem {
 
 public final class dev/nucleusframework/mediaplayer/MediaPlaybackState {
 	public static final field $stable I
+	public final fun captureFrame (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun clearCache ()V
 	public final fun clearError ()V
 	public final fun clearTrackSelection (Ldev/nucleusframework/mediaplayer/TrackType;)V
 	public final fun dispose ()V
 	public final fun getBufferedRanges ()Ljava/util/List;
+	public final fun getChapters ()Ljava/util/List;
 	public final fun getCues ()Ljava/util/List;
 	public final fun getCurrentIndex ()I
 	public final fun getCurrentTime ()D
@@ -275,7 +323,10 @@ public final class dev/nucleusframework/mediaplayer/MediaTrack {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZ)V
 	public synthetic fun <init> (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZLjava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZLjava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Z
 	public final fun component2 ()Ldev/nucleusframework/mediaplayer/TrackType;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -283,10 +334,14 @@ public final class dev/nucleusframework/mediaplayer/MediaTrack {
 	public final fun component6 ()I
 	public final fun component7 ()I
 	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZ)Ldev/nucleusframework/mediaplayer/MediaTrack;
+	public final fun copy (Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZLjava/lang/String;Z)Ldev/nucleusframework/mediaplayer/MediaTrack;
 	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/MediaTrack;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/MediaTrack;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/MediaTrack;Ljava/lang/String;Ldev/nucleusframework/mediaplayer/TrackType;Ljava/lang/String;Ljava/lang/String;IIIZLjava/lang/String;ZILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/MediaTrack;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBitrate ()I
+	public final fun getCodec ()Ljava/lang/String;
 	public final fun getHeight ()I
 	public final fun getId ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
@@ -295,6 +350,7 @@ public final class dev/nucleusframework/mediaplayer/MediaTrack {
 	public final fun getType ()Ldev/nucleusframework/mediaplayer/TrackType;
 	public final fun getWidth ()I
 	public fun hashCode ()I
+	public final fun isSupported ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -303,13 +359,21 @@ public final class dev/nucleusframework/mediaplayer/PlaybackStats {
 	public fun <init> ()V
 	public fun <init> (JJJ)V
 	public synthetic fun <init> (JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (JJJJJ)V
+	public synthetic fun <init> (JJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
 	public final fun component2 ()J
 	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
 	public final fun copy (JJJ)Ldev/nucleusframework/mediaplayer/PlaybackStats;
+	public final fun copy (JJJJJ)Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/PlaybackStats;JJJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/PlaybackStats;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/PlaybackStats;JJJJJILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/PlaybackStats;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBufferedAheadMs ()J
+	public final fun getBytesReceived ()J
+	public final fun getDownloadBitsPerSecond ()J
 	public final fun getDroppedFrames ()J
 	public final fun getRenderedFrames ()J
 	public fun hashCode ()I
@@ -377,6 +441,7 @@ public final class dev/nucleusframework/mediaplayer/RepeatMode : java/lang/Enum 
 public final class dev/nucleusframework/mediaplayer/SeekMode : java/lang/Enum {
 	public static final field CLOSEST_SYNC Ldev/nucleusframework/mediaplayer/SeekMode;
 	public static final field EXACT Ldev/nucleusframework/mediaplayer/SeekMode;
+	public static final field KEY_FRAME_THEN_EXACT Ldev/nucleusframework/mediaplayer/SeekMode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/SeekMode;
 	public static fun values ()[Ldev/nucleusframework/mediaplayer/SeekMode;
@@ -417,6 +482,15 @@ public final class dev/nucleusframework/mediaplayer/TrackType : java/lang/Enum {
 	public static fun values ()[Ldev/nucleusframework/mediaplayer/TrackType;
 }
 
+public final class dev/nucleusframework/mediaplayer/VideoFrame {
+	public static final field $stable I
+	public fun <init> (II[I)V
+	public final fun getHeight ()I
+	public final fun getPixels ()[I
+	public final fun getWidth ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/nucleusframework/mediaplayer/VideoMetadata {
 	public static final field $stable I
 	public fun <init> ()V
@@ -455,11 +529,19 @@ public abstract class dev/nucleusframework/mediaplayer/VideoPlayerError {
 public final class dev/nucleusframework/mediaplayer/VideoPlayerError$CodecError : dev/nucleusframework/mediaplayer/VideoPlayerError {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
 	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;
 	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;
+	public static synthetic fun copy$default (Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/nucleusframework/mediaplayer/VideoPlayerError$CodecError;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCodec ()Ljava/lang/String;
 	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRemedies ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -109,13 +109,20 @@ private fun PlayerContent(
                 },
                 update = { view ->
                     if (view.player !== player) view.player = player
+                    // What a frame capture reads (MediaPlaybackState.captureFrame).
+                    output.view = view.videoSurfaceView
                     view.resizeMode = resizeModeOf(contentScale)
                 },
-                onReset = { view -> view.player = null },
-                onRelease = { view -> view.player = null },
+                onReset = { view -> view.detach(output) },
+                onRelease = { view -> view.detach(output) },
             )
         }
     }
+}
+
+private fun PlayerView.detach(output: AndroidVideoOutput) {
+    if (output.view === videoSurfaceView) output.view = null
+    player = null
 }
 
 @OptIn(UnstableApi::class)

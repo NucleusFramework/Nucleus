@@ -77,6 +77,7 @@ internal object MimeTypes {
     const val VIDEO_MPEG = "video/mpeg"
     const val VIDEO_MPEG2 = "video/mpeg2"
     const val VIDEO_VC1 = "video/wvc1"
+    const val VIDEO_WMV3 = "video/wmv3"
     const val VIDEO_DOLBY_VISION = "video/dolby-vision"
     const val VIDEO_THEORA = "video/theora"
     const val VIDEO_UNKNOWN = "video/x-unknown"

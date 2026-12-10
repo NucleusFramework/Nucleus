@@ -1,6 +1,8 @@
 package dev.nucleusframework.mediaplayer
 
 import androidx.compose.ui.graphics.ImageBitmap
+import dev.nucleusframework.mediaplayer.subtitle.SubtitleBitmap
+import dev.nucleusframework.mediaplayer.subtitle.toImageBitmap
 
 /**
  * The frame of [uri] containing [positionMs] (the frame a paused player would show there), scaled
@@ -29,3 +31,10 @@ internal fun fitThumbnail(
     val scale = minOf(1.0, maxSize.toDouble() / maxOf(width, height))
     return maxOf(1, kotlin.math.round(width * scale).toInt()) to maxOf(1, kotlin.math.round(height * scale).toInt())
 }
+
+/**
+ * The frame the player shows now, at the video's size, as an [ImageBitmap] (a screenshot); null
+ * without a picture. See [MediaPlaybackState.captureFrame] for the pixels themselves.
+ */
+public suspend fun VideoPlayerState.captureFrame(): ImageBitmap? =
+    playback.captureFrame()?.let { SubtitleBitmap(it.width, it.height, it.pixels).toImageBitmap() }

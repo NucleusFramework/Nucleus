@@ -7,6 +7,7 @@ import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.desktop.DataSourceServer
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
 import dev.nucleusframework.mediaplayer.desktop.HeaderProxy
@@ -32,7 +33,12 @@ internal class MacPlaybackEngine(
             }
         }
         val session = MacMediaBridge.register { id -> MacPlaybackSession(id, listener, videoSink) }
-        val uri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
+        val uri =
+            toEngineUri(
+                DataSourceServer.uriFor(item.uri)
+                    ?: MediaDownloads.storedUri(item.uri)
+                    ?: HeaderProxy.uriFor(item.uri, item.headers),
+            )
         val mimeType =
             when (item.format) {
                 AdaptiveFormat.HLS -> "application/vnd.apple.mpegurl"

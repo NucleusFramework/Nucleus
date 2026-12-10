@@ -217,17 +217,29 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBrid
 /* nBufferedRanges(J)[D */
 JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nBufferedRanges(JNIEnv *, jclass, jlong);
 
+/* nCaptureFrame(J)[I */
+JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nCaptureFrame(JNIEnv *, jclass, jlong);
+
 /* nClearTrackSelection(JI)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nClearTrackSelection(JNIEnv *, jclass, jlong, jint);
 
 /* nDisplayedFrame(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nDisplayedFrame(JNIEnv *, jclass, jlong);
 
+/* nHasCodec(Ljava/lang/String;)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nHasCodec(JNIEnv *, jclass, jstring);
+
 /* nLiveSessions()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nLiveSessions(JNIEnv *, jclass);
 
+/* nMissingCodecs(Ljava/lang/String;)[Ljava/lang/String; */
+JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nMissingCodecs(JNIEnv *, jclass, jstring);
+
 /* nOpen(JLjava/lang/String;Z)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpen(JNIEnv *, jclass, jlong, jstring, jboolean);
+
+/* nOpenUri(Ljava/lang/String;)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOpenUri(JNIEnv *, jclass, jstring);
 
 /* nOutputLevel(J)F */
 JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nOutputLevel(JNIEnv *, jclass, jlong);
@@ -275,6 +287,9 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nThumbnail(JNIEnv *, jclass, jstring, jlong);
 
 /* dev.nucleusframework.mediaplayer.windows.WindowsSampleBridge */
+
+/* nCaptureFrame(J)[I */
+JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nCaptureFrame(JNIEnv *, jclass, jlong);
 
 /* nClock(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nClock(JNIEnv *, jclass, jlong);

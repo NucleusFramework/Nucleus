@@ -85,6 +85,7 @@ object PlayerConformance {
             headerScenarios +
             sessionScenarios +
             multiPlayerScenarios +
+            mediaApiScenarios +
             containerScenarios(core + audioScenarios)
 }
 

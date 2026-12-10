@@ -3,7 +3,25 @@ package dev.nucleusframework.mediaplayer.engine.demuxed
 import dev.nucleusframework.mediaplayer.EqualizerBand
 
 /** The video codecs a [SampleRenderer] may be asked to decode. */
-internal enum class VideoCodec { H264, HEVC, VP8, VP9, AV1 }
+internal enum class VideoCodec {
+    H264,
+    HEVC,
+    VP8,
+    VP9,
+    AV1,
+
+    /** MPEG-4 Part 2 (DivX, Xvid); the codec record is its VOL header. */
+    MPEG4,
+
+    /** MPEG-2 video; the codec record is its sequence header. */
+    MPEG2,
+
+    /** VC-1 Advanced profile (`WVC1`); the codec record is its sequence header and entry point. */
+    VC1,
+
+    /** VC-1 Simple / Main profile (`WMV3`); the codec record is its 4-byte STRUCT_C. */
+    WMV3,
+}
 
 /** The audio codecs a [SampleRenderer] may be asked to decode. */
 internal enum class AudioCodec { AAC, MP3, OPUS, FLAC, VORBIS, AC3, EAC3, PCM_S16LE, PCM_S16BE, PCM_S24LE, PCM_F32LE }
@@ -110,6 +128,9 @@ internal interface SampleRenderer {
 
     /** RMS level of the audio output after the effects in dBFS, or null. */
     val outputLevelDb: Float?
+
+    /** The frame last presented, read back at the video's size, or null; any thread. */
+    fun captureFrame(): dev.nucleusframework.mediaplayer.VideoFrame? = null
 
     /** Frees everything; called once, after every other call. */
     fun release()

@@ -293,6 +293,12 @@ internal class MseRemuxer(
         return writer
     }
 
+    /** Plays no audio from now on (no track MSE takes): its samples are dropped. */
+    fun dropAudio() {
+        audioTrack = null
+        audioWriter = null
+    }
+
     internal companion object {
         private const val AUDIO_BATCH_US = 500_000L
         private const val DEFAULT_FRAME_US = 40_000L

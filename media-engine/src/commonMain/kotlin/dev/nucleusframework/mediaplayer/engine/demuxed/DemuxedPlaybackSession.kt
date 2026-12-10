@@ -3,11 +3,15 @@
 package dev.nucleusframework.mediaplayer.engine.demuxed
 
 import dev.nucleusframework.mediaplayer.BufferedRange
+import dev.nucleusframework.mediaplayer.CodecRemedy
 import dev.nucleusframework.mediaplayer.EqualizerBand
+import dev.nucleusframework.mediaplayer.MediaChapter
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
+import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.VideoFrame
 import dev.nucleusframework.mediaplayer.demux.C
 import dev.nucleusframework.mediaplayer.demux.DemuxedSample
 import dev.nucleusframework.mediaplayer.demux.DemuxedTrack
@@ -17,6 +21,7 @@ import dev.nucleusframework.mediaplayer.demux.Format
 import dev.nucleusframework.mediaplayer.demux.MimeTypes
 import dev.nucleusframework.mediaplayer.demux.ParserException
 import dev.nucleusframework.mediaplayer.demux.RandomAccessSource
+import dev.nucleusframework.mediaplayer.demux.SeekMap
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
@@ -75,6 +80,8 @@ internal class DemuxedPlaybackSession(
     override val videoOutput: Any?,
     /** Where `NUCLEUS_MEDIA_TRACE=1` sends the session's events, or null. */
     private val trace: ((String) -> Unit)? = null,
+    /** What the user can install for a codec the renderer lacks (its [codecName]), best first. */
+    private val codecRemedies: (String) -> List<CodecRemedy> = { emptyList() },
 ) : PlaybackSession {
     private inline fun trace(message: () -> String) {
         trace?.invoke("[demuxed] ${message()}")
@@ -141,6 +148,12 @@ internal class DemuxedPlaybackSession(
     private var videoTrack: DemuxedTrack? = null
     private var audioTrack: DemuxedTrack? = null
     private var defaultAudioTrack: DemuxedTrack? = null
+
+    /** Audio tracks the renderer cannot decode: listed, unsupported. */
+    private val refusedAudio = HashSet<Int>()
+    private var chapters: List<MediaChapter> = emptyList()
+    private var seekMap: SeekMap? = null
+    private var seekMode = SeekMode.EXACT
     private var textTrack: DemuxedTrack? = null
     private var videoConfigured = false
     private var videoCodec: VideoCodec? = null
@@ -150,6 +163,13 @@ internal class DemuxedPlaybackSession(
     private var readerEnded = false
     private var needKeyFrame = true
     private var inFlight = 0
+
+    /**
+     * How many samples the decoder holds before it gives a frame back, learnt from the first
+     * output: Microsoft's MPEG-2 decoder keeps more than [MAX_FRAMES], so the cap on samples in
+     * flight grows by it (else the session waits for a frame the decoder waits for input to make).
+     */
+    private var decoderDepth = 0
     private val frames = ArrayList<Frame>() // decoded, not shown yet, by presentation time
     private var seek: SeekState? = null
     private var playing = false
@@ -191,7 +211,37 @@ internal class DemuxedPlaybackSession(
             stopClock()
         }
 
-    override fun seekTo(positionMs: Long) = post { beginSeek(positionMs * US_PER_MS, report = true) }
+    override fun seekTo(positionMs: Long) =
+        post {
+            val target = positionMs * US_PER_MS
+            // A key-frame seek is an exact seek to the key frame closest to the target, which
+            // decodes that frame only.
+            val keyFrame =
+                if (seekMode == SeekMode.CLOSEST_SYNC &&
+                    videoTrack != null
+                ) {
+                    closestKeyFrameUs(target)
+                } else {
+                    null
+                }
+            beginSeek(keyFrame ?: target, report = true)
+        }
+
+    override fun setSeekMode(mode: SeekMode) = post { seekMode = mode }
+
+    override val seeksToKeyFrames: Boolean get() = true
+
+    /** The indexed key frame closest to [timeUs], from the container's seek map; null when none. */
+    private fun closestKeyFrameUs(timeUs: Long): Long? {
+        val map = seekMap?.takeIf { it.isSeekable } ?: return null
+        val points = map.getSeekPoints(timeUs)
+        val before = points.first.timeUs
+        val after = points.second.timeUs
+        val best = if (after > timeUs && after - timeUs < timeUs - before) after else before
+        return best.takeIf { durationUs <= 0 || it <= durationUs }?.let(::snap)
+    }
+
+    override suspend fun captureFrame(): VideoFrame? = if (released) null else renderer.captureFrame()
 
     override fun setVolume(volume: Float) = post { renderer.setVolume(volume) }
 
@@ -265,7 +315,16 @@ internal class DemuxedPlaybackSession(
         get() = bufferedSpan?.let { listOf(BufferedRange(it.first / 1e6, it.last / 1e6)) } ?: emptyList()
 
     override val stats: PlaybackStats
-        get() = PlaybackStats(rendered, dropped, bufferedAheadUs / US_PER_MS)
+        get() {
+            val meter = source?.meter
+            return PlaybackStats(
+                rendered,
+                dropped,
+                bufferedAheadUs / US_PER_MS,
+                meter?.bytesReceived ?: 0,
+                meter?.bitsPerSecond ?: 0,
+            )
+        }
 
     override fun release() {
         if (released) return
@@ -322,6 +381,8 @@ internal class DemuxedPlaybackSession(
                 ReaderItem.Prepared(
                     demuxer.tracks.values.toList(),
                     demuxer.seekMap?.durationUs ?: C.TIME_UNSET,
+                    demuxer.seekMap,
+                    demuxer.chapters,
                 ),
             )
         } catch (e: CancellationException) {
@@ -386,7 +447,7 @@ internal class DemuxedPlaybackSession(
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             logger.e { "control loop failed: $e" }
-            fail(SessionErrorKind.Unknown, e.message ?: e::class.simpleName.orEmpty())
+            fail(SessionErrorKind.Unknown, e.message ?: e::class.simpleName.orEmpty(), null)
         }
     }
 
@@ -394,10 +455,10 @@ internal class DemuxedPlaybackSession(
         while (wantsSamples()) {
             when (val next = readerItems.tryReceive().getOrNull() ?: return) {
                 is ReaderItem.Prepared -> prepared(next)
-                is ReaderItem.Failed -> fail(next.kind, next.message)
+                is ReaderItem.Failed -> fail(next.kind, next.message, null)
                 is ReaderItem.End ->
                     if (!ready) {
-                        fail(SessionErrorKind.Source, "No media data in ${item.uri}")
+                        fail(SessionErrorKind.Source, "No media data in ${item.uri}", null)
                     } else if (next.generation == generation) {
                         endOfStream()
                     }
@@ -428,43 +489,36 @@ internal class DemuxedPlaybackSession(
     private fun prepared(info: ReaderItem.Prepared) {
         allTracks = info.tracks.filter { it.format != null }
         durationUs = info.durationUs.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+        seekMap = info.seekMap
+        chapters =
+            info.chapters.map { c ->
+                val end = c.endUs.takeIf { it != C.TIME_UNSET } ?: durationUs
+                MediaChapter(c.title, c.startUs / US_PER_MS, maxOf(c.startUs, end) / US_PER_MS)
+            }
         if (!audioOnly) videoTrack = allTracks.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
         val audios = allTracks.filter { it.type == C.TRACK_TYPE_AUDIO }
-        val decodable = audios.filter { DemuxedTracks.audioConfig(it.format!!) != null }
-        defaultAudioTrack =
-            decodable.firstOrNull { it.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }
-                ?: decodable.firstOrNull()
-                ?: audios.firstOrNull()
-        val audio = defaultAudioTrack
-        if (audio != null) {
-            val config = DemuxedTracks.audioConfig(audio.format!!)
-            val refused =
-                if (config ==
-                    null
-                ) {
-                    "unsupported audio ${audio.format!!.sampleMimeType}"
-                } else {
-                    renderer.configureAudio(config)
-                }
-            if (refused == null) {
-                audioTrack = audio
-            } else if (videoTrack == null) {
-                return fail(SessionErrorKind.Codec, "Cannot decode the audio: $refused")
-            } else {
-                logger.w { "playing without sound: $refused" }
-            }
+        val firstRefusal = chooseAudio(audios)
+        defaultAudioTrack = audioTrack
+        if (audioTrack == null && audios.isNotEmpty()) {
+            val codec = codecName(audios.first().format!!.sampleMimeType)
+            if (videoTrack == null) return fail(SessionErrorKind.Codec, "Cannot decode the audio: $firstRefusal", codec)
+            logger.w { "playing without sound: $firstRefusal" }
         }
         val video = videoTrack
         if (video != null) {
             val codec =
                 videoCodecOf(video.format!!)
-                    ?: return fail(SessionErrorKind.Codec, "Unsupported video ${video.format!!.sampleMimeType}")
+                    ?: return fail(
+                        SessionErrorKind.Codec,
+                        "Unsupported video ${video.format!!.sampleMimeType}",
+                        codecName(video.format!!.sampleMimeType),
+                    )
             videoCodec = codec
         }
         if (videoTrack == null &&
             audioTrack == null
         ) {
-            return fail(SessionErrorKind.Source, "No playable track in ${item.uri}")
+            return fail(SessionErrorKind.Source, "No playable track in ${item.uri}", null)
         }
         opened = true
         // Opened at the start: the reader's first generation already reads from there.
@@ -489,6 +543,33 @@ internal class DemuxedPlaybackSession(
             )
     }
 
+    /**
+     * Picks the audio track: the default one first, then the others, the first the renderer takes
+     * playing. The ones it refuses are listed as unsupported, so the app can say why the sound is
+     * missing. Returns the first refusal.
+     */
+    private fun chooseAudio(audios: List<DemuxedTrack>): String? {
+        val candidates =
+            audios.sortedByDescending { it.format!!.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }
+        var firstRefusal: String? = null
+        for (audio in candidates) {
+            val config = DemuxedTracks.audioConfig(audio.format!!)
+            // configureAudio answers null when the renderer takes the track.
+            val refused =
+                when (config) {
+                    null -> "unsupported audio ${audio.format!!.sampleMimeType}"
+                    else -> renderer.configureAudio(config)
+                }
+            if (refused == null) {
+                audioTrack = audio
+                break
+            }
+            refusedAudio += audio.id
+            firstRefusal = firstRefusal ?: refused
+        }
+        return firstRefusal
+    }
+
     /** The first sample of a track to play arrived: the media is readable, it is ready. */
     private fun becomeReady() {
         if (ready || !opened) return
@@ -496,6 +577,7 @@ internal class DemuxedPlaybackSession(
         pendingInfo?.let(listener::onReady)
         pendingInfo = null
         reportTracks()
+        if (chapters.isNotEmpty()) listener.onChapters(chapters)
     }
 
     private fun containerMime(): String? =
@@ -532,6 +614,10 @@ internal class DemuxedPlaybackSession(
             MimeTypes.VIDEO_VP8 -> VideoCodec.VP8
             MimeTypes.VIDEO_VP9 -> VideoCodec.VP9
             MimeTypes.VIDEO_AV1 -> VideoCodec.AV1
+            MimeTypes.VIDEO_MP4V -> VideoCodec.MPEG4
+            MimeTypes.VIDEO_MPEG2 -> VideoCodec.MPEG2
+            MimeTypes.VIDEO_VC1 -> VideoCodec.VC1
+            MimeTypes.VIDEO_WMV3 -> VideoCodec.WMV3
             else -> null
         }
 
@@ -581,7 +667,7 @@ internal class DemuxedPlaybackSession(
                 renderer.configureVideo(config)
             }
         if (refused != null) {
-            fail(SessionErrorKind.Codec, "Cannot decode the video: $refused")
+            fail(SessionErrorKind.Codec, "Cannot decode the video: $refused", codecName(track.format!!.sampleMimeType))
             return false
         }
         videoConfigured = true
@@ -657,7 +743,9 @@ internal class DemuxedPlaybackSession(
         while (videoQueue.isNotEmpty()) {
             val s = seek
             val collecting = s != null && s.collecting
-            if (!collecting && frames.size + inFlight >= MAX_FRAMES) return
+            // Nothing back yet: feed on (up to a bound) until the decoder shows how deep it is.
+            val probing = frames.isEmpty() && inFlight < MAX_DECODER_DEPTH
+            if (!collecting && !probing && frames.size + maxOf(0, inFlight - decoderDepth) >= MAX_FRAMES) return
             val sample = videoQueue.removeFirst()
             if (needKeyFrame) {
                 if (!sample.isKeyFrame) {
@@ -717,6 +805,7 @@ internal class DemuxedPlaybackSession(
                 d.frame?.let { renderer.releaseFrame(it) }
                 continue
             }
+            if (frames.isEmpty()) decoderDepth = maxOf(decoderDepth, minOf(inFlight - 1, MAX_DECODER_DEPTH))
             inFlight = maxOf(0, inFlight - 1)
             val frame = d.frame
             if (frame == null) {
@@ -790,9 +879,19 @@ internal class DemuxedPlaybackSession(
     }
 
     private fun switchAudio(track: DemuxedTrack) {
-        val config = DemuxedTracks.audioConfig(track.format!!) ?: return
+        if (track.id in refusedAudio) return
+        val config = DemuxedTracks.audioConfig(track.format!!)
+        if (config == null) {
+            refusedAudio += track.id
+            return
+        }
         renderer.flushAudio()
-        if (renderer.configureAudio(config) != null) return
+        if (renderer.configureAudio(config) != null) {
+            refusedAudio += track.id
+            // The renderer was flushed: the track that played goes on.
+            audioTrack?.format?.let(DemuxedTracks::audioConfig)?.let(renderer::configureAudio)
+            return
+        }
         audioTrack = track
         resync()
     }
@@ -943,6 +1042,13 @@ internal class DemuxedPlaybackSession(
                     height = f.height.coerceAtLeast(0),
                     bitrate = f.averageBitrate.coerceAtLeast(0),
                     selected = t == videoTrack || t == audioTrack || t == textTrack,
+                    codec = codecName(f.sampleMimeType),
+                    isSupported =
+                        when (t.type) {
+                            C.TRACK_TYPE_AUDIO -> t.id !in refusedAudio && DemuxedTracks.audioConfig(f) != null
+                            C.TRACK_TYPE_VIDEO -> videoCodecOf(f) != null
+                            else -> true
+                        },
                 )
             } +
                 captions.channels.map { channel ->
@@ -969,12 +1075,17 @@ internal class DemuxedPlaybackSession(
     private fun fail(
         kind: SessionErrorKind,
         message: String,
+        codec: String?,
     ) {
         if (failed || released) return
         failed = true
         clockRunning = false
         runCatching { renderer.setClock(positionUsShared, 0f) }
-        listener.onError(kind, message)
+        if (kind == SessionErrorKind.Codec) {
+            listener.onCodecError(message, codec, codec?.let(codecRemedies).orEmpty())
+        } else {
+            listener.onError(kind, message)
+        }
     }
 
     private fun nowMs(): Long =
@@ -1023,6 +1134,8 @@ internal class DemuxedPlaybackSession(
         class Prepared(
             val tracks: List<DemuxedTrack>,
             val durationUs: Long,
+            val seekMap: SeekMap?,
+            val chapters: List<dev.nucleusframework.mediaplayer.demux.ContainerChapter>,
         ) : ReaderItem()
 
         class Sample(
@@ -1052,6 +1165,7 @@ internal class DemuxedPlaybackSession(
         const val AUDIO_QUEUE_US = 2_000_000L
         const val HARD_QUEUE = 2_000
         const val MAX_FRAMES = 6
+        const val MAX_DECODER_DEPTH = 32
         const val REORDER_MARGIN = 4
         const val AUDIO_AHEAD_US = 600_000L
         const val AUDIO_PRIME_US = 150_000L
@@ -1063,3 +1177,27 @@ internal class DemuxedPlaybackSession(
         const val NO_FRAME = Long.MIN_VALUE
     }
 }
+
+/** The short name of a codec ([VideoPlayerError.CodecError.codec]) for a sample MIME type. */
+internal fun codecName(mime: String?): String? =
+    when (mime) {
+        null -> null
+        MimeTypes.VIDEO_H264 -> "H.264"
+        MimeTypes.VIDEO_H265 -> "HEVC"
+        MimeTypes.VIDEO_VP8 -> "VP8"
+        MimeTypes.VIDEO_VP9 -> "VP9"
+        MimeTypes.VIDEO_AV1 -> "AV1"
+        MimeTypes.VIDEO_MP4V -> "MPEG-4 Part 2"
+        MimeTypes.VIDEO_MPEG2 -> "MPEG-2"
+        MimeTypes.VIDEO_VC1, MimeTypes.VIDEO_WMV3 -> "VC-1"
+        MimeTypes.AUDIO_AAC -> "AAC"
+        MimeTypes.AUDIO_MPEG -> "MP3"
+        MimeTypes.AUDIO_FLAC -> "FLAC"
+        MimeTypes.AUDIO_VORBIS -> "Vorbis"
+        MimeTypes.AUDIO_OPUS -> "Opus"
+        MimeTypes.AUDIO_AC3 -> "AC-3"
+        MimeTypes.AUDIO_E_AC3 -> "E-AC-3"
+        MimeTypes.AUDIO_DTS -> "DTS"
+        MimeTypes.AUDIO_TRUEHD -> "TrueHD"
+        else -> mime.substringAfter('/')
+    }

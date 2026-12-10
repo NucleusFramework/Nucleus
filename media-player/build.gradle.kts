@@ -150,6 +150,8 @@ tasks.named<Test>("jvmTest") {
             .dir("fixtures")
             .asFile.absolutePath,
     )
+    // `-PmediaMissingCodecs=HEVC`: the Windows engine treats these codecs as missing (codec-missing-remedy).
+    environment("NUCLEUS_MEDIA_MISSING_CODECS", providers.gradleProperty("mediaMissingCodecs").orNull ?: "")
     systemProperty("nucleus.mediaplayer.e2e", providers.gradleProperty("mediaE2e").orNull ?: "")
     systemProperty("nucleus.mediaplayer.scenario", providers.gradleProperty("mediaScenario").orNull ?: "")
     systemProperty("nucleus.mediaplayer.seed", providers.gradleProperty("mediaSeed").orNull ?: "")

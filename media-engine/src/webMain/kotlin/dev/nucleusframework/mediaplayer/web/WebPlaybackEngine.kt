@@ -3,6 +3,8 @@ package dev.nucleusframework.mediaplayer.web
 import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.BufferedRange
 import dev.nucleusframework.mediaplayer.EqualizerBand
+import dev.nucleusframework.mediaplayer.MediaChapter
+import dev.nucleusframework.mediaplayer.MediaDataSources
 import dev.nucleusframework.mediaplayer.MediaDownloads
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaTrack
@@ -10,6 +12,7 @@ import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.VideoFrame
 import dev.nucleusframework.mediaplayer.VideoPlayerError
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
@@ -81,6 +84,10 @@ internal class WebPlaybackSession(
     private var nativeSource: HTMLSourceElement? = null
     private var ownSeeks = 0
     private var ready = false
+
+    // The video codec the streaming player could not run, the element trying it anyway.
+    private var unplayableVideoCodec: String? = null
+    private var codecFailed = false
     private var buffering = false
     private var commandedPlaying = false
     private val listeners = mutableListOf<Pair<String, (Event) -> Unit>>()
@@ -117,9 +124,19 @@ internal class WebPlaybackSession(
             }
         }
         on("error") {
-            when (videoOutput.error?.code?.toInt()) {
+            val code = videoOutput.error?.code?.toInt()
+            val codec = unplayableVideoCodec
+            if (codec != null && (code == MEDIA_ERR_DECODE || code == MEDIA_ERR_SRC_NOT_SUPPORTED)) {
+                return@on failCodec(codec)
+            }
+            when (code) {
                 MEDIA_ERR_NETWORK -> listener.onError(SessionErrorKind.Network, "MediaError 2 (network)")
-                MEDIA_ERR_DECODE -> listener.onError(SessionErrorKind.Codec, "MediaError 3 (decode)")
+                MEDIA_ERR_DECODE ->
+                    listener.onError(
+                        SessionErrorKind.Codec,
+                        "MediaError 3 (decode)" +
+                            mediaErrorMessage(videoOutput).let { if (it.isEmpty()) "" else ": $it" },
+                    )
                 // The spec folds every failure before the metadata into this code: a refused
                 // connection, an HTTP error and an unknown container all read the same. A HEAD
                 // fetch tells them apart: rejected means the network, answered means the source.
@@ -178,7 +195,12 @@ internal class WebPlaybackSession(
                     headers,
                     object : WebStreamEvents {
                         override fun onUnsupported() {
-                            if (!released) attachNatively(source)
+                            if (!released) attachNativelyOrData(source)
+                        }
+
+                        override fun onVideoCodecUnsupported(codec: String) {
+                            unplayableVideoCodec = codec
+                            onUnsupported()
                         }
 
                         override fun onError(error: VideoPlayerError) {
@@ -200,6 +222,10 @@ internal class WebPlaybackSession(
                         override fun onTimedMetadata(metadata: TimedMetadata) {
                             if (!released) listener.onTimedMetadata(metadata)
                         }
+
+                        override fun onChapters(chapters: List<MediaChapter>) {
+                            if (!released) listener.onChapters(chapters)
+                        }
                     },
                 )
         } else if (headers.isNotEmpty()) {
@@ -219,12 +245,38 @@ internal class WebPlaybackSession(
                 }
             }
         } else {
-            attachNatively(source)
+            attachNativelyOrData(source)
         }
     }
 
     /** The object URL of a file fetched with headers, revoked with the session. */
     private var blobUrl: String? = null
+
+    /**
+     * [uri] given to the element, except an app's `nucleus-data://` source, which the element
+     * cannot fetch: read whole into a blob first (only the MSE path reads one by range).
+     */
+    private fun attachNativelyOrData(uri: String) {
+        val data = MediaDataSources.lookup(uri) ?: return attachNatively(uri)
+        storedScope.launch {
+            val url =
+                try {
+                    blobUrlOf(readWhole(data))
+                } catch (
+                    // The app's source may throw anything.
+                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                ) {
+                    if (!released) listener.onError(SessionErrorKind.Source, "Data source failed: ${e.message}")
+                    return@launch
+                }
+            if (released) {
+                revokeBlobUrl(url)
+            } else {
+                blobUrl = url
+                attachNatively(url)
+            }
+        }
+    }
 
     private fun attachNatively(uri: String) {
         if (format == null) {
@@ -256,7 +308,11 @@ internal class WebPlaybackSession(
     }
 
     private fun reportReady() {
-        if (ready) return
+        if (ready || codecFailed) return
+        unplayableVideoCodec?.let { codec ->
+            // The element played what it could of a video codec it cannot decode: the sound only.
+            if (videoOutput.videoWidth == 0) return failCodec(codec)
+        }
         ready = true
         val duration = videoOutput.duration
         val w = pictureWidth
@@ -270,6 +326,13 @@ internal class WebPlaybackSession(
                 hasVideo = w > 0 && h > 0,
             ),
         )
+    }
+
+    private fun failCodec(codec: String) {
+        if (codecFailed) return
+        codecFailed = true
+        videoOutput.pause()
+        listener.onCodecError("No $codec decoder in this browser", codec, emptyList())
     }
 
     private val pictureWidth: Int get() = if (audioOnly) 0 else videoOutput.videoWidth
@@ -375,10 +438,13 @@ internal class WebPlaybackSession(
             if (released) return PlaybackStats()
             val total = if (audioOnly) 0.0 else totalVideoFrames(videoOutput)
             val dropped = if (audioOnly) 0.0 else droppedVideoFrames(videoOutput)
+            // Bytes only where a player of ours fetches them (MSE); the element counts none it shows.
             return PlaybackStats(
                 renderedFrames = (total - dropped).toLong().coerceAtLeast(0),
                 droppedFrames = dropped.toLong(),
                 bufferedAheadMs = (bufferedAhead(videoOutput) * MILLIS).toLong(),
+                bytesReceived = stream?.bytesReceived ?: 0L,
+                downloadBitsPerSecond = stream?.downloadBitsPerSecond ?: 0L,
             )
         }
 
@@ -389,6 +455,19 @@ internal class WebPlaybackSession(
             val end = seekableEnd(videoOutput)
             return if (start >= 0 && end > start) (start * MILLIS).toLong()..(end * MILLIS).toLong() else null
         }
+
+    /**
+     * The element's current frame, drawn into a canvas at the video's size; null without a
+     * picture, or when the media comes from another origin without CORS (the canvas is tainted).
+     */
+    override suspend fun captureFrame(): VideoFrame? {
+        if (released || audioOnly) return null
+        val w = videoOutput.videoWidth
+        val h = videoOutput.videoHeight
+        if (w <= 0 || h <= 0) return null
+        val data = framePixels(videoOutput, w, h) ?: return null
+        return VideoFrame(w, h, IntArray(w * h) { argbAt(data, it) })
+    }
 
     // No displayedFrameMs: requestVideoFrameCallback never fires for an element outside the page.
     // Paused, the element's currentTime is the target of the last seek or where it stopped, inside

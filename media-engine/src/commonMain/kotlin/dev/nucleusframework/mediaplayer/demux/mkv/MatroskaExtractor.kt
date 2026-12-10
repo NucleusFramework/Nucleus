@@ -10,6 +10,7 @@ import dev.nucleusframework.mediaplayer.demux.AvcConfig
 import dev.nucleusframework.mediaplayer.demux.C
 import dev.nucleusframework.mediaplayer.demux.ChunkIndex
 import dev.nucleusframework.mediaplayer.demux.CodecSpecificDataUtil
+import dev.nucleusframework.mediaplayer.demux.ContainerChapter
 import dev.nucleusframework.mediaplayer.demux.DemuxUtil
 import dev.nucleusframework.mediaplayer.demux.Extractor
 import dev.nucleusframework.mediaplayer.demux.ExtractorInput
@@ -112,6 +113,28 @@ internal class MatroskaExtractor(
     // Extractor outputs.
     private var extractorOutput: ExtractorOutput? = null
 
+    // Chapters (not in Media3): the default edition's top-level atoms, else the first edition's.
+    private var chaptersSent = false
+    private val editions = ArrayList<Edition>()
+    private var currentEdition: Edition? = null
+    private var chapterDepth = 0
+    private var currentChapter: ChapterAtom? = null
+    private var inChapterDisplay = false
+
+    private class Edition {
+        var isDefault = false
+        val atoms = ArrayList<ChapterAtom>()
+    }
+
+    private class ChapterAtom {
+        var startNs = C.TIME_UNSET
+        var endNs = C.TIME_UNSET
+        var hidden = false
+        var enabled = true
+        var title: String? = null
+        var titleIsFirst = true
+    }
+
     init {
         reader.init(InnerEbmlProcessor())
     }
@@ -181,6 +204,7 @@ internal class MatroskaExtractor(
             ID_TRACK_ENTRY, ID_AUDIO, ID_VIDEO, ID_CONTENT_ENCODINGS, ID_CONTENT_ENCODING,
             ID_CONTENT_COMPRESSION, ID_CONTENT_ENCRYPTION, ID_CUES, ID_CUE_POINT, ID_CUE_TRACK_POSITIONS,
             ID_BLOCK_GROUP, ID_BLOCK_ADDITIONS, ID_BLOCK_MORE, ID_PROJECTION,
+            ID_CHAPTERS, ID_EDITION_ENTRY, ID_CHAPTER_ATOM, ID_CHAPTER_DISPLAY,
             -> EbmlProcessor.ELEMENT_TYPE_MASTER
             ID_EBML_READ_VERSION, ID_DOC_TYPE_READ_VERSION, ID_SEEK_POSITION, ID_TIMECODE_SCALE,
             ID_TIME_CODE, ID_BLOCK_DURATION, ID_PIXEL_WIDTH, ID_PIXEL_HEIGHT, ID_DISPLAY_WIDTH,
@@ -190,8 +214,10 @@ internal class MatroskaExtractor(
             ID_CONTENT_ENCODING_ORDER, ID_CONTENT_ENCODING_SCOPE, ID_CONTENT_COMPRESSION_ALGORITHM,
             ID_CUE_TIME, ID_CUE_CLUSTER_POSITION, ID_CUE_RELATIVE_POSITION, ID_CUE_TRACK,
             ID_REFERENCE_BLOCK, ID_STEREO_MODE, ID_PROJECTION_TYPE, ID_BLOCK_ADD_ID,
+            ID_EDITION_FLAG_DEFAULT, ID_CHAPTER_TIME_START, ID_CHAPTER_TIME_END,
+            ID_CHAPTER_FLAG_HIDDEN, ID_CHAPTER_FLAG_ENABLED,
             -> EbmlProcessor.ELEMENT_TYPE_UNSIGNED_INT
-            ID_DOC_TYPE, ID_NAME, ID_CODEC_ID, ID_LANGUAGE -> EbmlProcessor.ELEMENT_TYPE_STRING
+            ID_DOC_TYPE, ID_NAME, ID_CODEC_ID, ID_LANGUAGE, ID_CHAP_STRING -> EbmlProcessor.ELEMENT_TYPE_STRING
             ID_SEEK_ID, ID_CONTENT_COMPRESSION_SETTINGS, ID_SIMPLE_BLOCK, ID_BLOCK, ID_CODEC_PRIVATE,
             ID_BLOCK_ADDITIONAL,
             -> EbmlProcessor.ELEMENT_TYPE_BINARY
@@ -203,7 +229,7 @@ internal class MatroskaExtractor(
 
     /** Whether [id] is that of a level 1 element. See [EbmlProcessor.isLevel1Element]. */
     private fun isLevel1Element(id: Int): Boolean =
-        id == ID_SEGMENT_INFO || id == ID_CLUSTER || id == ID_CUES || id == ID_TRACKS
+        id == ID_SEGMENT_INFO || id == ID_CLUSTER || id == ID_CUES || id == ID_TRACKS || id == ID_CHAPTERS
 
     /** Called when the start of a master element is encountered. */
     private fun startMasterElement(
@@ -271,6 +297,13 @@ internal class MatroskaExtractor(
             ID_TRACK_ENTRY -> {
                 currentTrack = Track().also { it.isWebm = isWebm }
             }
+            ID_EDITION_ENTRY -> currentEdition = Edition().also { editions += it }
+            ID_CHAPTER_ATOM -> {
+                chapterDepth++
+                // Nested atoms are sub-chapters: only the edition's own level is listed.
+                if (chapterDepth == 1) currentChapter = ChapterAtom().also { currentEdition?.atoms?.add(it) }
+            }
+            ID_CHAPTER_DISPLAY -> inChapterDisplay = true
             else -> Unit
         }
     }
@@ -279,6 +312,16 @@ internal class MatroskaExtractor(
     private fun endMasterElement(id: Int) {
         val extractorOutput = checkNotNull(extractorOutput)
         when (id) {
+            ID_CHAPTER_DISPLAY -> {
+                inChapterDisplay = false
+                currentChapter?.titleIsFirst = false
+            }
+            ID_CHAPTER_ATOM -> {
+                if (chapterDepth == 1) currentChapter = null
+                chapterDepth = maxOf(0, chapterDepth - 1)
+            }
+            ID_EDITION_ENTRY -> currentEdition = null
+            ID_CHAPTERS -> sendChapters(extractorOutput)
             ID_SEGMENT_INFO -> {
                 if (timecodeScale == C.TIME_UNSET) {
                     // timecodeScale was omitted. Use the default value.
@@ -468,6 +511,11 @@ internal class MatroskaExtractor(
             // offset from the beginning of the file, we need to add segmentContentPosition to it.
             ID_SEEK_POSITION -> seekEntryPosition = value + segmentContentPosition
             ID_TIMECODE_SCALE -> timecodeScale = value
+            ID_EDITION_FLAG_DEFAULT -> currentEdition?.isDefault = value == 1L
+            ID_CHAPTER_TIME_START -> if (chapterDepth == 1) currentChapter?.startNs = value
+            ID_CHAPTER_TIME_END -> if (chapterDepth == 1) currentChapter?.endNs = value
+            ID_CHAPTER_FLAG_HIDDEN -> if (chapterDepth == 1) currentChapter?.hidden = value == 1L
+            ID_CHAPTER_FLAG_ENABLED -> if (chapterDepth == 1) currentChapter?.enabled = value != 0L
             ID_PIXEL_WIDTH -> getCurrentTrack(id).width = value.toInt()
             ID_PIXEL_HEIGHT -> getCurrentTrack(id).height = value.toInt()
             ID_DISPLAY_WIDTH -> getCurrentTrack(id).displayWidth = value.toInt()
@@ -595,6 +643,13 @@ internal class MatroskaExtractor(
                 isWebm = value == DOC_TYPE_WEBM
             }
             ID_NAME -> getCurrentTrack(id).name = value
+            ID_CHAP_STRING -> {
+                // The first display is the chapter's own language's.
+                val chapter = currentChapter
+                if (chapterDepth == 1 && inChapterDisplay && chapter != null && chapter.titleIsFirst) {
+                    chapter.title = value
+                }
+            }
             ID_CODEC_ID -> getCurrentTrack(id).codecId = value
             ID_LANGUAGE -> getCurrentTrack(id).language = value
             else -> Unit
@@ -1091,6 +1146,32 @@ internal class MatroskaExtractor(
         pendingEndTracks = false
     }
 
+    /**
+     * Hands the chapters of the default edition (else the first) to the output, in time order:
+     * visible, enabled atoms of its top level; an atom without an end ends where the next starts.
+     * Ordered editions (segments linked from other files) are not played as such.
+     */
+    private fun sendChapters(output: ExtractorOutput) {
+        if (chaptersSent) return
+        chaptersSent = true
+        val edition = editions.firstOrNull { it.isDefault } ?: editions.firstOrNull() ?: return
+        val atoms =
+            edition.atoms
+                .filter { !it.hidden && it.enabled && it.startNs != C.TIME_UNSET }
+                .sortedBy { it.startNs }
+        val chapters =
+            atoms.mapIndexed { i, atom ->
+                val end =
+                    when {
+                        atom.endNs != C.TIME_UNSET && atom.endNs > atom.startNs -> atom.endNs / 1000
+                        i + 1 < atoms.size -> atoms[i + 1].startNs / 1000
+                        else -> C.TIME_UNSET
+                    }
+                ContainerChapter(atom.title, atom.startNs / 1000, end)
+            }
+        if (chapters.isNotEmpty()) output.chapters(chapters)
+    }
+
     /** Passes events through to the outer [MatroskaExtractor]. */
     private inner class InnerEbmlProcessor : EbmlProcessor {
         override fun getElementType(id: Int): Int = this@MatroskaExtractor.getElementType(id)
@@ -1189,7 +1270,11 @@ internal class MatroskaExtractor(
                     mimeType = MimeTypes.VIDEO_AV1
                     initializationData = codecPrivate?.let { listOf(it) }
                 }
-                CODEC_ID_MPEG2 -> mimeType = MimeTypes.VIDEO_MPEG2
+                CODEC_ID_MPEG2 -> {
+                    mimeType = MimeTypes.VIDEO_MPEG2
+                    // The sequence header, for decoders that take it out of band (Media Foundation).
+                    initializationData = codecPrivate?.let { listOf(it) }
+                }
                 CODEC_ID_MPEG4_SP, CODEC_ID_MPEG4_ASP, CODEC_ID_MPEG4_AP -> {
                     mimeType = MimeTypes.VIDEO_MP4V
                     initializationData = codecPrivate?.let { listOf(it) }
@@ -1446,8 +1531,18 @@ internal class MatroskaExtractor(
                 try {
                     buffer.skipBytes(16) // size(4), width(4), height(4), planes(2), bitcount(2).
                     val compression = buffer.readLittleEndianUnsignedInt()
-                    if (compression == FOURCC_COMPRESSION_DIVX) {
-                        return Pair(VIDEO_DIVX, null)
+                    // BITMAPINFOHEADER is 40 bytes; what follows is the codec's own extra data.
+                    val extra =
+                        buffer.data.takeIf { it.size > BITMAPINFOHEADER_SIZE }?.copyOfRange(
+                            BITMAPINFOHEADER_SIZE,
+                            buffer.data.size,
+                        )
+                    if (compression in FOURCC_MPEG4_PART2) {
+                        // DivX / Xvid are MPEG-4 Part 2 (the VOL header in the stream or the extra data).
+                        return Pair(MimeTypes.VIDEO_MP4V, extra?.let { listOf(it) })
+                    } else if (compression == FOURCC_COMPRESSION_WMV3) {
+                        // VC-1 Simple / Main profile: its 4-byte STRUCT_C is the extra data.
+                        return Pair(MimeTypes.VIDEO_WMV3, extra?.let { listOf(it) })
                     } else if (compression == FOURCC_COMPRESSION_H263) {
                         return Pair(MimeTypes.VIDEO_H263, null)
                     } else if (compression == FOURCC_COMPRESSION_VC1) {
@@ -1666,6 +1761,16 @@ internal class MatroskaExtractor(
         private const val ID_CONTENT_COMPRESSION_SETTINGS = 0x4255
         private const val ID_CONTENT_ENCRYPTION = 0x5035
         private const val ID_CUES = 0x1C53BB6B
+        private const val ID_CHAPTERS = 0x1043A770
+        private const val ID_EDITION_ENTRY = 0x45B9
+        private const val ID_EDITION_FLAG_DEFAULT = 0x45DB
+        private const val ID_CHAPTER_ATOM = 0xB6
+        private const val ID_CHAPTER_TIME_START = 0x91
+        private const val ID_CHAPTER_TIME_END = 0x92
+        private const val ID_CHAPTER_FLAG_HIDDEN = 0x98
+        private const val ID_CHAPTER_FLAG_ENABLED = 0x4598
+        private const val ID_CHAPTER_DISPLAY = 0x80
+        private const val ID_CHAP_STRING = 0x85
         private const val ID_CUE_POINT = 0xBB
         private const val ID_CUE_TIME = 0xB3
         private const val ID_CUE_TRACK = 0xF7
@@ -1689,6 +1794,21 @@ internal class MatroskaExtractor(
         private const val LACING_EBML = 3
 
         private const val FOURCC_COMPRESSION_DIVX = 0x58564944L
+        private const val FOURCC_COMPRESSION_WMV3 = 0x33564D57L
+        private const val BITMAPINFOHEADER_SIZE = 40
+
+        /** DIVX, divx, DX50, XVID, xvid, FMP4, MP4V, mp4v. */
+        private val FOURCC_MPEG4_PART2 =
+            setOf(
+                FOURCC_COMPRESSION_DIVX,
+                0x78766964L,
+                0x30355844L,
+                0x44495658L,
+                0x64697678L,
+                0x34504D46L,
+                0x5634504DL,
+                0x7634706DL,
+            )
         private const val FOURCC_COMPRESSION_H263 = 0x33363248L
         private const val FOURCC_COMPRESSION_VC1 = 0x31435657L
 
@@ -1697,9 +1817,6 @@ internal class MatroskaExtractor(
         private const val PROJECTION_EQUIRECTANGULAR = 1
         private const val PROJECTION_CUBEMAP = 2
         private const val PROJECTION_MESH = 3
-
-        // Media3's MimeTypes.VIDEO_DIVX, kept local.
-        private const val VIDEO_DIVX = "video/divx"
 
         /**
          * The prefix that must be added to each SubRip sample, equivalent to the UTF-8 string

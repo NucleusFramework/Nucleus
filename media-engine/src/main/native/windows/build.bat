@@ -15,7 +15,7 @@ set "OUT_DIR_ARM64=%RESOURCE_DIR%\win32-aarch64"
 set "SOURCES=mediaplayer_windows.cpp sample_renderer_windows.cpp"
 set "DEFINES=/DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_UNICODE /DUNICODE"
 set "CFLAGS=/LD /O2 /Oi /GR- /EHsc /std:c++17 /nologo /MT /W4 /permissive- /Zc:__cplusplus /Zc:preprocessor /wd4245 /wd4505"
-set "LIBS=mfplat.lib mfuuid.lib mfreadwrite.lib ole32.lib oleaut32.lib d3d11.lib dxgi.lib"
+set "LIBS=mfplat.lib mfuuid.lib mfreadwrite.lib ole32.lib oleaut32.lib d3d11.lib dxgi.lib shell32.lib"
 
 REM ---- JAVA_HOME check ----
 if "%JAVA_HOME%"=="" (

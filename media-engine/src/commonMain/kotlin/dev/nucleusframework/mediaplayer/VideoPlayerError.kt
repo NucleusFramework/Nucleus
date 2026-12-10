@@ -13,9 +13,21 @@ package dev.nucleusframework.mediaplayer
  * - `UnknownError`: Covers any issues that do not fit into the other categories.
  */
 public sealed class VideoPlayerError {
-    /** The codec or format of the media is not supported. */
+    /**
+     * The codec or format of the media is not supported.
+     *
+     * @param codec the codec the platform has no decoder for (`HEVC`, `AV1`, `VP9`, `Vorbis`, …),
+     *   when the engine can tell which one it is.
+     * @param remedies what the user can install to play it, best first (a free one before a paid
+     *   one); empty when nothing can be installed (Android, iOS: the device has no decoder for
+     *   it), or the codec is unknown. Nucleus shows no UI: the app offers them in its own prompt
+     *   and calls [CodecRemedy.open].
+     */
+    @OptIn(ExperimentalVersionOverloading::class)
     public data class CodecError(
         val message: String,
+        @IntroducedAt("3.1") val codec: String? = null,
+        @IntroducedAt("3.1") val remedies: List<CodecRemedy> = emptyList(),
     ) : VideoPlayerError()
 
     /** The media could not be fetched over the network. */

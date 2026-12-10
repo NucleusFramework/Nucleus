@@ -30,6 +30,12 @@ interface ConformanceHost {
      */
     suspend fun setServerOffline(offline: Boolean): Boolean = false
 
+    /** [fixture]'s bytes (for an app's own data source), or null when the runner cannot read them. */
+    suspend fun fixtureBytes(fixture: String): ByteArray? = null
+
+    /** The codecs the engine is told to treat as missing (`NUCLEUS_MEDIA_MISSING_CODECS`, Windows). */
+    val simulatedMissingCodecs: Set<String> get() = emptySet()
+
     /** Whether the server answers `/auth/<fixture>` only with [AUTH_HEADER]: [AUTH_TOKEN] (403 otherwise). */
     val checksHeaders: Boolean get() = false
 
@@ -176,6 +182,7 @@ fun fixtureMimeType(name: String): String =
         "flac" -> "audio/flac"
         "wav" -> "audio/wav"
         "wmv" -> "video/x-ms-wmv"
+        "mkv" -> "video/x-matroska"
         "m3u8" -> "application/vnd.apple.mpegurl"
         "m4s" -> "video/iso.segment"
         "vtt" -> "text/vtt"
@@ -186,4 +193,4 @@ fun fixtureMimeType(name: String): String =
 /** Whether [name] (a file of `media-player/fixtures/`) is a media fixture a runner must serve. */
 fun isFixture(name: String): Boolean =
     name.substringAfterLast('.').lowercase() in
-        setOf("mp4", "m4a", "mp3", "flac", "wav", "wmv", "m3u8", "m4s", "vtt", "mpd", "ism")
+        setOf("mp4", "m4a", "mp3", "flac", "wav", "wmv", "mkv", "m3u8", "m4s", "vtt", "mpd", "ism")

@@ -1,9 +1,12 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.MediaDataSource
 import dev.nucleusframework.mediaplayer.demux.C
 import dev.nucleusframework.mediaplayer.demux.RandomAccessSource
+import dev.nucleusframework.mediaplayer.engine.BandwidthMeter
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.time.TimeSource
 
 /** A read of [position] found no bytes there yet: [WebRangeSource.ensure] it, then read again. */
 internal class NeedDataException(
@@ -24,7 +27,12 @@ internal class FetchException(
 internal class WebRangeSource(
     private val url: String,
     headers: Map<String, String>,
+    /** The app's source behind a `nucleus-data://` [url], read instead of fetched. */
+    private val dataSource: MediaDataSource? = null,
 ) : RandomAccessSource {
+    /** What the HTTP fetches cost (not an app's [dataSource]). */
+    override val meter: BandwidthMeter = BandwidthMeter()
+
     private val headerLines = headers.entries.joinToString("\n") { "${it.key}\t${it.value}" }
     private val chunks = HashMap<Long, ByteArray>()
     private var whole: ByteArray? = null
@@ -77,14 +85,43 @@ internal class WebRangeSource(
         if (first > last) return
         var upTo = first
         while (upTo < last && (upTo + 1) !in chunks) upTo++
-        fetch(first * CHUNK, (upTo + 1) * CHUNK - 1)
+        if (dataSource !=
+            null
+        ) {
+            readData(dataSource, first * CHUNK, (upTo + 1) * CHUNK)
+        } else {
+            fetch(
+                first * CHUNK,
+                (upTo + 1) * CHUNK - 1,
+            )
+        }
         evict(position)
+    }
+
+    private suspend fun readData(
+        source: MediaDataSource,
+        start: Long,
+        endExclusive: Long,
+    ) {
+        val size = source.size
+        if (size >= 0) length = size
+        val end = if (size >= 0) minOf(size, endExclusive) else endExclusive
+        val bytes = ByteArray((end - start).toInt().coerceAtLeast(0))
+        var done = 0
+        while (done < bytes.size) {
+            val n = source.read(start + done, bytes, done, bytes.size - done)
+            if (n <= 0) break
+            done += n
+        }
+        if (done < bytes.size && size < 0) length = start + done // the end of an unsized source
+        store(start, if (done == bytes.size) bytes else bytes.copyOf(done))
     }
 
     private suspend fun fetch(
         start: Long,
         end: Long,
     ) {
+        val started = TimeSource.Monotonic.markNow()
         val (body, status, total) =
             suspendCancellableCoroutine { cont ->
                 fetchRange(url, headerLines, start.toDouble(), end.toDouble()) { body, status, total ->
@@ -93,6 +130,7 @@ internal class WebRangeSource(
             }
         if (body == null) throw FetchException(status)
         val bytes = ByteArray(body.length) { body[it].code.toByte() }
+        meter.onTransfer(bytes.size.toLong(), started.elapsedNow().inWholeMicroseconds)
         if (status != PARTIAL) {
             whole = bytes
             chunks.clear()
@@ -100,6 +138,13 @@ internal class WebRangeSource(
             return
         }
         if (total >= 0) length = total.toLong()
+        store(start, bytes)
+    }
+
+    private fun store(
+        start: Long,
+        bytes: ByteArray,
+    ) {
         var at = 0
         var index = start / CHUNK
         while (at < bytes.size) {
