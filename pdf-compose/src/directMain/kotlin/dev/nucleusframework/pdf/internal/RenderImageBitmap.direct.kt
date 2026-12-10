@@ -30,8 +30,6 @@ internal actual suspend fun PdfDocument.renderImageBitmap(
             renderImageBitmap(widthPx, heightPx, draw)
         } catch (_: IllegalStateException) {
             null // The bitmap could not be allocated, or PDFium refused it.
-        } catch (_: OutOfMemoryError) {
-            null
         }
     }
 }

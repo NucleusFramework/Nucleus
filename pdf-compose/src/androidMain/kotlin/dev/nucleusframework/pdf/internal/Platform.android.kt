@@ -13,7 +13,14 @@ internal actual fun renderImageBitmap(
     height: Int,
     render: (pixels: Long, stride: Int, rgba: Boolean) -> Boolean,
 ): ImageBitmap {
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    // OutOfMemoryError is not in Kotlin's common library: report it as the allocation failure
+    // the shared code catches (Skia reports its own through allocPixels).
+    val bitmap =
+        try {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        } catch (e: OutOfMemoryError) {
+            throw IllegalStateException("Could not allocate a $width x $height bitmap", e)
+        }
     val pixels = AndroidBitmapPixels.lock(bitmap)
     check(pixels != 0L) { "Could not lock the bitmap's pixels" }
     val rendered =
