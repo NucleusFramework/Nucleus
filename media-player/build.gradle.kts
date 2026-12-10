@@ -72,6 +72,7 @@ kotlin {
                         .asFile.absolutePath,
                 )
                 environment("NUCLEUS_MEDIA_SCENARIO", providers.gradleProperty("mediaScenario").orNull ?: "")
+                environment("NUCLEUS_MEDIA_HEADFUL", providers.gradleProperty("mediaWebHeadful").orNull ?: "")
             }
         }
         // The runner composes real surfaces: the test bundle must carry Skiko's runtime, which

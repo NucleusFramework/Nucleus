@@ -384,7 +384,7 @@ internal class AndroidPlaybackSession(
         }
 
         override fun onCues(cueGroup: CueGroup) {
-            listener.onCues(cueGroup.cues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) })
+            listener.onStyledCues(cueGroup.cues.toSubtitleCues())
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -596,7 +596,7 @@ internal class AndroidPlaybackSession(
                     .clearOverridesOfType(c)
                     .setTrackTypeDisabled(c, type == TrackType.TEXT)
                     .build()
-            if (type == TrackType.TEXT) listener.onCues(emptyList())
+            if (type == TrackType.TEXT) listener.onStyledCues(emptyList())
         }
 
     private fun clearQueued(p: ExoPlayer) {

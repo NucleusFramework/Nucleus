@@ -1,73 +1,37 @@
 package dev.nucleusframework.mediaplayer.subtitle
 
+import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import platform.Foundation.NSString
+import platform.Foundation.NSData
 import platform.Foundation.NSURL
-import platform.Foundation.NSUTF8StringEncoding
-import platform.Foundation.stringWithContentsOfFile
-import platform.Foundation.stringWithContentsOfURL
+import platform.Foundation.dataWithContentsOfURL
+import platform.posix.memcpy
 
-/**
- * iOS implementation of the loadSubtitleContent function.
- * Loads subtitle content from a local file or a remote URL.
- *
- * @param src The source URI of the subtitle file
- * @return The content of the subtitle file as a string
- */
+private val iosSubtitleLogger = TaggedLogger("IosSubtitleLoader")
+
+/** Reads a subtitle file from an HTTP(S) URL, a `file:` URI or a path; empty when it fails. */
 @OptIn(ExperimentalForeignApi::class)
-internal actual suspend fun loadSubtitleContent(src: String): String =
+internal actual suspend fun loadSubtitleBytes(src: String): ByteArray =
     withContext(Dispatchers.Default) {
-        try {
+        val url =
             when {
-                // Handle HTTP/HTTPS URLs
-                src.startsWith("http://") || src.startsWith("https://") -> {
-                    val nsUrl = NSURL(string = src)
-                    nsUrl?.let {
-                        try {
-                            NSString.stringWithContentsOfURL(it, encoding = NSUTF8StringEncoding, error = null) ?: ""
-                        } catch (e: Exception) {
-                            println("Error loading URL: ${e.message}")
-                            ""
-                        }
-                    } ?: ""
-                }
-
-                // Handle file:// URIs
-                src.startsWith("file://") -> {
-                    val nsUrl = NSURL(string = src)
-                    nsUrl?.let {
-                        try {
-                            NSString.stringWithContentsOfURL(it, encoding = NSUTF8StringEncoding, error = null) ?: ""
-                        } catch (e: Exception) {
-                            println("Error loading file URL: ${e.message}")
-                            ""
-                        }
-                    } ?: ""
-                }
-
-                // Handle local file paths
-                else -> {
-                    try {
-                        NSString.stringWithContentsOfFile(src, encoding = NSUTF8StringEncoding, error = null) ?: ""
-                    } catch (e: Exception) {
-                        // Try as file URL
-                        try {
-                            val fileUrl = NSURL.fileURLWithPath(src)
-                            fileUrl?.let {
-                                NSString.stringWithContentsOfURL(it, encoding = NSUTF8StringEncoding, error = null)
-                                    ?: ""
-                            } ?: ""
-                        } catch (e2: Exception) {
-                            println("Error loading file path: ${e2.message}")
-                            ""
-                        }
-                    }
-                }
+                src.startsWith(
+                    "http://",
+                ) ||
+                    src.startsWith("https://") ||
+                    src.startsWith("file:") -> NSURL(string = src)
+                else -> NSURL.fileURLWithPath(src)
             }
-        } catch (e: Exception) {
-            println("Error loading subtitle content: ${e.message}")
-            ""
+        val data = NSData.dataWithContentsOfURL(url)
+        if (data == null) {
+            iosSubtitleLogger.e { "Failed to load subtitle file $src" }
+            return@withContext ByteArray(0)
         }
+        val bytes = ByteArray(data.length.toInt())
+        if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
+        bytes
     }

@@ -7,10 +7,11 @@ import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
+import dev.nucleusframework.mediaplayer.subtitle.StyledCueCodec
+import dev.nucleusframework.mediaplayer.web.WebOffline
 import dev.nucleusframework.mediaplayer.web.WebStream
 import dev.nucleusframework.mediaplayer.web.WebStreamEvents
 import dev.nucleusframework.mediaplayer.web.WebStreamingPlayer
-import dev.nucleusframework.mediaplayer.web.decodeStreamCues
 import dev.nucleusframework.mediaplayer.web.decodeStreamTracks
 import org.w3c.dom.HTMLVideoElement
 import kotlin.js.ExperimentalWasmJsInterop
@@ -64,6 +65,8 @@ private class DashJsStream(
             uri,
             headers.entries.joinToString("\n") { "${it.key}\t${it.value}" },
             smoothStreaming,
+            offlineOrigin = WebOffline.ORIGIN,
+            offlineCache = WebOffline.CACHE,
             onAttached = { instance ->
                 when {
                     released -> instance?.let(::resetDash)
@@ -72,7 +75,7 @@ private class DashJsStream(
                 }
             },
             onTracks = { encoded -> if (!released) events.onTracks(decodeStreamTracks(encoded)) },
-            onCues = { encoded -> if (!released) events.onCues(decodeStreamCues(encoded)) },
+            onCues = { encoded -> if (!released) events.onStyledCues(StyledCueCodec.decode(encoded)) },
             onEvent = { scheme, value, id, data, timeMs, durationMs ->
                 if (!released) {
                     events.onTimedMetadata(
@@ -162,7 +165,11 @@ private const val KIND_CODEC = 3
 /**
  * Loads dash.js (on first use, its MSS plugin first when [mss]: the player finds it on the
  * global `dashjs` object at `initialize`) and plays [url] in [video] through it, handing the player to
- * [onAttached]; null when the browser has no MSE or dash.js cannot load. Any HTTP 4xx answer, or
+ * [onAttached]; null when the browser has no MSE or dash.js cannot load. A request under
+ * [offlineOrigin] (a stream stored by `MediaDownloads`) is answered from Cache Storage
+ * [offlineCache]: an object URL of the stored copy (its byte range sliced here), the response's URL
+ * set back to the requested one so dash.js resolves the manifest's relative references against it.
+ * Any HTTP 4xx answer, or
  * an error dash.js gives up on, goes to [onFatal]: an HTTP error status or an unusable manifest
  * means the source (1), no answer the network (2), media the browser cannot append or decode the
  * codec (3), anything else unknown (4).
@@ -173,6 +180,8 @@ private fun loadDash(
     url: String,
     headers: String,
     mss: Boolean,
+    offlineOrigin: String,
+    offlineCache: String,
     onAttached: (JsAny?) -> Unit,
     onTracks: (String) -> Unit,
     onCues: (String) -> Unit,
@@ -201,14 +210,44 @@ private fun loadDash(
             // Subtitles are loaded but not drawn by the browser (the element is not in the page):
             // their cues go to Compose. Off until one is selected, as everywhere.
             player.updateSettings({ streaming: { text: { defaultEnabled: false } } });
+            // A stored stream: its keys are URLs under the offline origin, the query folded in.
+            var offline = offlineOrigin + '/';
+            var storedKey = function (url) {
+                var q = url.indexOf('?');
+                if (q < 0) return url;
+                return url.substring(0, q) + '%3F' + url.substring(q + 1).replace(/\//g, '%2F').replace(/\?/g, '%3F');
+            };
             // The request headers (one "name<TAB>value" per line) on every request: manifest, segments.
             player.addRequestInterceptor(function (request) {
                 request.headers = request.headers || {};
+                if (request.url && request.url.indexOf(offline) === 0) {
+                    var range = /bytes=(\d+)-(\d*)/.exec(request.headers['Range'] || '');
+                    return caches.open(offlineCache).then(function (c) { return c.match(storedKey(request.url)); })
+                        .then(function (r) {
+                            if (!r) return request;
+                            return r.blob().then(function (b) {
+                                if (range) {
+                                    b = b.slice(Number(range[1]), range[2] ? Number(range[2]) + 1 : b.size);
+                                    delete request.headers['Range'];
+                                }
+                                request.customData = request.customData || {};
+                                request.customData.nucleusStoredUrl = request.url;
+                                request.url = URL.createObjectURL(b);
+                                return request;
+                            });
+                        }, function () { return request; });
+                }
                 extra.forEach(function (h) { request.headers[h[0]] = h[1]; });
                 return Promise.resolve(request);
             });
             // An HTTP 4xx is final, as on every other engine: dash.js would retry it.
             player.addResponseInterceptor(function (response) {
+                var stored = response && response.request && response.request.customData
+                    && response.request.customData.nucleusStoredUrl;
+                if (stored) {
+                    URL.revokeObjectURL(response.request.url);
+                    response.url = stored;
+                }
                 var status = response && response.status;
                 if (status >= 400 && status < 500) fail(1, status, 'HTTP ' + (response.request && response.request.url));
                 return Promise.resolve(response);
@@ -236,6 +275,64 @@ private fun loadDash(
                 } catch (e) { return; }
                 onTracks(lines.join('\n'));
             };
+            // A VTTCue in StyledCueCodec's form (see its KDoc): the text without its tags and
+            // entities, the cue's layout, then the spans of <b>, <i> and <u> (other tags such as
+            // <c>, <v>, <ruby> and timestamps are dropped). The codec's separators are blanked.
+            var encodeCue = function (cue) {
+                var raw = String(cue.text).replace(/[\u0001\u001e\u001f]/g, ' ');
+                var entities = { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f' };
+                var bits = { b: 1, i: 2, u: 4 };
+                var depth = { b: 0, i: 0, u: 0 };
+                var text = '';
+                var runs = [];
+                var add = function (s) {
+                    if (!s) return;
+                    var flags = (depth.b ? 1 : 0) | (depth.i ? 2 : 0) | (depth.u ? 4 : 0);
+                    var run = runs[runs.length - 1];
+                    if (run && run[2] === flags && run[1] === text.length) run[1] += s.length;
+                    else runs.push([text.length, text.length + s.length, flags]);
+                    text += s;
+                };
+                var re = /<(\/?)([^\s>.\/]*)[^>]*>|&(amp|lt|gt|nbsp|lrm|rlm);/g;
+                var from = 0;
+                var m;
+                while ((m = re.exec(raw)) !== null) {
+                    add(raw.substring(from, m.index));
+                    from = re.lastIndex;
+                    if (m[3]) { add(entities[m[3]]); continue; }
+                    var tag = m[2].toLowerCase();
+                    if (!bits[tag]) continue;
+                    if (m[1]) { if (depth[tag] > 0) depth[tag]--; } else depth[tag]++;
+                }
+                add(raw.substring(from));
+                var spans = runs.filter(function (r) { return r[2] !== 0; })
+                    .map(function (r) { return r.join(','); }).join('\u001e');
+                var fraction = function (v) { return typeof v === 'number' && isFinite(v) ? String(v / 100) : ''; };
+                var anchor = function (v) {
+                    if (v === 'start' || v === 'line-left') return 's';
+                    if (v === 'end' || v === 'line-right') return 'e';
+                    return v === 'center' ? 'm' : '';
+                };
+                var align = cue.align === 'start' || cue.align === 'left' ? 's'
+                    : cue.align === 'end' || cue.align === 'right' ? 'e' : 'm';
+                // 'auto' anchors the cue box as its text is aligned, as WebVTT does.
+                var positionAnchor = cue.positionAlign && cue.positionAlign !== 'auto' ? anchor(cue.positionAlign) : align;
+                var numbered = typeof cue.line === 'number' && cue.snapToLines !== false;
+                var line = typeof cue.line !== 'number' || !isFinite(cue.line) ? ''
+                    : numbered ? String(cue.line) : String(cue.line / 100);
+                return [
+                    text,
+                    line,
+                    numbered ? 'n' : 'f',
+                    anchor(cue.lineAlign),
+                    fraction(cue.position),
+                    positionAnchor,
+                    cue.size === 100 ? '' : fraction(cue.size),
+                    align,
+                    '',
+                    spans,
+                ].join('\u001f');
+            };
             // The active cues of the selected text track, from the TextTrack dash.js made for it.
             player.__nucleusCues = function () {
                 var texts = [];
@@ -245,7 +342,7 @@ private fun loadDash(
                         if (tt.mode === 'disabled') continue;
                         var active = tt.activeCues;
                         if (!active || tt.kind === 'metadata') continue;
-                        for (var j = 0; j < active.length; j++) if (active[j].text) texts.push(active[j].text);
+                        for (var j = 0; j < active.length; j++) if (active[j].text) texts.push(encodeCue(active[j]));
                     }
                 }
                 onCues(texts.join('\u0001'));

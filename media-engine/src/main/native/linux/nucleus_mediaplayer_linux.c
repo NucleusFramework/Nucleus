@@ -411,6 +411,35 @@ static GstPadProbeReturn on_video_event(GstPad *pad, GstPadProbeInfo *info, gpoi
 
 /* ---- Subtitles (text streaming thread) ---- */
 
+/* The cue as sent to Kotlin: Pango markup behind a U+0002 marker (LinuxCueMarkup parses it into
+ * styled cues), or plain UTF-8 as is. The cue, field and span separators of StyledCueCodec are
+ * blanked so that no subtitle file can break the encoding; trailing line breaks are dropped. */
+static char *cue_text(const char *in, gsize len, gboolean markup) {
+    GString *out = g_string_sized_new(len + 1);
+    if (markup) g_string_append_c(out, '\002');
+    for (gsize i = 0; i < len && in[i]; i++) {
+        const char c = in[i];
+        g_string_append_c(out, c == '\001' || c == '\002' || c == '\036' || c == '\037' ? ' ' : c);
+    }
+    while (out->len && (out->str[out->len - 1] == '\n' || out->str[out->len - 1] == '\r')) g_string_truncate(out, out->len - 1);
+    return g_string_free(out, FALSE);
+}
+
+/* Whether the subtitle stream on [pad] is plain UTF-8 text rather than Pango markup (subparse
+ * and most demuxers give markup; Matroska's S_TEXT/UTF8 and some others plain text). */
+static gboolean is_plain_utf8(GstPad *pad) {
+    GstCaps *caps = gst_pad_get_current_caps(pad);
+    if (!caps) return FALSE;
+    gboolean plain = FALSE;
+    if (gst_caps_get_size(caps) > 0) {
+        const GstStructure *st = gst_caps_get_structure(caps, 0);
+        const char *format = gst_structure_get_string(st, "format");
+        plain = gst_structure_has_name(st, "text/x-raw") && format && !strcmp(format, "utf8");
+    }
+    gst_caps_unref(caps);
+    return plain;
+}
+
 /* Pango markup to plain text: tags dropped, the five entities decoded. */
 static char *plain_text(const char *in, gsize len) {
     GString *out = g_string_sized_new(len);
@@ -443,7 +472,7 @@ static char *plain_text(const char *in, gsize len) {
     return g_string_free(out, FALSE);
 }
 
-static void store_cue(Session *s, GstBuffer *buffer, const GstSegment *segment) {
+static void store_cue(Session *s, GstBuffer *buffer, const GstSegment *segment, gboolean plainUtf8) {
     if (!buffer || !GST_BUFFER_PTS_IS_VALID(buffer)) return;
     guint64 start = GST_BUFFER_PTS(buffer);
     if (segment && segment->format == GST_FORMAT_TIME) {
@@ -453,9 +482,13 @@ static void store_cue(Session *s, GstBuffer *buffer, const GstSegment *segment) 
     const guint64 duration = GST_BUFFER_DURATION_IS_VALID(buffer) ? GST_BUFFER_DURATION(buffer) : 2 * GST_SECOND;
     GstMapInfo map;
     if (!gst_buffer_map(buffer, &map, GST_MAP_READ)) return;
-    char *text = plain_text((const char *)map.data, map.size);
+    // A cue whose markup holds no text (only tags or line breaks) is not shown.
+    char *visible = plainUtf8 ? NULL : plain_text((const char *)map.data, map.size);
+    char *text = cue_text((const char *)map.data, map.size, !plainUtf8);
     gst_buffer_unmap(buffer, &map);
-    if (!*text) {
+    const gboolean empty = plainUtf8 ? !*text : !*visible;
+    g_free(visible);
+    if (empty) {
         g_free(text);
         return;
     }
@@ -480,7 +513,7 @@ static GstPadProbeReturn on_text(GstPad *pad, GstPadProbeInfo *info, gpointer da
     GstEvent *segmentEvent = gst_pad_get_sticky_event(pad, GST_EVENT_SEGMENT, 0);
     const GstSegment *segment = NULL;
     if (segmentEvent) gst_event_parse_segment(segmentEvent, &segment);
-    store_cue(data, GST_PAD_PROBE_INFO_BUFFER(info), segment);
+    store_cue(data, GST_PAD_PROBE_INFO_BUFFER(info), segment, is_plain_utf8(pad));
     if (segmentEvent) gst_event_unref(segmentEvent);
     return GST_PAD_PROBE_OK;
 }

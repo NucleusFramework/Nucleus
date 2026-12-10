@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,8 +58,14 @@ public fun SubtitleDisplay(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            // Join all active cue texts with line breaks
-            val subtitleText = activeCues.joinToString("\n") { it.text }
+            // Join all active cue texts with line breaks, keeping their styles
+            val subtitleText =
+                buildAnnotatedString {
+                    activeCues.forEachIndexed { index, cue ->
+                        if (index > 0) append('\n')
+                        append(cue.toAnnotatedString())
+                    }
+                }
 
             BasicText(
                 text = subtitleText,
@@ -98,25 +105,7 @@ public fun AutoUpdatingSubtitleDisplay(
         ),
     backgroundColor: Color = Color.Black.copy(alpha = 0.5f),
 ) {
-    var displayTimeMs by remember { mutableStateOf(currentTimeMs) }
-
-    // Update display time when currentTimeMs changes
-    LaunchedEffect(currentTimeMs) {
-        displayTimeMs = currentTimeMs
-    }
-
-    // Periodically update display time when playing
-    LaunchedEffect(isPlaying, currentTimeMs) {
-        if (isPlaying) {
-            var mark = TimeSource.Monotonic.markNow()
-            while (true) {
-                delay(16) // ~60fps
-                val elapsed = mark.elapsedNow().inWholeMilliseconds
-                mark = TimeSource.Monotonic.markNow()
-                displayTimeMs += elapsed
-            }
-        }
-    }
+    val displayTimeMs = rememberSubtitleClock(currentTimeMs, isPlaying)
 
     SubtitleDisplay(
         subtitles = subtitles,
@@ -126,3 +115,32 @@ public fun AutoUpdatingSubtitleDisplay(
         backgroundColor = backgroundColor,
     )
 }
+
+/**
+ * The playback time to show subtitles at: [currentTimeMs], advanced every frame while playing
+ * so cues change on time between two position updates of the player.
+ */
+@Composable
+internal fun rememberSubtitleClock(
+    currentTimeMs: Long,
+    isPlaying: Boolean,
+): Long {
+    var displayTimeMs by remember { mutableStateOf(currentTimeMs) }
+    LaunchedEffect(currentTimeMs) {
+        displayTimeMs = currentTimeMs
+    }
+    LaunchedEffect(isPlaying, currentTimeMs) {
+        if (isPlaying) {
+            var mark = TimeSource.Monotonic.markNow()
+            while (true) {
+                delay(FRAME_MS)
+                val elapsed = mark.elapsedNow().inWholeMilliseconds
+                mark = TimeSource.Monotonic.markNow()
+                displayTimeMs += elapsed
+            }
+        }
+    }
+    return displayTimeMs
+}
+
+private const val FRAME_MS = 16L

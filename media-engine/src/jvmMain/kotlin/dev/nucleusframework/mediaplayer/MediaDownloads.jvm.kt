@@ -4,6 +4,7 @@ import dev.nucleusframework.core.runtime.NucleusApp
 import dev.nucleusframework.mediaplayer.desktop.OfflineServer
 import dev.nucleusframework.mediaplayer.offline.ENTRY_PLAYLIST
 import dev.nucleusframework.mediaplayer.offline.OfflineStore
+import dev.nucleusframework.mediaplayer.offline.STREAM_PREFIX
 import dev.nucleusframework.mediaplayer.offline.downloadMedia
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,8 @@ private val logger = TaggedLogger("MediaDownloads")
 /**
  * Desktop: one directory per media under the app's data directory (`<id>/download.properties`
  * plus the files), fetched with `java.net.http` on two worker threads. A stored file plays from
- * its path; a stored HLS stream through [OfflineServer], which serves its directory.
+ * its path; a stored stream (HLS, DASH, Smooth Streaming) through [OfflineServer], which serves its
+ * directory.
  */
 public actual object MediaDownloads {
     private val root: File by lazy {
@@ -74,9 +76,10 @@ public actual object MediaDownloads {
         if (state.value.firstOrNull { it.uri == uri }?.state != DownloadState.COMPLETED) return null
         val dir = directoryOf(uri)
         val entry = readMeta(dir)?.getProperty("entry") ?: return null
-        val file = File(dir, entry)
-        if (!file.isFile) return null
-        return if (entry == ENTRY_PLAYLIST) OfflineServer.urlOf(dir.name, entry) else file.toURI().toString()
+        val file = storedFile(dir, entry)
+        if (file?.isFile != true) return null
+        val stream = entry == ENTRY_PLAYLIST || entry.startsWith(STREAM_PREFIX)
+        return if (stream) OfflineServer.urlOf(dir.name, entry) else file.toURI().toString()
     }
 
     internal fun directoryOfId(id: String): File = File(root, id)
@@ -195,6 +198,11 @@ public actual object MediaDownloads {
         private val dir: File,
         private val onTotal: (Long) -> Unit,
     ) : OfflineStore {
+        override val root: String = "/${dir.name}/"
+
+        private fun fileOf(name: String): File =
+            requireNotNull(storedFile(dir, name)) { "unsafe stored name $name" }.apply { parentFile.mkdirs() }
+
         override suspend fun fetchText(
             url: String,
             headers: Map<String, String>,
@@ -222,7 +230,7 @@ public actual object MediaDownloads {
                 ).ifPresent { if (name.startsWith("media")) onTotal(it) }
             var stored = 0L
             response.body().use { input ->
-                File(dir, name).outputStream().use { out ->
+                fileOf(name).outputStream().use { out ->
                     val buffer = ByteArray(BUFFER)
                     while (true) {
                         if (Thread.currentThread().isInterrupted) throw InterruptedException()
@@ -241,7 +249,7 @@ public actual object MediaDownloads {
             name: String,
             text: String,
         ) {
-            File(dir, name).writeText(text)
+            fileOf(name).writeText(text)
         }
 
         private fun request(
@@ -262,3 +270,29 @@ public actual object MediaDownloads {
     @Suppress("MagicNumber") // the HTTP success statuses
     private val HTTP_OK = 200..299
 }
+
+/**
+ * The file of the stored [name] in [dir], or null for a name that would leave it: a stream's
+ * name is a path (`s/<host>/<path>`), each segment kept as it is but for the characters
+ * Windows refuses in a file name, percent-encoded.
+ */
+internal fun storedFile(
+    dir: File,
+    name: String,
+): File? {
+    val parts = name.split('/')
+    if (parts.any { it == "." || it == ".." }) return null
+    return File(dir, parts.joinToString(File.separator) { part -> fileSafe(part.ifEmpty { "_" }) })
+}
+
+private fun fileSafe(segment: String): String =
+    if (segment.none { it in WINDOWS_RESERVED }) {
+        segment
+    } else {
+        buildString {
+            for (c in segment) if (c in WINDOWS_RESERVED) append("%%%02X".format(c.code)) else append(c)
+        }
+    }
+
+// The characters Windows refuses in a file name.
+private const val WINDOWS_RESERVED = ":*|\\\"<>?"

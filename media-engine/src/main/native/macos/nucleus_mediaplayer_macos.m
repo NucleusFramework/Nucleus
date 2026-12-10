@@ -29,6 +29,8 @@
 #include <stdlib.h>
 
 #include "audio_effects.h"
+#include "frame_target.h"
+#include "sample_renderer.h"
 #include "nucleus_jni.h"
 
 // Event codes shared with NativeMediaEvents (Kotlin).
@@ -113,56 +115,11 @@ static BOOL trace(void) {
         }                                           \
     } while (0)
 
-// ---- Metal, shared by every session ------------------------------------------------------------
+// ---- Shared with the sample renderer (nucleus_sample_renderer_macos.m) -------------------------
 
-// One full-screen triangle; the fragment maps a displayed coordinate back to the stored frame
-// through the inverse of the track's rotation (preferredTransform), centred on the picture.
-static NSString *const kShader =
-    @"#include <metal_stdlib>\n"
-     "using namespace metal;\n"
-     "struct V { float4 position [[position]]; float2 uv; };\n"
-     "vertex V vs(uint id [[vertex_id]]) {\n"
-     "  float2 p = float2((id << 1) & 2, id & 2);\n"
-     "  V v; v.position = float4(p * 2.0 - 1.0, 0.0, 1.0); v.uv = float2(p.x, 1.0 - p.y); return v;\n"
-     "}\n"
-     "fragment half4 fs(V in [[stage_in]], texture2d<half> frame [[texture(0)]],\n"
-     "                  constant float4 &m [[buffer(0)]]) {\n"
-     "  constexpr sampler s(coord::normalized, filter::nearest, address::clamp_to_edge);\n"
-     "  float2 d = in.uv - 0.5;\n"
-     "  float2 src = float2(m.x * d.x + m.y * d.y, m.z * d.x + m.w * d.y) + 0.5;\n"
-     "  return half4(frame.sample(s, src).rgb, 1.0h);\n"
-     "}\n";
+JNIEnv *nmEnv(void) { return env(); }
 
-static id<MTLDevice> g_device;
-static id<MTLCommandQueue> g_commands;
-static id<MTLRenderPipelineState> g_pipeline;
-
-static BOOL ensureMetal(void) {
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-        if (!device) return;
-        NSError *error = nil;
-        id<MTLLibrary> library = [device newLibraryWithSource:kShader options:nil error:&error];
-        if (!library) {
-            TRACE("shader: %s", error.localizedDescription.UTF8String);
-            return;
-        }
-        MTLRenderPipelineDescriptor *desc = [MTLRenderPipelineDescriptor new];
-        desc.vertexFunction = [library newFunctionWithName:@"vs"];
-        desc.fragmentFunction = [library newFunctionWithName:@"fs"];
-        desc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;  // what TextureView imports
-        id<MTLRenderPipelineState> pipeline = [device newRenderPipelineStateWithDescriptor:desc error:&error];
-        if (!pipeline) {
-            TRACE("pipeline: %s", error.localizedDescription.UTF8String);
-            return;
-        }
-        g_device = device;
-        g_commands = [device newCommandQueue];
-        g_pipeline = pipeline;
-    });
-    return g_pipeline != nil;
-}
+BOOL nmTrace(void) { return trace(); }
 
 // ---- Error classification ----------------------------------------------------------------------
 
@@ -207,6 +164,112 @@ static jint classify(NSError *error) {
         if ([e.domain isEqualToString:NSOSStatusErrorDomain] && code <= -12930 && code >= -12949) return ERR_SOURCE;
     }
     return ERR_UNKNOWN;
+}
+
+// ---- Styled cues ---------------------------------------------------------------------------------
+
+// The CMTextMarkup attributes of a legible output's cue, written in StyledCueCodec's format (see
+// its KDoc): U+001F between fields, U+001E between spans, UTF-16 offsets. A cue with no style and
+// no placement stays its plain text.
+
+static NSString *cueColor(id value) {
+    if (![value isKindOfClass:NSArray.class] || [value count] != 4) return @"";
+    uint32_t argb = 0;
+    for (id c in (NSArray *)value) {
+        if (![c isKindOfClass:NSNumber.class]) return @"";
+        double v = fmin(fmax([c doubleValue], 0.0), 1.0);
+        argb = (argb << 8) | (uint32_t)lround(v * 255.0);
+    }
+    return [NSString stringWithFormat:@"%x", argb];
+}
+
+static BOOL cueFlag(id value) { return [value isKindOfClass:NSNumber.class] && [value boolValue]; }
+
+// A percentage attribute as a fraction, or "" when absent.
+static NSString *cueFraction(id value) {
+    if (![value isKindOfClass:NSNumber.class]) return @"";
+    return [NSString stringWithFormat:@"%g", [value doubleValue] / 100.0];
+}
+
+static NSString *cueAlignment(id value) {
+    if (![value isKindOfClass:NSString.class]) return @"m";
+    if ([value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_Start] ||
+        [value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_Left])
+        return @"s";
+    if ([value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_End] ||
+        [value isEqualToString:(__bridge NSString *)kCMTextMarkupAlignmentType_Right])
+        return @"e";
+    return @"m";
+}
+
+// Returns nil for a cue with no visible text.
+static NSString *encodeCue(NSAttributedString *s) {
+    NSMutableString *raw = [s.string mutableCopy];
+    // The codec's separators never reach the text; a space keeps the offsets.
+    for (NSString *sep in @[ @"\x01", @"\x1f", @"\x1e" ]) {
+        [raw replaceOccurrencesOfString:sep withString:@" " options:0 range:NSMakeRange(0, raw.length)];
+    }
+    NSCharacterSet *ws = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+    NSUInteger start = 0, end = raw.length;
+    while (start < end && [ws characterIsMember:[raw characterAtIndex:start]]) start++;
+    while (end > start && [ws characterIsMember:[raw characterAtIndex:end - 1]]) end--;
+    if (start == end) return nil;
+    NSString *text = [raw substringWithRange:NSMakeRange(start, end - start)];
+
+    NSString *const kFg = (__bridge NSString *)kCMTextMarkupAttribute_ForegroundColorARGB;
+    NSString *const kCharBg = (__bridge NSString *)kCMTextMarkupAttribute_CharacterBackgroundColorARGB;
+    NSString *const kBg = (__bridge NSString *)kCMTextMarkupAttribute_BackgroundColorARGB;
+    NSString *const kBold = (__bridge NSString *)kCMTextMarkupAttribute_BoldStyle;
+    NSString *const kItalic = (__bridge NSString *)kCMTextMarkupAttribute_ItalicStyle;
+    NSString *const kUnderline = (__bridge NSString *)kCMTextMarkupAttribute_UnderlineStyle;
+    NSString *const kSize = (__bridge NSString *)kCMTextMarkupAttribute_RelativeFontSize;
+    NSString *const kFont = (__bridge NSString *)kCMTextMarkupAttribute_FontFamilyName;
+    NSString *const kLine = (__bridge NSString *)kCMTextMarkupAttribute_OrthogonalLinePositionPercentageRelativeToWritingDirection;
+    NSString *const kPosition = (__bridge NSString *)kCMTextMarkupAttribute_TextPositionPercentageRelativeToWritingDirection;
+    NSString *const kWidth = (__bridge NSString *)kCMTextMarkupAttribute_WritingDirectionSizePercentage;
+    NSString *const kAlign = (__bridge NSString *)kCMTextMarkupAttribute_Alignment;
+
+    // Placement applies to the whole cue: the first range that sets it wins.
+    __block id line = nil, position = nil, width = nil, align = nil, window = nil;
+    NSMutableArray<NSString *> *spans = [NSMutableArray array];
+    [s enumerateAttributesInRange:NSMakeRange(0, s.length)
+                          options:0
+                       usingBlock:^(NSDictionary<NSAttributedStringKey, id> *attrs, NSRange range, BOOL *stop) {
+                           if (!line) line = attrs[kLine];
+                           if (!position) position = attrs[kPosition];
+                           if (!width) width = attrs[kWidth];
+                           if (!align) align = attrs[kAlign];
+                           if (!window) window = attrs[kBg];
+                           NSInteger from = MAX((NSInteger)range.location, (NSInteger)start) - (NSInteger)start;
+                           NSInteger to = MIN((NSInteger)NSMaxRange(range), (NSInteger)end) - (NSInteger)start;
+                           if (to <= from) return;
+                           int flags = (cueFlag(attrs[kBold]) ? 1 : 0) | (cueFlag(attrs[kItalic]) ? 2 : 0) |
+                                       (cueFlag(attrs[kUnderline]) ? 4 : 0);
+                           NSString *color = cueColor(attrs[kFg]);
+                           NSString *background = cueColor(attrs[kCharBg]);
+                           id size = attrs[kSize];
+                           NSString *relative = [size isKindOfClass:NSNumber.class] && [size doubleValue] > 0
+                                                    ? [NSString stringWithFormat:@"%g", [size doubleValue] / 100.0]
+                                                    : @"";
+                           // A size of 100 % is the player's own size.
+                           if ([relative isEqualToString:@"1"]) relative = @"";
+                           id font = attrs[kFont];
+                           NSString *family = [font isKindOfClass:NSString.class] ? font : @"";
+                           if (!flags && !color.length && !background.length && !relative.length && !family.length) return;
+                           [spans addObject:[NSString stringWithFormat:@"%ld,%ld,%d,%@,%@,%@,%@", (long)from, (long)to,
+                                                                       flags, color, background, relative, family]];
+                       }];
+    NSString *windowColor = cueColor(window);
+    NSString *alignment = cueAlignment(align);
+    NSString *lineValue = cueFraction(line), *positionValue = cueFraction(position), *sizeValue = cueFraction(width);
+    if (!spans.count && !lineValue.length && !positionValue.length && !sizeValue.length && !windowColor.length &&
+        [alignment isEqualToString:@"m"])
+        return text;
+    // text, line, line type, line anchor, position, position anchor, size, alignment, window, spans
+    return [@[
+        text, lineValue, @"f", @"s", positionValue, @"m", sizeValue, alignment, windowColor,
+        [spans componentsJoinedByString:@"\x1e"]
+    ] componentsJoinedByString:@"\x1f"];
 }
 
 // ---- Sessions ------------------------------------------------------------------------------------
@@ -291,11 +354,8 @@ static NMSession *find(jlong sid) {
     BOOL _effectsInstalled;
 
     // Displayed picture.
-    float _matrix[4];  // displayed -> stored, centred normalised coordinates
     int _displayWidth, _displayHeight;
-    CVMetalTextureCacheRef _textureCache;
-    IOSurfaceRef _surface;
-    id<MTLTexture> _target;
+    NMFrameTarget *_frames;  // nil for audio only
 }
 
 - (instancetype)initWithId:(jlong)sid {
@@ -312,10 +372,6 @@ static NMSession *find(jlong sid) {
         _preservesPitch = YES;
         _variant = -1;
         _effects = audioEffectsCreate();
-        _matrix[0] = 1;
-        _matrix[1] = 0;
-        _matrix[2] = 0;
-        _matrix[3] = 1;
         atomic_fetch_add(&g_live, 1);
     }
     return self;
@@ -368,11 +424,11 @@ static NMSession *find(jlong sid) {
         return;
     }
     if (!_audioOnly) {
-        if (!ensureMetal()) {
+        _frames = [NMFrameTarget new];
+        if (!_frames) {
             [self fail:ERR_UNKNOWN message:@"No Metal device"];
             return;
         }
-        CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, g_device, nil, &_textureCache);
     }
 
     // Precise timing: exact durations and frame-exact seeks on every container.
@@ -596,12 +652,7 @@ static long long millisDown(CMTime t) {
         const float b = t.b > 0.5 ? 1 : t.b < -0.5 ? -1 : 0;
         const float c = t.c > 0.5 ? 1 : t.c < -0.5 ? -1 : 0;
         const float d = t.d > 0.5 ? 1 : t.d < -0.5 ? -1 : 0;
-        if (fabsf(a * d - b * c) == 1) {
-            _matrix[0] = a;
-            _matrix[1] = b;
-            _matrix[2] = c;
-            _matrix[3] = d;
-        }
+        if (fabsf(a * d - b * c) == 1) [_frames setMatrixA:a b:b c:c d:d];
         if (video.nominalFrameRate > 0) fps = video.nominalFrameRate;
     }
     _displayWidth = width;
@@ -669,6 +720,8 @@ static NSArray<AVMediaSelectionOption *> *offered(AVMediaSelectionGroup *group) 
         _legibleOutput = [[AVPlayerItemLegibleOutput alloc] init];
         // Our cues are drawn by the surface; the player draws none.
         _legibleOutput.suppressesPlayerRendering = YES;
+        // Styles from the file only: the player's own subtitle style stands for the user's.
+        _legibleOutput.textStylingResolution = AVPlayerItemLegibleOutputTextStylingResolutionSourceAndRulesOnly;
         [_legibleOutput setDelegate:self queue:_queue];
         [_item addOutput:_legibleOutput];
     }
@@ -780,6 +833,7 @@ static NSString *field(NSString *s) {
     [_item removeOutput:_legibleOutput];
     _legibleOutput = [[AVPlayerItemLegibleOutput alloc] init];
     _legibleOutput.suppressesPlayerRendering = YES;
+    _legibleOutput.textStylingResolution = AVPlayerItemLegibleOutputTextStylingResolutionSourceAndRulesOnly;
     [_legibleOutput setDelegate:self queue:_queue];
     [_item addOutput:_legibleOutput];
 }
@@ -808,8 +862,8 @@ static NSString *field(NSString *s) {
     }
     NSMutableArray<NSString *> *cues = [NSMutableArray array];
     for (NSAttributedString *s in strings) {
-        NSString *text = [s.string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if (text.length) [cues addObject:text];
+        NSString *cue = encodeCue(s);
+        if (cue) [cues addObject:cue];
     }
     [self reportCues:cues];
 }
@@ -893,38 +947,6 @@ static NSString *field(NSString *s) {
 
 // ---- Frames (queue) ----
 
-- (BOOL)ensureTargetWidth:(int)w height:(int)h announced:(BOOL *)changed {
-    if (_surface && (int)IOSurfaceGetWidth(_surface) == w && (int)IOSurfaceGetHeight(_surface) == h) return YES;
-    if (_surface) {
-        CFRelease(_surface);
-        _surface = NULL;
-        _target = nil;
-    }
-    NSDictionary *props = @{
-        (id)kIOSurfaceWidth : @(w),
-        (id)kIOSurfaceHeight : @(h),
-        (id)kIOSurfaceBytesPerElement : @4,
-        (id)kIOSurfaceBytesPerRow : @(IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, (size_t)w * 4)),
-        (id)kIOSurfacePixelFormat : @((int)'BGRA'),
-    };
-    _surface = IOSurfaceCreate((__bridge CFDictionaryRef)props);
-    if (!_surface) return NO;
-    MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                    width:(NSUInteger)w
-                                                                                   height:(NSUInteger)h
-                                                                                mipmapped:NO];
-    desc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-    desc.storageMode = MTLStorageModeShared;
-    _target = [g_device newTextureWithDescriptor:desc iosurface:_surface plane:0];
-    if (!_target) {
-        CFRelease(_surface);
-        _surface = NULL;
-        return NO;
-    }
-    *changed = YES;
-    return YES;
-}
-
 - (void)tick {
     if (_released || _errored || !_ready || !_player) return;
     if (!_playing && !_idle && CACurrentMediaTime() > _activeUntil) {
@@ -952,8 +974,9 @@ static NSString *field(NSString *s) {
     JNIEnv *e = env();
     if (!e || _released) return;
     if (announced) {
-        (*e)->CallStaticVoidMethod(e, g_bridge, g_onTexture, _sid, (jlong)(intptr_t)_surface,
-                                   (jint)IOSurfaceGetWidth(_surface), (jint)IOSurfaceGetHeight(_surface));
+        IOSurfaceRef surface = _frames.surface;
+        (*e)->CallStaticVoidMethod(e, g_bridge, g_onTexture, _sid, (jlong)(intptr_t)surface,
+                                   (jint)IOSurfaceGetWidth(surface), (jint)IOSurfaceGetHeight(surface));
         nucleus_jni_clear_exception(e);
     }
     (*e)->CallStaticVoidMethod(e, g_bridge, g_onFrame, _sid);
@@ -961,43 +984,15 @@ static NSString *field(NSString *s) {
 }
 
 - (BOOL)draw:(CVPixelBufferRef)buffer announced:(BOOL *)announced {
-    const size_t bw = CVPixelBufferGetWidth(buffer), bh = CVPixelBufferGetHeight(buffer);
-    // The stored frame through the rotation: a quarter turn swaps the sides.
-    const BOOL swaps = _matrix[0] == 0;
-    const int w = (int)(swaps ? bh : bw), h = (int)(swaps ? bw : bh);
+    int w, h;
+    [_frames displaySizeOf:buffer width:&w height:&h];
     if (w != _displayWidth || h != _displayHeight) {
         // An adaptive stream switched resolution.
         _displayWidth = w;
         _displayHeight = h;
         [self event:EV_VIDEO_SIZE value:((jlong)w << 32) | (jlong)h];
     }
-    if (![self ensureTargetWidth:w height:h announced:announced]) return NO;
-
-    CVMetalTextureRef frame = NULL;
-    if (CVMetalTextureCacheCreateTextureFromImage(kCFAllocatorDefault, _textureCache, buffer, nil,
-                                                  MTLPixelFormatBGRA8Unorm, bw, bh, 0, &frame) != kCVReturnSuccess ||
-        !frame) {
-        return NO;
-    }
-    id<MTLTexture> source = CVMetalTextureGetTexture(frame);
-    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = _target;
-    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    id<MTLCommandBuffer> commands = [g_commands commandBuffer];
-    id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:pass];
-    [encoder setRenderPipelineState:g_pipeline];
-    [encoder setFragmentTexture:source atIndex:0];
-    // M^T, row-major: src = M^T d.
-    const float inverse[4] = {_matrix[0], _matrix[1], _matrix[2], _matrix[3]};
-    [encoder setFragmentBytes:inverse length:sizeof inverse atIndex:0];
-    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-    [encoder endEncoding];
-    [commands commit];
-    // TextureView copies the surface when it draws: it must hold the whole frame by onFrame.
-    [commands waitUntilCompleted];
-    CFRelease(frame);
-    return commands.status == MTLCommandBufferStatusCompleted;
+    return [_frames draw:buffer announced:announced];
 }
 
 // ---- Transport (queue) ----
@@ -1139,12 +1134,9 @@ static NSString *field(NSString *s) {
         self->_player = nil;
         self->_item = nil;
         self->_output = nil;
-        self->_target = nil;
         // The JVM's TextureViewSource holds its own reference to the surface.
-        if (self->_surface) CFRelease(self->_surface);
-        self->_surface = NULL;
-        if (self->_textureCache) CFRelease(self->_textureCache);
-        self->_textureCache = NULL;
+        [self->_frames invalidate];
+        self->_frames = nil;
         atomic_fetch_sub(&g_live, 1);
     });
 }
@@ -1185,6 +1177,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     }
     pthread_key_create(&g_detachKey, detachThread);
     g_sessions = [NSMutableDictionary dictionary];
+    if (!nmSampleRendererOnLoad(e)) return JNI_ERR;
     return JNI_VERSION_1_8;
 }
 
@@ -1413,5 +1406,5 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridg
 
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nLiveSessions(JNIEnv *e,
                                                                                             jclass cls) {
-    return atomic_load(&g_live);
+    return atomic_load(&g_live) + nmSampleRendererLive();
 }

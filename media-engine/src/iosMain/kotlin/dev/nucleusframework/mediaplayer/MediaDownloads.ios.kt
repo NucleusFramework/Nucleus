@@ -6,6 +6,7 @@ import dev.nucleusframework.mediaplayer.ios.IosOfflineServer
 import dev.nucleusframework.mediaplayer.offline.ENTRY_PLAYLIST
 import dev.nucleusframework.mediaplayer.offline.OfflineStore
 import dev.nucleusframework.mediaplayer.offline.downloadMedia
+import dev.nucleusframework.mediaplayer.offline.isAdaptiveManifest
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -128,6 +129,8 @@ public actual object MediaDownloads {
         report(MediaDownload(uri, DownloadState.DOWNLOADING))
         var total = -1L
         try {
+            // AVFoundation plays neither DASH nor Smooth Streaming: a copy would never play.
+            require(!isAdaptiveManifest(uri)) { "DASH and Smooth Streaming do not play on iOS: not downloaded" }
             val entry =
                 downloadMedia(uri, headers, FileStore(dir) { total = it }) { bytes ->
                     // In place, while the download is still the one listed: never after it ends.
@@ -240,6 +243,8 @@ public actual object MediaDownloads {
         private val dir: String,
         private val onTotal: (Long) -> Unit,
     ) : OfflineStore {
+        override val root: String = "/${dir.substringAfterLast('/')}/"
+
         override suspend fun fetchText(
             url: String,
             headers: Map<String, String>,

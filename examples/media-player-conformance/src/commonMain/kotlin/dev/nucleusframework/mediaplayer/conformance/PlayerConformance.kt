@@ -32,7 +32,7 @@ object PlayerConformance {
         val run: suspend Conformance.() -> Unit,
     )
 
-    val scenarios: List<Scenario> =
+    private val core: List<Scenario> =
         listOf(
             Scenario("open-plays") { openPlays() },
             Scenario("open-paused-shows-first-frame") { openPaused() },
@@ -70,7 +70,10 @@ object PlayerConformance {
             Scenario("position-cadence") { positionCadence() }, // #228
             Scenario("remount-keeps-playing") { remountKeepsPlaying() }, // #137, #203
             Scenario("rotated-video") { rotatedVideo() }, // #202
-        ) + audioScenarios + audioEffectScenarios + loudnessScenarios + timedMetadataScenarios + thumbnailScenarios +
+        )
+
+    val scenarios: List<Scenario> =
+        core + audioScenarios + audioEffectScenarios + loudnessScenarios + timedMetadataScenarios + thumbnailScenarios +
             offlineScenarios +
             seekModeScenarios +
             statsScenarios +
@@ -81,13 +84,32 @@ object PlayerConformance {
             trackScenarios +
             headerScenarios +
             sessionScenarios +
-            multiPlayerScenarios
+            multiPlayerScenarios +
+            containerScenarios(core + audioScenarios)
 }
 
 /** One scenario's run: its checks, traces, metrics and players (released at the end). */
 class Conformance(
-    val host: ConformanceHost,
+    host: ConformanceHost,
 ) {
+    /** The runner's host, or a [RemappedHost] while [inContainer] runs. */
+    var host: ConformanceHost = host
+        private set
+
+    /** Runs [block] with the fixtures [remap] names (`colors-6s.mp4` → `colors-6s.mkv`) in their place. */
+    suspend fun inContainer(
+        remap: Map<String, String>,
+        block: suspend Conformance.() -> Unit,
+    ) {
+        val runner = host
+        host = RemappedHost(runner, remap)
+        try {
+            block()
+        } finally {
+            host = runner
+        }
+    }
+
     val notes = mutableListOf<String>()
     val metrics = mutableListOf<String>()
     private val players = mutableListOf<VideoPlayerState>()

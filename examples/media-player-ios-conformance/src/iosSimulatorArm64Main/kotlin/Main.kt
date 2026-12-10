@@ -31,6 +31,7 @@ import dev.nucleusframework.mediaplayer.conformance.ConformanceHost
 import dev.nucleusframework.mediaplayer.conformance.DisplayedVideo
 import dev.nucleusframework.mediaplayer.conformance.PlayerConformance
 import dev.nucleusframework.mediaplayer.createInstrumentedVideoPlayerState
+import dev.nucleusframework.mediaplayer.sampleVideoOutput
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectBase.OverrideInit
@@ -290,6 +291,15 @@ private class Runner {
     }
 
     private fun read(player: VideoPlayerState): DisplayedVideo? {
+        // A demuxed session (Matroska / WebM, Ogg, FLV): the frame its display layer was given last.
+        (player as? DefaultVideoPlayerState)?.playback?.sampleVideoOutput?.let { output ->
+            val frame = output.copyLastFrame() ?: return null
+            return try {
+                pixelsOf(frame, IDENTITY)
+            } finally {
+                CVPixelBufferRelease(frame)
+            }
+        }
         val av = (player as? DefaultVideoPlayerState)?.avPlayer ?: return null
         val item = av.currentItem ?: return null
         val tap = taps[item] ?: return null
@@ -302,6 +312,13 @@ private class Runner {
             }
         }
         val buffer = tap.last ?: return null
+        return pixelsOf(buffer, rotation)
+    }
+
+    private fun pixelsOf(
+        buffer: CVPixelBufferRef,
+        rotation: FloatArray,
+    ): DisplayedVideo {
         val w = CVPixelBufferGetWidth(buffer).toInt()
         val h = CVPixelBufferGetHeight(buffer).toInt()
         val stride = CVPixelBufferGetBytesPerRow(buffer).toInt()
@@ -341,6 +358,7 @@ private class Runner {
     }
 
     private companion object {
+        val IDENTITY = floatArrayOf(1f, 0f, 0f, 1f)
         const val COLUMNS = 3
         const val MAX_SLOTS = 6
     }
