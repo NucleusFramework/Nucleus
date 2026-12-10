@@ -54,7 +54,9 @@ pub struct KeyEventExtra {
   pub key_without_modifiers: Key<'static>,
 }
 
-pub fn get_modifierless_char(scancode: u16) -> Key<'static> {
+/// Nucleus patch: `command` reads the layer the layout uses while Command is held. Upstream
+/// always reads the plain one, but `Dvorak - QWERTY ⌘` has other letters for its shortcuts.
+pub fn get_modifierless_char(scancode: u16, command: bool) -> Key<'static> {
   let mut string = [0; 16];
   let input_source;
   let layout;
@@ -77,7 +79,8 @@ pub fn get_modifierless_char(scancode: u16) -> Key<'static> {
 
   let mut result_len = 0;
   let mut dead_keys = 0;
-  let modifiers = 0;
+  // Carbon's `cmdKey >> 8`, as `UCKeyTranslate` wants it.
+  let modifiers = if command { 1 } else { 0 };
   let translate_result = unsafe {
     ffi::UCKeyTranslate(
       layout,
@@ -160,9 +163,10 @@ pub fn create_key_event(
     key_without_modifiers = key_from_code;
   } else {
     //#[cfg(debug_assertions)] println!("Couldn't get key from code: {:?}", physical_key);
-    key_without_modifiers = get_modifierless_char(scancode);
-
     let modifiers = unsafe { NSEvent::modifierFlags(ns_event) };
+    let has_command = modifiers.contains(NSEventModifierFlags::Command);
+    key_without_modifiers = get_modifierless_char(scancode, has_command);
+
     let has_alt = modifiers.contains(NSEventModifierFlags::Option);
     let has_ctrl = modifiers.contains(NSEventModifierFlags::Control);
     if has_alt || has_ctrl || text_with_all_modifiers.is_none() || !is_press {

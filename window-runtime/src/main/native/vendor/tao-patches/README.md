@@ -135,6 +135,7 @@ Taken: #1173 (`RwLock` fields), #1351 (null display checks), #1228 (JIS keys),
 | Cursor hook for the embedder; WebKit cursor loading that can fail (#746) | 2029e9c82, 24e00fd3b | ported to `Retained<NSCursor>`; upstream's lenient hotspot parsing taken | split | Fallible loading: send (`dev` still unwraps). Hook: no. A missing hotspot now gives (0, 0) where it gave the arrow. |
 | Tablet pen device ids (old `0012`) | f1a4f58eb | ported | maybe | |
 | Minimize/deminimize hook in the window delegate | (with the above) | ported (0.37.3: on `WindowDelegate` itself) | no | |
+| `key_without_modifiers` read from the layout's Command layer while Command is held | #1076 | added on 0.37.3 | maybe | `Dvorak - QWERTY ⌘` has QWERTY letters there. Nothing upstream (searched 2026-12-11). |
 
 ### Windows
 
