@@ -21,6 +21,8 @@ import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
 import dev.nucleusframework.window.tao.TaoScreenGeometry
+import dev.nucleusframework.window.tao.WindowsGraphicsRecovery
+import dev.nucleusframework.window.tao.WindowsGraphicsRecoveryHost
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.dnd.TaoDragAndDropManager
 import dev.nucleusframework.window.tao.dnd.TaoSceneDnD
@@ -68,7 +70,9 @@ import kotlin.math.roundToInt
  * content (animations).
  */
 @OptIn(InternalComposeUiApi::class)
-internal class TaoStandalonePopupHost : StandalonePopupHost {
+internal class TaoStandalonePopupHost :
+    StandalonePopupHost,
+    WindowsGraphicsRecoveryHost {
     override val isValid: Boolean
 
     private var panel: Long = 0
@@ -76,6 +80,7 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
     private var sceneBundle: TaoSceneBundle? = null
     private val scene: ComposeScene? get() = sceneBundle?.scene
     private var disposed = false
+    private var graphicsDeviceLost = false
 
     /**
      * Primary-monitor scale, captured once: a tray popup lives on the
@@ -116,7 +121,7 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
         // was composed — `TaoStandalonePopup` builds the host from `remember {}`, so
         // for a panel added to a live window that is inside the window scene's
         // `ComposeScene.render()`. Two steps leave a foreign binding current: the
-        // headless EGL bootstrap (which ends bound to its immortal 1x1 pbuffer, on
+        // headless EGL bootstrap (which ends bound to its 1x1 pbuffer, on
         // an unshared context) and this panel's own `nativeMakeCurrent`. Either one
         // sends the remainder of that frame — frame decoration, glyph-atlas uploads,
         // `flushAndSubmit` — onto a context the host's `DirectContext` does not own,
@@ -143,19 +148,7 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
                     logger.warning("Standalone popup unavailable: panel creation failed")
                 } else {
                     PopupNativeBridgeWindows.nativeSetPanelVisible(panel, false)
-                    directContext =
-                        if (PopupNativeBridgeWindows.nativeMakeCurrent(panel)) {
-                            runCatching {
-                                val intf =
-                                    GLAssembledInterface.createFromNativePointers(
-                                        0L,
-                                        NativeTaoGlBridge.nativeEglGetProcFn(),
-                                    )
-                                DirectContext.makeGLWithInterface(intf)
-                            }.getOrNull()
-                        } else {
-                            null
-                        }
+                    directContext = createDirectContext()
                     if (directContext != null) {
                         // Same lazy getRootNode as the DecoratedWindow host: the
                         // scene is built with this manager in PlatformContext,
@@ -179,6 +172,7 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
                         // See TaoComposeSceneHostWindows: all contexts sharing the
                         // process EGL context must resetGLAll when siblings exist.
                         TaoComposeSceneHostWindows.attachedHostCount.incrementAndGet()
+                        WindowsGraphicsRecovery.register(this)
                         valid = true
                         logger.fine { "Standalone popup panel ready (panel=$panel, scale=$scale)" }
                     } else {
@@ -190,6 +184,15 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
             }
         }
         isValid = valid
+    }
+
+    private fun createDirectContext(): DirectContext? {
+        if (!PopupNativeBridgeWindows.nativeMakeCurrent(panel)) return null
+
+        return runCatching {
+            val intf = GLAssembledInterface.createFromNativePointers(0L, NativeTaoGlBridge.nativeEglGetProcFn())
+            DirectContext.makeGLWithInterface(intf)
+        }.getOrNull()
     }
 
     override fun setContent(content: @Composable () -> Unit) {
@@ -229,12 +232,13 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
                 override fun requestRedraw() = outer.scheduleRender()
 
                 override fun <T> withContextCurrent(block: () -> T): T? {
-                    // Read live: 0 after dispose, which keeps a late caller off
-                    // a freed panel. During the panel's own render pass the
+                    // Reject retained contexts before binding a restored panel.
+                    // During the panel's own render pass the
                     // enclosing preservingAngleBinding makes the inner save a
                     // no-op and the re-make-current idempotent.
                     val panelHandle = outer.panel
-                    if (panelHandle == 0L) return null
+                    if (outer.directContext !== ctx || panelHandle == 0L) return null
+
                     return preservingAngleBinding {
                         if (!PopupNativeBridgeWindows.nativeMakeCurrent(panelHandle)) {
                             null
@@ -328,6 +332,7 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
     override fun dispose() {
         if (!isValid || disposed) return
         disposed = true
+        WindowsGraphicsRecovery.unregister(this)
         framePump.disposed = true
         if (visible) {
             visible = false
@@ -347,15 +352,13 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
             textureHostState.value = null
             sceneBundle?.close()
             sceneBundle = null
-            // An ownerless panel binds the immortal headless EGL context, not
+            // An ownerless panel binds the headless EGL context, not
             // the caller's — so the Skia frees below need it made current
             // explicitly, and they can't disturb any window host's GL state.
             PopupNativeBridgeWindows.nativeMakeCurrent(panel)
             // Belt for imports a leaked composition may still hold; scene.close()
             // above released the leases of every live one.
-            directContext?.let(::releaseWindowsTextureImports)
-            directContext?.close()
-            directContext = null
+            releaseDirectContext()
             // Destroys the panel's pbuffer, which the native side unbinds first
             // when it is the current one — inside the wrapper, so the caller's
             // binding is put back afterwards either way.
@@ -366,12 +369,47 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
 
     // ── Rendering ─────────────────────────────────────────────────────────
 
+    private fun releaseDirectContext() {
+        val context = directContext ?: return
+        releaseWindowsTextureImports(context)
+        context.close()
+        directContext = null
+    }
+
+    override fun canRecoverGraphics(): Boolean = panel != 0L && directContext != null
+
+    override fun stopGraphics() {
+        graphicsDeviceLost = true
+    }
+
+    override fun releaseGraphics(): () -> Unit {
+        textureHostState.value = null
+        directContext?.abandon()
+        releaseDirectContext()
+        PopupNativeBridgeWindows.nativeReleasePanelGraphics(panel)
+        return ::rebuildGraphics
+    }
+
+    private fun rebuildGraphics() {
+        check(NativeTaoGlBridge.nativeEnsureHeadlessContext()) { "Failed to rebuild the headless EGL context" }
+        check(PopupNativeBridgeWindows.nativeRestorePanelGraphics(panel)) {
+            "Failed to rebuild the standalone panel surface"
+        }
+        directContext = checkNotNull(createDirectContext()) { "Failed to rebuild the standalone panel Skia context" }
+        publishTextureHost()
+    }
+
+    override fun resumeGraphics() {
+        graphicsDeviceLost = false
+        scheduleRender()
+    }
+
     private fun scheduleRender() {
         framePump.schedule()
     }
 
     private fun renderNow() {
-        if (disposed) return
+        if (disposed || graphicsDeviceLost) return
         val ctx = directContext ?: return
         val bundle = sceneBundle ?: return
         if (widthPx <= 0 || heightPx <= 0) return
@@ -416,7 +454,10 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
         // frame entry anyway, but this render also runs while a window frame is
         // merely paused on an event-loop turn.
         preservingAngleBinding {
-            if (!PopupNativeBridgeWindows.nativeMakeCurrent(panel)) return@preservingAngleBinding
+            if (!PopupNativeBridgeWindows.nativeMakeCurrent(panel)) {
+                if (PopupNativeBridgeWindows.nativePanelDeviceLost(panel)) WindowsGraphicsRecovery.deviceLost(this)
+                return@preservingAngleBinding
+            }
             // Cheap insurance: the headless context this panel binds is the
             // fallback trio every ownerless surface shares, so another one may
             // have issued GL on it since our last frame.
@@ -428,7 +469,11 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
                 clearColorArgb = 0x00000000,
                 // Per-pixel-alpha DComp surface — no LCD SurfaceProps.
                 windowTransparent = true,
-                present = { PopupNativeBridgeWindows.nativeSwapBuffers(panel) },
+                present = {
+                    if (PopupNativeBridgeWindows.nativeSwapBuffers(panel)) {
+                        WindowsGraphicsRecovery.deviceLost(this)
+                    }
+                },
             ) { canvas, _ ->
                 bundle.render(canvas, frameNs)
             }

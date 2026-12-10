@@ -107,14 +107,18 @@ typedef void (APIENTRY *PFN_glFlush)(void);
 #define NUCLEUS_GL_SCISSOR_TEST     0x0C11u
 
 static HMODULE sLibEGL    = NULL;
+static HMODULE sD3D11ForRecovery = NULL;
 static HMODULE sLibGLESv2 = NULL;
 static volatile BOOL eglLoaded    = FALSE;
 static BOOL          eglAvailable = FALSE;
 
+static PFNEGLGETERRORPROC              pEglGetError              = NULL;
 static PFNEGLGETPROCADDRESSPROC        pEglGetProcAddress        = NULL;
 static PFNEGLGETPLATFORMDISPLAYEXTPROC pEglGetPlatformDisplayEXT = NULL;
 static PFNEGLGETDISPLAYPROC            pEglGetDisplay            = NULL;
 static PFNEGLINITIALIZEPROC            pEglInitialize            = NULL;
+static PFNEGLTERMINATEPROC             pEglTerminate             = NULL;
+static PFNEGLRELEASETHREADPROC         pEglReleaseThread         = NULL;
 static PFNEGLBINDAPIPROC               pEglBindAPI               = NULL;
 static PFNEGLCHOOSECONFIGPROC          pEglChooseConfig          = NULL;
 static PFNEGLCREATEWINDOWSURFACEPROC   pEglCreateWindowSurface   = NULL;
@@ -184,7 +188,10 @@ static void loadEgl(void) {
     if (!sLibEGL) return;
     sLibGLESv2 = loadGlesBesideEgl(sLibEGL);
 
+    pEglGetError            = (PFNEGLGETERRORPROC)            GetProcAddress(sLibEGL, "eglGetError");
     pEglGetProcAddress      = (PFNEGLGETPROCADDRESSPROC)      GetProcAddress(sLibEGL, "eglGetProcAddress");
+    pEglTerminate          = (PFNEGLTERMINATEPROC)         GetProcAddress(sLibEGL, "eglTerminate");
+    pEglReleaseThread      = (PFNEGLRELEASETHREADPROC)     GetProcAddress(sLibEGL, "eglReleaseThread");
     pEglGetDisplay          = (PFNEGLGETDISPLAYPROC)          GetProcAddress(sLibEGL, "eglGetDisplay");
     pEglInitialize          = (PFNEGLINITIALIZEPROC)          GetProcAddress(sLibEGL, "eglInitialize");
     pEglBindAPI             = (PFNEGLBINDAPIPROC)             GetProcAddress(sLibEGL, "eglBindAPI");
@@ -243,7 +250,7 @@ static void loadEgl(void) {
 #undef NUCLEUS_LOAD_GL
     }
 
-    eglAvailable = (pEglInitialize && pEglChooseConfig && pEglCreateContext &&
+    eglAvailable = (pEglGetError && pEglInitialize && pEglChooseConfig && pEglCreateContext &&
                     pEglCreateWindowSurface && pEglMakeCurrent && pEglSwapBuffers &&
                     pEglDestroyContext && pEglDestroySurface);
 }
@@ -406,8 +413,8 @@ static HWND createRenderSurface(HWND parent) {
  * fixed slot array would silently drop hosts past the cap.
  *
  * The headless bootstrap context (nativeEnsureHeadlessContext) lives in
- * its own statics, NOT the registry: it has no HWND, is never destroyed,
- * and must survive any window host's attach/detach cycle. Ownerless
+ * its own statics, not the registry: it has no HWND and survives any
+ * window host's attach/detach cycle. Ownerless
  * (tray) panels resolve headless-first via the global accessors so they
  * never borrow a window context that a later nativeDetach destroys.
  *
@@ -425,11 +432,7 @@ static HostEglEntry *sHostEglList = NULL;
 static EGLDisplay sHeadlessEglDisplay = EGL_NO_DISPLAY;
 static EGLContext sHeadlessEglContext = EGL_NO_CONTEXT;
 static EGLConfig  sHeadlessEglConfig  = NULL;
-/* 1x1 pbuffer the headless context stays current on. Deliberately immortal,
- * like the context it backs: there is no headless teardown path (ownerless
- * panels rely on the trio outliving every window host), and destroying the
- * surface would leave the context bound to a dead draw target. Kept in a
- * static so the allocation is reachable and a future teardown can free it. */
+/* Bootstrap pbuffer retained with the headless context until display recovery. */
 static EGLSurface sHeadlessEglSurface = EGL_NO_SURFACE;
 
 static void registerHostEgl(HWND hwnd, EGLDisplay dpy, EGLContext ctx, EGLConfig cfg) {
@@ -465,9 +468,8 @@ static void unregisterHostEgl(HWND hwnd) {
     }
 }
 
-/* Global fallback for ownerless (tray) panels: prefer the headless trio
- * — it is never destroyed, so a panel that binds it can't be orphaned by
- * a window host's nativeDetach. Fall back to any live window host. */
+/* Prefer the headless trio for ownerless panels so a window host's nativeDetach
+ * cannot orphan them. Fall back to any live window host. */
 static void resolveFallbackEgl(EGLDisplay *dpy, EGLContext *ctx, EGLConfig *cfg) {
     if (sHeadlessEglContext != EGL_NO_CONTEXT) {
         *dpy = sHeadlessEglDisplay;
@@ -798,16 +800,18 @@ static BOOL windowOverhangs(GlAttachment *att) {
  * (partial redraw, #755); NULL presents the whole surface. The mirror gets
  * the whole buffer either way: a partial frame's surface is preserved, so it
  * holds the complete frame. */
-static void swapWithMirror(GlAttachment *att, const EGLint *damage) {
+static EGLint swapWithMirror(GlAttachment *att, const EGLint *damage) {
     BOOL overhangs = windowOverhangs(att);
     att->presentedClipped = overhangs;
     BOOL wanted = att->mirrorAllowed && !att->mirrorBroken && overhangs;
     if (wanted && !att->mirror) enableMirror(att);
     BOOL mirrored = wanted && copyToMirror(att);
-    if (!damage || !att->postSubBuffer ||
-        !att->postSubBuffer(att->eglDisplay, att->eglSurface, damage[0], damage[1], damage[2], damage[3])) {
-        pEglSwapBuffers(att->eglDisplay, att->eglSurface);
+    BOOL presented = FALSE;
+    if (damage && att->postSubBuffer) {
+        presented = att->postSubBuffer(att->eglDisplay, att->eglSurface, damage[0], damage[1], damage[2], damage[3]);
+        if (!presented && pEglGetError() == EGL_CONTEXT_LOST) return EGL_CONTEXT_LOST;
     }
+    if (!presented && !pEglSwapBuffers(att->eglDisplay, att->eglSurface)) return pEglGetError();
     if (mirrored) {
         nucleus_tao_mirror_frame(att->mirror);
         if (nucleus_tao_mirror_failed(att->mirror)) {
@@ -822,9 +826,10 @@ static void swapWithMirror(GlAttachment *att, const EGLint *damage) {
          * present — or broken. */
         disableMirror(att);
     }
+    return EGL_SUCCESS;
 }
 
-static GlAttachment *attachEgl(HWND hwnd) {
+static GlAttachment *attachEgl(HWND hwnd, HWND surfaceHwnd) {
     loadEgl();
     if (!eglAvailable || !pEglGetPlatformDisplayEXT) return NULL;
 
@@ -865,7 +870,8 @@ static GlAttachment *attachEgl(HWND hwnd) {
         return NULL;
     }
 
-    HWND surfaceHwnd = createRenderSurface(hwnd);
+    const BOOL newSurfaceWindow = surfaceHwnd == NULL;
+    if (newSurfaceWindow) surfaceHwnd = createRenderSurface(hwnd);
     if (!surfaceHwnd) return NULL;
 
     /* eglPostSubBufferNV only works on a surface created to allow it. */
@@ -877,7 +883,7 @@ static GlAttachment *attachEgl(HWND hwnd) {
     EGLSurface surface = pEglCreateWindowSurface(
         dpy, config, (EGLNativeWindowType)surfaceHwnd, surfAttribs);
     if (surface == EGL_NO_SURFACE) {
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
 
@@ -890,14 +896,14 @@ static GlAttachment *attachEgl(HWND hwnd) {
     }
     if (ctx == EGL_NO_CONTEXT) {
         pEglDestroySurface(dpy, surface);
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
 
     if (!pEglMakeCurrent(dpy, surface, surface, ctx)) {
         pEglDestroyContext(dpy, ctx);
         pEglDestroySurface(dpy, surface);
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
     /* VSync ON: eglSwapBuffers paces the frame loop off the display
@@ -911,7 +917,7 @@ static GlAttachment *attachEgl(HWND hwnd) {
         pEglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         pEglDestroyContext(dpy, ctx);
         pEglDestroySurface(dpy, surface);
-        DestroyWindow(surfaceHwnd);
+        if (newSurfaceWindow) DestroyWindow(surfaceHwnd);
         return NULL;
     }
     att->hwnd = hwnd;
@@ -939,12 +945,14 @@ static GlAttachment *attachEgl(HWND hwnd) {
 
 JNIEXPORT jlong JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeAttach(
-    JNIEnv *env, jclass clazz, jlong hwndLong)
+    JNIEnv *env, jclass clazz, jlong hwndLong, jlong surfaceLong)
 {
     (void)env; (void)clazz;
     HWND hwnd = (HWND)(uintptr_t)hwndLong;
+    HWND surface = (HWND)(uintptr_t)surfaceLong;
     if (!hwnd || !IsWindow(hwnd)) return 0;
-    return (jlong)(uintptr_t)attachEgl(hwnd);
+    if (surface && GetParent(surface) != hwnd) return 0;
+    return (jlong)(uintptr_t)attachEgl(hwnd, surface);
 }
 
 JNIEXPORT jlong JNICALL
@@ -992,14 +1000,78 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeDetach(
     unregisterHostEgl(hostHwnd);
 }
 
-JNIEXPORT void JNICALL
+/* Recovery runs between frames on the Tao event-loop thread. Every panel
+ * must have released its surface before the shared display is terminated. */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeResetDisplay(
+    JNIEnv *env, jclass clazz, jlongArray handles)
+{
+    (void)clazz;
+    const jsize size = (*env)->GetArrayLength(env, handles);
+    if ((size == 0 && sHeadlessEglDisplay == EGL_NO_DISPLAY) || !pEglTerminate || !pEglReleaseThread) {
+        return JNI_FALSE;
+    }
+
+    /* DirectComposition can release old D3D11 objects asynchronously, after
+     * ANGLE terminates the display and releases its reference to d3d11.dll. */
+    if (!sD3D11ForRecovery) {
+        sD3D11ForRecovery = LoadLibraryExW(L"d3d11.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (!sD3D11ForRecovery) return JNI_FALSE;
+    }
+
+    jlong *values = size ? (*env)->GetLongArrayElements(env, handles, NULL) : NULL;
+    if (size && !values) return JNI_FALSE;
+    GlAttachment *first = size ? (GlAttachment *)(uintptr_t)values[0] : NULL;
+    EGLDisplay display = first ? first->eglDisplay : sHeadlessEglDisplay;
+    jboolean recovered = JNI_FALSE;
+    if (sHeadlessEglDisplay != EGL_NO_DISPLAY && sHeadlessEglDisplay != display) goto done;
+    jsize registered = 0;
+    for (HostEglEntry *entry = sHostEglList; entry; entry = entry->next) {
+        if (entry->dpy != display) goto done;
+        ++registered;
+    }
+    if (registered != size) goto done;
+    for (jsize i = 0; i < size; ++i) {
+        GlAttachment *att = (GlAttachment *)(uintptr_t)values[i];
+        if (att->eglDisplay != display) goto done;
+    }
+
+    /* Even if unbind is rejected on a lost display, release the thread's
+     * EGL state before attempting to terminate the display. */
+    pEglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (!pEglReleaseThread() || !pEglTerminate(display)) goto done;
+
+    sHeadlessEglDisplay = EGL_NO_DISPLAY;
+    sHeadlessEglContext = EGL_NO_CONTEXT;
+    sHeadlessEglConfig = NULL;
+    sHeadlessEglSurface = EGL_NO_SURFACE;
+    for (jsize i = 0; i < size; ++i) {
+        GlAttachment *att = (GlAttachment *)(uintptr_t)values[i];
+        if (att->mirror) {
+            trackMirrored(att, FALSE);
+            nucleus_tao_mirror_destroy(att->mirror);
+        }
+        unregisterHostEgl(att->hwnd);
+        /* Keep the input HWND and its subclasses alive across recovery. */
+        SetWindowLongPtrW(att->surfaceHwnd, GWLP_USERDATA, 0);
+        HeapFree(GetProcessHeap(), 0, att);
+    }
+    recovered = JNI_TRUE;
+
+done:
+    if (values) (*env)->ReleaseLongArrayElements(env, handles, values, JNI_ABORT);
+    return recovered;
+}
+
+JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeMakeCurrent(
     JNIEnv *env, jclass clazz, jlong handle)
 {
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
-    if (!att) return;
-    pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext);
+    if (!att) return EGL_BAD_PARAMETER;
+    return pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext)
+        ? EGL_SUCCESS : pEglGetError();
 }
 
 /* Re-binds the host's context and window surface when something else is
@@ -1083,20 +1155,22 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeClearPresent(
     swapWithMirror(att, NULL);
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresent(
     JNIEnv *env, jclass clazz, jlong handle)
 {
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
-    if (!att) return;
+    if (!att) return EGL_BAD_PARAMETER;
     /* Defensive re-make-current: an overlay/popup renderer may have left
      * its d3d-texture pbuffer bound on this thread (single shared
      * EGLContext, see overlay_dcomp.cpp). eglSwapBuffers requires the
      * surface to be current; re-binding when already current is an ANGLE
      * fast-path no-op. */
-    pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext);
-    swapWithMirror(att, NULL);
+    if (!pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext)) {
+        return pEglGetError();
+    }
+    return swapWithMirror(att, NULL);
 }
 
 /* Turns the frame mirror on (opaque windows) or off (per-pixel alpha: the
@@ -1172,17 +1246,19 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeBufferAge(
  * bottom-left origin (the EGL convention): ANGLE copies that part of its
  * offscreen texture into the swap chain and hands it to DXGI as the dirty
  * rect. Falls back to a whole present without eglPostSubBufferNV. */
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativePresentWithDamage(
     JNIEnv *env, jclass clazz, jlong handle, jint x, jint y, jint width, jint height)
 {
     (void)env; (void)clazz;
     GlAttachment *att = (GlAttachment *)(uintptr_t)handle;
-    if (!att) return;
+    if (!att) return EGL_BAD_PARAMETER;
     /* See nativePresent. */
-    pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext);
+    if (!pEglMakeCurrent(att->eglDisplay, att->eglSurface, att->eglSurface, att->eglContext)) {
+        return pEglGetError();
+    }
     const EGLint damage[4] = { x, y, width, height };
-    swapWithMirror(att, width > 0 && height > 0 ? damage : NULL);
+    return swapWithMirror(att, width > 0 && height > 0 ? damage : NULL);
 }
 
 JNIEXPORT void JNICALL
@@ -1235,8 +1311,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoGlBridge_nativeEnsureHeadlessC
     /* Only the HEADLESS context short-circuits. A live window host is not
      * enough: its context dies with its nativeDetach, and an ownerless
      * panel that borrowed it would be left bound to a destroyed context.
-     * The headless context is never destroyed, so ownerless panels always
-     * get a stable trio (resolveFallbackEgl prefers it). */
+     * resolveFallbackEgl prefers the headless trio, which all ownerless
+     * panels share until graphics device recovery resets the display. */
     if (sHeadlessEglContext != EGL_NO_CONTEXT) return JNI_TRUE;
     loadEgl();
     if (!eglAvailable || !pEglGetPlatformDisplayEXT) return JNI_FALSE;

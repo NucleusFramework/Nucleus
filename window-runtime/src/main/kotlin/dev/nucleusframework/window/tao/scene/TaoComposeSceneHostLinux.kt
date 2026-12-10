@@ -30,6 +30,8 @@ import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.core.runtime.LinuxDesktopEnvironment
 import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
+import dev.nucleusframework.window.tao.GraphicsRecoveryHost
+import dev.nucleusframework.window.tao.LinuxGraphicsRecovery
 import dev.nucleusframework.window.tao.TaoApplication
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoGpuRenderContextConsumers
@@ -127,7 +129,8 @@ internal class TaoComposeSceneHostLinux(
     // builds with an ARGB visual for EGL, and this flag starts the clear at
     // alpha 0 so empty client areas show the desktop.
     private val fullyTransparent: Boolean = false,
-) : AbstractTaoComposeSceneHost() {
+) : AbstractTaoComposeSceneHost(),
+    GraphicsRecoveryHost {
     val titleBarHeightDpState: androidx.compose.runtime.MutableState<Float> =
         androidx.compose.runtime.mutableStateOf(0f)
 
@@ -684,6 +687,14 @@ internal class TaoComposeSceneHostLinux(
     private var gpuSuspended: Boolean = false
 
     /**
+     * True from a graphics device loss (#1045) until [LinuxGraphicsRecovery]
+     * rebuilt this window's EGL context and Skia context: no frame renders
+     * meanwhile, since every GL call on a lost context is a no-op at best.
+     */
+    @Volatile
+    private var graphicsDeviceLost: Boolean = false
+
+    /**
      * True when this window was created with the yaru-style hidden-titlebar
      * CSD (decorated GTK toplevel + hidden GtkHeaderBar → GTK draws the native
      * shadow ring). Set by [dev.nucleusframework.window.tao.DecoratedWindow]
@@ -698,6 +709,7 @@ internal class TaoComposeSceneHostLinux(
 
     fun attach() {
         attachGpu()
+        LinuxGraphicsRecovery.register(this)
         if (isCsdActive) {
             // Round the GTK frame to the same radius as the Compose corner
             // carve so the native decoration and the content coincide.
@@ -985,6 +997,158 @@ internal class TaoComposeSceneHostLinux(
         redrawPending.set(false)
         requestRedrawCoalesced()
     }
+
+    // ── Graphics device loss (#1045) ──────────────────────────────────────
+
+    override fun canRecoverGraphics(): Boolean = sceneBundle != null
+
+    override fun stopGraphics() {
+        graphicsDeviceLost = true
+    }
+
+    /**
+     * Drops the lost GPU side — swap thread, Skia, EGL attachment — the way
+     * [suspendGpu] does for a hidden Wayland window, except that the Skia
+     * context is abandoned first: its GL objects died with the context, and
+     * freeing them through it would be calls into a reset context. The scene,
+     * its composition and its state stay; the returned rebuild attaches a
+     * fresh robust context and Skia context, and throws if the driver is not
+     * back yet (the recovery retries).
+     */
+    override fun releaseGraphics(): () -> Unit {
+        if (attachmentHandle != 0L) {
+            swapThread?.shutdownAndJoin()
+            swapThread = null
+            NativeTaoEglBridge.nativeMakeCurrent(attachmentHandle)
+            directContext?.abandon()
+            cachedSurface?.close()
+            closeRetainedBackBuffer()
+            cachedSurface = null
+            cachedRt?.close()
+            cachedRt = null
+            // The composition re-imports its TextureViews onto the new
+            // context once the state below is republished.
+            directContext?.let(::releaseGlTextureImports)
+            glTextureHostState.value = null
+            directContext?.close()
+            directContext = null
+            NativeTaoEglBridge.nativeReleaseCurrent(attachmentHandle)
+            NativeTaoEglBridge.nativeDetach(attachmentHandle)
+            attachmentHandle = 0L
+            subsurfaceSynced = false
+        }
+        return ::rebuildGraphics
+    }
+
+    /**
+     * Makes this window's context current for a render pass, or stops on a
+     * graphics device loss (#1045) before Skia records a frame onto a dead
+     * context, handing the window to the recovery. Returns whether to render.
+     */
+    private fun bindContextForFrame(): Boolean {
+        if (pendingGpuHang) {
+            // The swap thread is idle (the render gate passed): the hook binds the context itself.
+            pendingGpuHang = false
+            NativeTaoEglBridge.nativeDebugInjectContextLoss(attachmentHandle, 1)
+        }
+        NativeTaoEglBridge.nativeMakeCurrent(attachmentHandle)
+        val lossStatus = NativeTaoEglBridge.nativeContextLossStatus(attachmentHandle)
+        if (lossStatus == 0) return true
+        NativeTaoEglBridge.nativeReleaseCurrent(attachmentHandle)
+        graphicsDeviceLost = true
+        LinuxGraphicsRecovery.deviceLost(this, lossStatus)
+        return false
+    }
+
+    private fun rebuildGraphics() {
+        // A Wayland window hidden meanwhile rebuilds on show ([resumeGpu]).
+        if (gpuSuspended || attachmentHandle != 0L || sceneBundle == null) return
+        var attached = false
+        try {
+            attachGpu()
+            attached = true
+        } finally {
+            // attachGpu failed after the native attach: leave nothing half-built for the retry.
+            if (!attached) discardPartialAttach()
+        }
+        // The new surface starts with an empty opaque region and no content offset.
+        lastOpaqueRegion = null
+        refreshOpaqueRegion()
+        fullPresentPending = true
+    }
+
+    private fun discardPartialAttach() {
+        swapThread?.shutdownAndJoin()
+        swapThread = null
+        directContext?.close()
+        directContext = null
+        glTextureHostState.value = null
+        if (attachmentHandle != 0L) {
+            NativeTaoEglBridge.nativeDetach(attachmentHandle)
+            attachmentHandle = 0L
+        }
+    }
+
+    override fun resumeGraphics() {
+        graphicsDeviceLost = false
+        redrawPending.set(false)
+        requestRedrawCoalesced()
+    }
+
+    /** Set by [debugInjectContextLoss] mode 1: the next render pass hangs the GPU on this context. */
+    @Volatile
+    private var pendingGpuHang = false
+
+    /** Test hook (#1045): whether this host renders [taoWindow]. */
+    internal fun isHostOf(taoWindow: TaoWindow): Boolean = window === taoWindow
+
+    /** Test hook (#1045): whether the live context is robust (can report a loss). */
+    internal fun isRobustForTest(): Boolean =
+        attachmentHandle != 0L && NativeTaoEglBridge.nativeIsRobust(attachmentHandle)
+
+    /**
+     * Test hook (#1045): mode 0 marks the live context lost without touching
+     * the GPU; mode 1 has the next render pass hang the GPU on it, for a real
+     * driver reset (needs `NUCLEUS_TAO_DEBUG_GPU_HANG=1`). Main thread.
+     */
+    internal fun debugInjectContextLoss(mode: Int): Boolean {
+        if (attachmentHandle == 0L) return false
+        if (mode == 0) {
+            if (!NativeTaoEglBridge.nativeDebugInjectContextLoss(attachmentHandle, 0)) return false
+        } else {
+            pendingGpuHang = true
+        }
+        redrawPending.set(false)
+        requestRedrawCoalesced()
+        return true
+    }
+
+    /**
+     * Test hook (#1045): set on the main thread, called by the next rendered
+     * frame with the ARGB of the buffer's centre pixel, read back from the GPU
+     * before the swap — what this window's current context actually drew.
+     */
+    @Volatile
+    internal var pixelProbeForTest: ((Int) -> Unit)? = null
+
+    private fun readCenterPixel(
+        surface: Surface,
+        paintSize: IntSize,
+    ): Int {
+        val bitmap = org.jetbrains.skia.Bitmap()
+        return try {
+            bitmap.allocN32Pixels(1, 1)
+            if (surface.readPixels(bitmap, paintSize.width / 2, paintSize.height / 2)) bitmap.getColor(0, 0) else 0
+        } finally {
+            bitmap.close()
+        }
+    }
+
+    /** Test hook (#1045): the live EGL attachment, 0 while none. */
+    internal val eglAttachmentForTest: Long get() = attachmentHandle
+
+    /** Test hook (#1045): the live Skia context, null while none. */
+    internal val directContextForTest: DirectContext? get() = directContext
 
     @OptIn(InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
     private fun launchLinuxOutboundDrag(
@@ -2285,6 +2449,7 @@ internal class TaoComposeSceneHostLinux(
         // armed permanently if we skip this frame, and Compose would never
         // be able to schedule another redraw — i.e. the app would freeze.
         if (frameDeferred(inFrame)) return
+        if (graphicsDeviceLost) return
 
         // Wait for the previous frame's `eglSwapBuffers` to complete on the
         // swap thread before issuing the next render. This is what gives us
@@ -2352,7 +2517,7 @@ internal class TaoComposeSceneHostLinux(
         // trails the window by one configure on every commit. Pushed here,
         // `eglMakeCurrent` acquires a buffer of the size this frame is for.
         applyPendingNativeResize()
-        NativeTaoEglBridge.nativeMakeCurrent(attachmentHandle)
+        if (!bindContextForFrame()) return
         // An embedded NativeView's GPU compositor ran GL on this thread since
         // the last frame — drop Skia's cached GL state before any GPU work.
         if (foreignGlInterop) ctx.resetGLAll()
@@ -2381,6 +2546,10 @@ internal class TaoComposeSceneHostLinux(
 
         surface.flushAndSubmit(syncCpu = false)
         closeResizeProbeFrame()
+        pixelProbeForTest?.let { probe ->
+            pixelProbeForTest = null
+            probe(readCenterPixel(surface, paintSize))
+        }
         NativeTaoEglBridge.nativeReleaseCurrent(attachmentHandle)
         present(frameDamage, paintSize, inFrame)
 
@@ -3777,6 +3946,7 @@ internal class TaoComposeSceneHostLinux(
         // lifecycle observers see the window go; see [TaoArchitectureComponents.onDetaching].
         architectureComponents.onDetaching()
         liveHosts -= this
+        LinuxGraphicsRecovery.unregister(this)
         // Layers whose dismiss animation was still running: Compose closes a
         // native popup layer only when its own disappearance finishes, so an
         // owner destroyed mid-animation left the layer's popup window mapped
@@ -4115,7 +4285,16 @@ internal class TaoComposeSceneHostLinux(
                             } else {
                                 NativeTaoEglBridge.nativePresent(handle)
                             }
-                            notePresented()
+                            // A reset that hit between two frames shows here
+                            // first (#1045); a static window may not render
+                            // another frame that would notice it.
+                            val lossStatus = NativeTaoEglBridge.nativeContextLossStatus(handle)
+                            if (lossStatus != 0) {
+                                graphicsDeviceLost = true
+                                LinuxGraphicsRecovery.deviceLost(this@TaoComposeSceneHostLinux, lossStatus)
+                            } else {
+                                notePresented()
+                            }
                         } catch (t: Throwable) {
                             linuxHostLogger.log(java.util.logging.Level.WARNING, "EGL present failed", t)
                         } finally {

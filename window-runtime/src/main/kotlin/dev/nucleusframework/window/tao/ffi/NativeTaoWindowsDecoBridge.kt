@@ -55,6 +55,10 @@ internal object NativeTaoWindowsDecoBridge {
         heightPx: Int,
     )
 
+    /** Restores the DWM per-pixel alpha mode of an already transparent HWND. */
+    @JvmStatic
+    external fun nativeRestoreTransparency(hwnd: Long): Int
+
     /**
      * Fully borderless DWM chrome for overlay/ghost windows
      * (`DecoratedWindow(undecorated = true)`). Suppresses caption/border

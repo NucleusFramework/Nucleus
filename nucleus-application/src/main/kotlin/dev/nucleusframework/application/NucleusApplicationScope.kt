@@ -82,6 +82,15 @@ public sealed interface NucleusApplicationScope : ComposeApplicationScope {
     public fun onUnresponsive(block: () -> Unit): Unit = TaoApplication.onUnresponsive(block)
 
     /**
+     * Replaces the application's listener for a graphics device loss reported by
+     * the window backend. The listener receives the result of the recovery attempt
+     * on the Tao event-loop thread, even when the application has no open windows.
+     * Windows and Linux report it; macOS never does.
+     */
+    public fun onGraphicsDeviceLost(block: (recovered: Boolean) -> Unit): Unit =
+        TaoApplication.onGraphicsDeviceLost(block)
+
+    /**
      * Registers [block] for "the UI is responding again" — Electron's
      * `responsive` event. Fired only after a stall that was reported through
      * [onUnresponsive]; same threading rules.

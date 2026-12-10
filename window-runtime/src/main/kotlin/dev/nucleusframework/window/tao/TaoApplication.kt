@@ -82,6 +82,7 @@ public object TaoApplication {
         fatalError.set(null)
         fatalDialogShown.set(false)
         resetQuit()
+        resetGraphicsDeviceLoss()
         // Capture the Tao main thread eagerly, before the native event loop
         // takes over this thread. Required so `Dispatchers.Main` consumers
         // (notably AndroidX Lifecycle's synchronous `MainDispatcherChecker`)
@@ -135,6 +136,7 @@ public object TaoApplication {
             NativeTaoBridge.nativeRunBlocking(EventDispatcher)
         } finally {
             TaoEventLoopWatchdog.stop()
+            resetGraphicsDeviceLoss()
         }
         // The loop has exited (reportFatal posted the exit) and every tao
         // callback frame is unwound — only now is it safe to block in the
@@ -671,6 +673,58 @@ public object TaoApplication {
         } finally {
             TaoEventLoopWatchdog.endExpectedStall()
         }
+    }
+
+    private var pendingGraphicsRecovery: Boolean? = null
+    internal var graphicsRecoveryFailed = false
+        private set
+    private var graphicsDeviceLostHandler: ((Boolean) -> Unit)? = null
+
+    /**
+     * Replaces the application-wide graphics device loss listener. The argument is true when the renderer recovered.
+     * A completed recovery attempt recorded before registration is delivered when the listener is set.
+     * Call this on the Tao event-loop thread. The listener runs on that thread.
+     *
+     * Reported on Windows (Direct3D device removed: TDR, driver update) and on Linux (a GPU reset, a
+     * driver reset, NVIDIA video memory purged across a suspend/resume, seen through robust EGL
+     * contexts). Never on macOS, where the OS relaunches the app when the GPU it uses goes away.
+     */
+    public fun onGraphicsDeviceLost(listener: (recovered: Boolean) -> Unit) {
+        graphicsDeviceLostHandler = listener
+        deliverGraphicsDeviceLoss()
+    }
+
+    /**
+     * Platform backends report the result once per device loss, on the Tao event loop outside the failing render pass.
+     * Windows reports through [WindowsGraphicsRecovery] (ANGLE display reset), Linux through
+     * [LinuxGraphicsRecovery] (robust EGL contexts rebuilt per renderer); macOS never reports.
+     * Report true once rendering can resume, or false if recovery failed.
+     */
+    internal fun reportGraphicsDeviceLost(recovered: Boolean) {
+        // Further reports after a failure still refer to the same lost device.
+        if (graphicsRecoveryFailed) return
+        graphicsRecoveryFailed = !recovered
+        pendingGraphicsRecovery = recovered
+        deliverGraphicsDeviceLoss()
+    }
+
+    private fun deliverGraphicsDeviceLoss() {
+        val recovered = pendingGraphicsRecovery ?: return
+        val handler = graphicsDeviceLostHandler ?: return
+        pendingGraphicsRecovery = null
+        notify({ handler(recovered) }, "graphics device lost")
+    }
+
+    internal fun resetGraphicsDeviceLoss() {
+        when (Platform.Current) {
+            Platform.Windows -> WindowsGraphicsRecovery.cancelPending()
+            Platform.Linux -> LinuxGraphicsRecovery.cancelPending()
+            else -> Unit
+        }
+
+        pendingGraphicsRecovery = null
+        graphicsRecoveryFailed = false
+        graphicsDeviceLostHandler = null
     }
 
     /** Fires the [onUnresponsive] handler; called by the watchdog thread. */

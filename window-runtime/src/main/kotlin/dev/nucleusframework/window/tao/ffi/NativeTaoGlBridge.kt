@@ -21,6 +21,9 @@ private const val LIBRARY_NAME = "nucleus_tao_gl"
 @Suppress("TooManyFunctions") // one external per JNI entry point
 @NativeImageAccess(jni = true)
 internal object NativeTaoGlBridge {
+    const val EGL_SUCCESS = 0x3000
+    const val EGL_CONTEXT_LOST = 0x300E
+
     init {
         // ANGLE (libEGL + libGLESv2) backs the Direct3D-11 render path.
         // They ship next to the other Windows native libs but are only
@@ -60,7 +63,10 @@ internal object NativeTaoGlBridge {
      * composite above the Compose canvas.
      */
     @JvmStatic
-    external fun nativeAttach(hwnd: Long): Long
+    external fun nativeAttach(
+        hwnd: Long,
+        surfaceHwnd: Long,
+    ): Long
 
     /** Render-surface child HWND owned by the live attachment [handle]. */
     @JvmStatic
@@ -76,14 +82,18 @@ internal object NativeTaoGlBridge {
     @JvmStatic
     external fun nativeEglGetProcFn(): Long
 
+    /** Retires the supplied attachments after fully terminating their shared display. */
+    @JvmStatic
+    external fun nativeResetDisplay(attachments: LongArray): Boolean
+
     @JvmStatic
     external fun nativeDetach(handle: Long)
 
     /** Re-binds the ES context on the current thread. Defensive — `attach`
      * already makes it current, but overlay/popup renderers re-bind their
-     * own pbuffer surfaces on the same thread between host frames. */
+     * own pbuffer surfaces on the same thread between host frames. Returns the EGL status. */
     @JvmStatic
-    external fun nativeMakeCurrent(handle: Long)
+    external fun nativeMakeCurrent(handle: Long): Int
 
     /**
      * Re-binds the host's context and window surface if anything else is
@@ -105,9 +115,9 @@ internal object NativeTaoGlBridge {
     )
 
     /** Pumps the back-buffer to screen via `eglSwapBuffers` (vsync-paced,
-     * inline). Must be invoked **after** `Surface.flushAndSubmit`. */
+     * inline). Must be invoked **after** `Surface.flushAndSubmit`. Returns the EGL status. */
     @JvmStatic
-    external fun nativePresent(handle: Long)
+    external fun nativePresent(handle: Long): Int
 
     /**
      * Age of the back buffer the next frame renders into (#755): `1` when
@@ -130,7 +140,7 @@ internal object NativeTaoGlBridge {
         y: Int,
         width: Int,
         height: Int,
-    )
+    ): Int
 
     /**
      * Presents one frame cleared to [argb]. Used by the fullscreen toggle

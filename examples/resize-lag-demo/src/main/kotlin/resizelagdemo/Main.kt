@@ -40,7 +40,13 @@ private const val WINDOW_TITLE = "ResizeLagDemo"
 
 fun main(args: Array<String>) =
     nucleusApplication(args, enableSingleInstance = false) {
+        onGraphicsDeviceLost { println("GRAPHICS_DEVICE_LOST recovered=$it") }
         NucleusDecoratedWindowTheme(isDark = true) {
+            if (System.getenv("RESIZE_LAG_RECOVERY") == "1") {
+                GraphicsRecoveryWindows()
+                return@NucleusDecoratedWindowTheme
+            }
+
             DecoratedWindow(
                 onCloseRequest = ::exitApplication,
                 title = WINDOW_TITLE,

@@ -55,9 +55,11 @@ void nucleus_tao_overlay_gl_destroy(GlSurface *gl);
  *  eglMakeCurrent with the host's EGLContext. */
 BOOL nucleus_tao_overlay_gl_make_current(GlSurface *gl);
 
-/** Presents the rendered frame: CopyResource into the composition
- *  swapchain's back buffer + Present(0) + DComp Commit. */
-void nucleus_tao_overlay_gl_present(GlSurface *gl);
+/** Reports loss of the D3D device behind this surface. */
+BOOL nucleus_tao_overlay_gl_device_lost(GlSurface *gl);
+
+/** Presents the rendered frame and returns TRUE if the D3D device was lost. */
+BOOL nucleus_tao_overlay_gl_present(GlSurface *gl);
 
 /**
  * Notifies the bridge of a surface size change (physical pixels).

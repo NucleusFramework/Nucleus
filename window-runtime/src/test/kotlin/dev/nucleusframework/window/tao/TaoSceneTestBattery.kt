@@ -80,6 +80,83 @@ public object TaoSceneTestBattery {
             results += CaseResult(name, failure)
         }
 
+        fun runGraphicsDeviceLossTest(
+            name: String,
+            test: TaoGraphicsDeviceLossTest.() -> Unit,
+        ) {
+            run("TaoGraphicsDeviceLossTest: $name") {
+                val suite = TaoGraphicsDeviceLossTest()
+                suite.resetLoss()
+                try {
+                    suite.test()
+                } finally {
+                    suite.resetLoss()
+                }
+            }
+        }
+
+        runGraphicsDeviceLossTest("a loss without windows is delivered once to the current listener") {
+            `a loss without windows is delivered once to the current listener`()
+        }
+        runGraphicsDeviceLossTest("a loss reported before registration is delivered on registration") {
+            `a loss reported before registration is delivered on registration`()
+        }
+        runGraphicsDeviceLossTest("a recovered device can report another loss") {
+            `a recovered device can report another loss`()
+        }
+        runGraphicsDeviceLossTest("a new run clears both the listener and the deduplication state") {
+            `a new run clears both the listener and the deduplication state`()
+        }
+
+        run("GraphicsRecoveryTest: hosts release graphics before the shared display resets") {
+            GraphicsRecoveryTest().`hosts release graphics before the shared display resets`()
+        }
+        run("GraphicsRecoveryTest: an unsupported host prevents teardown of every renderer") {
+            GraphicsRecoveryTest().`an unsupported host prevents teardown of every renderer`()
+        }
+        run("GraphicsRecoveryTest: renderers stay stopped if the display reset fails") {
+            GraphicsRecoveryTest().`renderers stay stopped if the display reset fails`()
+        }
+
+        fun runLinuxGraphicsRecoveryTest(
+            name: String,
+            test: LinuxGraphicsRecoveryTest.() -> Unit,
+        ) {
+            run("LinuxGraphicsRecoveryTest: $name") {
+                val suite = LinuxGraphicsRecoveryTest()
+                suite.setUp()
+                try {
+                    suite.test()
+                } finally {
+                    suite.tearDown()
+                }
+            }
+        }
+
+        runLinuxGraphicsRecoveryTest("one loss rebuilds every renderer and reports once") {
+            `one loss rebuilds every renderer and reports once`()
+        }
+        runLinuxGraphicsRecoveryTest("a renderer whose rebuild fails is retried until the driver is back") {
+            `a renderer whose rebuild fails is retried until the driver is back`()
+        }
+        runLinuxGraphicsRecoveryTest("a renderer that never comes back is reported unrecovered after the timeout") {
+            `a renderer that never comes back is reported unrecovered after the timeout`()
+        }
+        runLinuxGraphicsRecoveryTest(
+            "a renderer lost again during the attempt is rebuilt again within the same report",
+        ) {
+            `a renderer lost again during the attempt is rebuilt again within the same report`()
+        }
+        runLinuxGraphicsRecoveryTest("a renderer that goes away mid-attempt does not hold the recovery") {
+            `a renderer that goes away mid-attempt does not hold the recovery`()
+        }
+        runLinuxGraphicsRecoveryTest("repeated losses in a short time give up") {
+            `repeated losses in a short time give up`()
+        }
+        runLinuxGraphicsRecoveryTest("losses far apart keep recovering") {
+            `losses far apart keep recovering`()
+        }
+
         run("TaoKeyMappingTest: mac layout-aware path maps produced characters over physical position") {
             TaoKeyMappingTest().`mac layout-aware path maps produced characters over physical position`()
         }

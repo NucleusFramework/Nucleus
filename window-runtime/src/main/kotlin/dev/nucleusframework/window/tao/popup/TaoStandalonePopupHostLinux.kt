@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
+import dev.nucleusframework.window.tao.GraphicsRecoveryHost
+import dev.nucleusframework.window.tao.LinuxGraphicsRecovery
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
@@ -74,7 +76,9 @@ import kotlin.math.roundToInt
  * the scene.
  */
 @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
+internal class TaoStandalonePopupHostLinux :
+    StandalonePopupHost,
+    GraphicsRecoveryHost {
     override val isValid: Boolean
 
     private var panel: Long = 0
@@ -83,6 +87,9 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
     private var sceneBundle: TaoSceneBundle? = null
     private val scene: ComposeScene? get() = sceneBundle?.scene
     private var disposed = false
+
+    /** Between a graphics device loss and the rebuild of this panel's context (#1045). */
+    private var graphicsDeviceLost = false
 
     /**
      * `Xft.dpi`-derived: the panel lives in the X11 coordinate space, which
@@ -144,6 +151,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
         }
         scale = panelScale
         isValid = valid
+        if (valid) LinuxGraphicsRecovery.register(this)
     }
 
     /**
@@ -321,6 +329,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
         if (!isValid || disposed) return
         disposed = true
         framePump.disposed = true
+        LinuxGraphicsRecovery.unregister(this)
         revokeInboundDnD()
         PopupNativeBridgeLinux.nativeUninstallOutsideClickMonitor(panel)
         PopupNativeBridgeLinux.nativeSetEventCallback(panel, null)
@@ -356,7 +365,7 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
     }
 
     private fun renderNow() {
-        if (disposed) return
+        if (disposed || graphicsDeviceLost) return
         val ctx = directContext ?: return
         val bundle = sceneBundle ?: return
         if (widthPx <= 0 || heightPx <= 0) return
@@ -392,8 +401,9 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
 
         // Context-neutral, like the bring-up: whatever bound the thread's context
         // before this render task gets it back.
-        preservingEglBinding {
+        preservingEglBinding<Unit> {
             NativeTaoEglBridge.nativeMakeCurrent(attachment)
+            if (reportedLoss()) return@preservingEglBinding
             // The attachment owns a private EGL context that only this host's
             // Skia DirectContext ever touches — no resetGLAll needed (unlike the
             // Windows shared-process-context path).
@@ -409,7 +419,82 @@ internal class TaoStandalonePopupHostLinux : StandalonePopupHost {
             ) { canvas, _ ->
                 bundle.render(canvas, frameNs)
             }
+            reportedLoss()
         }
+    }
+
+    // ── Graphics device loss (#1045) ──────────────────────────────────────
+
+    /** Checks the panel's (current) context for a loss; on one, hands the panel to the recovery. */
+    private fun reportedLoss(): Boolean {
+        val status = NativeTaoEglBridge.nativeContextLossStatus(attachment)
+        if (status == 0) return false
+        if (!graphicsDeviceLost) {
+            graphicsDeviceLost = true
+            LinuxGraphicsRecovery.deviceLost(this, status)
+        }
+        return true
+    }
+
+    override fun canRecoverGraphics(): Boolean = isValid && !disposed
+
+    override fun stopGraphics() {
+        graphicsDeviceLost = true
+    }
+
+    /**
+     * Drops the lost EGL and Skia contexts and keeps the X11 panel and the
+     * scene; the rebuild attaches a fresh context to the same panel window.
+     */
+    override fun releaseGraphics(): () -> Unit {
+        if (attachment != 0L) {
+            glTextureHostState.value = null
+            preservingEglBinding {
+                NativeTaoEglBridge.nativeMakeCurrent(attachment)
+                directContext?.abandon()
+                directContext?.let(::releaseGlTextureImports)
+                directContext?.close()
+                directContext = null
+                NativeTaoEglBridge.nativeDetach(attachment)
+                attachment = 0
+            }
+        }
+        return { preservingEglBinding { reattachEgl() } }
+    }
+
+    private fun reattachEgl() {
+        if (disposed || panel == 0L || attachment != 0L) return
+        val handle =
+            NativeTaoEglBridge.nativeAttachX11(
+                displayPtr = PopupNativeBridgeLinux.nativeDisplayPtr(),
+                xid = PopupNativeBridgeLinux.nativeWindowXid(panel),
+                widthPx = widthPx.coerceAtLeast(1),
+                heightPx = heightPx.coerceAtLeast(1),
+            )
+        check(handle != 0L) { "standalone panel EGL context not recreated" }
+        NativeTaoEglBridge.nativeSetSwapInterval(handle, 0)
+        val ctx =
+            runCatching {
+                val intf =
+                    GLAssembledInterface.createFromNativePointers(
+                        0L,
+                        NativeTaoEglBridge.nativeGetProcAddrFunctionPointer(),
+                    )
+                DirectContext.makeGLWithInterface(intf)
+            }.getOrNull()
+        if (ctx == null) {
+            NativeTaoEglBridge.nativeDetach(handle)
+            error("standalone panel Skia context not recreated")
+        }
+        attachment = handle
+        directContext = ctx
+        NativeTaoEglBridge.nativeResize(handle, widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), scale)
+        publishGlTextureHost()
+    }
+
+    override fun resumeGraphics() {
+        graphicsDeviceLost = false
+        scheduleRender()
     }
 
     // ── Input ─────────────────────────────────────────────────────────────
