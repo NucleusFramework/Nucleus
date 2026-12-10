@@ -24,6 +24,10 @@ internal object DemuxedTracks {
                 MimeTypes.VIDEO_VP8 -> VideoCodec.VP8
                 MimeTypes.VIDEO_VP9 -> VideoCodec.VP9
                 MimeTypes.VIDEO_AV1 -> VideoCodec.AV1
+                MimeTypes.VIDEO_MP4V -> VideoCodec.MPEG4
+                MimeTypes.VIDEO_MPEG2 -> VideoCodec.MPEG2
+                MimeTypes.VIDEO_VC1 -> VideoCodec.VC1
+                MimeTypes.VIDEO_WMV3 -> VideoCodec.WMV3
                 else -> return null
             }
         val parameterSets =
@@ -39,11 +43,39 @@ internal object DemuxedTracks {
         val record =
             when (codec) {
                 VideoCodec.VP9 -> Vp9.codecRecord(keyFrame)
-                VideoCodec.AV1 -> format.initializationData.firstOrNull()
+                VideoCodec.AV1, VideoCodec.VC1, VideoCodec.WMV3 -> format.initializationData.firstOrNull()
+                // Out of band when the container has it, else the headers in front of the key frame.
+                VideoCodec.MPEG4 -> format.initializationData.firstOrNull() ?: headersBefore(keyFrame, MPEG4_VOP_START)
+                VideoCodec.MPEG2 ->
+                    format.initializationData.firstOrNull()
+                        ?: headersBefore(keyFrame, MPEG2_PICTURE_START)
                 else -> null
             }
         return VideoTrackConfig(codec, format.width, format.height, parameterSets, record)
     }
+
+    /**
+     * The bytes of [sample] before its first start code `00 00 01 <code>` (an MPEG-2 picture, an
+     * MPEG-4 VOP): the sequence / VOL headers a key frame carries; null when it carries none.
+     */
+    private fun headersBefore(
+        sample: ByteArray,
+        code: Int,
+    ): ByteArray? {
+        for (i in 0 until sample.size - 3) {
+            if (sample[i].toInt() == 0 &&
+                sample[i + 1].toInt() == 0 &&
+                sample[i + 2].toInt() == 1 &&
+                (sample[i + 3].toInt() and 0xFF) == code
+            ) {
+                return if (i > 0) sample.copyOfRange(0, i) else null
+            }
+        }
+        return null
+    }
+
+    private const val MPEG4_VOP_START = 0xB6
+    private const val MPEG2_PICTURE_START = 0x00
 
     /** Parameter sets in the order decoders want them: VPS, SPS, PPS. */
     private fun nalOrder(

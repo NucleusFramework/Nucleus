@@ -85,6 +85,17 @@ internal class DesktopHarness(
 
     override fun httpFixtureUri(fixture: String): String = httpUri(fixture)
 
+    override suspend fun fixtureBytes(fixture: String): ByteArray = File(fixtures, fixture).readBytes()
+
+    override val simulatedMissingCodecs: Set<String> =
+        System
+            .getenv("NUCLEUS_MEDIA_MISSING_CODECS")
+            .orEmpty()
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
     override suspend fun setServerOffline(offline: Boolean): Boolean {
         http.offline = offline
         return true

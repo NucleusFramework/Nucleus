@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.roundToLong
@@ -68,6 +69,7 @@ public class MediaPlaybackState internal constructor(
     callbacks: CoroutineDispatcher = defaultCallbackDispatcher(serial),
     private val tickMs: Long = POSITION_TICK_MS,
 ) {
+    private val serialDispatcher = serial
     private val scope = CoroutineScope(SupervisorJob() + serial)
     private val callbackScope = CoroutineScope(scope.coroutineContext[Job]!! + callbacks)
 
@@ -110,6 +112,15 @@ public class MediaPlaybackState internal constructor(
 
     /** Where the latest seek was asked to land, published as is when it completes. */
     private var seekTargetMs = 0L
+
+    /**
+     * [SeekMode.KEY_FRAME_THEN_EXACT]: the target of the key-frame seek in flight, refined by an
+     * exact one once it landed and no newer seek waits; [NO_SEEK] otherwise.
+     */
+    private var refineTargetMs = NO_SEEK
+
+    /** The exact seek refining a key-frame one is in flight: the engine is back in key-frame mode after it. */
+    private var refining = false
 
     /**
      * Ticks during which the position is still read after a pause, so the frozen value is the
@@ -303,6 +314,15 @@ public class MediaPlaybackState internal constructor(
     public var tracks: List<MediaTrack> by mutableStateOf(emptyList())
         private set
 
+    /**
+     * The chapters of the media playing, in order: a Matroska / WebM file's (its default edition)
+     * where the engine reads the container (Windows and the web for Matroska, through the demuxed
+     * engine; Android for local and HTTP Matroska files). Empty when the media has none or the
+     * engine cannot read them. Seek to one with [seekToMillis].
+     */
+    public var chapters: List<MediaChapter> by mutableStateOf(emptyList())
+        private set
+
     /** The text of the selected subtitle track ([TrackType.TEXT]) showing now; empty otherwise. */
     public var cues: List<String> by mutableStateOf(emptyList())
         private set
@@ -436,7 +456,8 @@ public class MediaPlaybackState internal constructor(
     /**
      * How seeks land: [SeekMode.EXACT] (the frame containing the target, the default) or
      * [SeekMode.CLOSEST_SYNC] (the closest key frame: faster, the position then moves to it once
-     * the seek landed). Kept across opens. Where the engine has no key-frame seek (Chrome), seeks
+     * the seek landed) or [SeekMode.KEY_FRAME_THEN_EXACT] (the key frame at once, then the exact
+     * frame). Kept across opens. Where the engine has no key-frame seek (Chrome), seeks
      * stay exact.
      */
     public var seekMode: SeekMode
@@ -480,6 +501,18 @@ public class MediaPlaybackState internal constructor(
      * from the engine at each call (not a Compose state; poll it). Zero without media.
      */
     public val stats: PlaybackStats get() = session?.stats ?: PlaybackStats()
+
+    /**
+     * The frame on screen, at the video's own size (not the surface's), or null without video, or
+     * where it cannot be read back (cross-origin media without CORS on the web, protected content).
+     * Windows reads the decoded frame back from the GPU; Android copies the player's surface; the
+     * web draws the element into a canvas.
+     */
+    public suspend fun captureFrame(): VideoFrame? {
+        if (disposed) return null
+        val s = withContext(serialDispatcher) { session?.takeIf { ready && videoWidth > 0 } } ?: return null
+        return s.captureFrame()
+    }
 
     /** Start of a live stream's seekable window (its DVR window), in ms; 0 otherwise. */
     public var seekableStartMs: Long by mutableStateOf(0L)
@@ -618,6 +651,7 @@ public class MediaPlaybackState internal constructor(
         videoWidth = 0
         videoHeight = 0
         tracks = emptyList()
+        chapters = emptyList()
         showCues(emptyList())
         isLive = false
         seekableStartMs = 0L
@@ -722,6 +756,8 @@ public class MediaPlaybackState internal constructor(
         appliedVolume = UNSET
         appliedRate = UNSET
         appliedSeekMode = null
+        refineTargetMs = NO_SEEK
+        refining = false
         appliedPreservesPitch = null
         appliedSkipSilence = null
         appliedEffects = null
@@ -870,8 +906,11 @@ public class MediaPlaybackState internal constructor(
         }
         val mode = seekModeState
         if (appliedSeekMode != mode) {
-            s.setSeekMode(mode)
+            // An engine knows two modes: the refined one starts with a key-frame seek.
+            s.setSeekMode(if (mode == SeekMode.KEY_FRAME_THEN_EXACT) SeekMode.CLOSEST_SYNC else mode)
             appliedSeekMode = mode
+            refineTargetMs = NO_SEEK
+            refining = false
         }
         val looping = loopState
         if (s.loopsNatively && appliedLooping != looping) {
@@ -916,7 +955,36 @@ public class MediaPlaybackState internal constructor(
             } else {
                 positionMs.coerceIn(0L, engineDurationMs.coerceAtLeast(0L))
             }
+        if (appliedSeekMode == SeekMode.KEY_FRAME_THEN_EXACT && s.seeksToKeyFrames) {
+            if (refining) {
+                s.setSeekMode(SeekMode.CLOSEST_SYNC)
+                refining = false
+            }
+            refineTargetMs = seekTargetMs
+        }
         s.seekTo(seekTargetMs)
+    }
+
+    /**
+     * A [SeekMode.KEY_FRAME_THEN_EXACT] key-frame seek landed: seeks again, exactly, unless a newer
+     * seek already waits. Returns whether it did.
+     */
+    private fun refineSeek(): Boolean {
+        val s = session ?: return false
+        if (refining) {
+            // The exact seek landed: the next seek starts with a key frame again.
+            s.setSeekMode(SeekMode.CLOSEST_SYNC)
+            refining = false
+            return false
+        }
+        val target = refineTargetMs
+        refineTargetMs = NO_SEEK
+        if (target == NO_SEEK || pendingSeek != NO_SEEK) return false
+        s.setSeekMode(SeekMode.EXACT)
+        refining = true
+        seekHoldTicks = SEEK_HOLD_TICKS
+        s.seekTo(target)
+        return true
     }
 
     /** Clears [error]. */
@@ -976,6 +1044,8 @@ public class MediaPlaybackState internal constructor(
 
         override fun onTracks(tracks: List<MediaTrack>) = current { this@MediaPlaybackState.tracks = tracks }
 
+        override fun onChapters(chapters: List<MediaChapter>) = current { this@MediaPlaybackState.chapters = chapters }
+
         override fun onCues(cues: List<String>) = current { showCues(cues.map { SubtitleCue(0, 0, it) }) }
 
         override fun onStyledCues(cues: List<SubtitleCue>) = current { showCues(cues) }
@@ -997,6 +1067,9 @@ public class MediaPlaybackState internal constructor(
                 // A newer seek still waiting to be applied owns the position: publishing this one
                 // would move the slider back to a target the user already left.
                 if (pendingSeek != NO_SEEK) return@current
+                // The key frame of a refined seek is on screen: the position already reads the
+                // target, and holds it while the exact seek runs.
+                if (appliedSeekMode == SeekMode.KEY_FRAME_THEN_EXACT && refineSeek()) return@current
                 seekHoldTicks = 0
                 // A key-frame seek lands where the key frame is: that is the position.
                 val keyFrame = appliedSeekMode == SeekMode.CLOSEST_SYNC && session?.seeksToKeyFrames == true
@@ -1028,6 +1101,15 @@ public class MediaPlaybackState internal constructor(
             // reports its error then.
             preparedOne { dropPrepared() }
             current { fail(kind, message) }
+        }
+
+        override fun onCodecError(
+            message: String,
+            codec: String?,
+            remedies: List<CodecRemedy>,
+        ) {
+            preparedOne { dropPrepared() }
+            current { fail(SessionErrorKind.Codec, message, codec, remedies) }
         }
     }
 
@@ -1128,6 +1210,8 @@ public class MediaPlaybackState internal constructor(
     private fun fail(
         kind: SessionErrorKind,
         message: String,
+        codec: String? = null,
+        remedies: List<CodecRemedy> = emptyList(),
     ) {
         logger.w { "playback error ($kind): $message" }
         closeSession()
@@ -1140,7 +1224,7 @@ public class MediaPlaybackState internal constructor(
             when (kind) {
                 SessionErrorKind.Source -> VideoPlayerError.SourceError(message)
                 SessionErrorKind.Network -> VideoPlayerError.NetworkError(message)
-                SessionErrorKind.Codec -> VideoPlayerError.CodecError(message)
+                SessionErrorKind.Codec -> VideoPlayerError.CodecError(message, codec, remedies)
                 SessionErrorKind.Unknown -> VideoPlayerError.UnknownError(message)
             }
         error = failure

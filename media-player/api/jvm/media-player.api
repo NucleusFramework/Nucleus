@@ -406,6 +406,7 @@ public final class dev/nucleusframework/mediaplayer/VideoPlayerSurfaceKt {
 
 public final class dev/nucleusframework/mediaplayer/VideoThumbnailKt {
 	public static final field DEFAULT_THUMBNAIL_SIZE I
+	public static final fun captureFrame (Ldev/nucleusframework/mediaplayer/VideoPlayerState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/nucleusframework/mediaplayer/VideoThumbnail_jvmKt {

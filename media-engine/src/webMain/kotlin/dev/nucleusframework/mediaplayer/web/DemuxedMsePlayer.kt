@@ -1,5 +1,7 @@
 package dev.nucleusframework.mediaplayer.web
 
+import dev.nucleusframework.mediaplayer.MediaChapter
+import dev.nucleusframework.mediaplayer.MediaDataSources
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoPlayerError
@@ -9,7 +11,9 @@ import dev.nucleusframework.mediaplayer.demux.DemuxedTrack
 import dev.nucleusframework.mediaplayer.demux.Demuxer
 import dev.nucleusframework.mediaplayer.engine.demuxed.ClosedCaptions
 import dev.nucleusframework.mediaplayer.engine.demuxed.DemuxedContainers
+import dev.nucleusframework.mediaplayer.engine.demuxed.Fmp4Writer
 import dev.nucleusframework.mediaplayer.engine.demuxed.MseRemuxer
+import dev.nucleusframework.mediaplayer.engine.demuxed.codecName
 import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 import dev.nucleusframework.mediaplayer.util.TaggedLogger
 import kotlinx.coroutines.CancellationException
@@ -58,7 +62,8 @@ internal object DemuxedMsePlayer : WebStreamingPlayer {
         uri: String,
         headers: Map<String, String>,
         events: WebStreamEvents,
-    ): WebStream = DemuxedMseStream(video, WebRangeSource(uri, headers), events).also { it.start() }
+    ): WebStream =
+        DemuxedMseStream(video, WebRangeSource(uri, headers, MediaDataSources.lookup(uri)), events).also { it.start() }
 }
 
 private class DemuxedMseStream(
@@ -78,6 +83,13 @@ private class DemuxedMseStream(
     private var ended = false
 
     private var textTrack: DemuxedTrack? = null
+
+    /** The audio tracks MSE refused (their codec), by track id. */
+    private val refusedAudio = HashSet<Int>()
+
+    override val bytesReceived: Long get() = source.meter.bytesReceived
+
+    override val downloadBitsPerSecond: Long get() = source.meter.bitsPerSecond
     private var captionChannel: ClosedCaptions.Channel? = null
     private var shownCues: List<SubtitleCue> = emptyList()
     private var reportedChannels: Set<ClosedCaptions.Channel> = emptySet()
@@ -112,9 +124,11 @@ private class DemuxedMseStream(
         source.ensure(0)
         demuxer = prepareDemuxer() ?: return unsupported()
         remuxer = MseRemuxer(demuxer.tracks.values)
+        chooseAudio()
         remuxer.unsupported?.let {
             logger.i { "${demuxer.containerName}: $it, playing natively" }
-            return unsupported()
+            val videoFormat = remuxer.videoTrack?.format
+            return if (videoFormat != null && !Fmp4Writer.writes(videoFormat)) unsupportedVideo() else unsupported()
         }
         // The video writer needs the first key frame (VP9 keeps its profile there).
         val held = ArrayList<MseRemuxer.Segment>()
@@ -127,7 +141,7 @@ private class DemuxedMseStream(
             )
         mimes.firstOrNull { !mseSupports(it.second) }?.let {
             logger.i { "MSE refuses ${it.second}, playing natively" }
-            return unsupported()
+            return if (it.first == VIDEO) unsupportedVideo() else unsupported()
         }
         val handle =
             suspendCancellableCoroutine { cont ->
@@ -145,9 +159,21 @@ private class DemuxedMseStream(
         }
         append(remuxer.inits() + held)
         reportTracks()
+        reportChapters()
         video.addEventListener("seeking", onSeeking)
         scope.launch { tickCues() }
         work = scope.launch { pump() }
+    }
+
+    private fun reportChapters() {
+        val chapters = demuxer.chapters.takeIf { it.isNotEmpty() } ?: return
+        val durationUs = demuxer.seekMap?.durationUs?.takeIf { it > 0 && it != C.TIME_UNSET } ?: 0L
+        events.onChapters(
+            chapters.map { c ->
+                val end = c.endUs.takeIf { it != C.TIME_UNSET } ?: durationUs
+                MediaChapter(c.title, c.startUs / US_PER_MS, maxOf(c.startUs, end) / US_PER_MS)
+            },
+        )
     }
 
     private suspend fun prepareDemuxer(): Demuxer? {
@@ -162,6 +188,28 @@ private class DemuxedMseStream(
             }
         }
         return null
+    }
+
+    /**
+     * The default audio track if MSE takes its codec, else the first other one it takes; with
+     * none, the video plays alone. The refused ones are listed unsupported, so the app can tell
+     * why the sound is missing.
+     */
+    private fun chooseAudio() {
+        val candidates =
+            remuxer.audioTracks.sortedByDescending { it == remuxer.audioTrack }
+        for (track in candidates) {
+            val writer = remuxer.selectAudio(track)
+            if (writer != null && mseSupports(writer.mimeType)) return
+            refusedAudio += track.id
+        }
+        if (remuxer.audioTracks.isNotEmpty() && remuxer.videoTrack != null) {
+            logger.i { "no audio track MSE takes: playing the video alone" }
+            remuxer.dropAudio()
+        } else {
+            // Audio only and none playable: the element may still play it.
+            remuxer.audioTracks.firstOrNull()?.let { remuxer.selectAudio(it) }
+        }
     }
 
     /** The next sample, the bytes it needs fetched first; null at the end of the media. */
@@ -331,7 +379,7 @@ private class DemuxedMseStream(
 
     private fun switchAudio(track: DemuxedTrack) {
         val handle = mse ?: return
-        if (track == remuxer.audioTrack || AUDIO !in keys) return
+        if (track == remuxer.audioTrack || AUDIO !in keys || track.id in refusedAudio) return
         val writer = remuxer.selectAudio(track) ?: return
         if (!mseChangeType(handle, AUDIO, writer.mimeType)) {
             logger.w { "cannot switch the audio to ${writer.mimeType}" }
@@ -362,6 +410,8 @@ private class DemuxedMseStream(
                     height = f.height.coerceAtLeast(0),
                     bitrate = f.averageBitrate.coerceAtLeast(0),
                     selected = t == remuxer.videoTrack || t == remuxer.audioTrack || t == textTrack,
+                    codec = codecName(f.sampleMimeType),
+                    isSupported = t.id !in refusedAudio,
                 )
             } +
                 reportedChannels.map { channel ->
@@ -379,6 +429,14 @@ private class DemuxedMseStream(
         if (released) return
         release()
         events.onUnsupported()
+    }
+
+    // The element is tried anyway; the engine fails naming the codec if it shows no picture.
+    private fun unsupportedVideo() {
+        val codec = codecName(remuxer.videoTrack?.format?.sampleMimeType) ?: return unsupported()
+        if (released) return
+        release()
+        events.onVideoCodecUnsupported(codec)
     }
 
     private fun fail(error: VideoPlayerError) {
@@ -401,6 +459,7 @@ private class DemuxedMseStream(
         const val VIDEO = "video"
         const val AUDIO = "audio"
         const val US_PER_S = 1_000_000.0
+        const val US_PER_MS = 1_000L
         const val AHEAD_S = 30.0
         const val BEHIND_S = 30.0
         const val KEEP_BEHIND_S = 3.0

@@ -19,6 +19,9 @@ internal interface RandomAccessSource {
     ): Int
 
     fun close()
+
+    /** What the reads cost over the network (bytes, speed), or null for a local source. */
+    val meter: dev.nucleusframework.mediaplayer.engine.BandwidthMeter? get() = null
 }
 
 /** A [RandomAccessSource] over a byte array (tests, small media). */
@@ -84,6 +87,9 @@ internal class Demuxer private constructor(
     val tracksEnded: Boolean get() = output.tracksEnded
 
     val seekMap: SeekMap? get() = output.seekMap
+
+    /** The container's chapters, once read (Matroska declares them before its first cluster). */
+    val chapters: List<ContainerChapter> get() = output.chapters
 
     init {
         extractor.init(output)
@@ -159,6 +165,11 @@ internal class Demuxer private constructor(
         val pending = ArrayDeque<DemuxedSample>()
         var tracksEnded = false
         var seekMap: SeekMap? = null
+        var chapters: List<ContainerChapter> = emptyList()
+
+        override fun chapters(chapters: List<ContainerChapter>) {
+            this.chapters = chapters
+        }
 
         override fun track(
             id: Int,

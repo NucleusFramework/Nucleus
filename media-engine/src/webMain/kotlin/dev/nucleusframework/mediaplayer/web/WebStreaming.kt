@@ -2,6 +2,7 @@ package dev.nucleusframework.mediaplayer.web
 
 import dev.nucleusframework.mediaplayer.AdaptiveFormat
 import dev.nucleusframework.mediaplayer.InternalMediaPlayerApi
+import dev.nucleusframework.mediaplayer.MediaChapter
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
@@ -43,6 +44,14 @@ public interface WebStreamEvents {
     /** The browser cannot run the player: play natively. */
     public fun onUnsupported()
 
+    /**
+     * The player cannot run the media's video codec ([codec], e.g. `"MPEG-2"`): play natively,
+     * and fail with a codec error naming it if the element shows no picture either.
+     */
+    public fun onVideoCodecUnsupported(codec: String) {
+        onUnsupported()
+    }
+
     /** The stream failed for good (the player gave up retrying). */
     public fun onError(error: VideoPlayerError)
 
@@ -59,6 +68,9 @@ public interface WebStreamEvents {
 
     /** Playback reached a timed metadata event of the stream. */
     public fun onTimedMetadata(metadata: TimedMetadata) {}
+
+    /** The stream's chapters, once read. */
+    public fun onChapters(chapters: List<MediaChapter>) {}
 }
 
 /** One stream a [WebStreamingPlayer] plays; released with its session. */
@@ -72,6 +84,12 @@ public interface WebStream {
 
     /** Back to the player's choice for [type]: adaptive video, the default audio, no subtitles. */
     public fun clearTrackSelection(type: TrackType) {}
+
+    /** Bytes the stream downloaded so far (playlists, segments, ranges); 0 when the player does not count. */
+    public val bytesReceived: Long get() = 0
+
+    /** The player's estimate of the download speed, in bits per second; 0 when it has none. */
+    public val downloadBitsPerSecond: Long get() = 0
 }
 
 /**

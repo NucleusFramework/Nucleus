@@ -1,13 +1,16 @@
 package dev.nucleusframework.mediaplayer.engine
 
 import dev.nucleusframework.mediaplayer.BufferedRange
+import dev.nucleusframework.mediaplayer.CodecRemedy
 import dev.nucleusframework.mediaplayer.EqualizerBand
+import dev.nucleusframework.mediaplayer.MediaChapter
 import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.MediaTrack
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.VideoFrame
 import dev.nucleusframework.mediaplayer.subtitle.SubtitleCue
 
 /**
@@ -130,6 +133,12 @@ internal interface PlaybackSession {
     val stats: PlaybackStats get() = PlaybackStats()
 
     /**
+     * The frame on screen at the video's size, or null when the engine cannot read it back. May
+     * suspend (a copy on the UI thread); called from any thread, returns null once released.
+     */
+    suspend fun captureFrame(): VideoFrame? = null
+
+    /**
      * What the platform's `VideoPlayerSurface` renders (a `TextureView` source on the desktop,
      * the engine's own view on mobile and the web), or null for none. Read on the serialized
      * context after [PlaybackEngine.open] returns; the session may update what it points to.
@@ -192,6 +201,9 @@ internal interface SessionListener {
      */
     fun onStyledCues(cues: List<SubtitleCue>)
 
+    /** The media's chapters, once known (see `MediaPlaybackState.chapters`). */
+    fun onChapters(chapters: List<MediaChapter>) {}
+
     /** Playback reached a timed metadata event of the stream. */
     fun onTimedMetadata(metadata: TimedMetadata) {}
 
@@ -215,6 +227,16 @@ internal interface SessionListener {
         kind: SessionErrorKind,
         message: String,
     )
+
+    /**
+     * A [SessionErrorKind.Codec] failure that knows the [codec] the platform has no decoder for,
+     * and what the user can install for it ([remedies], best first).
+     */
+    fun onCodecError(
+        message: String,
+        codec: String?,
+        remedies: List<CodecRemedy>,
+    ) = onError(SessionErrorKind.Codec, message)
 }
 
 /** Opens sessions; one per platform. See [dev.nucleusframework.mediaplayer.VideoPlayerState]. */

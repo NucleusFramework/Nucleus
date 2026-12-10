@@ -79,6 +79,8 @@ class ConformanceActivity : ComponentActivity() {
 
             override fun httpFixtureUri(fixture: String): String = "${server.baseUrl}/$fixture"
 
+            override suspend fun fixtureBytes(fixture: String): ByteArray = File(fixtures, fixture).readBytes()
+
             override suspend fun setServerOffline(offline: Boolean): Boolean {
                 server.offline = offline
                 return true

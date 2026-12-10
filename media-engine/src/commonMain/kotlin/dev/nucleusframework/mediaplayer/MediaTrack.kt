@@ -26,8 +26,14 @@ public enum class TrackType {
  * @param bitrate in bits per second, 0 when unknown.
  * @param selected whether it is the one playing (video: the variant on screen, whether chosen or
  *   adaptive).
+ * @param codec the track's codec as the media names it (a MIME type such as `audio/ac3`, or a
+ *   short name), when the engine knows it.
+ * @param isSupported false for a track the platform cannot decode (an AC-3 sound on Windows): it
+ *   is listed so the app can tell the user, and selecting it does nothing. A media whose every
+ *   audio track is unsupported plays silent.
  */
 @Immutable
+@OptIn(ExperimentalVersionOverloading::class)
 public data class MediaTrack(
     val id: String,
     val type: TrackType,
@@ -37,4 +43,6 @@ public data class MediaTrack(
     val height: Int = 0,
     val bitrate: Int = 0,
     val selected: Boolean = false,
+    @IntroducedAt("3.1") val codec: String? = null,
+    @IntroducedAt("3.1") val isSupported: Boolean = true,
 )

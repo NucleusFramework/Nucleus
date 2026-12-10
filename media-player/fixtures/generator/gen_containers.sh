@@ -41,6 +41,30 @@ printf '1\n00:00:01,000 --> 00:00:02,000\nFirst cue\n\n2\n00:00:03,000 --> 00:00
     -fflags +bitexact tracks-6s.mkv
 rm -f "$SRT"
 
+# Codecs Windows decodes through its own MFTs (#1069): MPEG-4 Part 2, MPEG-2 (no B-frames, key
+# frames every 3 s, near-lossless so the frame numbers read), VC-1 (the WMV3 stream of
+# colors-2s.wmv, stored as a VfW FourCC) and HEVC (lossless).
+"${FF[@]}" -i colors-6s.mp4 -map 0:v -map 0:a -c:v mpeg4 -vtag XVID -q:v 1 -g 90 -bf 0 -c:a copy \
+    "${CLEAN[@]}" colors-6s-mpeg4.mkv
+"${FF[@]}" -i colors-6s.mp4 -map 0:v -map 0:a -c:v mpeg2video -q:v 1 -g 90 -bf 0 -c:a copy \
+    "${CLEAN[@]}" colors-6s-mpeg2.mkv
+"${FF[@]}" -i colors-2s.wmv -c copy "${CLEAN[@]}" colors-2s-vc1.mkv
+"${FF[@]}" -i colors-6s.mp4 -map 0:v -map 0:a -c:v libx265 \
+    -x265-params lossless=1:keyint=90:bframes=0:log-level=error -c:a copy "${CLEAN[@]}" colors-6s-hevc.mkv
+
+# Chapters: three, two seconds each, titled.
+CHAPTERS="$(mktemp -t nucleus-chapters).txt"
+printf ';FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=2000\ntitle=Red and green\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=2000\nEND=4000\ntitle=Blue and yellow\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=4000\nEND=6000\ntitle=Magenta and cyan\n' > "$CHAPTERS"
+"${FF[@]}" -i colors-6s.mp4 -i "$CHAPTERS" -map 0 -map_chapters 1 -map_metadata 1 -map_metadata:s -1 -c copy \
+    -fflags +bitexact chapters-6s.mkv
+rm -f "$CHAPTERS"
+
+# A default audio track few platforms decode (DTS), then the AAC one: the player falls back to
+# the AAC and lists the DTS one as unsupported.
+"${FF[@]}" -i colors-6s.mp4 -map 0:v -map 0:a -map 0:a -c:v copy -c:a:0 dca -strict -2 -ar:a:0 48000 -c:a:1 copy \
+    -metadata:s:a:0 language=eng -metadata:s:a:0 title=DTS -metadata:s:a:1 language=eng -metadata:s:a:1 title=AAC \
+    -disposition:a:0 default -disposition:a:1 0 "${CLEAN[@]}" dts-6s.mkv
+
 # A Matroska file whose clusters turn to noise right after its header: it fails before any frame
 # (the contract's corrupt file errors before it is ready).
 CLUSTER=$(python3 -c "import sys; print(open(sys.argv[1], 'rb').read().find(bytes.fromhex('1F43B675')))" colors-6s.mkv)

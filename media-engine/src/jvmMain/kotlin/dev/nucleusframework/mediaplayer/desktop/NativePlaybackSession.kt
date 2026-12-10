@@ -51,7 +51,7 @@ internal class NativeBufferedRanges(
  */
 internal abstract class NativePlaybackSession(
     val id: Long,
-    private val listener: SessionListener,
+    protected val listener: SessionListener,
     videoSink: (() -> DesktopVideoSink)?,
     readBufferedPairs: (Long) -> DoubleArray?,
 ) : PlaybackSession {
@@ -120,7 +120,7 @@ internal abstract class NativePlaybackSession(
         }
     }
 
-    fun onError(
+    open fun onError(
         kind: Int,
         message: String,
     ) {

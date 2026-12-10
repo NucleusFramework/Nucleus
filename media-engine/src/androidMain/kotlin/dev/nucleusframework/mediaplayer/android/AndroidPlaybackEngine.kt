@@ -1,8 +1,14 @@
 package dev.nucleusframework.mediaplayer.android
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +30,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -49,14 +56,21 @@ import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TimedMetadata
 import dev.nucleusframework.mediaplayer.TrackType
 import dev.nucleusframework.mediaplayer.VideoCache
+import dev.nucleusframework.mediaplayer.VideoFrame
 import dev.nucleusframework.mediaplayer.buildCachingDataSourceFactory
+import dev.nucleusframework.mediaplayer.engine.BandwidthMeter
 import dev.nucleusframework.mediaplayer.engine.MediaInfo
 import dev.nucleusframework.mediaplayer.engine.PlaybackEngine
 import dev.nucleusframework.mediaplayer.engine.PlaybackSession
 import dev.nucleusframework.mediaplayer.engine.SessionErrorKind
 import dev.nucleusframework.mediaplayer.engine.SessionListener
+import dev.nucleusframework.mediaplayer.engine.demuxed.codecName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import androidx.media3.common.MediaItem as ExoMediaItem
 
 /**
@@ -100,6 +114,9 @@ internal class AndroidPlaybackSession(
 
     // Loudness, equalizer and level meter, in ExoPlayer's audio chain.
     private val effects = EffectsAudioProcessor()
+
+    // Network bytes and speed, fed by the HTTP data sources' transfers.
+    private val meter = BandwidthMeter()
 
     // Written by the playback thread (frames) and the main thread (drops, buffer), read anywhere.
     @Volatile private var renderedFrames = 0L
@@ -160,18 +177,24 @@ internal class AndroidPlaybackSession(
                         .Factory()
                         .setAllowCrossProtocolRedirects(
                             true,
-                        ).setDefaultRequestProperties(headers),
+                        ).setDefaultRequestProperties(headers)
+                        .setTransferListener(MeteringTransferListener(meter)),
                 )
-            // A stored URI (MediaDownloads) plays from the downloads, network or not.
+            // A stored URI (MediaDownloads) plays from the downloads, network or not; an app's
+            // MediaDataSource is read directly, outside the cache.
             val stored = MediaDownloads.storedSourceFactory(item.uri, upstream)
             if (stored != null) {
                 builder.setMediaSourceFactory(
-                    DefaultMediaSourceFactory(stored).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
+                    DefaultMediaSourceFactory(
+                        AppDataSourceFactory(stored),
+                    ).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
                 )
             } else if (cacheConfig.enabled) {
                 builder.setMediaSourceFactory(
                     DefaultMediaSourceFactory(
-                        buildCachingDataSourceFactory(context, cacheConfig.maxCacheSizeBytes, upstream),
+                        AppDataSourceFactory(
+                            buildCachingDataSourceFactory(context, cacheConfig.maxCacheSizeBytes, upstream),
+                        ),
                     ),
                 )
             }
@@ -185,7 +208,9 @@ internal class AndroidPlaybackSession(
             )
             if (stored == null && !cacheConfig.enabled) {
                 builder.setMediaSourceFactory(
-                    DefaultMediaSourceFactory(upstream).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
+                    DefaultMediaSourceFactory(
+                        AppDataSourceFactory(upstream),
+                    ).setLoadErrorHandlingPolicy(NoRetryOnRefusal),
                 )
             }
             val p = builder.build()
@@ -380,6 +405,14 @@ internal class AndroidPlaybackSession(
         }
 
         override fun onTracksChanged(tracks: Tracks) {
+            undecodableVideo(tracks).takeUnless { audioOnly }?.let { format ->
+                // ExoPlayer plays the sound alone without a word: say why the picture is missing.
+                // A codec its extractor does not know (VC-1 in Matroska) is named by nobody.
+                val codec = format.sampleMimeType.takeUnless { it == MimeTypes.VIDEO_UNKNOWN }?.let(::codecName)
+                player?.stop()
+                listener.onCodecError("No ${codec ?: "video"} decoder on this device", codec, emptyList())
+                return
+            }
             if (ready) listener.onTracks(mediaTracks(tracks, player?.videoFormat))
         }
 
@@ -388,7 +421,15 @@ internal class AndroidPlaybackSession(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            listener.onError(classify(error), "${error.errorCodeName}: ${error.message}")
+            val kind = classify(error)
+            val message = "${error.errorCodeName}: ${error.message}"
+            if (kind == SessionErrorKind.Codec) {
+                // The format the renderer failed on names the codec; Android offers no remedy.
+                val codec = codecName((error as? ExoPlaybackException)?.rendererFormat?.sampleMimeType)
+                listener.onCodecError(codec?.let { "No usable $it decoder ($message)" } ?: message, codec, emptyList())
+            } else {
+                listener.onError(kind, message)
+            }
         }
     }
 
@@ -609,7 +650,30 @@ internal class AndroidPlaybackSession(
 
     override val positionMs: Long get() = cachedPosition
 
-    override val stats: PlaybackStats get() = PlaybackStats(renderedFrames, droppedFrames, bufferedAheadMs)
+    override val stats: PlaybackStats
+        get() =
+            PlaybackStats(
+                renderedFrames = renderedFrames,
+                droppedFrames = droppedFrames,
+                bufferedAheadMs = bufferedAheadMs,
+                bytesReceived = meter.bytesReceived,
+                downloadBitsPerSecond = meter.bitsPerSecond,
+            )
+
+    /** The frame on the [AndroidVideoOutput]'s view, at the video's size; null without a picture. */
+    override suspend fun captureFrame(): VideoFrame? {
+        if (released) return null
+        val view = withContext(Dispatchers.Main) { videoOutput.view } ?: return null
+        val size = withContext(Dispatchers.Main) { player?.videoSize } ?: return null
+        val width = displayedWidth(size).takeIf { it > 0 } ?: return null
+        val height = displayedHeight(size).takeIf { it > 0 } ?: return null
+        val bitmap = captureView(view, width, height) ?: return null
+        return withContext(Dispatchers.Default) {
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            VideoFrame(bitmap.width, bitmap.height, pixels).also { bitmap.recycle() }
+        }
+    }
 
     override val seekableMs: LongRange? get() = cachedWindow
 
@@ -675,7 +739,46 @@ public class AndroidVideoOutput internal constructor() {
     /** The session's player, null once released. */
     public var player: ExoPlayer? by mutableStateOf(null)
         internal set
+
+    /**
+     * The `TextureView` or `SurfaceView` the player renders into, set by the surface while it
+     * shows this output (main thread); what a frame capture reads.
+     */
+    public var view: View? = null
 }
+
+/** [view]'s picture scaled to [width] × [height]: a TextureView's bitmap, a SurfaceView through PixelCopy (API 24+). */
+private suspend fun captureView(
+    view: View,
+    width: Int,
+    height: Int,
+): Bitmap? =
+    when (view) {
+        is TextureView ->
+            withContext(
+                Dispatchers.Main,
+            ) { if (view.isAvailable) view.getBitmap(width, height) else null }
+        is SurfaceView ->
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+                null
+            } else {
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                suspendCancellableCoroutine { cont ->
+                    val handler = Handler(Looper.getMainLooper())
+                    handler.post {
+                        val surface = view.holder.surface
+                        if (surface == null || !surface.isValid) {
+                            cont.resume(null)
+                        } else {
+                            PixelCopy.request(view, bitmap, { result ->
+                                cont.resume(bitmap.takeIf { result == PixelCopy.SUCCESS })
+                            }, handler)
+                        }
+                    }
+                }
+            }
+        else -> null
+    }
 
 private fun trackTypeOf(type: TrackType): Int =
     when (type) {
@@ -683,6 +786,13 @@ private fun trackTypeOf(type: TrackType): Int =
         TrackType.VIDEO -> C.TRACK_TYPE_VIDEO
         TrackType.TEXT -> C.TRACK_TYPE_TEXT
     }
+
+/** The media's video format when the device decodes none of its video tracks, else null. */
+private fun undecodableVideo(tracks: Tracks): Format? {
+    val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+    if (video.isEmpty() || video.any { g -> (0 until g.length).any(g::isTrackSupported) }) return null
+    return video.first().getTrackFormat(0)
+}
 
 /**
  * The player's tracks the common code knows: audio, video, text, the supported ones. An adaptive
@@ -703,8 +813,11 @@ private fun mediaTracks(
                     else -> return@forEachIndexed
                 }
             for (ti in 0 until group.length) {
-                if (!group.isTrackSupported(ti)) continue
                 val f = group.getTrackFormat(ti)
+                // A video variant the device cannot decode is never one to pick: left out. An
+                // audio or text track is listed, unsupported, so the app can tell the user why.
+                val supported = group.isTrackSupported(ti)
+                if (!supported && type == TrackType.VIDEO) continue
                 add(
                     MediaTrack(
                         id = "$gi:$ti",
@@ -714,6 +827,8 @@ private fun mediaTracks(
                         width = f.width.coerceAtLeast(0),
                         height = f.height.coerceAtLeast(0),
                         bitrate = f.bitrate.takeIf { it > 0 } ?: f.peakBitrate.coerceAtLeast(0),
+                        codec = codecName(f.sampleMimeType),
+                        isSupported = supported,
                         selected =
                             group.isTrackSelected(ti) &&
                                 (

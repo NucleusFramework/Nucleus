@@ -300,7 +300,17 @@ internal interface ExtractorOutput {
     fun endTracks()
 
     fun seekMap(seekMap: SeekMap)
+
+    /** The container's chapters (an addition to Media3, whose extractors skip them). */
+    fun chapters(chapters: List<ContainerChapter>) {}
 }
+
+/** A chapter a container declares: [title] from [startUs] to [endUs] ([C.TIME_UNSET] when not given). */
+internal class ContainerChapter(
+    val title: String?,
+    val startUs: Long,
+    val endUs: Long,
+)
 
 /** Encryption of a sample; carried for completeness, never decrypted here. */
 internal class CryptoData(

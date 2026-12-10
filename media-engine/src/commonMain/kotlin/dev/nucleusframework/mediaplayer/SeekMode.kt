@@ -10,4 +10,12 @@ public enum class SeekMode {
      * fast seek of a scrubbing slider. The position moves to where the seek landed.
      */
     CLOSEST_SYNC,
+
+    /**
+     * The key frame closest to the target at once, then the frame containing the target: a
+     * scrubbing slider that still ends exact. While seeks keep coming (a drag), each shows its key
+     * frame and only the last one is refined; the position reads the target, as with [EXACT].
+     * An engine without key-frame seeks seeks exactly once.
+     */
+    KEY_FRAME_THEN_EXACT,
 }

@@ -103,6 +103,9 @@ internal object WindowsSampleBridge {
     /** The RMS level after the effects in dBFS, NaN before any sound. */
     @JvmStatic external fun nOutputLevel(id: Long): Float
 
+    /** The frame last presented: `[width, height, ARGB pixels…]`, or null. */
+    @JvmStatic external fun nCaptureFrame(id: Long): IntArray?
+
     @JvmStatic external fun nRelease(id: Long)
 
     // ---- Called from native code ----

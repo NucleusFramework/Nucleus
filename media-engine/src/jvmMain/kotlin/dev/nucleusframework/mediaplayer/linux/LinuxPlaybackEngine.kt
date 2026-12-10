@@ -7,6 +7,7 @@ import dev.nucleusframework.mediaplayer.MediaItem
 import dev.nucleusframework.mediaplayer.PlaybackStats
 import dev.nucleusframework.mediaplayer.SeekMode
 import dev.nucleusframework.mediaplayer.TrackType
+import dev.nucleusframework.mediaplayer.desktop.DataSourceServer
 import dev.nucleusframework.mediaplayer.desktop.DesktopVideoSink
 import dev.nucleusframework.mediaplayer.desktop.FailedSession
 import dev.nucleusframework.mediaplayer.desktop.HeaderProxy
@@ -43,7 +44,12 @@ internal class LinuxPlaybackEngine(
                 listener.onError(SessionErrorKind.Unknown, "nucleus_mediaplayer is not available (GStreamer 1.20+)")
             }
         }
-        val engineUri = toEngineUri(MediaDownloads.storedUri(item.uri) ?: HeaderProxy.uriFor(item.uri, item.headers))
+        val engineUri =
+            toEngineUri(
+                DataSourceServer.uriFor(item.uri)
+                    ?: MediaDownloads.storedUri(item.uri)
+                    ?: HeaderProxy.uriFor(item.uri, item.headers),
+            )
         val session = LinuxMediaBridge.register { id -> LinuxPlaybackSession(id, listener, videoSink, engineUri) }
         // An audio player: no video branch, the picture never decoded.
         LinuxMediaBridge.nOpen(session.id, engineUri, videoSink == null)

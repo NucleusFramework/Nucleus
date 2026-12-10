@@ -225,7 +225,7 @@ static OSStatus converterInput(AudioConverterRef converter, UInt32 *packets, Aud
                                           : nil;
         status = CMVideoFormatDescriptionCreate(NULL, type, width, height, (__bridge CFDictionaryRef)extensions, &format);
     } else {
-        return @"VP8 has no decoder on macOS";
+        return [NSString stringWithFormat:@"%@ has no decoder on macOS", codec == V_VP8 ? @"VP8" : [NSString stringWithFormat:@"video codec %d", codec]];
     }
     if (status != noErr || !format) return [NSString stringWithFormat:@"format description: %@", osStatus(status)];
     NSDictionary *attributes = @{

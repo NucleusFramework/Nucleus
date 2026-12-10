@@ -120,6 +120,18 @@ internal object WindowsMediaBridge {
     /** Sessions the native side still holds; the torture's leak oracle. */
     @JvmStatic external fun nLiveSessions(): Int
 
+    /** The codecs of [uri]'s streams with no decoder on this machine; null when the source cannot be read. */
+    @JvmStatic external fun nMissingCodecs(uri: String): Array<String>?
+
+    /** Whether the machine decodes [codec] (a `CodecError.codec` name); true for a codec it does not know. */
+    @JvmStatic external fun nHasCodec(codec: String): Boolean
+
+    /** Opens [uri] with its registered handler (`ShellExecuteW`); whether it started. */
+    @JvmStatic external fun nOpenUri(uri: String): Boolean
+
+    /** The frame on screen: `[width, height, ARGB pixels…]`, or null. */
+    @JvmStatic external fun nCaptureFrame(id: Long): IntArray?
+
     // ---- Called from native code ----
 
     @JvmStatic

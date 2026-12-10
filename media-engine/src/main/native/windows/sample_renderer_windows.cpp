@@ -59,8 +59,22 @@ using Microsoft::WRL::ComPtr;
 namespace {
 
 // Kotlin's VideoCodec and AudioCodec ordinals (engine/demuxed/SampleRenderer.kt).
-enum { V_H264, V_HEVC, V_VP8, V_VP9, V_AV1 };
+enum { V_H264, V_HEVC, V_VP8, V_VP9, V_AV1, V_MPEG4, V_MPEG2, V_VC1, V_WMV3 };
 enum { A_AAC, A_MP3, A_OPUS, A_FLAC, A_VORBIS, A_AC3, A_EAC3, A_PCM_S16LE, A_PCM_S16BE, A_PCM_S24LE, A_PCM_F32LE };
+
+// The names CodecError.codec gives the audio codecs (NUCLEUS_MEDIA_MISSING_CODECS uses them too).
+const char* audioName(int codec) {
+    switch (codec) {
+    case A_AAC: return "AAC";
+    case A_MP3: return "MP3";
+    case A_OPUS: return "Opus";
+    case A_FLAC: return "FLAC";
+    case A_VORBIS: return "Vorbis";
+    case A_AC3: return "AC-3";
+    case A_EAC3: return "E-AC-3";
+    default: return "PCM";
+    }
+}
 
 #define RTRACE(...)                                                \
     do {                                                           \
@@ -308,7 +322,8 @@ public:
 
     // ---- Video ----
 
-    std::string configureVideo(int codec, int width, int height, const std::vector<std::vector<BYTE>>& sets) {
+    std::string configureVideo(int codec, int width, int height, const std::vector<std::vector<BYTE>>& sets,
+                               const std::vector<BYTE>& record) {
         {
             std::unique_lock<std::mutex> l(videoLock_);
             videoQueue_.clear();
@@ -333,21 +348,41 @@ public:
         case V_VP8: subtype = MFVideoFormat_VP80, name = "VP8"; break;
         case V_VP9: subtype = MFVideoFormat_VP90, name = "VP9"; break;
         case V_AV1: subtype = MFVideoFormat_AV1, name = "AV1"; break;
+        case V_MPEG4: subtype = MFVideoFormat_MP4V, name = "MPEG-4 Part 2"; break;
+        // Decoded (once fed past its depth), but Microsoft's MPEG-2 Video Extension, the only
+        // MPEG-2 MFT of current Windows, then hangs in its teardown and the process can no longer
+        // exit (#1069); Media Foundation's own pipeline releases it fine. Refused until understood.
+        case V_MPEG2: return "MPEG-2 is not played by the demuxed engine yet (the Video Extension hangs on release)";
+        case V_VC1: subtype = MFVideoFormat_WVC1, name = "VC-1"; break;
+        case V_WMV3: subtype = MFVideoFormat_WMV3, name = "VC-1"; break;
         default: return "unsupported video codec";
         }
         std::lock_guard<std::mutex> l(videoLock_);
         codec_ = codec;
         header_.clear();
+        userData_.clear();
         for (const auto& set : sets) {
             static const BYTE start[4] = {0, 0, 0, 1};
             header_.insert(header_.end(), start, start + 4);
             header_.insert(header_.end(), set.begin(), set.end());
         }
+        if (codec == V_MPEG4 || codec == V_MPEG2) {
+            // The VOL / sequence header: out of band in the input type, and in front of each key
+            // frame that does not carry it (Matroska keeps it in CodecPrivate only).
+            header_ = record;
+        } else if (codec == V_VC1 || codec == V_WMV3) {
+            // VC-1 decoders take their configuration as user data (WMV3's STRUCT_C, WVC1's
+            // sequence header and entry point).
+            userData_ = record;
+            if (codec == V_WMV3 && userData_.size() < 4) return "VC-1 (WMV3) without its STRUCT_C";
+        }
         MFT_REGISTER_TYPE_INFO in = {MFMediaType_Video, subtype};
         IMFActivate** activates = nullptr;
         UINT32 count = 0;
-        MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER,
-                  &in, nullptr, &activates, &count);
+        if (!nmSimulatedMissing(name)) {
+            MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER,
+                      &in, nullptr, &activates, &count);
+        }
         std::string why = std::string("no ") + name + " decoder";
         for (UINT32 i = 0; i < count && !mft_; i++) {
             for (int hardware = 1; hardware >= 0 && !mft_; hardware--) {
@@ -366,7 +401,7 @@ public:
         for (UINT32 i = 0; i < count; i++) activates[i]->Release();
         CoTaskMemFree(activates);
         if (!mft_) {
-            if (count == 0 && (codec == V_HEVC || codec == V_VP8 || codec == V_VP9 || codec == V_AV1)) {
+            if (count == 0 && (codec == V_HEVC || codec == V_VP8 || codec == V_VP9 || codec == V_AV1 || codec == V_MPEG2)) {
                 why += " (the codec's Video Extension is not installed)";
             }
             return why;
@@ -550,6 +585,13 @@ public:
 
     void setVolume(float v) { volume_ = v; }
 
+    // The frame last presented, read back: 0xAARRGGBB pixels.
+    bool capture(std::vector<int32_t>* pixels, UINT* w, UINT* h) {
+        std::lock_guard<std::mutex> l(presentLock_);
+        if (released_ || !device_ || !shared_) return false;
+        return nmReadBack(device_->device.Get(), device_->context.Get(), shared_.Get(), keyed_.Get(), pixels, w, h);
+    }
+
     void setPreservesPitch(bool p) { preservesPitch_ = p; }
 
     void setEffects(float gainDb, std::vector<std::pair<float, float>> bands) { effect_->setEffects(gainDb, std::move(bands)); }
@@ -624,6 +666,9 @@ private:
         if (SUCCEEDED(hr)) hr = type->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
         if (SUCCEEDED(hr) && !header_.empty()) {
             hr = type->SetBlob(MF_MT_MPEG_SEQUENCE_HEADER, header_.data(), static_cast<UINT32>(header_.size()));
+        }
+        if (SUCCEEDED(hr) && !userData_.empty()) {
+            hr = type->SetBlob(MF_MT_USER_DATA, userData_.data(), static_cast<UINT32>(userData_.size()));
         }
         if (SUCCEEDED(hr)) hr = t->SetInputType(0, type.Get(), 0);
         if (FAILED(hr)) {
@@ -790,6 +835,10 @@ private:
                 at += 4 + n;
             }
             if (in.key && !header_.empty()) insertParameterSets(data);
+        } else if (in.key && !header_.empty() && (codec_ == V_MPEG4 || codec_ == V_MPEG2) &&
+                   (data.size() < header_.size() || !std::equal(header_.begin(), header_.end(), data.begin()))) {
+            // A key frame without its sequence / VOL header: the decoder restarts from it after a flush.
+            data.insert(data.begin(), header_.begin(), header_.end());
         }
         ComPtr<IMFMediaBuffer> buffer;
         ComPtr<IMFSample> sample;
@@ -1101,8 +1150,10 @@ private:
         MFT_REGISTER_TYPE_INFO in = {MFMediaType_Audio, subtype};
         IMFActivate** activates = nullptr;
         UINT32 count = 0;
-        MFTEnumEx(MFT_CATEGORY_AUDIO_DECODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER,
-                  &in, nullptr, &activates, &count);
+        if (!nmSimulatedMissing(audioName(codec))) {
+            MFTEnumEx(MFT_CATEGORY_AUDIO_DECODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER,
+                      &in, nullptr, &activates, &count);
+        }
         *failure = codec == A_VORBIS ? "no Vorbis decoder (Windows needs the Web Media Extensions)" : "no decoder for this audio";
         for (UINT32 i = 0; i < count && !amft_; i++) {
             ComPtr<IMFTransform> t;
@@ -1478,7 +1529,8 @@ private:
     ComPtr<IMFTransform> mft_;
     bool d3dDecode_ = false;
     int codec_ = -1;
-    std::vector<BYTE> header_;  // parameter sets with start codes
+    std::vector<BYTE> header_;  // parameter sets with start codes; MPEG-2 / MPEG-4: the sequence header
+    std::vector<BYTE> userData_;  // VC-1: MF_MT_USER_DATA
     std::deque<std::pair<LONGLONG, jlong>> pending_;  // samples in the decoder: time, token
     jlong lastToken_ = 0;
     bool discontinuity_ = false;
@@ -1586,7 +1638,7 @@ JNIEXPORT jboolean JNICALL BRIDGE(nCreate)(JNIEnv*, jclass, jlong rid, jboolean 
 }
 
 JNIEXPORT jstring JNICALL BRIDGE(nConfigureVideo)(JNIEnv* e, jclass, jlong rid, jint codec, jint width, jint height,
-                                                  jobjectArray sets, jbyteArray) {
+                                                  jobjectArray sets, jbyteArray record) {
     auto r = find(rid);
     if (!r) return refusal(e, "released");
     std::vector<std::vector<BYTE>> list;
@@ -1596,7 +1648,7 @@ JNIEXPORT jstring JNICALL BRIDGE(nConfigureVideo)(JNIEnv* e, jclass, jlong rid, 
         list.push_back(bytesOf(e, set));
         e->DeleteLocalRef(set);
     }
-    return refusal(e, r->configureVideo(codec, width, height, list));
+    return refusal(e, r->configureVideo(codec, width, height, list, bytesOf(e, record)));
 }
 
 JNIEXPORT jstring JNICALL BRIDGE(nConfigureAudio)(JNIEnv* e, jclass, jlong rid, jint codec, jint rate, jint channels,
@@ -1670,6 +1722,19 @@ JNIEXPORT void JNICALL BRIDGE(nSetAudioEffects)(JNIEnv* e, jclass, jlong rid, jf
     std::vector<std::pair<float, float>> bands;
     for (jsize i = 0; i < n; i++) bands.emplace_back(f[static_cast<size_t>(i)], g[static_cast<size_t>(i)]);
     r->setEffects(gainDb, std::move(bands));
+}
+
+JNIEXPORT jintArray JNICALL BRIDGE(nCaptureFrame)(JNIEnv* e, jclass, jlong rid) {
+    auto r = find(rid);
+    std::vector<int32_t> pixels;
+    UINT w = 0, h = 0;
+    if (!r || !r->capture(&pixels, &w, &h)) return nullptr;
+    jintArray out = e->NewIntArray(static_cast<jsize>(pixels.size() + 2));
+    if (!out) return nullptr;
+    const jint size[2] = {static_cast<jint>(w), static_cast<jint>(h)};
+    e->SetIntArrayRegion(out, 0, 2, size);
+    e->SetIntArrayRegion(out, 2, static_cast<jsize>(pixels.size()), reinterpret_cast<const jint*>(pixels.data()));
+    return out;
 }
 
 JNIEXPORT jfloat JNICALL BRIDGE(nOutputLevel)(JNIEnv*, jclass, jlong rid) {

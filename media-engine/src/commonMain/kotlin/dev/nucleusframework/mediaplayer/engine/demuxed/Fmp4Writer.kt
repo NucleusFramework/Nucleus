@@ -188,7 +188,8 @@ internal class Fmp4Writer private constructor(
                     )}$tier.${depth.toString().padStart(2, '0')}"
                     Fmp4Writer("video/mp4; codecs=\"$codec\"", true, visualEntry("av01", w, h, box("av1C", av1C)), w, h)
                 }
-                VideoCodec.HEVC, VideoCodec.VP8 -> null
+                // HEVC, VP8, MPEG-4 Part 2, MPEG-2, VC-1: no sample entry written for them.
+                else -> null
             }
         }
 

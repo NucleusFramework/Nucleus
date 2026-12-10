@@ -100,6 +100,13 @@ private class DashJsStream(
         )
     }
 
+    override val bytesReceived: Long get() = player?.let { dashBytes(it).toLong() } ?: 0L
+
+    // dash.js's throughput estimate of the video (else audio) segments, kbit/s, 0 before the first.
+    override val downloadBitsPerSecond: Long get() =
+        player?.let { (dashThroughputKbps(it) * BITS_PER_KBIT).toLong() }
+            ?: 0L
+
     override fun release() {
         if (released) return
         released = true
@@ -350,6 +357,14 @@ private fun loadDash(
             [E.STREAM_INITIALIZED, E.QUALITY_CHANGE_RENDERED, E.TRACK_CHANGE_RENDERED, E.TEXT_TRACKS_ADDED]
                 .forEach(function (e) { if (e) player.on(e, player.__nucleusTracks); });
             [E.CUE_ENTER, E.CUE_EXIT].forEach(function (e) { if (e) player.on(e, player.__nucleusCues); });
+            // Bytes downloaded, for PlaybackStats: every segment dash.js loaded.
+            player.__nucleusBytes = 0;
+            if (E.FRAGMENT_LOADING_COMPLETED) {
+                player.on(E.FRAGMENT_LOADING_COMPLETED, function (e) {
+                    var r = e && e.request;
+                    if (r) player.__nucleusBytes += r.bytesLoaded || r.bytesTotal || 0;
+                });
+            }
             ['timeupdate', 'seeked'].forEach(function (e) { video.addEventListener(e, player.__nucleusCues); });
             // Timed metadata: dash.js dispatches an EventStream's events by scheme, so each scheme
             // of the manifest gets a handler, called when playback reaches the event.
@@ -395,3 +410,21 @@ private fun loadDash(
 
 @Suppress("UnusedParameter") // read by the JavaScript body
 private fun resetDash(player: JsAny): Unit = js("player.reset()")
+
+private const val BITS_PER_KBIT = 1000.0
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun dashBytes(player: JsAny): Double = js("player.__nucleusBytes || 0")
+
+@Suppress("UnusedParameter") // read by the JavaScript body
+private fun dashThroughputKbps(player: JsAny): Double =
+    js(
+        """(function () {
+            if (typeof player.getAverageThroughput !== 'function') return 0;
+            try {
+                var v = player.getAverageThroughput('video');
+                if (!(v > 0)) v = player.getAverageThroughput('audio');
+                return (v > 0 && isFinite(v)) ? v : 0;
+            } catch (e) { return 0; }
+        })()""",
+    )

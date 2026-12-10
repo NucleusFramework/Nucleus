@@ -14,6 +14,9 @@ reads back which frame is on screen.
 | `colors-6s.webm` | `gen_containers.sh`: lossless VP9 (key frame every 3 s) + Opus | `webm-*` |
 | `tone-4s.opus`, `tone-4s.ogg` (Vorbis), `tone-4s.oga` (FLAC in Ogg) | `gen_containers.sh` from `tone-4s.wav` | `ogg-audio-format-*` |
 | `tracks-6s.mkv` | `gen_containers.sh`: English (default) and French AAC, an English SubRip track ("First cue" 1.0–2.0 s, "Second cue" 3.0–4.5 s) | tracks and cues of the demuxed engine |
+| `colors-6s-mpeg4.mkv`, `colors-6s-mpeg2.mkv`, `colors-2s-vc1.mkv`, `colors-6s-hevc.mkv` | `gen_containers.sh`: MPEG-4 Part 2 and MPEG-2 near-lossless, the WMV's VC-1 stream copied (VfW FourCC), HEVC lossless | `codec-*` (Windows' own decoders, the missing-codec remedy) |
+| `chapters-6s.mkv` | `gen_containers.sh`: `colors-6s.mp4` with three titled chapters, 0–2, 2–4, 4–6 s | `chapters` |
+| `dts-6s.mkv` | `gen_containers.sh`: default DTS audio track, then AAC | `refused-audio-track` |
 | `corrupt.mkv` | `gen_containers.sh`: `colors-6s.mkv`'s header up to its first Cluster, then deterministic noise | fails before ready |
 
 Matroska and FLV store times in milliseconds: frame 136 is at 4 533 ms there, 4 533.33 ms in the
