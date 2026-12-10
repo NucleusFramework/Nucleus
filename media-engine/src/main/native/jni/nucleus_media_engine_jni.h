@@ -162,6 +162,56 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMedi
 /* nThumbnail(Ljava/lang/String;J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacMediaBridge_nThumbnail(JNIEnv *, jclass, jstring, jlong);
 
+/* dev.nucleusframework.mediaplayer.macos.MacSampleBridge */
+
+/* nClock(J)J */
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nClock(JNIEnv *, jclass, jlong);
+
+/* nConfigureAudio(JIII[BI)Ljava/lang/String; */
+JNIEXPORT jstring JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nConfigureAudio(JNIEnv *, jclass, jlong, jint, jint, jint, jbyteArray, jint);
+
+/* nConfigureVideo(JIII[[B[B)Ljava/lang/String; */
+JNIEXPORT jstring JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nConfigureVideo(JNIEnv *, jclass, jlong, jint, jint, jint, jobjectArray, jbyteArray);
+
+/* nCreate(JZ)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nCreate(JNIEnv *, jclass, jlong, jboolean);
+
+/* nDecodeVideo(J[BJZJ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nDecodeVideo(JNIEnv *, jclass, jlong, jbyteArray, jlong, jboolean, jlong);
+
+/* nFlushAudio(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nFlushAudio(JNIEnv *, jclass, jlong);
+
+/* nFlushVideo(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nFlushVideo(JNIEnv *, jclass, jlong);
+
+/* nOutputLevel(J)F */
+JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nOutputLevel(JNIEnv *, jclass, jlong);
+
+/* nPresent(JJ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nPresent(JNIEnv *, jclass, jlong, jlong);
+
+/* nQueueAudio(J[BJ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nQueueAudio(JNIEnv *, jclass, jlong, jbyteArray, jlong);
+
+/* nRelease(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nRelease(JNIEnv *, jclass, jlong);
+
+/* nReleaseFrame(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nReleaseFrame(JNIEnv *, jclass, jlong);
+
+/* nSetAudioEffects(JF[F[F)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nSetAudioEffects(JNIEnv *, jclass, jlong, jfloat, jfloatArray, jfloatArray);
+
+/* nSetClock(JJF)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nSetClock(JNIEnv *, jclass, jlong, jlong, jfloat);
+
+/* nSetPreservesPitch(JZ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nSetPreservesPitch(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetVolume(JF)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_macos_MacSampleBridge_nSetVolume(JNIEnv *, jclass, jlong, jfloat);
+
 /* dev.nucleusframework.mediaplayer.windows.WindowsMediaBridge */
 
 /* nBufferedRanges(J)[D */
@@ -223,6 +273,56 @@ JNIEXPORT jlongArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_Windo
 
 /* nThumbnail(Ljava/lang/String;J)[I */
 JNIEXPORT jintArray JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsMediaBridge_nThumbnail(JNIEnv *, jclass, jstring, jlong);
+
+/* dev.nucleusframework.mediaplayer.windows.WindowsSampleBridge */
+
+/* nClock(J)J */
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nClock(JNIEnv *, jclass, jlong);
+
+/* nConfigureAudio(JIII[BI)Ljava/lang/String; */
+JNIEXPORT jstring JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nConfigureAudio(JNIEnv *, jclass, jlong, jint, jint, jint, jbyteArray, jint);
+
+/* nConfigureVideo(JIII[[B[B)Ljava/lang/String; */
+JNIEXPORT jstring JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nConfigureVideo(JNIEnv *, jclass, jlong, jint, jint, jint, jobjectArray, jbyteArray);
+
+/* nCreate(JZ)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nCreate(JNIEnv *, jclass, jlong, jboolean);
+
+/* nDecodeVideo(J[BJZJ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nDecodeVideo(JNIEnv *, jclass, jlong, jbyteArray, jlong, jboolean, jlong);
+
+/* nFlushAudio(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nFlushAudio(JNIEnv *, jclass, jlong);
+
+/* nFlushVideo(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nFlushVideo(JNIEnv *, jclass, jlong);
+
+/* nOutputLevel(J)F */
+JNIEXPORT jfloat JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nOutputLevel(JNIEnv *, jclass, jlong);
+
+/* nPresent(JJ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nPresent(JNIEnv *, jclass, jlong, jlong);
+
+/* nQueueAudio(J[BJ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nQueueAudio(JNIEnv *, jclass, jlong, jbyteArray, jlong);
+
+/* nRelease(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nRelease(JNIEnv *, jclass, jlong);
+
+/* nReleaseFrame(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nReleaseFrame(JNIEnv *, jclass, jlong);
+
+/* nSetAudioEffects(JF[F[F)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nSetAudioEffects(JNIEnv *, jclass, jlong, jfloat, jfloatArray, jfloatArray);
+
+/* nSetClock(JJF)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nSetClock(JNIEnv *, jclass, jlong, jlong, jfloat);
+
+/* nSetPreservesPitch(JZ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nSetPreservesPitch(JNIEnv *, jclass, jlong, jboolean);
+
+/* nSetVolume(JF)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_mediaplayer_windows_WindowsSampleBridge_nSetVolume(JNIEnv *, jclass, jlong, jfloat);
 
 #ifdef __cplusplus
 }

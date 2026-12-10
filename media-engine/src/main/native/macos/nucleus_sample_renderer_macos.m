@@ -17,6 +17,7 @@
 #import <Foundation/Foundation.h>
 #import <VideoToolbox/VideoToolbox.h>
 #include <jni.h>
+#include "../jni/nucleus_media_engine_jni.h"
 #include <math.h>
 #include <stdatomic.h>
 
@@ -50,7 +51,7 @@ BOOL nmSampleRendererOnLoad(JNIEnv *e) {
     jclass local = (*e)->FindClass(e, "dev/nucleusframework/mediaplayer/macos/MacSampleBridge");
     if (!local) {
         // An older JVM side without the demuxed engine: the AVPlayer backend still loads.
-        (*e)->ExceptionClear(e);
+        nucleus_jni_clear_exception(e);
         g_renderers = [NSMutableDictionary dictionary];
         return YES;
     }
