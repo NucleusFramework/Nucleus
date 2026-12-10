@@ -83,6 +83,11 @@ internal class DemuxedPlaybackSession(
     private val scope = CoroutineScope(SupervisorJob())
     private val control = Dispatchers.Default.limitedParallelism(1)
     private val commands = Channel<() -> Unit>(Channel.UNLIMITED)
+
+    // Wakes the control loop. Its waits time out, and a receive cancelled by a timeout may drop
+    // the element it already took: only this signal is waited on, the commands are taken with
+    // tryReceive, so a timeout never loses one.
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     private val readerItems = Channel<ReaderItem>(READER_CHANNEL)
     private val seekRequests = Channel<SeekRequest>(Channel.CONFLATED)
     private val decoded = Channel<Decoded>(Channel.UNLIMITED)
@@ -292,7 +297,9 @@ internal class DemuxedPlaybackSession(
     }
 
     private fun post(block: () -> Unit) {
-        if (!released) commands.trySend(block)
+        if (released) return
+        commands.trySend(block)
+        wake.trySend(Unit)
     }
 
     // ---- Reader ----
@@ -363,8 +370,7 @@ internal class DemuxedPlaybackSession(
     private suspend fun controlLoop() {
         try {
             while (scope.isActive && !released) {
-                val command = withTimeoutOrNull(TICK_MS) { commands.receive() }
-                command?.invoke()
+                withTimeoutOrNull(TICK_MS) { wake.receive() }
                 while (true) (commands.tryReceive().getOrNull() ?: break).invoke()
                 if (failed) continue
                 drainReader()
