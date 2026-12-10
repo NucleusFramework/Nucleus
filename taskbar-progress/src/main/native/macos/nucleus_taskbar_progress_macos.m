@@ -24,9 +24,38 @@
 
 @interface NucleusProgressIndicator : NSProgressIndicator
 @property (nonatomic, assign) uint8_t progressState;
+@property (nonatomic, strong) NSTimer *animationTimer;
+@property (nonatomic, assign) NSTimeInterval animationStart;
 @end
 
 @implementation NucleusProgressIndicator
+
+- (void)setProgressState:(uint8_t)state {
+    _progressState = state;
+    if (state == STATE_INDETERMINATE && self.animationTimer == nil) {
+        self.animationStart = [NSProcessInfo processInfo].systemUptime;
+        __weak NucleusProgressIndicator *weakSelf = self;
+        self.animationTimer = [NSTimer timerWithTimeInterval:1.0 / 30.0 repeats:YES block:^(NSTimer *timer) {
+            NucleusProgressIndicator *indicator = weakSelf;
+            if (indicator == nil || indicator.superview == nil) {
+                [timer invalidate];
+                indicator.animationTimer = nil;
+                return;
+            }
+            [indicator setNeedsDisplay:YES];
+            // Dock tiles do not redraw automatically, even for animated subviews.
+            [[[NSApplication sharedApplication] dockTile] display];
+        }];
+        [[NSRunLoop mainRunLoop] addTimer:self.animationTimer forMode:NSRunLoopCommonModes];
+    } else if (state != STATE_INDETERMINATE) {
+        [self.animationTimer invalidate];
+        self.animationTimer = nil;
+    }
+}
+
+- (void)dealloc {
+    [_animationTimer invalidate];
+}
 
 - (void)drawRect:(NSRect)dirtyRect {
     (void)dirtyRect;
@@ -38,7 +67,15 @@
 
     /* Scale progress width */
     double normalized = fmin(fmax(self.doubleValue / 100.0, 0.0), 1.0);
-    barProgress.size.width *= normalized;
+    if (_progressState == STATE_INDETERMINATE) {
+        NSTimeInterval elapsed = [NSProcessInfo processInfo].systemUptime - self.animationStart;
+        CGFloat offset = (1.0 - cos(elapsed * M_PI * 2.0 / 1.5)) / 2.0;
+        CGFloat travel = barProgress.size.width * 0.7;
+        barProgress.origin.x += travel * offset;
+        barProgress.size.width *= 0.3;
+    } else {
+        barProgress.size.width *= normalized;
+    }
 
     CGFloat radius = bar.size.height / 2.0;
 
@@ -163,6 +200,7 @@ Java_dev_nucleusframework_taskbarprogress_macos_NativeMacOsTaskbarBridge_nativeS
 
             if (flags == STATE_NO_PROGRESS) {
                 /* Restore default dock tile by removing custom content view */
+                [g_indicator setProgressState:STATE_NO_PROGRESS];
                 [dockTile setContentView:nil];
                 g_indicator = nil;
                 [dockTile display];

@@ -147,6 +147,7 @@ class TaoSceneTestBatteryDriftTest {
             GpuResourceCacheTest::class.java to "spawns fresh JVMs to isolate Skiko's cached system property",
             TaoMainDispatcherHandoffTest::class.java to "spawns real threads against the JVM dispatcher",
             TaoMainDispatcherReproTest::class.java to "spawns real threads against the JVM dispatcher",
+            TaoMainDispatcherDelayQueueTest::class.java to "spawns real threads against the JVM dispatcher",
             TaoDecorationEventWireTest::class.java to "reads events.rs from the source tree",
             StandalonePanelNativeSmokeTest::class.java to "loads the Windows native popup chain",
             StandalonePanelLinuxNativeSmokeTest::class.java to "loads the Linux native popup chain",

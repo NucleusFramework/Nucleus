@@ -22,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -192,7 +193,8 @@ internal val LocalBackdropComposeTint =
 /**
  * Appearance forced by [dev.nucleusframework.window.WindowAppearance], for the
  * platforms whose chrome is Compose-drawn (Windows). While `System`, the
- * chrome derives light/dark from the window background's luminance — the same
+ * chrome derives light/dark from the window background's luminance over the
+ * OS theme (a transparent background leaves it to the OS theme) — the same
  * signal the native layer feeds `DWMWA_USE_IMMERSIVE_DARK_MODE`, so the
  * Compose-drawn glyphs and the DWM material can never disagree.
  */
@@ -1220,7 +1222,7 @@ private fun ApplicationScope.openDecoratedWindowWindows(
         NativeTaoWindowsDecoBridge.nativeSetBackgroundColor(
             hwnd,
             argb,
-            resolveChromeDark(appearanceOverride.value, argb),
+            resolveChromeDark(appearanceOverride.value, argb, NativeTaoWindowsDecoBridge.systemDarkMode.value),
         )
     }
 
@@ -1275,13 +1277,23 @@ private fun ApplicationScope.openDecoratedWindowWindows(
                 // (before the first blocking render and show()); this flow
                 // handles every later change.
                 val chromeIsDark =
-                    resolveChromeDark(appearanceOverride.value, host.clearColorArgbState.value)
+                    resolveChromeDark(
+                        appearanceOverride.value,
+                        host.clearColorArgbState.value,
+                        NativeTaoWindowsDecoBridge.systemDarkMode.value,
+                    )
                 LaunchedEffect(Unit) {
                     snapshotFlow {
-                        // Both states are read inside one snapshot: the pair
-                        // can never mix an old colour with a new override.
+                        // Every input is read inside one snapshot: the pair
+                        // can never mix an old colour with a new override or
+                        // OS theme.
                         val argb = host.clearColorArgbState.value
-                        argb to resolveChromeDark(appearanceOverride.value, argb)
+                        argb to
+                            resolveChromeDark(
+                                appearanceOverride.value,
+                                argb,
+                                NativeTaoWindowsDecoBridge.systemDarkMode.value,
+                            )
                     }.collect { (argb, isDark) ->
                         if (NativeTaoWindowsDecoBridge.isLoaded) {
                             val hwnd = NativeTaoBridge.nativeHwndHandle(window.handle)
@@ -1559,16 +1571,32 @@ private fun ApplicationScope.openDecoratedWindowWindows(
  * THE resolution point for the Windows chrome's light/dark: the value it
  * returns is provided as `LocalIsDarkTheme` (caption glyphs, hover overlays)
  * and pushed as `DWMWA_USE_IMMERSIVE_DARK_MODE` (the backdrop material) by
- * the same snapshot-driven flow — one function, one pair of inputs, so the
+ * the same snapshot-driven flow — one function, one set of inputs, so the
  * two sides cannot be resolved differently.
+ *
+ * Under `System` the background decides, as seen over the OS theme's own
+ * surface: an opaque background alone, a transparent one not at all — its
+ * RGB is invisible, and reading it made `Color.Transparent` (black RGB) keep
+ * Mica dark on a light system (#1054) — and a translucent tint in proportion
+ * to its alpha.
  */
-private fun resolveChromeDark(
+internal fun resolveChromeDark(
     override: dev.nucleusframework.window.WindowAppearanceMode,
     backgroundArgb: Int,
+    systemDark: Boolean,
 ): Boolean =
     when (override) {
         dev.nucleusframework.window.WindowAppearanceMode.Dark -> true
         dev.nucleusframework.window.WindowAppearanceMode.Light -> false
         // Same Rec.601 luminance split the other backends use.
-        dev.nucleusframework.window.WindowAppearanceMode.System -> Color(backgroundArgb).isDark()
+        dev.nucleusframework.window.WindowAppearanceMode.System ->
+            Color(backgroundArgb)
+                .compositeOver(if (systemDark) SYSTEM_DARK_SURFACE else SYSTEM_LIGHT_SURFACE)
+                .isDark()
     }
+
+/** Mica's dark base (its inactive-window fallback): the OS dark surface. */
+private val SYSTEM_DARK_SURFACE = Color(0xFF202020)
+
+/** Mica's light base (its inactive-window fallback): the OS light surface. */
+private val SYSTEM_LIGHT_SURFACE = Color(0xFFF3F3F3)

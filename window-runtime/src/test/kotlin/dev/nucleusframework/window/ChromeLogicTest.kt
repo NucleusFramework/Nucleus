@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.WindowClearColorLayers
+import dev.nucleusframework.window.tao.resolveChromeDark
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -215,5 +216,43 @@ class ChromeLogicTest {
         assertEquals(0, transparent.resolved)
         transparent.setContent(Any(), 0x80AABBCC.toInt())
         assertEquals(0x80AABBCC.toInt(), transparent.resolved)
+    }
+
+    @Test
+    fun `chrome light and dark follow an opaque background whatever the OS theme`() {
+        for (systemDark in listOf(false, true)) {
+            assertFalse(resolveChromeDark(WindowAppearanceMode.System, Color.White.toArgb(), systemDark))
+            assertTrue(resolveChromeDark(WindowAppearanceMode.System, Color(0xFF2B2B2B).toArgb(), systemDark))
+        }
+    }
+
+    @Test
+    fun `a transparent background leaves chrome light and dark to the OS theme (#1054)`() {
+        val invisible = listOf(Color.Transparent, Color.White.copy(alpha = 0f), Color(0x00808080))
+        for (argb in invisible.map { it.toArgb() }) {
+            assertFalse(resolveChromeDark(WindowAppearanceMode.System, argb, systemDark = false))
+            assertTrue(resolveChromeDark(WindowAppearanceMode.System, argb, systemDark = true))
+        }
+    }
+
+    @Test
+    fun `a translucent background weighs in by its alpha over the OS theme`() {
+        // A faint scrim keeps the OS theme...
+        val faintBlack = Color(0x33000000).toArgb()
+        assertFalse(resolveChromeDark(WindowAppearanceMode.System, faintBlack, systemDark = false))
+        assertTrue(resolveChromeDark(WindowAppearanceMode.System, faintBlack, systemDark = true))
+        // ...a dense one overrides it.
+        val denseBlack = Color(0xE6000000).toArgb()
+        assertTrue(resolveChromeDark(WindowAppearanceMode.System, denseBlack, systemDark = false))
+    }
+
+    @Test
+    fun `a forced appearance wins over background and OS theme`() {
+        for (systemDark in listOf(false, true)) {
+            for (argb in listOf(0, Color.White.toArgb(), Color.Black.toArgb())) {
+                assertTrue(resolveChromeDark(WindowAppearanceMode.Dark, argb, systemDark))
+                assertFalse(resolveChromeDark(WindowAppearanceMode.Light, argb, systemDark))
+            }
+        }
     }
 }

@@ -3287,10 +3287,23 @@ Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectTable
  * (59) and which carries an IOHIDEvent digitizer collection: a hand event with
  * one finger child per contact, `IsDisplayIntegrated` set. `+[NSEvent
  * eventWithCGEvent:]` decodes it into an `NSEventTypeDirectTouch` event, and
- * posted on NSApp's queue it goes through AppKit's real touch routing —
- * hit-testing, recognizer gathering, exclusivity, the mouse emulation for a
- * view without recognizers — to the views' gesture recognizers (verified on
- * macOS 27.0).
+ * handed to AppKit's touch routing it goes through hit-testing, recognizer
+ * gathering, exclusivity and the mouse emulation for a view without
+ * recognizers to the views' gesture recognizers.
+ *
+ * Delivery: on macOS 27.0 `[NSApp postEvent:]` was enough. From 27.2 a posted
+ * direct-touch event is dequeued and dropped before AppKit's direct-touch
+ * event monitor (`_NSSendDirectTouchesEvent`) sees it, so the event goes
+ * straight to where that monitor routes it: the touch gesture environment's
+ * `sendTouchesEventToGestureRecognizers:suppressDirectTouches:`. It runs as a
+ * main run-loop block, like a dequeued event, never inside the caller's
+ * frame: the recognizers call back into tao, whose event callback the caller
+ * may be inside of. Blocks run in order, so frames keep their order. The
+ * event is shown to `NSStuckGestureTracker` first, as the normal dispatch
+ * does: the tracker learns the active touches from it, and when its timer
+ * (armed by any earlier event, a trackpad pan or a pen say) fires while a
+ * recognizer is active with no input it knows of, it cancels every recognizer
+ * ("Stuck gesture recognizers detected"), mid-gesture.
  *
  * AppKit resolves the event's touch device by its IOHID sender id and drops
  * contacts from an unknown device. Without a touch display there is none, so
@@ -3349,8 +3362,37 @@ static BOOL installFakeTouchDevice(void) {
     return YES;
 }
 
-/* macOS only, headful e2e (#892): queues one frame of direct touch contacts on
- * NSApp (`postEvent`, for the reason given on nativeDiagInjectTrackpadGesture).
+/* Routes a direct-touch event the way AppKit's own direct-touch monitor does,
+ * from the main run loop, after the stuck-gesture tracker saw it (see the
+ * section comment). Falls back to posting it
+ * when the private routing entry points are gone. */
+static void deliverDirectTouchEvent(NSEvent *event) {
+    SEL environmentSel = NSSelectorFromString(@"_touchGestureEnvironment");
+    SEL routeSel = NSSelectorFromString(@"sendTouchesEventToGestureRecognizers:suppressDirectTouches:");
+    id environment = [NSEvent respondsToSelector:environmentSel]
+        ? ((id (*)(id, SEL))objc_msgSend)([NSEvent class], environmentSel)
+        : nil;
+    if (![environment respondsToSelector:routeSel]) {
+        [NSApp postEvent:event atStart:NO];
+        return;
+    }
+    CFRunLoopRef mainLoop = CFRunLoopGetMain();
+    Class trackerClass = NSClassFromString(@"NSStuckGestureTracker");
+    SEL sharedSel = NSSelectorFromString(@"sharedTracker");
+    SEL observeSel = NSSelectorFromString(@"observeEvent:");
+    id tracker = [trackerClass respondsToSelector:sharedSel]
+        ? ((id (*)(id, SEL))objc_msgSend)(trackerClass, sharedSel)
+        : nil;
+    if (![tracker respondsToSelector:observeSel]) tracker = nil;
+    CFRunLoopPerformBlock(mainLoop, kCFRunLoopCommonModes, ^{
+        if (tracker != nil) ((void (*)(id, SEL, NSEvent *))objc_msgSend)(tracker, observeSel, event);
+        ((id (*)(id, SEL, NSEvent *, BOOL))objc_msgSend)(environment, routeSel, event, NO);
+    });
+    CFRunLoopWakeUp(mainLoop);
+}
+
+/* macOS only, headful e2e (#892): delivers one frame of direct touch contacts
+ * asynchronously (see deliverDirectTouchEvent).
  * `fingers[i]` is the contact's identity (stable while it is down), (xs[i],
  * ys[i]) its view-local point (top-left origin) and `phases[i]` the
  * `TaoTouchEvent` wire: 0 = lands, 1 = moves (or rests), 2 = lifts,
@@ -3439,7 +3481,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectDirec
     NSEvent *event = [NSEvent eventWithCGEvent:cg];
     CFRelease(cg);
     if (event == nil || event.window != window) return JNI_FALSE;
-    [NSApp postEvent:event atStart:NO];
+    deliverDirectTouchEvent(event);
     return JNI_TRUE;
 }
 

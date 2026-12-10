@@ -569,6 +569,7 @@ static jclass    sDecoBridgeClass = NULL;   /* global ref */
 static jmethodID sDecoOnFullscreenSize = NULL;
 static jmethodID sDecoOnShownWithOwner = NULL;
 static jmethodID sDecoOnDisplayOn = NULL;
+static jmethodID sDecoOnSystemThemeChanged = NULL;
 
 static void ensureDecoJVMCached(JNIEnv *env) {
     if (sDecoJVM) return;
@@ -584,6 +585,8 @@ static void ensureDecoJVMCached(JNIEnv *env) {
             env, sDecoBridgeClass, "onShownWithOwner", "(J)V");
         sDecoOnDisplayOn = (*env)->GetStaticMethodID(
             env, sDecoBridgeClass, "onDisplayOn", "(J)V");
+        sDecoOnSystemThemeChanged = (*env)->GetStaticMethodID(
+            env, sDecoBridgeClass, "onSystemThemeChanged", "(Z)V");
     }
     nucleus_jni_clear_exception(env);
 }
@@ -644,6 +647,37 @@ static void notifyDisplayOn(HWND hwnd) {
     }
     if (!env) return;
     (*env)->CallStaticVoidMethod(env, sDecoBridgeClass, sDecoOnDisplayOn, (jlong)(uintptr_t)hwnd);
+    nucleus_jni_clear_exception(env);
+}
+
+/* The OS app theme: HKCU AppsUseLightTheme, the value Settings > Colors
+ * writes (absent = light, as on Windows before 1809). */
+static BOOL readSystemDarkMode(void) {
+    DWORD light = 1;
+    DWORD size = sizeof(light);
+    if (RegGetValueW(HKEY_CURRENT_USER,
+            L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+            L"AppsUseLightTheme", RRF_RT_REG_DWORD, NULL, &light, &size) != ERROR_SUCCESS) {
+        return FALSE;
+    }
+    return light == 0;
+}
+
+/* Calls NativeTaoWindowsDecoBridge.onSystemThemeChanged(dark) (#1054). */
+static void notifySystemThemeChanged(BOOL dark) {
+    if (!sDecoJVM || !sDecoBridgeClass || !sDecoOnSystemThemeChanged) return;
+    JNIEnv *env = NULL;
+    jint status = (*sDecoJVM)->GetEnv(sDecoJVM, (void **)&env, JNI_VERSION_1_8);
+    if (status == JNI_EDETACHED) {
+        if ((*sDecoJVM)->AttachCurrentThreadAsDaemon(sDecoJVM, (void **)&env, NULL) != JNI_OK) {
+            return;
+        }
+    } else if (status != JNI_OK) {
+        return;
+    }
+    if (!env) return;
+    (*env)->CallStaticVoidMethod(env, sDecoBridgeClass, sDecoOnSystemThemeChanged,
+        dark ? JNI_TRUE : JNI_FALSE);
     nucleus_jni_clear_exception(env);
 }
 
@@ -1074,13 +1108,20 @@ static LRESULT CALLBACK decoWndProc(
     /* Tao's WM_SETTINGCHANGE handler re-derives DWMWA_USE_IMMERSIVE_DARK_MODE
      * from the SYSTEM theme, silently overriding the app-resolved flag — a
      * light-forced app on a system flipped to dark got a dark Mica under
-     * light content. Let Tao run, then restore the resolved value on top. */
+     * light content. Let Tao run, then restore the resolved value on top.
+     * An app-theme change ("ImmersiveColorSet") is forwarded to the JVM, which
+     * re-resolves the flag for windows whose background leaves the material
+     * to the OS theme (#1054) and pushes it back through
+     * nativeSetBackgroundColor. */
     case WM_SETTINGCHANGE: {
         LRESULT result = CallWindowProcW(state->originalWndProc, hwnd, msg, wParam, lParam);
         if (state->hasImmersiveDark) {
             BOOL dark = state->immersiveDark;
             DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */,
                                   &dark, sizeof(dark));
+        }
+        if (lParam && lstrcmpW((LPCWSTR)lParam, L"ImmersiveColorSet") == 0) {
+            notifySystemThemeChanged(readSystemDarkMode());
         }
         return result;
     }
@@ -1662,6 +1703,33 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsBack
     if (!hwnd || !IsWindow(hwnd)) return JNI_FALSE;
     DecoState *state = getState(hwnd);
     return (state && state->backdropActive) ? JNI_TRUE : JNI_FALSE;
+}
+
+/* The OS app theme (AppsUseLightTheme == 0), read at window creation; later
+ * changes arrive through onSystemThemeChanged (#1054). */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsSystemDarkMode(
+    JNIEnv *env, jclass clazz)
+{
+    (void)env; (void)clazz;
+    return readSystemDarkMode() ? JNI_TRUE : JNI_FALSE;
+}
+
+/* Headful / e2e probe: DWMWA_USE_IMMERSIVE_DARK_MODE as DWM holds it — the
+ * flag that themes the backdrop material and the system caption (#1054). */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeIsImmersiveDarkMode(
+    JNIEnv *env, jclass clazz, jlong hwndLong)
+{
+    (void)env; (void)clazz;
+    HWND hwnd = (HWND)(uintptr_t)hwndLong;
+    if (!hwnd || !IsWindow(hwnd)) return JNI_FALSE;
+    BOOL dark = FALSE;
+    if (FAILED(DwmGetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */,
+                                     &dark, sizeof(dark)))) {
+        return JNI_FALSE;
+    }
+    return dark ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

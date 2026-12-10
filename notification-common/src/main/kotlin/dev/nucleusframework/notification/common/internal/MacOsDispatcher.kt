@@ -115,18 +115,7 @@ internal class MacOsDispatcher private constructor() : PlatformDispatcher {
                 emptyList()
             }
 
-        val opts = notification.macos
-        val content =
-            NotificationContent(
-                title = notification.title,
-                subtitle = opts?.subtitle ?: "",
-                body = notification.message,
-                categoryIdentifier = categoryId,
-                attachments = attachments,
-                interruptionLevel = opts?.interruptionLevel ?: InterruptionLevel.ACTIVE,
-                relevanceScore = opts?.relevanceScore ?: 0.0,
-                sound = macSoundFor(notification),
-            )
+        val content = macContentFor(notification, categoryId, attachments)
 
         val request =
             NotificationRequest(
@@ -224,4 +213,26 @@ internal class MacOsDispatcher private constructor() : PlatformDispatcher {
             }
         }
     }
+}
+
+/**
+ * The `UNNotificationContent` of a common [Notification]. It carries the default sound, as
+ * Windows and Linux play theirs: without one, macOS posts every notification silent (#1051).
+ */
+internal fun macContentFor(
+    notification: Notification,
+    categoryId: String,
+    attachments: List<NotificationAttachment>,
+): NotificationContent {
+    val opts = notification.macos
+    return NotificationContent(
+        title = notification.title,
+        subtitle = opts?.subtitle ?: "",
+        body = notification.message,
+        sound = macSoundFor(notification),
+        categoryIdentifier = categoryId,
+        attachments = attachments,
+        interruptionLevel = opts?.interruptionLevel ?: InterruptionLevel.ACTIVE,
+        relevanceScore = opts?.relevanceScore ?: 0.0,
+    )
 }

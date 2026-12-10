@@ -328,8 +328,7 @@ internal object TabWorkspaceMotionHeadfulCases {
 
                 val second = requireNotNull(workspace.tearOff(beta, tearOffRectPx(first), first.scaleFactor))
                 val secondWindow = awaitMappedStrip(fixture, second)
-                secondWindow.focus()
-                awaitUntil("the dragged window is the focused one") { secondWindow.isFocused }
+                focusForRobot(secondWindow, "the dragged window is the focused one")
 
                 val grab = requireNotNull(fixture.tabCenterPx("Beta"))
                 val before = requireNotNull(secondWindow.outerBoundsPx())

@@ -98,6 +98,7 @@ internal class TaoPopupSceneLayer(
     private var _compositionLocalContext: CompositionLocalContext? = null
 
     private val rendererToken: Any = Any()
+    private val keyHandlerToken: Any = Any()
     private var widthPx: Int = host.parentWindowSize.width.coerceAtLeast(1)
     private var heightPx: Int = host.parentWindowSize.height.coerceAtLeast(1)
     private val scale: Float = host.scale
@@ -438,6 +439,25 @@ internal class TaoPopupSceneLayer(
         PopupNativeBridge.nativeSetRegionHitTestEnabled(panelHandle, true)
         host.registerRenderer(rendererToken) { recordSurface() }
         host.popupScrims.register(rendererToken) { scrimColorState.value }
+        // The owner window keeps the key status while the popup is open (the
+        // panel only becomes key when clicked, see `maybeBecomeKey:`), so its
+        // keys reach this layer through the host's forwarding chain — see
+        // [dispatchForwardedKey]. Once the panel is key, AppKit delivers keys
+        // to [PopupEventCallback.onKeyEvent] instead and the owner sees none.
+        host.registerKeyHandler(keyHandlerToken) { dispatchForwardedKey(it) }
+    }
+
+    /**
+     * Key events forwarded by the owner window while it keeps the key status.
+     * Preview / scene / post ordering mirrors `ComposeScene.dispatchNativeKeyEvent`;
+     * the scene only sees keys when the popup is focusable, so a tooltip never
+     * swallows typing. Same contract as the Linux and Windows layers.
+     */
+    private fun dispatchForwardedKey(event: KeyEvent): Boolean {
+        if (disposed) return false
+        if (onPreviewKeyEvent?.invoke(event) == true) return true
+        if (_focusable && innerScene.sendKeyEvent(event)) return true
+        return onKeyEvent?.invoke(event) == true
     }
 
     // ── ComposeSceneLayer surface ──────────────────────────────────────
@@ -577,6 +597,7 @@ internal class TaoPopupSceneLayer(
         // would release the native panel twice.
         if (disposed) return
         host.unregisterRenderer(rendererToken)
+        host.unregisterKeyHandler(keyHandlerToken)
         host.onLayerClosed(this)
         host.popupScrims.unregister(rendererToken)
         // Mark disposed before any teardown so a surface already recorded this

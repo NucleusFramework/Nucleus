@@ -47,7 +47,8 @@ import kotlin.math.sin
  * [PointerType.Touch] pointer at the finger, and its presence must switch
  * AppKit's mouse emulation (tap → click, pan → scroll) off for the view.
  *
- * The contacts are real `NSEventTypeDirectTouch` events queued on `NSApp`
+ * The contacts are real `NSEventTypeDirectTouch` events handed to AppKit's
+ * touch gesture environment, where its direct-touch monitor routes them
  * ([NativeMetalBridge.nativeDiagInjectDirectTouch]): AppKit's own touch
  * routing — hit testing, recognizer gathering, the emulation decision — runs
  * as for a finger on the screen, then tao's JNI wire and the scene host.
@@ -259,7 +260,9 @@ internal object MacOsDirectTouchHeadfulCases {
             check(events.map { it.id }.distinct().size == 2) { "two distinct pointer ids; recorded=$events" }
             // Touch slop eats the start of the spread, so the zoom lands under 2×
             // (1.6× here: the first steps go into the slop).
-            check(zoom.value in 1.5f..2.05f) { "doubling the finger spacing must zoom ~2×, got ${zoom.value}" }
+            check(zoom.value in 1.5f..2.05f) {
+                "doubling the finger spacing must zoom ~2×, got ${zoom.value}; recorded=$events"
+            }
         }
 
     private fun twoFingersRotate(): TaoWindowTestCase =
