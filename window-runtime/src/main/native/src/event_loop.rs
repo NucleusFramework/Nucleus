@@ -1257,6 +1257,7 @@ pub(crate) fn run_event_loop_blocking() {
                         let (vk, location) = keymap::map_event(
                             ke.physical_key,
                             &ke.logical_key,
+                            &ke.key_without_modifiers(),
                             keymap::HOST_KEYPAD_NAV_CODES,
                         );
                         // First Unicode scalar of the produced text (if any). Modifier
