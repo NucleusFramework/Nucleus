@@ -85,6 +85,7 @@ is what was found in tao's issues, PRs and `dev` branch on 2026-11-17.
 | Embedded native view keyboard and focus ownership | 342b080d4 | kept | no | |
 | Touchpad `Pan` events (needs the `ScrollPhase` field, see shared) | fe7b213f9 | kept | maybe | |
 | Key auto-repeat flag (old `0010`) | f582745db | kept | send | Stock tao always reports `repeat: false`. |
+| `key_without_modifiers` read from the active layout, not the first configured one | #1076 | added on 0.37.3 | send | Nothing upstream (searched 2026-12-10). Stock tao always looks the key up in group 0. |
 | Drain pending GTK events between loop steps (#814) | 794feaa98, 43936bdac | kept | maybe | Performance; the batch limit is a heuristic. |
 | Touchscreen crossing events kept out of mouse input | 81ad361ef | kept | maybe | |
 | Input context focused only while a text field owns input (#842) | 57044dfec | kept | send, with the input method work | Without it the on-screen keyboard opens on every activation. |
@@ -134,6 +135,7 @@ Taken: #1173 (`RwLock` fields), #1351 (null display checks), #1228 (JIS keys),
 | Cursor hook for the embedder; WebKit cursor loading that can fail (#746) | 2029e9c82, 24e00fd3b | ported to `Retained<NSCursor>`; upstream's lenient hotspot parsing taken | split | Fallible loading: send (`dev` still unwraps). Hook: no. A missing hotspot now gives (0, 0) where it gave the arrow. |
 | Tablet pen device ids (old `0012`) | f1a4f58eb | ported | maybe | |
 | Minimize/deminimize hook in the window delegate | (with the above) | ported (0.37.3: on `WindowDelegate` itself) | no | |
+| `key_without_modifiers` read from the layout's Command layer while Command is held | #1076 | added on 0.37.3 | maybe | `Dvorak - QWERTY ⌘` has QWERTY letters there. Nothing upstream (searched 2026-12-11). |
 
 ### Windows
 
