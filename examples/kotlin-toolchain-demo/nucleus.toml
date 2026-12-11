@@ -1,0 +1,32 @@
+# Nucleus Desktop Packaging Configuration (Kotlin Toolchain / Amper)
+# Generate JSON Schema for IDE autocompletion: nucleus schema > nucleus.schema.json
+
+[build]
+command = "./kotlin package"
+uberJar = "build/tasks/_kotlin-toolchain-demo_executableJarJvm/kotlin-toolchain-demo-jvm-executable.jar"
+outputDir = "build/nucleus"
+
+[application]
+mainClass = "MainKt"
+nucleusOptimization = true
+
+[application.graalvm]
+isEnabled = true
+imageName = "kotlin-toolchain-demo"
+maxHeapSizePercent = 25
+
+[application.nativeDistributions]
+packageName = "kotlin-toolchain-demo"
+appName = "Nucleus Kotlin Toolchain Demo"
+packageVersion = "1.0.0"
+vendor = "Nucleus Framework"
+homepage = "https://github.com/NucleusFramework/Nucleus"
+description = "Compose Desktop app built with JetBrains Kotlin Toolchain and packaged with Nucleus CLI"
+targetFormats = ["deb", "tar.gz", "AppImage", "dmg", "nsis"]
+
+[application.nativeDistributions.linux]
+appCategory = "Utility"
+debMaintainer = "dev@nucleusframework.dev"
+
+[application.nativeDistributions.macOS]
+bundleID = "dev.nucleusframework.demo.kotlintoolchain"

@@ -2,7 +2,11 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,13 +31,17 @@ class ElectronBuilderLinuxDesktopEntryConfigTest {
                     it.description = "Package description"
                     it.configure()
                 }
-        return ElectronBuilderConfigGenerator().generateConfig(
-            distributions = distributions,
-            targetFormat = TargetFormat.Deb,
-            appImageDir = java.io.File("."),
-            targetArch = Arch.X64,
-            executableName = "zayit",
-        )
+        return NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = TargetFormat.Deb,
+                        fallbackPackageName = "zayit",
+                        targetArch = TargetArch.X64,
+                        executableName = "zayit",
+                    ),
+            ).configYaml
     }
 
     @Test

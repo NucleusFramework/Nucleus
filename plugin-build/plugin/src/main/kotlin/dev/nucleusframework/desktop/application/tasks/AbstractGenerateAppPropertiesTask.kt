@@ -1,9 +1,7 @@
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.NUCLEUS_IDLE_GC_RESOURCE_KEY
-import dev.nucleusframework.desktop.application.internal.NUCLEUS_MALLOC_ARENA_MAX_RESOURCE_KEY
-import dev.nucleusframework.desktop.application.internal.NUCLEUS_PARTIAL_REDRAW_RESOURCE_KEY
-import dev.nucleusframework.desktop.application.internal.OPTIMIZED_MALLOC_ARENA_MAX
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.ResolvedAppProperties
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
@@ -12,7 +10,6 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
-import java.util.Properties
 
 /**
  * Writes `nucleus/nucleus-app.properties` into [outputDir]: the app metadata (id, version, vendor, name, AUMID,
@@ -74,36 +71,29 @@ abstract class AbstractGenerateAppPropertiesTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
-    /** Writes the properties file. */
+    /** Writes the properties file via [NucleusPackaging.writeAppProperties]. */
     @TaskAction
     fun generate() {
-        val dir = outputDir.get().asFile.resolve("nucleus")
-        dir.mkdirs()
-
-        val props = Properties()
-        props["app.id"] = appId.get()
-        appVersion.orNull?.let { props["app.version"] = it }
-        appVendor.orNull?.let { props["app.vendor"] = it }
-        appDescription.orNull?.let { props["app.description"] = it }
-        appName.orNull?.let { props["app.name"] = it }
-        appAumid.orNull?.let { props["app.aumid"] = it }
-        startupWmClass.orNull?.let { props["startup.wm.class"] = it }
-        linuxDesktopEntryId.orNull?.let { props["linux.desktop.entry.id"] = it }
-        startupTaskId.orNull?.let { props["startup.task.id"] = it }
-        windowsWidgetsClsid.orNull?.let { props["windows.widgets.clsid"] = it }
-        if (idleGc.getOrElse(false)) props[NUCLEUS_IDLE_GC_RESOURCE_KEY] = "true"
-        if (partialRedraw.getOrElse(false)) props[NUCLEUS_PARTIAL_REDRAW_RESOURCE_KEY] = "true"
-        if (mallocArenas.getOrElse(false)) {
-            props[NUCLEUS_MALLOC_ARENA_MAX_RESOURCE_KEY] = OPTIMIZED_MALLOC_ARENA_MAX.toString()
-        }
-
-        // Use the OutputStream overload (not Writer): it escapes any non-Latin1
-        // character (e.g. Hebrew app names) as \uXXXX, so the file round-trips
-        // correctly through Properties.load(InputStream), which always decodes
-        // as ISO-8859-1. Writing via a UTF-8 Writer would emit raw multibyte
-        // bytes and produce mojibake when read back.
-        dir.resolve("nucleus-app.properties").outputStream().use { stream ->
-            props.store(stream, null)
-        }
+        val id = appId.get()
+        NucleusPackaging.writeAppProperties(
+            properties =
+                ResolvedAppProperties(
+                    appId = id,
+                    appVersion = appVersion.orNull,
+                    appVendor = appVendor.orNull,
+                    appDescription = appDescription.orNull,
+                    appName = appName.orNull,
+                    appAumid = appAumid.orNull ?: id,
+                    startupWmClass = startupWmClass.orNull,
+                    linuxDesktopEntryId = linuxDesktopEntryId.orNull,
+                    startupTaskId = startupTaskId.orNull,
+                    windowsWidgetsClsid = windowsWidgetsClsid.orNull,
+                    idleGc = idleGc.getOrElse(false),
+                    partialRedraw = partialRedraw.getOrElse(false),
+                    mallocArenas = mallocArenas.getOrElse(false),
+                ),
+            outputDir = outputDir.get().asFile,
+            createMetadataJar = false,
+        )
     }
 }

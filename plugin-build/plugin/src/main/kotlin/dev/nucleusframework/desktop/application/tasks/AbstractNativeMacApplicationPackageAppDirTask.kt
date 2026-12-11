@@ -5,12 +5,14 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
-import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder
-import dev.nucleusframework.desktop.application.internal.MacAssetsTool
-import dev.nucleusframework.desktop.application.internal.PlistKeys
+import dev.nucleusframework.desktop.application.internal.asCoreExec
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.internal.utils.ioFile
+import dev.nucleusframework.internal.utils.ioFileOrNull
 import dev.nucleusframework.internal.utils.notNullProperty
 import dev.nucleusframework.internal.utils.nullableProperty
+import dev.nucleusframework.packaging.NativeMacAppDirRequest
+import dev.nucleusframework.packaging.NucleusPackaging
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -24,14 +26,10 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
-import kotlin.getValue
-
-private const val KOTLIN_NATIVE_MIN_SUPPORTED_MAC_OS = "10.13"
 
 /**
- * Assembles a macOS `.app` bundle around a native [executable]: copies the executable and [iconFile], compiles
- * the optional layered icon with `actool`, writes `Info.plist` and copies the Compose resources into
- * `Contents/Resources`.
+ * Assembles a macOS `.app` bundle around a native [executable] via
+ * [NucleusPackaging.createNativeMacAppDir].
  */
 @DisableCachingByDefault(because = "Depends on external macOS native tools")
 @Suppress("UnnecessaryAbstractClass")
@@ -70,81 +68,28 @@ abstract class AbstractNativeMacApplicationPackageAppDirTask : AbstractNativeMac
     @get:PathSensitive(PathSensitivity.RELATIVE)
     internal val macLayeredIcons: DirectoryProperty = objects.directoryProperty()
 
-    private val macAssetsTool by lazy { MacAssetsTool(runExternalTool, logger) }
-
     override fun createPackage(
         destinationDir: File,
         workingDir: File,
     ) {
-        val packageName = packageName.get()
-        val appDir = destinationDir.resolve("${bundleName.get()}.app").apply { mkdirs() }
-        val contentsDir = appDir.resolve("Contents").apply { mkdirs() }
-        val macOSDir = contentsDir.resolve("MacOS").apply { mkdirs() }
-        val appResourcesDir = contentsDir.resolve("Resources").apply { mkdirs() }
-
-        val appExecutableFile = macOSDir.resolve(packageName)
-        executable.ioFile.copyTo(appExecutableFile)
-        appExecutableFile.setExecutable(true)
-
-        macLayeredIcons.orNull?.let {
-            // The layered icon is optional: any failure of the external tool degrades to the plain icon.
-            @Suppress("TooGenericExceptionCaught")
-            try {
-                macAssetsTool.compileAssets(
-                    iconDir = it.asFile,
+        NucleusPackaging.createNativeMacAppDir(
+            request =
+                NativeMacAppDirRequest(
+                    executable = executable.ioFile,
+                    packageName = packageName.get(),
+                    bundleName = bundleName.get(),
+                    packageVersion = packageVersion.get(),
+                    bundleId = bundleID.get(),
+                    iconFile = iconFile.ioFileOrNull,
+                    layeredIconsDir = macLayeredIcons.ioFileOrNull,
+                    appCategory = appCategory.orNull,
+                    copyright = copyright.orNull,
+                    minimumSystemVersion = minimumSystemVersion.orNull,
+                    composeResourcesDirs = composeResourcesDirs.files.toList(),
+                    destinationDir = destinationDir,
                     workingDir = workingDir,
-                    minimumSystemVersion = minimumSystemVersion.getOrElse(KOTLIN_NATIVE_MIN_SUPPORTED_MAC_OS),
-                )
-            } catch (e: Exception) {
-                logger.warn("Can not compile layered icon: ${e.message}")
-            }
-        }
-
-        val appIconFile = appResourcesDir.resolve("$packageName.icns")
-        iconFile.ioFile.copyTo(appIconFile)
-
-        // Create Base.lproj so macOS uses the system language for auto-added menu items
-        appResourcesDir.resolve("Base.lproj").mkdirs()
-
-        InfoPlistBuilder().apply {
-            setupInfoPlist(executableName = appExecutableFile.name)
-            writeToFile(contentsDir.resolve("Info.plist"))
-        }
-
-        if (!composeResourcesDirs.isEmpty) {
-            fileOperations.copy { copySpec ->
-                copySpec.from(composeResourcesDirs)
-                copySpec.into(appResourcesDir.resolve("compose-resources").apply { mkdirs() })
-            }
-        }
-
-        macAssetsTool.assetsFile(workingDir).let {
-            if (it.exists()) {
-                fileOperations.copy { copySpec ->
-                    copySpec.from(it)
-                    copySpec.into(appResourcesDir)
-                }
-            }
-        }
-    }
-
-    private fun InfoPlistBuilder.setupInfoPlist(executableName: String) {
-        this[PlistKeys.LSMinimumSystemVersion] = minimumSystemVersion.getOrElse(KOTLIN_NATIVE_MIN_SUPPORTED_MAC_OS)
-        this[PlistKeys.CFBundleDevelopmentRegion] = "English"
-        this[PlistKeys.CFBundleAllowMixedLocalizations] = "true"
-        this[PlistKeys.CFBundleExecutable] = executableName
-        this[PlistKeys.CFBundleIconFile] = iconFile.ioFile.name
-        this[PlistKeys.CFBundleIdentifier] = bundleID.get()
-        val packageVersion = packageVersion.get()
-        this[PlistKeys.CFBundleShortVersionString] = packageVersion
-        this[PlistKeys.CFBundleVersion] = packageVersion
-        this[PlistKeys.LSApplicationCategoryType] = appCategory.orNull
-        this[PlistKeys.NSHumanReadableCopyright] = copyright.orNull
-        this[PlistKeys.NSSupportsAutomaticGraphicsSwitching] = "true"
-        this[PlistKeys.NSHighResolutionCapable] = "true"
-
-        if (macAssetsTool.assetsFile(workingDir.ioFile).exists()) {
-            macLayeredIcons.orNull?.let { this[PlistKeys.CFBundleIconName] = it.asFile.name.removeSuffix(".icon") }
-        }
+                ),
+            services = logger.asPackagingServices(runExternalTool.asCoreExec()),
+        )
     }
 }

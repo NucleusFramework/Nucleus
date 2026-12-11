@@ -9,6 +9,8 @@ import dev.nucleusframework.internal.utils.uppercaseFirstChar
 import org.gradle.api.tasks.TaskProvider
 import java.io.File
 
+private const val WIDGET_EXTENSION_NAME = "NucleusWidgets"
+
 /** The task assembling the widget extension of `macOS { widgets { } }`, and its `appExtensions` entry. */
 internal class MacWidgetsExtension(
     val task: TaskProvider<AbstractPrepareMacWidgetsExtensionTask>,
@@ -46,7 +48,12 @@ internal fun JvmApplicationContext.macWidgetsExtension(): MacWidgetsExtension? {
                 this.outputDir.set(outputDir)
             }
         }
-    return MacWidgetsExtension(task, MacWidgetsPackaging.appExtension(outputDir))
+    val ext =
+        MacAppExtension(WIDGET_EXTENSION_NAME).apply {
+            appex(outputDir.resolve("$WIDGET_EXTENSION_NAME.appex"))
+            entitlements(outputDir.resolve("$WIDGET_EXTENSION_NAME.entitlements"))
+        }
+    return MacWidgetsExtension(task, ext)
 }
 
 /** The app's bundle id as the packaging tasks write it: `bundleID`, else the main class's package. */

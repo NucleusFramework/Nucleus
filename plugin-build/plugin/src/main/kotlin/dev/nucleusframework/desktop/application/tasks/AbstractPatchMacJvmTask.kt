@@ -5,7 +5,11 @@
 
 package dev.nucleusframework.desktop.application.tasks
 
+import dev.nucleusframework.desktop.application.internal.asCoreExec
+import dev.nucleusframework.desktop.application.internal.asPackagingServices
 import dev.nucleusframework.desktop.tasks.AbstractNucleusTask
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PatchMacJvmRequest
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Property
@@ -16,8 +20,6 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 /**
  * Produces a vtool-patched copy of the source JDK's `java` binary with
@@ -47,68 +49,15 @@ abstract class AbstractPatchMacJvmTask : AbstractNucleusTask() {
     /** Writes the patched `bin/java` (with `lib` symlinked to the source JDK) into [outputJavaHome]. */
     @TaskAction
     fun patch() {
-        val sourceHome = File(sourceJavaHome.get())
-        val sourceBin = File(sourceHome, "bin/java")
-        if (!sourceBin.exists()) {
-            logger.warn("Source java binary not found at ${sourceBin.absolutePath} — skipping patch.")
-            return
-        }
-        val vtool = File("/usr/bin/vtool")
-        if (!vtool.exists()) {
-            logger.warn(
-                "vtool not found at /usr/bin/vtool — skipping macOS SDK version patch. " +
-                    "Install Xcode Command Line Tools to enable Liquid Glass.",
-            )
-            return
-        }
-
-        val outHome = outputJavaHome.get().asFile
-        outHome.mkdirs()
-        val binDir = File(outHome, "bin").apply { mkdirs() }
-        val patchedBin = File(binDir, "java")
-
-        // Mirror JAVA_HOME/lib via symlink so @loader_path/../lib resolves
-        val libLink = File(outHome, "lib")
-        if (Files.isSymbolicLink(libLink.toPath()) || libLink.exists()) libLink.delete()
-        Files.createSymbolicLink(libLink.toPath(), File(sourceHome, "lib").toPath())
-
-        Files.copy(sourceBin.toPath(), patchedBin.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        patchedBin.setExecutable(true)
-
-        logger.lifecycle(
-            "Patching JVM binary: minos=${minimumSystemVersion.get()} sdk=${sdkVersion.get()} (Liquid Glass)...",
+        NucleusPackaging.patchMacJvm(
+            request =
+                PatchMacJvmRequest(
+                    sourceJavaHome = File(sourceJavaHome.get()),
+                    outputJavaHome = outputJavaHome.get().asFile,
+                    minimumSystemVersion = minimumSystemVersion.get(),
+                    sdkVersion = sdkVersion.get(),
+                ),
+            services = logger.asPackagingServices(processExecutor = execOperations.asCoreExec()),
         )
-
-        execOperations.exec {
-            it.commandLine("/usr/bin/codesign", "--remove-signature", patchedBin.absolutePath)
-            it.isIgnoreExitValue = true
-        }
-        val vtoolResult = execOperations.exec {
-            it.commandLine(
-                "/usr/bin/vtool",
-                "-set-build-version",
-                "macos",
-                minimumSystemVersion.get(),
-                sdkVersion.get(),
-                "-tool",
-                "ld",
-                "0.0",
-                "-replace",
-                "-output",
-                patchedBin.absolutePath,
-                patchedBin.absolutePath,
-            )
-            it.isIgnoreExitValue = true
-        }
-        if (vtoolResult.exitValue != 0) {
-            logger.warn("vtool exited with code ${vtoolResult.exitValue} — Liquid Glass patch may have failed")
-            return
-        }
-        execOperations.exec {
-            it.commandLine("/usr/bin/codesign", "-s", "-", "-f", patchedBin.absolutePath)
-            it.isIgnoreExitValue = true
-        }
-
-        logger.lifecycle("Patched binary cached at ${patchedBin.absolutePath}")
     }
 }

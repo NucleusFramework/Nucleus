@@ -2,7 +2,11 @@ package dev.nucleusframework.desktop.application.internal.electronbuilder
 
 import dev.nucleusframework.desktop.application.dsl.JvmApplicationDistributions
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import dev.nucleusframework.internal.utils.Arch
+import dev.nucleusframework.desktop.application.internal.toDistributionsConfig
+import dev.nucleusframework.packaging.NucleusPackaging
+import dev.nucleusframework.packaging.PackagingConfig
+import dev.nucleusframework.packaging.ResolveInstallerInputsRequest
+import dev.nucleusframework.packaging.TargetArch
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,19 +25,18 @@ class ElectronBuilderNsisConfigTest {
     private fun renderWindows(
         distributions: JvmApplicationDistributions,
         targetFormat: TargetFormat = TargetFormat.Nsis,
-    ): String {
-        val yaml = StringBuilder()
-        ElectronBuilderConfigGenerator().generateWindowsConfig(
-            yaml = yaml,
-            distributions = distributions,
-            targetFormat = targetFormat,
-            targetArch = Arch.X64,
-            windowsIconOverride = null,
-            executableName = "nucleusdemo",
-            nsisInclude = null,
-        )
-        return yaml.toString()
-    }
+    ): String =
+        NucleusPackaging
+            .resolveInstallerInputs(
+                config = PackagingConfig(nativeDistributions = distributions.toDistributionsConfig()),
+                request =
+                    ResolveInstallerInputsRequest(
+                        targetFormat = targetFormat,
+                        fallbackPackageName = "nucleusdemo",
+                        targetArch = TargetArch.X64,
+                        executableName = "nucleusdemo",
+                    ),
+            ).configYaml
 
     @Test
     fun `nsis omits the options when nothing is configured`() {
