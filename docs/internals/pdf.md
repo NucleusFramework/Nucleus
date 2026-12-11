@@ -9,7 +9,7 @@ Three published modules, `dev.nucleusframework.*`, all Kotlin Multiplatform (`jv
 | `pdf` | `nucleus.pdf` | The document API, no UI: `openPdfDocument`, `PdfDocument` (pages, `renderPage` → `PdfBitmap`, text, text layout, links, metadata), typed open errors |
 | `pdf-compose` | `nucleus.pdf-compose` | The reader UI imported from ComposePdfReader (MIT, same author): `PdfReader`, `PdfReaderState`, pages, thumbnails, selection, links |
 
-`pdfium-android` (`nucleus.pdfium-android`) is `pdfium`'s Android runtime (`.so` files only), and
+`pdfium-android` (`nucleus.pdfium-android-natives`; `nucleus.pdfium-android` is `pdfium`'s own Android target) is `pdfium`'s Android runtime (`.so` files only), and
 `pdf-worker` (not published) is the Kotlin/JS Web Worker `pdf` embeds.
 
 ## pdfium: generated bindings

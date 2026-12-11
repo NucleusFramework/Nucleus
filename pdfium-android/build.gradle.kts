@@ -221,7 +221,9 @@ androidComponents.onVariants { variant ->
 }
 
 mavenPublishing {
-    coordinates("dev.nucleusframework", "nucleus.pdfium-android", publishVersion)
+    // Not `nucleus.pdfium-android`: that is the artifactId of :pdfium's own Android target
+    // (`nucleus.pdfium` + `-android`), and two publications with one artifactId fail the Central bundle.
+    coordinates("dev.nucleusframework", "nucleus.pdfium-android-natives", publishVersion)
 
     pom {
         name.set("Nucleus PDFium — Android natives")

@@ -21,7 +21,7 @@ The artifacts that redistribute third-party code ship this file and `licenses/` 
 under `META-INF/` (`nucleus.window-runtime`, the desktop JARs of `nucleus.share` and
 `nucleus.authentication`, the JVM JAR and AAR of `nucleus.speech-recognition`,
 `nucleus.microsoft-store`, the desktop JARs of `nucleus.webview` and `nucleus.media-engine`, the desktop JAR of
-`nucleus.pdfium` and the AAR of `nucleus.pdfium-android` (PDFium's notices only, under
+`nucleus.pdfium` and the AAR of `nucleus.pdfium-android-natives` (PDFium's notices only, under
 `META-INF/licenses/pdfium/`) and the
 `dev.nucleusframework` Gradle plugin), as required by Apache-2.0 §4(a) and the MIT notice clause.
 
@@ -241,7 +241,7 @@ They reach consumers as:
 | Artifact | PDFium binary |
 |----------|---------------|
 | `nucleus.pdfium` (desktop JAR) | `pdfium.dll` / `libpdfium.dylib` / `libpdfium.so` beside `nucleus_pdfium` |
-| `nucleus.pdfium-android` (AAR) | `libpdfium.so` per ABI |
+| `nucleus.pdfium-android-natives` (AAR) | `libpdfium.so` per ABI |
 | `nucleus.pdfium` (iOS klib) | `libpdfium.a`, linked into the app |
 | `nucleus.pdf` (js / wasmJs klib) | `pdfium.wasm` and its emscripten glue |
 
