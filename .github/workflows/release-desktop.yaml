@@ -93,6 +93,12 @@ jobs:
       HAS_NOTARIZATION: ${{ secrets.MAC_NOTARIZATION_APPLE_ID != '' }}
       # SignPath Foundation signing (Windows). Read by the Lab build to turn its own signing off.
       NUCLEUS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      # Release tags are signed with the SignPath Foundation's real certificate once
+      # SIGNPATH_RELEASE_SIGNING_POLICY_SLUG names its policy ("release-signing"); dev tags, and every
+      # tag until then, with the test certificate of SIGNPATH_SIGNING_POLICY_SLUG.
+      SIGNPATH_POLICY: ${{ needs.validate-release-ref.outputs.is-dev != 'true' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG || vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+      # A release-signing request waits for a person to approve it in SignPath: give them an hour.
+      SIGNPATH_TIMEOUT: ${{ needs.validate-release-ref.outputs.is-dev != 'true' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG && '3600' || '600' }}
 
     steps:
       - name: Checkout Repo
@@ -204,10 +210,11 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
           artifact-configuration-slug: app-image
           github-artifact-id: ${{ steps.upload-app-image.outputs.artifact-id }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: ${{ env.SIGNPATH_TIMEOUT }}
           output-artifact-directory: ${{ runner.temp }}/signpath-app-image-signed
 
       - name: Put signed binaries back into the app image
@@ -266,10 +273,11 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
           artifact-configuration-slug: installers
           github-artifact-id: ${{ steps.upload-installers.outputs.artifact-id }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: ${{ env.SIGNPATH_TIMEOUT }}
           output-artifact-directory: ${{ runner.temp }}/signpath-installers-signed
 
       # Signing changed the installers' bytes: their differential-update blockmaps are stale.

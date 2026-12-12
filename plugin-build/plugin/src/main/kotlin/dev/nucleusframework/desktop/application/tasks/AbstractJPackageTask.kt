@@ -16,6 +16,7 @@ import dev.nucleusframework.desktop.application.dsl.UrlProtocol
 import dev.nucleusframework.desktop.application.internal.APP_RESOURCES_DIR
 import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder
 import dev.nucleusframework.desktop.application.internal.MsvcRedistLocator
+import dev.nucleusframework.desktop.application.internal.PeSignature
 import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder.InfoPlistValue.InfoPlistListValue
 import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder.InfoPlistValue.InfoPlistMapValue
 import dev.nucleusframework.desktop.application.internal.InfoPlistBuilder.InfoPlistValue.InfoPlistStringValue
@@ -797,6 +798,7 @@ abstract class AbstractJPackageTask
             }
             modifyRuntimeOnMacOsIfNeeded()
             if (currentOS == OS.Windows && targetFormat == TargetFormat.RawAppImage) {
+                removeLauncherTemplateSignatures()
                 MsvcRedistLocator.bundleIntoAppImage(destinationDir.ioFile, winCRuntimeDlls.get(), logger)
             }
             // Linux only: shrink the jpackage launcher's serialized classpath so the parent
@@ -810,6 +812,21 @@ abstract class AbstractJPackageTask
             }
             val outputFile = findOutputFileOrDir(destinationDir.ioFile, targetFormat)
             logger.lifecycle("The distribution is written to ${outputFile.canonicalPath}")
+        }
+
+        /**
+         * Strips the signature jpackage's launchers inherit from a signed template (Microsoft's
+         * JDK since 25.0.5.1-1). jpackage then rewrites their resources, which leaves that
+         * signature pointing into `.rsrc`: the launcher is unsigned in effect, yet malformed for
+         * `signtool` and SignPath, and skipped by the plugin's own signer as already signed.
+         */
+        private fun removeLauncherTemplateSignatures() {
+            val appImage = destinationDir.ioFile.resolve(packageName.get())
+            appImage
+                .listFiles { file -> file.isFile && file.extension.equals("exe", ignoreCase = true) }
+                .orEmpty()
+                .filter { PeSignature.removeSignature(it) }
+                .forEach { logger.info("[windows] Removed the jpackage template's stale signature from ${it.name}") }
         }
 
         /** The file names jpackage copied into `--input`, in classpath order, main JAR first. */
