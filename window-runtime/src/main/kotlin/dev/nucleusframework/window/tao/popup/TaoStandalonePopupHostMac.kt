@@ -252,8 +252,10 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             // glyph shaping (potentially longer than the caller's enter
             // animation), so warming it up while the caller is still delaying
             // its animation start keeps the animation's early frames from
-            // being swallowed by the warm-up.
-            renderFrameBlocking()
+            // being swallowed by the warm-up. Same guard as setContent: a state
+            // write during the measure pass flushes the scene dispatcher, and an
+            // inline frame from that dispatch would re-enter the recording scene.
+            framePump.nonReentrant { renderFrameBlocking() }
             scheduleRender()
         } else {
             // Restore the arrow before ordering out so a text-field I-beam
