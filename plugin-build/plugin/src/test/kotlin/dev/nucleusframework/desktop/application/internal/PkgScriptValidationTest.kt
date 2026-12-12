@@ -29,7 +29,10 @@ class PkgScriptValidationTest {
 
     @Test
     fun `scripts on an app store pkg are a configuration error`() {
-        val error = assertThrows(IllegalStateException::class.java) { validatePkgScripts(pkgWithScript(appStore = true)) }
+        val error =
+            assertThrows(IllegalStateException::class.java) {
+                validatePkgScripts(pkgWithScript(appStore = true))
+            }
         assertTrue(error.message, error.message!!.contains("appStore = false"))
     }
 

@@ -163,7 +163,10 @@ class NativeLibArchDetectorTest {
     fun `readHeaderBytes returns exactly what the stream had`() {
         val short = NativeLibArchDetector.readHeaderBytes(ByteArray(10).inputStream())
         assertEquals(10, short.size)
-        val long = NativeLibArchDetector.readHeaderBytes(ByteArray(NativeLibArchDetector.HEADER_BYTES * 2).inputStream())
+        val long =
+            NativeLibArchDetector.readHeaderBytes(
+                ByteArray(NativeLibArchDetector.HEADER_BYTES * 2).inputStream(),
+            )
         assertEquals(NativeLibArchDetector.HEADER_BYTES, long.size)
         assertTrue(NativeLibArchDetector.readHeaderBytes(ByteArray(0).inputStream()).isEmpty())
     }
