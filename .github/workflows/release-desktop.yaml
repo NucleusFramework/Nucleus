@@ -108,6 +108,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A release tag meant for the production certificate must not fall back to the Lab's own test
+      # certificate because the SignPath secret or organization went missing.
+      - name: Require SignPath for production signing
+        if: >-
+          runner.os == 'Windows' && needs.validate-release-ref.outputs.is-dev == 'false' &&
+          vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG != '' && env.NUCLEUS_SIGNPATH != 'true'
+        shell: bash
+        run: |
+          echo "::error::SIGNPATH_RELEASE_SIGNING_POLICY_SLUG is set, but SIGNPATH_API_TOKEN or SIGNPATH_ORGANIZATION_ID is missing: refusing to sign this release with the test certificate."
+          exit 1
+
       - name: Normalize version for manual runs
         if: github.event_name == 'workflow_dispatch'
         shell: bash
@@ -359,7 +370,9 @@ jobs:
   publish:
     name: Publish Release
     needs: [validate-release-ref, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # Only a tag publishes: a manual run from a branch builds, but must never write to a release
+    # (publish-release targets the short ref name, which a branch can share with a tag).
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref_type == 'tag' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 60
 
