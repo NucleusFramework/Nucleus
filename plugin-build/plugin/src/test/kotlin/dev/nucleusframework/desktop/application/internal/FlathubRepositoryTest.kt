@@ -90,7 +90,12 @@ class FlathubRepositoryTest {
                 "        only-arches: [aarch64]"
         assertTrue(manifest.contains(arm64))
         // Flathub's review wants nothing but the manifest in its repository: the metadata comes from the archive.
-        assertTrue(manifest.contains("      - cp -a /app/lib/example-app/share/. /app/share/\n      - rm -r /app/lib/example-app/share"))
+        assertTrue(
+            manifest.contains(
+                "      - cp -a /app/lib/example-app/share/. /app/share/\n" +
+                    "      - rm -r /app/lib/example-app/share",
+            ),
+        )
         assertTrue(!manifest.contains("type: file"))
     }
 
@@ -108,7 +113,10 @@ class FlathubRepositoryTest {
         )
         val icon = ImageIO.read(files.getValue("share/icons/hicolor/512x512/apps/com.example.App.png").inputStream())
         assertEquals(512, icon.width)
-        assertTrue(String(files.getValue(spec.metainfoPath)).contains("<launchable type=\"desktop-id\">com.example.App.desktop</launchable>"))
+        assertTrue(
+            String(files.getValue(spec.metainfoPath))
+                .contains("<launchable type=\"desktop-id\">com.example.App.desktop</launchable>"),
+        )
         assertEquals(3, FlathubRepository.archiveFiles(spec.copy(mimeTypes = emptyList()), png(256, 256)).size)
     }
 

@@ -44,8 +44,14 @@ class MultiReleaseJarAnalysisTest {
     fun `a class that exists only under the versioned directory is analyzed for its JDK`() {
         val jar = multiReleaseJar()
 
-        assertEquals(listOf("bind"), nativeMethodsOf(BytecodeAnalyzer.analyzeJar(jar, targetJavaVersion = 25), "demo.UpcallBinder"))
-        assertEquals(emptyList<String>(), nativeMethodsOf(BytecodeAnalyzer.analyzeJar(jar, targetJavaVersion = 21), "demo.UpcallBinder"))
+        assertEquals(
+            listOf("bind"),
+            nativeMethodsOf(BytecodeAnalyzer.analyzeJar(jar, targetJavaVersion = 25), "demo.UpcallBinder"),
+        )
+        assertEquals(
+            emptyList<String>(),
+            nativeMethodsOf(BytecodeAnalyzer.analyzeJar(jar, targetJavaVersion = 21), "demo.UpcallBinder"),
+        )
     }
 
     @Test
@@ -94,9 +100,24 @@ class MultiReleaseJarAnalysisTest {
 
     private fun upcallsClass(withNativeShutdown: Boolean): ByteArray {
         val writer = ClassWriter(0)
-        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "demo/Upcalls", null, "java/lang/Object", null)
+        writer.visit(
+            Opcodes.V17,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "demo/Upcalls",
+            null,
+            "java/lang/Object",
+            null,
+        )
         if (withNativeShutdown) {
-            writer.visitMethod(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE, "shutdown", "()V", null, null).visitEnd()
+            writer
+                .visitMethod(
+                    Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE,
+                    "shutdown",
+                    "()V",
+                    null,
+                    null,
+                )
+                .visitEnd()
         }
         // A native that both copies keep, so the class is a JNI entry either way.
         writer.visitMethod(Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE, "upcallFree", "(J)V", null, null).visitEnd()

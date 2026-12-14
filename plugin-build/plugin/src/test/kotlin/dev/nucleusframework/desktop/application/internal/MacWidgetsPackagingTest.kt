@@ -43,8 +43,13 @@ class MacWidgetsPackagingTest {
     fun infoPlistListsTheWidgetsAndTheHomeStore() {
         val plist = MacWidgetsPackaging.infoPlist(widgets, "dev.example.app", "1.2.3")
         assertTrue(plist, "<key>CFBundleIdentifier</key><string>dev.example.app.NucleusWidgets</string>" in plist)
-        assertTrue(plist, "<key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>" in plist)
-        val store = "<key>StoreHomePath</key><string>Library/Application Support/dev.example.app/NucleusWidgets</string>"
+        assertTrue(
+            plist,
+            "<key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>" in plist,
+        )
+        val store =
+            "<key>StoreHomePath</key>" +
+                "<string>Library/Application Support/dev.example.app/NucleusWidgets</string>"
         assertTrue(plist, store in plist)
         assertTrue(plist, "<key>DisplayName</key><string>Counter &amp; co</string>" in plist)
         assertTrue(plist, "<array><string>systemSmall</string><string>systemMedium</string></array>" in plist)

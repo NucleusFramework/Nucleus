@@ -307,8 +307,18 @@ class MultiReleaseJarFlattenerTest {
 
             // Base META-INF entries vs illegal nested META-INF under versions/9 (JEP 238 forbids versioning META-INF).
             putDeflatedEntry(out, "META-INF/services/demo.Spi", "demo.BaseImpl\n".toByteArray(), fixedTime)
-            putDeflatedEntry(out, "META-INF/versions/9/META-INF/services/demo.Spi", "demo.EvilImpl\n".toByteArray(), fixedTime)
-            putDeflatedEntry(out, "META-INF/versions/9/META-INF/proguard/evil.pro", "-dontshrink\n".toByteArray(), fixedTime)
+            putDeflatedEntry(
+                out,
+                "META-INF/versions/9/META-INF/services/demo.Spi",
+                "demo.EvilImpl\n".toByteArray(),
+                fixedTime,
+            )
+            putDeflatedEntry(
+                out,
+                "META-INF/versions/9/META-INF/proguard/evil.pro",
+                "-dontshrink\n".toByteArray(),
+                fixedTime,
+            )
 
             // Malformed version directory names alongside a legitimate versioned class.
             putDeflatedEntry(out, "META-INF/versions/abc/demo/Bad.class", "bad-abc".toByteArray(), fixedTime)
@@ -372,7 +382,11 @@ class MultiReleaseJarFlattenerTest {
             )
         assertEquals(
             MultiReleaseFlattenResult.NotApplicable,
-            MultiReleaseJarFlattener.prepareForProguard(mrFalse, tmp.root.resolve("mr-false-out.jar"), targetJavaVersion = 25),
+            MultiReleaseJarFlattener.prepareForProguard(
+                mrFalse,
+                tmp.root.resolve("mr-false-out.jar"),
+                targetJavaVersion = 25,
+            ),
         )
 
         val spiMrJar =
@@ -397,7 +411,10 @@ class MultiReleaseJarFlattenerTest {
                 .files
                 .single()
                 .readText()
-        assertTrue("Layer-only SPI must be recognized as shipped class:\n$rules", rules.contains("-if class demo.LayerSpi"))
+        assertTrue(
+            "Layer-only SPI must be recognized as shipped class:\n$rules",
+            rules.contains("-if class demo.LayerSpi"),
+        )
         assertTrue("Layer-only provider must be kept:\n$rules", rules.contains("-keep class demo.LayerSpiImpl"))
     }
 
@@ -438,14 +455,16 @@ class MultiReleaseJarFlattenerTest {
     ): Map<String, ByteArray> {
         val result = LinkedHashMap<String, ByteArray>()
         JarFile(jarFile, false, ZipFile.OPEN_READ, jarRuntimeVersion(targetJavaVersion)).use { jar ->
-            for (entry in jar.versionedStream().iterator().asSequence()) {
-                if (entry.isDirectory) continue
-                if (entry.name.startsWith("META-INF/versions/")) continue
-                if (entry.name.equals(JarFile.MANIFEST_NAME, ignoreCase = true)) continue
-                if (entry.name == "module-info.class" && entry.realName != entry.name) continue
-                if (entry.name == "OSGI-INF/MANIFEST.MF" && entry.realName != entry.name) continue
-                result[entry.name] = jar.getInputStream(entry).use { it.readBytes() }
-            }
+            jar
+                .versionedStream()
+                .iterator()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .filterNot { it.name.startsWith("META-INF/versions/") }
+                .filterNot { it.name.equals(JarFile.MANIFEST_NAME, ignoreCase = true) }
+                .filterNot { it.name == "module-info.class" && it.realName != it.name }
+                .filterNot { it.name == "OSGI-INF/MANIFEST.MF" && it.realName != it.name }
+                .forEach { entry -> result[entry.name] = jar.getInputStream(entry).use { it.readBytes() } }
         }
         return result
     }
@@ -453,11 +472,11 @@ class MultiReleaseJarFlattenerTest {
     private fun readJarEntries(jarFile: File): Map<String, ByteArray> {
         val result = LinkedHashMap<String, ByteArray>()
         ZipFile(jarFile).use { zip ->
-            for (entry in zip.entries().asSequence()) {
-                if (entry.isDirectory) continue
-                if (entry.name.equals(JarFile.MANIFEST_NAME, ignoreCase = true)) continue
-                result[entry.name] = zip.getInputStream(entry).use { it.readBytes() }
-            }
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory || it.name.equals(JarFile.MANIFEST_NAME, ignoreCase = true) }
+                .forEach { entry -> result[entry.name] = zip.getInputStream(entry).use { it.readBytes() } }
         }
         return result
     }
