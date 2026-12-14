@@ -76,6 +76,27 @@ class WindowsAppImageSignerTest {
     }
 
     @Test
+    fun `a read-only launcher still has its signature removed, an unsigned one is not touched`() {
+        val image = pe(plus = true, securitySize = 0)
+        val signed =
+            tmp.newFile("signed-ro.exe").apply {
+                writeBytes(image + ByteArray(0x20))
+                writeSecurityDirectory(this, plus = true, offset = image.size, size = 0x20)
+                setWritable(false)
+            }
+        val unsigned = tmp.newFile("unsigned-ro.exe").apply {
+            writeBytes(image)
+            setWritable(false)
+        }
+
+        assertTrue(PeSignature.removeSignature(signed))
+        assertFalse(PeSignature.removeSignature(unsigned))
+
+        assertTrue(PeSignature.isUnsignedPe(signed))
+        assertFalse(unsigned.canWrite())
+    }
+
+    @Test
     fun `removing a signature leaves unsigned and non-PE files untouched`() {
         val unsigned = pe(plus = false, securitySize = 0)
         val unsignedFile = tmp.newFile("unsigned.exe").apply { writeBytes(unsigned) }

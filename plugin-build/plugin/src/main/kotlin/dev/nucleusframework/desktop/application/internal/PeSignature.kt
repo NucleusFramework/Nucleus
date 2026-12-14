@@ -49,10 +49,12 @@ internal object PeSignature {
      * what follows, so the copied directory then points into the middle of the image. Such a file
      * is neither signed nor signable — `signtool` and SignPath refuse it as malformed.
      */
-    fun removeSignature(file: File): Boolean =
-        RandomAccessFile(file, "rw").use { raf ->
-            val directory = raf.securityDirectory() ?: return@use false
-            if (directory.size == 0L) return@use false
+    fun removeSignature(file: File): Boolean {
+        // Read-only first: an unsigned file is never opened for writing, so its attributes do not matter.
+        val directory = RandomAccessFile(file, "r").use { it.securityDirectory() }
+        if (directory == null || directory.size == 0L) return false
+        check(file.canWrite() || file.setWritable(true)) { "Cannot make ${file.name} writable to remove its signature" }
+        return RandomAccessFile(file, "rw").use { raf ->
             raf.seek(directory.entryOffset)
             raf.write(ByteArray(DATA_DIRECTORY_SIZE))
             // The PE checksum covers the certificate table; 0 means "not computed", which the loader
@@ -64,6 +66,7 @@ internal object PeSignature {
             }
             true
         }
+    }
 
     /** Where a PE image's security data directory entry lives, and what it points at. */
     private class SecurityDirectory(

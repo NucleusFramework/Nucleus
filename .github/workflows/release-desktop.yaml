@@ -47,7 +47,8 @@ jobs:
     name: Build (${{ matrix.os }} / ${{ matrix.arch }} / ${{ matrix.native && 'native' || 'jvm' }})
     needs: [validate-release-ref, build-natives]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    # Windows: two SignPath requests, each allowed an hour for a person to approve on release tags.
+    timeout-minutes: ${{ startsWith(matrix.os, 'windows') && 240 || 120 }}
     strategy:
       fail-fast: false
       matrix:
@@ -93,12 +94,13 @@ jobs:
       HAS_NOTARIZATION: ${{ secrets.MAC_NOTARIZATION_APPLE_ID != '' }}
       # SignPath Foundation signing (Windows). Read by the Lab build to turn its own signing off.
       NUCLEUS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      # is-dev is 'false' only for a classified release tag (a manual run from a branch leaves it empty).
       # Release tags are signed with the SignPath Foundation's real certificate once
       # SIGNPATH_RELEASE_SIGNING_POLICY_SLUG names its policy ("release-signing"); dev tags, and every
       # tag until then, with the test certificate of SIGNPATH_SIGNING_POLICY_SLUG.
-      SIGNPATH_POLICY: ${{ needs.validate-release-ref.outputs.is-dev != 'true' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG || vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+      SIGNPATH_POLICY: ${{ needs.validate-release-ref.outputs.is-dev == 'false' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG || vars.SIGNPATH_SIGNING_POLICY_SLUG }}
       # A release-signing request waits for a person to approve it in SignPath: give them an hour.
-      SIGNPATH_TIMEOUT: ${{ needs.validate-release-ref.outputs.is-dev != 'true' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG && '3600' || '600' }}
+      SIGNPATH_TIMEOUT: ${{ needs.validate-release-ref.outputs.is-dev == 'false' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG && '3600' || '600' }}
 
     steps:
       - name: Checkout Repo
