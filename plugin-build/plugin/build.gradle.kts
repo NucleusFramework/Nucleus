@@ -49,6 +49,8 @@ dependencies {
     implementation(libs.aws.url.connection.client)
 
     testImplementation(libs.junit)
+    // Tests applying the whole plugin through ProjectBuilder need the Kotlin Gradle plugin.
+    testImplementation(kotlin("gradle-plugin"))
     // Expose the sandbox shim classes to tests so NucleusSandboxLoader.resolveBundled can be
     // exercised directly (the shim ships only as an embedded JAR resource, not on the main
     // plugin classpath, so it must be added explicitly here).
