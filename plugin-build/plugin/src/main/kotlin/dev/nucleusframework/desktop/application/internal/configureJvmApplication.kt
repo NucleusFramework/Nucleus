@@ -366,6 +366,8 @@ private fun JvmApplicationContext.registerGenerateAppProperties() {
 
 @Suppress("LongMethod")
 private fun JvmApplicationContext.configurePackagingTasks(commonTasks: CommonJvmDesktopTasks) {
+    // Before any packaging task: their configuration actions look it up, and cannot register it.
+    registerMacWidgetsExtension()
     val runProguard =
         if (buildType.proguard.isEnabled.orNull == true) {
             tasks.register<AbstractProguardTask>(

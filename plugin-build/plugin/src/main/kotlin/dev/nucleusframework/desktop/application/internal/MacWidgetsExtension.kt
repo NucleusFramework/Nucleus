@@ -16,38 +16,47 @@ internal class MacWidgetsExtension(
 )
 
 /**
- * The widget extension of this build type, registered on first use (every macOS packaging path
- * asks), or `null` when no widget is declared.
+ * Registers the task assembling the widget extension of this build type, when widgets are declared.
+ * Called while the packaging tasks are registered, never from a task's configuration action:
+ * Gradle refuses to register a task there (#1081).
+ */
+internal fun JvmApplicationContext.registerMacWidgetsExtension() {
+    val widgets = app.nativeDistributions.macOS.widgets
+    if (widgets.definitions.isEmpty()) return
+    if (macWidgetsExtensionTaskName in project.tasks.names) return
+    tasks.register<AbstractPrepareMacWidgetsExtensionTask>(
+        taskNameAction = "prepare",
+        taskNameObject = "macWidgetsExtension",
+    ) {
+        description = "Assembles the WidgetKit extension of macOS { widgets { } }"
+        this.widgets.set(widgets)
+        appBundleId.set(macAppBundleId())
+        appVersion.set(packageVersionFor(TargetFormat.Dmg))
+        arch.set(
+            app.javaHomeProvider.map {
+                if (jdkArch(File(it)) == Arch.Arm64) "aarch64" else "x64"
+            },
+        )
+        useAppRuntimeFiles { (runtimeJars, _) -> this.runtimeJars.from(runtimeJars) }
+        appEntitlements.set(app.nativeDistributions.macOS.entitlementsFile)
+        outputDir.set(macWidgetsOutputDir())
+    }
+}
+
+/**
+ * The widget extension of this build type, registered by [registerMacWidgetsExtension], or `null`
+ * when no widget is declared.
  */
 internal fun JvmApplicationContext.macWidgetsExtension(): MacWidgetsExtension? {
-    val widgets = app.nativeDistributions.macOS.widgets
-    if (widgets.definitions.isEmpty()) return null
-    val outputDir = appTmpDir.get().dir("macos-widgets").asFile
-    val name = "prepare${buildType.classifier.uppercaseFirstChar()}MacWidgetsExtension"
-    val task =
-        if (name in project.tasks.names) {
-            project.tasks.named(name, AbstractPrepareMacWidgetsExtensionTask::class.java)
-        } else {
-            tasks.register<AbstractPrepareMacWidgetsExtensionTask>(
-                taskNameAction = "prepare",
-                taskNameObject = "macWidgetsExtension",
-            ) {
-                description = "Assembles the WidgetKit extension of macOS { widgets { } }"
-                this.widgets.set(widgets)
-                appBundleId.set(macAppBundleId())
-                appVersion.set(packageVersionFor(TargetFormat.Dmg))
-                arch.set(
-                    app.javaHomeProvider.map {
-                        if (jdkArch(File(it)) == Arch.Arm64) "aarch64" else "x64"
-                    },
-                )
-                useAppRuntimeFiles { (runtimeJars, _) -> this.runtimeJars.from(runtimeJars) }
-                appEntitlements.set(app.nativeDistributions.macOS.entitlementsFile)
-                this.outputDir.set(outputDir)
-            }
-        }
-    return MacWidgetsExtension(task, MacWidgetsPackaging.appExtension(outputDir))
+    if (app.nativeDistributions.macOS.widgets.definitions.isEmpty()) return null
+    val task = project.tasks.named(macWidgetsExtensionTaskName, AbstractPrepareMacWidgetsExtensionTask::class.java)
+    return MacWidgetsExtension(task, MacWidgetsPackaging.appExtension(macWidgetsOutputDir()))
 }
+
+private val JvmApplicationContext.macWidgetsExtensionTaskName
+    get() = "prepare${buildType.classifier.uppercaseFirstChar()}MacWidgetsExtension"
+
+private fun JvmApplicationContext.macWidgetsOutputDir() = appTmpDir.get().dir("macos-widgets").asFile
 
 /** The app's bundle id as the packaging tasks write it: `bundleID`, else the main class's package. */
 private fun JvmApplicationContext.macAppBundleId() =
