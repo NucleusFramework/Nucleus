@@ -286,11 +286,16 @@ class LinuxTrayTortureTest : LinuxTrayTestBase() {
                 { Item("x") {} },
                 null,
             )
-            awaitTrue("NewIcon for an icon-only change") { panel.signalsFrom(service, "NewIcon", iconOnly).isNotEmpty() }
+            awaitTrue("NewIcon for an icon-only change") {
+                panel.signalsFrom(service, "NewIcon", iconOnly).isNotEmpty()
+            }
             awaitTrue("NewToolTip for an icon-only change") {
                 panel.signalsFrom(service, "NewToolTip", iconOnly).isNotEmpty()
             }
-            assertTrue(panel.signalsFrom(service, "NewTitle", iconOnly).isEmpty(), "no NewTitle when the text is unchanged")
+            assertTrue(
+                panel.signalsFrom(service, "NewTitle", iconOnly).isEmpty(),
+                "no NewTitle when the text is unchanged",
+            )
         }
 
     @Test
