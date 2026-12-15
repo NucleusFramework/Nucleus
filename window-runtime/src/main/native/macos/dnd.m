@@ -787,6 +787,65 @@ static void drag_pump_cancel(CFRunLoopTimerRef timer) {
     CFRelease(timer);
 }
 
+// ── Outbound: drag image ───────────────────────────────────────────────────
+//
+// #1082: AppKit draws each NSDraggingItem's `contents` at its `draggingFrame`
+// (view coordinates), and moves it along with the pointer from the drag
+// event's location. So the frame must sit where the image should be *at the
+// mouse-down*: the pointer, minus the hotspot. A frame at (0, 0) is the view's
+// bottom-left corner, which is where the image used to fly in from.
+
+/* Premultiplied ARGB ints (`0xAARRGGBB`, row-major) -> an NSImage of
+ * width/scale x height/scale points backed by those device pixels, or nil. */
+static NSImage *drag_image_from_argb(JNIEnv *env, jintArray argb, jint width, jint height,
+                                     jfloat scale)
+{
+    if (!argb || width <= 0 || height <= 0) return nil;
+    if ((*env)->GetArrayLength(env, argb) < (jsize)width * (jsize)height) return nil;
+    size_t bytes = (size_t)width * (size_t)height * 4;
+    NSMutableData *data = [NSMutableData dataWithLength:bytes];
+    if (!data) return nil;
+    (*env)->GetIntArrayRegion(env, argb, 0, width * height, (jint *)data.mutableBytes);
+    if (nucleus_jni_clear_exception(env)) return nil;
+
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    // A little-endian 32-bit 0xAARRGGBB int is B, G, R, A in memory.
+    CGImageRef cg = (provider && space)
+        ? CGImageCreate((size_t)width, (size_t)height, 8, 32, (size_t)width * 4, space,
+                        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little,
+                        provider, NULL, false, kCGRenderingIntentDefault)
+        : NULL;
+    if (space) CGColorSpaceRelease(space);
+    if (provider) CGDataProviderRelease(provider);
+    if (!cg) return nil;
+    CGFloat s = scale > 0 ? (CGFloat)scale : 1.0;
+    NSImage *image = [[NSImage alloc] initWithCGImage:cg size:NSMakeSize(width / s, height / s)];
+    CGImageRelease(cg);
+    return image;
+}
+
+/* The drag event's location in [view]'s coordinates. The latched mouse-down
+ * may belong to another window (or none), so go through the screen. */
+static NSPoint drag_origin_in_view(NSView *view, NSEvent *event) {
+    NSPoint p = event.locationInWindow;
+    NSWindow *window = view.window;
+    if (event.window != window) {
+        NSRect r = NSMakeRect(p.x, p.y, 0, 0);
+        if (event.window) r = [event.window convertRectToScreen:r];
+        if (window) r = [window convertRectFromScreen:r];
+        p = r.origin;
+    }
+    return [view convertPoint:p fromView:nil];
+}
+
+/* A [size]-point frame placing [hot] (points from the image's top-left) on
+ * [origin], in [view]'s coordinates, flipped or not. */
+static NSRect drag_frame_at(NSView *view, NSPoint origin, NSSize size, NSPoint hot) {
+    CGFloat y = view.isFlipped ? origin.y - hot.y : origin.y - (size.height - hot.y);
+    return NSMakeRect(origin.x - hot.x, y, size.width, size.height);
+}
+
 // ── JNI exports ────────────────────────────────────────────────────────────
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
@@ -848,19 +907,23 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeRevoke(
 }
 
 /*
- * nativeStartDrag(nsView, files, text, allowedEffects, pump): synchronously runs
- * an outbound drag session. Returns the negotiated drop effect or 0 if
- * cancelled.
+ * nativeStartDrag(nsView, files, text, allowedEffects, iconArgb, iconWidth,
+ * iconHeight, iconScale, iconHotX, iconHotY, pump): synchronously runs an
+ * outbound drag session. Returns the negotiated drop effect or 0 if cancelled.
  *
  * Must be called on the macOS main thread (= Tao event-loop thread). Pumps
  * AppKit events while the drag is in flight so the call appears blocking from
  * Kotlin's perspective — matches the Win32 `DoDragDrop` contract — and ticks
  * `pump` off a run-loop timer so the host keeps drawing (see NucleusDragPump).
+ *
+ * `iconArgb` is the Compose drag decoration (premultiplied ARGB device pixels);
+ * NULL falls back to the files' Finder icons. See "Outbound: drag image".
  */
 JNIEXPORT jint JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag(
     JNIEnv *env, jclass cls, jlong nsView, jobjectArray files, jstring text, jint allowedEffects,
-    jobject pump)
+    jintArray iconArgb, jint iconWidth, jint iconHeight, jfloat iconScale, jint iconHotX,
+    jint iconHotY, jobject pump)
 {
     (void)cls;
     if (!nsView) return DROP_EFFECT_NONE;
@@ -868,6 +931,26 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag
     if (!view) return DROP_EFFECT_NONE;
 
     @autoreleasepool {
+        // beginDraggingSessionWithItems: needs an event of type LeftMouseDown
+        // or LeftMouseDragged. Prefer the latched mouseDown captured by the
+        // global monitor; fall back to NSApp.currentEvent if none seen yet.
+        NSEvent *event = nil;
+        if (sMouseDownLock) {
+            [sMouseDownLock lock];
+            event = sLastMouseDownEvent;
+            [sMouseDownLock unlock];
+        }
+        if (!event) event = [NSApp currentEvent];
+        if (!event) return DROP_EFFECT_NONE;
+
+        NSPoint origin = drag_origin_in_view(view, event);
+        CGFloat scale = iconScale > 0 ? (CGFloat)iconScale : 1.0;
+        NSImage *decoration = drag_image_from_argb(env, iconArgb, iconWidth, iconHeight, iconScale);
+        NSRect decorationFrame = decoration
+            ? drag_frame_at(view, origin, decoration.size,
+                            NSMakePoint(iconHotX / scale, iconHotY / scale))
+            : NSZeroRect;
+
         NSMutableArray<NSDraggingItem *> *items = [NSMutableArray array];
 
         // ── Files → one NSDraggingItem per URL ─────────────────────────────
@@ -882,13 +965,17 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag
                 NSURL *url = [NSURL fileURLWithPath:path];
                 if (!url) continue;
                 NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:url];
-                // Anchor the drag preview at the drag origin so AppKit
-                // can render a default file icon there.
-                NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:path];
-                if (icon) {
-                    [item setDraggingFrame:NSMakeRect(0, 0, icon.size.width, icon.size.height) contents:icon];
+                if (decoration) {
+                    // One decoration for the whole drag: the first item shows
+                    // it, the rest ride along invisibly under it.
+                    [item setDraggingFrame:decorationFrame contents:(items.count == 0 ? decoration : nil)];
                 } else {
-                    [item setDraggingFrame:NSMakeRect(0, 0, 32, 32) contents:nil];
+                    // No decoration: the file's Finder icon, centred on the pointer.
+                    NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:path];
+                    NSSize size = icon ? icon.size : NSMakeSize(32, 32);
+                    NSRect frame = drag_frame_at(view, origin, size,
+                                                 NSMakePoint(size.width / 2, size.height / 2));
+                    [item setDraggingFrame:frame contents:icon];
                 }
                 [items addObject:item];
             }
@@ -898,23 +985,17 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag
         NSString *str = ns_string(env, text);
         if (str.length > 0) {
             NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:str];
-            [item setDraggingFrame:NSMakeRect(0, 0, 200, 24) contents:nil];
+            if (decoration) {
+                [item setDraggingFrame:decorationFrame contents:(items.count == 0 ? decoration : nil)];
+            } else {
+                NSSize size = NSMakeSize(200, 24);
+                [item setDraggingFrame:drag_frame_at(view, origin, size, NSMakePoint(0, size.height / 2))
+                              contents:nil];
+            }
             [items addObject:item];
         }
 
         if (items.count == 0) return DROP_EFFECT_NONE;
-
-        // beginDraggingSessionWithItems: needs an event of type LeftMouseDown
-        // or LeftMouseDragged. Prefer the latched mouseDown captured by the
-        // global monitor; fall back to NSApp.currentEvent if none seen yet.
-        NSEvent *event = nil;
-        if (sMouseDownLock) {
-            [sMouseDownLock lock];
-            event = sLastMouseDownEvent;
-            [sMouseDownLock unlock];
-        }
-        if (!event) event = [NSApp currentEvent];
-        if (!event) return DROP_EFFECT_NONE;
 
         NucleusDraggingSource *source = [[NucleusDraggingSource alloc] init];
         source->_allowed = map_allowed(allowedEffects);

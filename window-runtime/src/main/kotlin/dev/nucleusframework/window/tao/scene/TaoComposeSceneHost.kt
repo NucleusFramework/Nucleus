@@ -613,11 +613,20 @@ internal class TaoComposeSceneHost(
                 // either the user-event channel (`RequestRedraw`) or the pending
                 // redraw list, so both survive the session and the latch un-wedges
                 // itself on the first tick after it.
+                val icon =
+                    dev.nucleusframework.window.tao.dnd.TaoSceneDnD
+                        .rasterizeDragDecoration(request, window.scaleFactor)
                 dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge.nativeStartDrag(
                     nsView = nsViewHandle,
                     files = files,
                     text = text,
                     allowedEffects = allowedEffects,
+                    iconArgb = icon?.argb,
+                    iconWidth = icon?.width ?: 0,
+                    iconHeight = icon?.height ?: 0,
+                    iconScale = icon?.scale ?: 1f,
+                    iconHotX = icon?.hotX ?: 0,
+                    iconHotY = icon?.hotY ?: 0,
                     pump = OutboundDragPump(),
                 )
             }

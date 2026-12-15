@@ -5,7 +5,12 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.scene.ComposeSceneDragAndDropNode
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import dev.nucleusframework.window.tao.TaoDragAndDropPayload
 import java.awt.Point
 import java.awt.dnd.DnDConstants
@@ -265,4 +270,80 @@ internal object TaoSceneDnD {
             else -> null
         }
     }
+
+    /** A rasterized drag decoration, in the shape the `nativeStartDrag` bridges take. */
+    class DragIcon(
+        /** Premultiplied ARGB (`0xAARRGGBB`) device pixels, row-major, [width] × [height]. */
+        val argb: IntArray,
+        val width: Int,
+        val height: Int,
+        /** Device pixels per logical pixel the icon was rendered at. */
+        val scale: Float,
+        /** The pointer's position inside the icon, in device pixels. */
+        val hotX: Int,
+        val hotY: Int,
+    )
+
+    /**
+     * Renders the request's drag decoration to premultiplied ARGB device
+     * pixels at [scale], so it stays crisp on HiDPI. `null` for an empty (or
+     * absurdly large) decoration, which leaves the platform's default image.
+     *
+     * Compose only ever hands a decoration to the manager — the source node
+     * draws it into whatever the platform provides — so this is where the
+     * hosts turn it into pixels (Linux and macOS; Windows still shows the
+     * platform default).
+     */
+    fun rasterizeDragDecoration(
+        request: TaoDragAndDropManager.OutboundRequest,
+        scale: Float,
+    ): DragIcon? {
+        val width = request.decorationSize.width.toInt()
+        val height = request.decorationSize.height.toInt()
+        if (width <= 0 || height <= 0 || width > MAX_DRAG_ICON_PX || height > MAX_DRAG_ICON_PX) return null
+        val density = scale.takeIf { it > 0f } ?: 1f
+        val bitmap = ImageBitmap(width, height)
+        CanvasDrawScope().draw(
+            Density(density),
+            LayoutDirection.Ltr,
+            Canvas(bitmap),
+            request.decorationSize,
+        ) { with(request) { drawDragDecoration() } }
+        val pixels = IntArray(width * height)
+        bitmap.readPixels(pixels)
+        // readPixels is straight (un-premultiplied) ARGB; cairo and CoreGraphics want premultiplied.
+        for (i in pixels.indices) {
+            val px = pixels[i]
+            val a = px ushr ALPHA_SHIFT
+            if (a == 0) {
+                pixels[i] = 0
+            } else if (a != CHANNEL_MAX) {
+                val r = ((px shr RED_SHIFT) and CHANNEL_MAX) * a / CHANNEL_MAX
+                val g = ((px shr GREEN_SHIFT) and CHANNEL_MAX) * a / CHANNEL_MAX
+                val b = (px and CHANNEL_MAX) * a / CHANNEL_MAX
+                pixels[i] = (a shl ALPHA_SHIFT) or (r shl RED_SHIFT) or (g shl GREEN_SHIFT) or b
+            }
+        }
+        return DragIcon(
+            argb = pixels,
+            width = width,
+            height = height,
+            scale = density,
+            hotX =
+                request.decorationHotspot.x
+                    .toInt()
+                    .coerceIn(0, width),
+            hotY =
+                request.decorationHotspot.y
+                    .toInt()
+                    .coerceIn(0, height),
+        )
+    }
+
+    /** A drag icon larger than this is not a decoration, it is a bug (or a fullscreen source). */
+    private const val MAX_DRAG_ICON_PX = 4096
+    private const val ALPHA_SHIFT = 24
+    private const val RED_SHIFT = 16
+    private const val GREEN_SHIFT = 8
+    private const val CHANNEL_MAX = 0xFF
 }

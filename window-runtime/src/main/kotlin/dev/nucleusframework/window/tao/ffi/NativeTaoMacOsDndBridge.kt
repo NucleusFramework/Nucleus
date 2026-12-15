@@ -113,16 +113,29 @@ internal object NativeTaoMacOsDndBridge {
      *
      * @param allowedEffects bitmask of [DROP_EFFECT_COPY] / [DROP_EFFECT_MOVE] /
      *   [DROP_EFFECT_LINK]
+     * @param iconArgb the drag image as premultiplied ARGB (`0xAARRGGBB`)
+     *   device pixels, row-major, `iconWidth × iconHeight`; `null` for the
+     *   platform default (the file's Finder icon, nothing for text).
+     *   [iconScale] is the device pixels per point it was rendered at,
+     *   [iconHotX] / [iconHotY] the pointer's position inside it in device
+     *   pixels. The image is anchored there, at the drag's mouse-down point.
      * @param pump invoked repeatedly during the drag so the suppressed Tao tick
      *   can still drain and render; see [DragPump]. `null` disables it.
      * @return one of [DROP_EFFECT_NONE]/[DROP_EFFECT_COPY]/[DROP_EFFECT_MOVE]/[DROP_EFFECT_LINK]
      */
+    @Suppress("LongParameterList")
     @JvmStatic
     external fun nativeStartDrag(
         nsView: Long,
         files: Array<String>?,
         text: String?,
         allowedEffects: Int,
+        iconArgb: IntArray?,
+        iconWidth: Int,
+        iconHeight: Int,
+        iconScale: Float,
+        iconHotX: Int,
+        iconHotY: Int,
         pump: DragPump?,
     ): Int
 

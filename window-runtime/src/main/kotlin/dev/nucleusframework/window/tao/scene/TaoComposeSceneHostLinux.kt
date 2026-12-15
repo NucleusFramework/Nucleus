@@ -1007,7 +1007,9 @@ internal class TaoComposeSceneHostLinux(
                 // no tao event, so the `REDRAW_REQUESTED` matching a latched
                 // `redrawPending` still sits in tao's draw channel when the drag
                 // ends and the latch un-wedges itself on delivery.
-                val icon = rasterizeDragDecoration(request)
+                val icon =
+                    dev.nucleusframework.window.tao.dnd.TaoSceneDnD
+                        .rasterizeDragDecoration(request, window.scaleFactor)
                 dev.nucleusframework.window.tao.ffi.NativeTaoLinuxDndBridge.nativeStartDrag(
                     handle = window.handle,
                     files = files,
@@ -1062,76 +1064,6 @@ internal class TaoComposeSceneHostLinux(
                     .Paint(),
         )
         return region
-    }
-
-    /** A rasterized drag decoration, in the shape `nativeStartDrag` takes. */
-    private class DragIcon(
-        val argb: IntArray,
-        val width: Int,
-        val height: Int,
-        val scale: Float,
-        val hotX: Int,
-        val hotY: Int,
-    )
-
-    /**
-     * Renders the request's drag decoration to premultiplied ARGB device
-     * pixels for GTK's drag icon, at this window's scale so it stays crisp on
-     * HiDPI. `null` for an empty decoration, which leaves GTK's default icon.
-     *
-     * Compose only ever hands a decoration to the manager — the source node
-     * draws it into whatever the platform provides — so this is where the
-     * Linux host turns it into pixels; the other two hosts still show their
-     * platform default.
-     */
-    private fun rasterizeDragDecoration(
-        request: dev.nucleusframework.window.tao.dnd.TaoDragAndDropManager.OutboundRequest,
-    ): DragIcon? {
-        val width = request.decorationSize.width.toInt()
-        val height = request.decorationSize.height.toInt()
-        if (width <= 0 || height <= 0 || width > MAX_DRAG_ICON_PX || height > MAX_DRAG_ICON_PX) return null
-        val scale = window.scaleFactor.takeIf { it > 0f } ?: 1f
-        val bitmap =
-            androidx.compose.ui.graphics
-                .ImageBitmap(width, height)
-        androidx.compose.ui.graphics.drawscope
-            .CanvasDrawScope()
-            .draw(
-                Density(scale),
-                androidx.compose.ui.unit.LayoutDirection.Ltr,
-                androidx.compose.ui.graphics
-                    .Canvas(bitmap),
-                request.decorationSize,
-            ) { with(request) { drawDragDecoration() } }
-        val pixels = IntArray(width * height)
-        bitmap.readPixels(pixels)
-        // readPixels is straight (un-premultiplied) ARGB; cairo wants premultiplied.
-        for (i in pixels.indices) {
-            val px = pixels[i]
-            val a = px ushr ALPHA_SHIFT
-            if (a == 0) {
-                pixels[i] = 0
-            } else if (a != CHANNEL_MAX) {
-                val r = ((px shr RED_SHIFT) and CHANNEL_MAX) * a / CHANNEL_MAX
-                val g = ((px shr GREEN_SHIFT) and CHANNEL_MAX) * a / CHANNEL_MAX
-                val b = (px and CHANNEL_MAX) * a / CHANNEL_MAX
-                pixels[i] = (a shl ALPHA_SHIFT) or (r shl RED_SHIFT) or (g shl GREEN_SHIFT) or b
-            }
-        }
-        return DragIcon(
-            argb = pixels,
-            width = width,
-            height = height,
-            scale = scale,
-            hotX =
-                request.decorationHotspot.x
-                    .toInt()
-                    .coerceIn(0, width),
-            hotY =
-                request.decorationHotspot.y
-                    .toInt()
-                    .coerceIn(0, height),
-        )
     }
 
     /**
@@ -3884,13 +3816,6 @@ internal class TaoComposeSceneHostLinux(
          * iterate while a drop closes a window.
          */
         val liveHosts = java.util.concurrent.CopyOnWriteArrayList<TaoComposeSceneHostLinux>()
-
-        /** A drag icon larger than this is not a decoration, it is a bug (or a fullscreen source). */
-        const val MAX_DRAG_ICON_PX = 4096
-        const val ALPHA_SHIFT = 24
-        const val RED_SHIFT = 16
-        const val GREEN_SHIFT = 8
-        const val CHANNEL_MAX = 0xFF
 
         /** Keep swap-interval 0 briefly after the last pixel of resize motion. */
         private const val RESIZE_BURST_HOLD_NS = 100_000_000L // 100 ms
