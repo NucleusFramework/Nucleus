@@ -230,6 +230,14 @@ impl<T> EventLoop<T> {
       mem::drop(callback);
 
       AppState::set_callback(weak_cb, Rc::clone(&self.window_target));
+      // PATCH(nucleus) #1085: an `NSApplication` already running (AWT's
+      // `NSApplicationAWT`, started on the main thread when a JVM launched
+      // without `-XstartOnFirstThread` touched AWT first) sent
+      // `applicationDidFinishLaunching:` long ago, to its own delegate, and
+      // never sends it again: launch here, then run nested inside its loop.
+      if app.isRunning() {
+        AppState::launched(&self.delegate);
+      }
       app.run();
 
       if let Some(panic) = self.panic_info.take() {
