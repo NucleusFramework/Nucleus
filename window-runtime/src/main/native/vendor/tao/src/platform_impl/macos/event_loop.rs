@@ -16,7 +16,10 @@ use std::{
 
 use crossbeam_channel::{self as channel, Receiver, Sender};
 use objc2::{msg_send, rc::Retained, runtime::ProtocolObject, ClassType};
-use objc2_app_kit::{NSApp, NSApplication, NSEventModifierFlags, NSEventSubtype, NSEventType};
+use objc2_app_kit::{
+  NSApp, NSApplication, NSApplicationDelegate, NSEventModifierFlags, NSEventSubtype, NSEventType,
+};
+use objc2_foundation::NSObjectProtocol;
 use objc2_foundation::{MainThreadMarker, NSAutoreleasePool, NSInteger, NSPoint, NSTimeInterval};
 
 use crate::{
@@ -142,6 +145,10 @@ impl<T: 'static> EventLoopWindowTarget<T> {
 pub struct EventLoop<T: 'static> {
   pub(crate) delegate: Retained<AppDelegate>,
 
+  /// PATCH(nucleus) #1085: the delegate of an application Tao did not create
+  /// (AWT's), given back when a run inside that application ends.
+  host_delegate: Option<Retained<ProtocolObject<dyn NSApplicationDelegate>>>,
+
   window_target: Rc<RootWindowTarget<T>>,
   panic_info: Rc<PanicInfo>,
 
@@ -162,7 +169,7 @@ impl<T> EventLoop<T> {
     let panic_info: Rc<PanicInfo> = Default::default();
     setup_control_flow_observers(Rc::downgrade(&panic_info));
 
-    let delegate = unsafe {
+    let (delegate, host_delegate) = unsafe {
       let mtm =
         MainThreadMarker::new().expect("on macOS, `EventLoop` must be created on the main thread!");
 
@@ -172,14 +179,20 @@ impl<T> EventLoop<T> {
       // be marked as main.
       let app: Retained<NSApplication> = msg_send![TaoApp::class(), sharedApplication];
 
+      let host_delegate = if app.isKindOfClass(TaoApp::class()) {
+        None
+      } else {
+        app.delegate()
+      };
       let delegate = AppDelegate::new(mtm);
       let _pool = NSAutoreleasePool::new();
       app.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
-      delegate
+      (delegate, host_delegate)
     };
 
     EventLoop {
       delegate,
+      host_delegate,
       window_target: Rc::new(RootWindowTarget {
         p: Default::default(),
         _marker: PhantomData,
@@ -230,7 +243,26 @@ impl<T> EventLoop<T> {
       mem::drop(callback);
 
       AppState::set_callback(weak_cb, Rc::clone(&self.window_target));
+      // PATCH(nucleus) #1085: an `NSApplication` already running (AWT's
+      // `NSApplicationAWT`, started on the main thread when a JVM launched
+      // without `-XstartOnFirstThread` touched AWT first) sent
+      // `applicationDidFinishLaunching:` long ago, to its own delegate, and
+      // never sends it again: launch here, then run nested inside its loop.
+      // That application is no `TaoApp`: give it TaoApp's overrides first.
+      let adopted = app.isRunning();
+      if adopted {
+        super::app::adopt_running_app(&app);
+        AppState::launched(&self.delegate);
+      }
       app.run();
+      if adopted {
+        // The host keeps running: give it back its own event and quit
+        // handling and its delegate, and park the polling timer, which would
+        // otherwise keep firing on its run loop with no Tao loop to serve.
+        super::app::release_running_app();
+        AppState::park_waker();
+        app.setDelegate(self.host_delegate.as_deref());
+      }
 
       if let Some(panic) = self.panic_info.take() {
         drop(self._callback.take());

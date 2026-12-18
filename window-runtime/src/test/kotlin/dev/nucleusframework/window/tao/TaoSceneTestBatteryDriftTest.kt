@@ -190,6 +190,8 @@ class TaoSceneTestBatteryDriftTest {
                 "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); freezes the real event loop",
             TaoMainThreadBindingSmokeTest::class.java to
                 "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); runs the real event loop (#829)",
+            TaoAwtFirstLaunchE2ETest::class.java to
+                "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); spawns a child JVM that starts AWT first (#1085)",
             TaoHandleGetterDeadlockE2ETest::class.java to
                 "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); polls window getters off the main thread in a child JVM",
             dev.nucleusframework.window.tao.scene.WaylandBufferScaleTest::class.java to
