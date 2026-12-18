@@ -68,6 +68,29 @@ class TaoAwtFirstLaunchE2ETest {
             "terminate: quit without asking the window to close\n$out",
         )
         assertTrue(out.contains(AwtFirstLaunchProbeMain.LOOP_EXITED_MARKER), "the Tao loop never returned\n$out")
+        if (!startOnFirstThread) {
+            // AWT's application outlives the Tao run: Tao must hand it back idle and with its
+            // own delegate, not leave its polling timer spinning on AWT's run loop.
+            val cpu =
+                Regex(Regex.escape(AwtFirstLaunchProbeMain.HOST_CPU_MARKER) + """(\d+)""")
+                    .find(out)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toLong()
+            assertTrue(
+                cpu != null && cpu < MAX_IDLE_CPU_PERCENT,
+                "the host kept burning CPU after the Tao run: $cpu%\n$out",
+            )
+            val delegate =
+                Regex(Regex.escape(AwtFirstLaunchProbeMain.HOST_DELEGATE_MARKER) + """(\S+)""")
+                    .find(out)
+                    ?.groupValues
+                    ?.get(1)
+            assertTrue(
+                delegate != null && delegate != "nil" && !delegate.startsWith("Tao"),
+                "NSApp did not get its own delegate back after the run: $delegate\n$out",
+            )
+        }
         assertEquals(0, proc.exitValue(), "probe exited abnormally\n$out")
     }
 
@@ -76,5 +99,6 @@ class TaoAwtFirstLaunchE2ETest {
         const val PROBE_TIMEOUT_SECONDS = 60L
         const val PUMP_JOIN_MS = 5_000L
         const val MAX_REPORT_CHARS = 4_000
+        const val MAX_IDLE_CPU_PERCENT = 30L
     }
 }
