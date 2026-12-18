@@ -2,7 +2,15 @@
 // Copyright 2021-2023 Tauri Programme within The Commons Conservancy
 // SPDX-License-Identifier: Apache-2.0
 
-use std::{collections::VecDeque, ffi::CStr, mem, sync::OnceLock};
+use std::{
+  collections::VecDeque,
+  ffi::CStr,
+  mem,
+  sync::{
+    atomic::{AtomicBool, Ordering},
+    OnceLock,
+  },
+};
 
 use objc2::{
   define_class, ffi,
@@ -84,14 +92,17 @@ unsafe fn pre_send_event(app: &NSApplication, event: &NSEvent) -> bool {
 // `sendEvent:` and `terminate:` miss TaoApp's overrides: Cmd key-ups, tablet
 // proximity, device events, and the cancelable quit. `adopt_running_app` puts
 // the same overrides on that application's class, each calling the class's
-// original implementation where TaoApp calls `super`.
+// original implementation where TaoApp calls `super`. The overrides stay on the
+// class for the process (AWT keeps its application), but only act while a Tao
+// loop runs in it ([ADOPTED_ACTIVE]); otherwise they are the class's own.
+static ADOPTED_ACTIVE: AtomicBool = AtomicBool::new(false);
 static ADOPTED_SEND_EVENT: OnceLock<Imp> = OnceLock::new();
 static ADOPTED_TERMINATE: OnceLock<Imp> = OnceLock::new();
 
 type ObjectMethod = unsafe extern "C-unwind" fn(&NSApplication, Sel, Option<&AnyObject>);
 
 unsafe extern "C-unwind" fn adopted_send_event(this: &NSApplication, cmd: Sel, event: &NSEvent) {
-  if pre_send_event(this, event) {
+  if !ADOPTED_ACTIVE.load(Ordering::Acquire) || pre_send_event(this, event) {
     if let Some(original) = ADOPTED_SEND_EVENT.get() {
       let original: unsafe extern "C-unwind" fn(&NSApplication, Sel, &NSEvent) =
         mem::transmute(*original);
@@ -105,7 +116,7 @@ unsafe extern "C-unwind" fn adopted_terminate(
   cmd: Sel,
   sender: Option<&AnyObject>,
 ) {
-  if nucleus_tao_post_quit_requested() {
+  if ADOPTED_ACTIVE.load(Ordering::Acquire) && nucleus_tao_post_quit_requested() {
     return;
   }
   if let Some(original) = ADOPTED_TERMINATE.get() {
@@ -142,11 +153,12 @@ unsafe fn override_method(
 }
 
 /// Gives an `NSApplication` Tao did not create TaoApp's event and quit
-/// handling. No-op for a `TaoApp`.
+/// handling until [release_running_app]. No-op for a `TaoApp`.
 pub(super) fn adopt_running_app(app: &NSApplication) {
   if app.isKindOfClass(TaoApp::class()) {
     return;
   }
+  ADOPTED_ACTIVE.store(true, Ordering::Release);
   let class = app.class();
   unsafe {
     override_method(
@@ -239,4 +251,10 @@ unsafe fn maybe_dispatch_device_event(event: &NSEvent) {
     }
     _ => (),
   }
+}
+
+/// Hands an adopted application its own event and quit handling back once the
+/// Tao loop is over: the host keeps running, with no Tao loop to drain events.
+pub(super) fn release_running_app() {
+  ADOPTED_ACTIVE.store(false, Ordering::Release);
 }

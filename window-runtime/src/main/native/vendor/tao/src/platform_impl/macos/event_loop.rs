@@ -241,6 +241,7 @@ impl<T> EventLoop<T> {
         AppState::launched(&self.delegate);
       }
       app.run();
+      super::app::release_running_app();
 
       if let Some(panic) = self.panic_info.take() {
         drop(self._callback.take());
