@@ -9,7 +9,7 @@ use jni::sys::{jboolean, jdouble, jint, jlong, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 
 use crate::events::UserEvent;
-use crate::state::{clear_event_loop_proxy, send_user_event, JAVA_VM, WINDOWS};
+use crate::state::{clear_event_loop_proxy, send_user_event, window_for, JAVA_VM};
 
 #[no_mangle]
 pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeRunBlocking(
@@ -312,12 +312,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     #[cfg(target_os = "macos")]
     {
         use tao::platform::macos::WindowExtMacOS;
-        let guard = match WINDOWS.lock() {
-            Ok(g) => g,
-            Err(_) => return,
-        };
-        let Some(map) = guard.as_ref() else { return };
-        if let Some(window) = map.get(&(handle as u64)) {
+        if let Some(window) = window_for(handle as u64) {
             let ns_window = window.ns_window() as i64;
             unsafe { crate::platform::macos::ffi::nucleus_tao_start_window_drag(ns_window) };
         }
@@ -326,12 +321,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
 
     #[cfg(not(target_os = "macos"))]
     {
-        let guard = match WINDOWS.lock() {
-            Ok(g) => g,
-            Err(_) => return,
-        };
-        let Some(map) = guard.as_ref() else { return };
-        if let Some(window) = map.get(&(handle as u64)) {
+        if let Some(window) = window_for(handle as u64) {
             let _ = window.drag_window();
         }
     }
@@ -364,12 +354,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
         7 => ResizeDirection::SouthEast,
         _ => return,
     };
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return,
-    };
-    let Some(map) = guard.as_ref() else { return };
-    if let Some(window) = map.get(&(handle as u64)) {
+    if let Some(window) = window_for(handle as u64) {
         let _ = window.drag_resize_window(dir);
     }
 }
@@ -380,14 +365,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     _class: JClass,
     handle: jlong,
 ) -> jboolean {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return JNI_FALSE,
-    };
-    let Some(map) = guard.as_ref() else {
-        return JNI_FALSE;
-    };
-    if let Some(window) = map.get(&(handle as u64)) {
+    if let Some(window) = window_for(handle as u64) {
         if window.is_maximized() {
             JNI_TRUE
         } else {
@@ -404,14 +382,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     _class: JClass,
     handle: jlong,
 ) -> jboolean {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return JNI_FALSE,
-    };
-    let Some(map) = guard.as_ref() else {
-        return JNI_FALSE;
-    };
-    if let Some(window) = map.get(&(handle as u64)) {
+    if let Some(window) = window_for(handle as u64) {
         if window.is_tiled() {
             JNI_TRUE
         } else {
@@ -632,14 +603,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     _class: JClass,
     handle: jlong,
 ) -> jboolean {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return JNI_FALSE,
-    };
-    let Some(map) = guard.as_ref() else {
-        return JNI_FALSE;
-    };
-    if let Some(w) = map.get(&(handle as u64)) {
+    if let Some(w) = window_for(handle as u64) {
         if w.fullscreen().is_some() {
             JNI_TRUE
         } else {
@@ -671,14 +635,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     _class: JClass,
     handle: jlong,
 ) -> jint {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return 1000,
-    };
-    let Some(map) = guard.as_ref() else {
-        return 1000;
-    };
-    let Some(window) = map.get(&(handle as u64)) else {
+    let Some(window) = window_for(handle as u64) else {
         return 1000;
     };
     (window.scale_factor() * 1000.0) as jint

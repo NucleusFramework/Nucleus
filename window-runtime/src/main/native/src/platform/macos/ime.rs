@@ -17,13 +17,10 @@ use crate::platform::macos::ffi::{
     nucleus_tao_query_text_input_client, nucleus_tao_set_ime_document,
     nucleus_tao_set_ime_local_rect,
 };
-use crate::state::WINDOWS;
+use crate::state::window_for;
 
 fn ns_view_for_handle(handle: jlong) -> Option<i64> {
-    let guard = WINDOWS.lock().ok()?;
-    let map = guard.as_ref()?;
-    let window = map.get(&(handle as u64))?;
-    Some(window.ns_view() as i64)
+    Some(window_for(handle as u64)?.ns_view() as i64)
 }
 
 /// Opens a text-input session on [handle]'s view and returns its token, to be
@@ -73,12 +70,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     w_px: jint,
     h_px: jint,
 ) {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return,
-    };
-    let Some(map) = guard.as_ref() else { return };
-    if let Some(window) = map.get(&(handle as u64)) {
+    if let Some(window) = window_for(handle as u64) {
         let scale = window.scale_factor();
         // Convert physical pixels → logical points (NSView coordinate system).
         let lx = x_px as f64 / scale;
