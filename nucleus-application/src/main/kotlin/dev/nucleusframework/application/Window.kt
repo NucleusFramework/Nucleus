@@ -48,6 +48,9 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  * [undecorated] keeps its Compose meaning: a fully borderless window, with no
  * decorations from either side.
  *
+ * [maximizable] is whether the user can maximize the window; `false` disables the
+ * platform's maximize control.
+ *
  * Inside [content], `nucleusWindow` is a portable [NucleusWindow] handle.
  *
  * The name is Compose's on purpose. A file importing both
@@ -67,6 +70,7 @@ public fun NucleusApplicationScope.Window(
     undecorated: Boolean = false,
     transparent: Boolean = false,
     resizable: Boolean = true,
+    maximizable: Boolean = true,
     enabled: Boolean = true,
     focusable: Boolean = true,
     alwaysOnTop: Boolean = false,
@@ -85,7 +89,7 @@ public fun NucleusApplicationScope.Window(
                 icon = icon,
                 resizable = resizable,
                 minimizable = true,
-                maximizable = true,
+                maximizable = maximizable,
                 enabled = enabled,
                 focusable = focusable,
                 alwaysOnTop = alwaysOnTop,
@@ -108,12 +112,93 @@ public fun NucleusApplicationScope.Window(
     }
 }
 
+/** The signature before `maximizable`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with maximizable.", level = DeprecationLevel.HIDDEN)
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+@ComposableOpenTarget(-1)
+public fun NucleusApplicationScope.Window(
+    onCloseRequest: () -> Unit,
+    state: WindowState = rememberWindowState(),
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    this.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+        maximizable = true,
+    )
+}
+
 /**
  * Receiver-less [Window], resolving the application scope from
  * [LocalNucleusApplicationScope] — callable from anywhere in the composition,
  * like Compose Desktop's `Window`. Fails outside a `nucleusApplication { … }`
  * block, where no scope exists.
  */
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+@ComposableOpenTarget(-1)
+public fun Window(
+    onCloseRequest: () -> Unit,
+    state: WindowState = rememberWindowState(),
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    maximizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    LocalNucleusApplicationScope.current.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        maximizable = maximizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+    )
+}
+
+/** The signature before `maximizable`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with maximizable.", level = DeprecationLevel.HIDDEN)
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
 @ComposableOpenTarget(-1)
@@ -148,6 +233,7 @@ public fun Window(
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
+        maximizable = true,
     )
 }
 
@@ -168,6 +254,7 @@ public fun NucleusApplicationScope.Window(
     undecorated: Boolean = false,
     transparent: Boolean = false,
     resizable: Boolean = true,
+    maximizable: Boolean = true,
     enabled: Boolean = true,
     focusable: Boolean = true,
     alwaysOnTop: Boolean = false,
@@ -188,7 +275,7 @@ public fun NucleusApplicationScope.Window(
                 icon = icon,
                 resizable = resizable,
                 minimizable = true,
-                maximizable = true,
+                maximizable = maximizable,
                 enabled = enabled,
                 focusable = focusable,
                 alwaysOnTop = alwaysOnTop,
@@ -212,7 +299,96 @@ public fun NucleusApplicationScope.Window(
     }
 }
 
+/** The signature before `maximizable`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with maximizable.", level = DeprecationLevel.HIDDEN)
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun NucleusApplicationScope.Window(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    this.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minSize = minSize,
+        maxSize = maxSize,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+        maximizable = true,
+    )
+}
+
 /** Receiver-less v2 [Window], resolving the application scope from [LocalNucleusApplicationScope]. */
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun Window(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    maximizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    LocalNucleusApplicationScope.current.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        maximizable = maximizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minSize = minSize,
+        maxSize = maxSize,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+    )
+}
+
+/** The signature before `maximizable`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with maximizable.", level = DeprecationLevel.HIDDEN)
 @ExperimentalComposeUiApi
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -251,6 +427,7 @@ public fun Window(
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
+        maximizable = true,
     )
 }
 
