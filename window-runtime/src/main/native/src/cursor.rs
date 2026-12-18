@@ -14,7 +14,7 @@ use jni::JNIEnv;
 
 use tao::window::CursorIcon;
 
-use crate::state::WINDOWS;
+use crate::state::with_window;
 
 /// Mirrors `TaoCursorIcon` on the JVM side. Numeric codes only, so the JNI
 /// signature stays `(JI)V`. Covers what Compose Desktop's `PointerIcon`
@@ -54,18 +54,12 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     handle: jlong,
     code: jint,
 ) {
-    {
-        let guard = match WINDOWS.lock() {
-            Ok(g) => g,
-            Err(_) => return,
-        };
-        let Some(window) = guard.as_ref().and_then(|map| map.get(&(handle as u64))) else {
-            return;
-        };
-        window.set_cursor_icon(cursor_from_code(code));
+    // Both calls outside the `WINDOWS` lock on macOS ([with_window]): off the
+    // main thread they `dispatch_sync` to it, and a main thread waiting on that
+    // lock would never run the block.
+    if with_window(handle as u64, |window| window.set_cursor_icon(cursor_from_code(code))).is_none() {
+        return;
     }
-    // Outside the `WINDOWS` lock: off the main thread this `dispatch_sync`s to
-    // it, and a main thread waiting on that lock would never run the block.
     #[cfg(target_os = "macos")]
     unsafe {
         crate::platform::macos::ffi::nucleus_tao_set_cursor_icon(code);
