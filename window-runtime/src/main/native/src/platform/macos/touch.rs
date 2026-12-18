@@ -15,7 +15,7 @@ use tao::platform::macos::WindowExtMacOS;
 use crate::events::{dispatch_touch_input, CURSOR_FIXED_SCALE, POINTER_KIND_TOUCH};
 use crate::platform::macos::ffi::{nucleus_tao_attach_direct_touch, nucleus_tao_has_direct_touch};
 use crate::platform::macos::trackpad::handle_for_ns_window;
-use crate::state::WINDOWS;
+use crate::state::window_for;
 
 /// `TaoTouchEvent.FORCE_UNKNOWN`: AppKit reports no pressure for a finger.
 const FORCE_UNKNOWN: jint = -1;
@@ -50,8 +50,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTo
     _class: JClass,
     handle: jlong,
 ) {
-    let Ok(guard) = WINDOWS.lock() else { return };
-    let Some(window) = guard.as_ref().and_then(|map| map.get(&(handle as u64))) else {
+    let Some(window) = window_for(handle as u64) else {
         return;
     };
     unsafe { nucleus_tao_attach_direct_touch(window.ns_view() as i64) };
@@ -65,10 +64,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsTo
     _class: JClass,
     handle: jlong,
 ) -> jboolean {
-    let Ok(guard) = WINDOWS.lock() else {
-        return JNI_FALSE;
-    };
-    let Some(window) = guard.as_ref().and_then(|map| map.get(&(handle as u64))) else {
+    let Some(window) = window_for(handle as u64) else {
         return JNI_FALSE;
     };
     if unsafe { nucleus_tao_has_direct_touch(window.ns_view() as i64) } != 0 {

@@ -136,6 +136,42 @@ internal fun escapeArgForArgFile(arg: String): String {
     return "\"$escaped\""
 }
 
+/** How the training run ended, kept to explain a missing cache. */
+internal data class AotTrainingOutcome(
+    val exitCode: Int,
+    val timedOut: Boolean,
+    val outputTail: String,
+)
+
+/**
+ * Explains why no AOT cache was written. The usual cause is an application that never exits during
+ * training (#1089): the safety timeout then kills it, and a killed JVM dumps nothing. The training
+ * output is included so a crash can be read without `--info`.
+ */
+internal fun buildMissingAotCacheMessage(
+    aotCacheFile: File,
+    outcome: AotTrainingOutcome,
+    safetyTimeoutSeconds: Long,
+): String =
+    buildString {
+        append("AOT cache file was not created at ${aotCacheFile.absolutePath}.")
+        if (outcome.timedOut) {
+            append(
+                "\nThe application was still running after the ${safetyTimeoutSeconds}s safety timeout and was " +
+                    "killed: a killed JVM writes no cache. The training run must exit on its own: call " +
+                    "aotTraining() in the nucleusApplication { } block or, without nucleusApplication, " +
+                    "exit when AotRuntime.isTraining() is true. " +
+                    "See https://nucleusframework.dev/en/docs/performance/aot-cache/#write-a-training-run",
+            )
+        } else {
+            append("\nThe training run exited with code ${outcome.exitCode} without writing it.")
+        }
+        if (outcome.outputTail.isNotBlank()) {
+            append("\nLast training output:\n")
+            append(outcome.outputTail.trimEnd())
+        }
+    }
+
 /**
  * Builds candidate directories for AOT argument/log temp files.
  *
@@ -589,16 +625,19 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
             logger.lifecycle("[aotCache] Tuning: ${spec.tuningArgs.joinToString(" ")}")
         }
         logger.lifecycle("[aotCache] Training – waiting for the application to exit...")
-        try {
-            runAotCacheCreation(javaExe, appDir, aotCacheFile, spec)
-        } finally {
-            if (jspawnhelper != null) {
-                resandboxJspawnhelper(jspawnhelper)
+        val outcome =
+            try {
+                runAotCacheCreation(javaExe, appDir, aotCacheFile, spec)
+            } finally {
+                if (jspawnhelper != null) {
+                    resandboxJspawnhelper(jspawnhelper)
+                }
             }
-        }
 
         if (!aotCacheFile.exists()) {
-            throw GradleException("AOT cache file was not created at ${aotCacheFile.absolutePath}")
+            throw GradleException(
+                buildMissingAotCacheMessage(aotCacheFile, outcome, safetyTimeoutSeconds.get()),
+            )
         }
     }
 
@@ -607,7 +646,7 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
         appDir: File,
         aotCacheFile: File,
         spec: TrainingSpec,
-    ) {
+    ): AotTrainingOutcome {
         val javaArgs =
             buildAotJavaArgs(
                 classpath = spec.classpath,
@@ -670,7 +709,8 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
                 while (process.isAlive && System.currentTimeMillis() < deadline) {
                     Thread.sleep(TRAINING_POLL_INTERVAL_MS)
                 }
-                if (process.isAlive) {
+                val timedOut = process.isAlive
+                if (timedOut) {
                     logger.warn("[aotCache] App did not self-terminate within safety timeout, forcing kill")
                     process.destroyForcibly()
                 }
@@ -692,6 +732,7 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
                     }
                     hsErr.delete()
                 }
+                return AotTrainingOutcome(exitCode = exitCode, timedOut = timedOut, outputTail = output)
             } finally {
                 xvfbProcess?.destroyForcibly()
                 logFile.delete()
