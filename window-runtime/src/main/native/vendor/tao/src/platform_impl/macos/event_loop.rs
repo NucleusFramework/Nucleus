@@ -235,7 +235,9 @@ impl<T> EventLoop<T> {
       // without `-XstartOnFirstThread` touched AWT first) sent
       // `applicationDidFinishLaunching:` long ago, to its own delegate, and
       // never sends it again: launch here, then run nested inside its loop.
+      // That application is no `TaoApp`: give it TaoApp's overrides first.
       if app.isRunning() {
+        super::app::adopt_running_app(&app);
         AppState::launched(&self.delegate);
       }
       app.run();

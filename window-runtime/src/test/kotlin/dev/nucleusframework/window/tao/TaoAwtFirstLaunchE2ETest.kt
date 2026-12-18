@@ -11,12 +11,14 @@ import kotlin.test.assertTrue
 /**
  * Opt-in e2e for #1085 (set `NUCLEUS_TAO_SMOKE=1`): on macOS, launched without
  * `-XstartOnFirstThread`, an app that touches AWT before the Tao loop starts
- * must still launch and open a window.
+ * must still launch and open a window, and a system quit (`terminate:`, the
+ * Dock's Quit) must still reach that window as a close request.
  *
  * AWT then runs `NSApplicationAWT` on AppKit's main thread before Tao marshals
  * its loop there, so `applicationDidFinishLaunching:` has already been sent and
- * Tao's launch never fired. The probe ([AwtFirstLaunchProbeMain]) runs in a child
- * JVM because AWT's AppKit state is process-wide and set once.
+ * Tao's launch never fired; that application is no `TaoApp` either, so its
+ * `terminate:` skipped the cancelable quit. The probe ([AwtFirstLaunchProbeMain])
+ * runs in a child JVM because AWT's AppKit state is process-wide and set once.
  */
 class TaoAwtFirstLaunchE2ETest {
     /** No `-XstartOnFirstThread`: AWT runs `[NSApp run]` itself — the launch of the issue. */
@@ -60,6 +62,12 @@ class TaoAwtFirstLaunchE2ETest {
         val launches = Regex(Regex.escape(AwtFirstLaunchProbeMain.LAUNCHED_MARKER)).findAll(out).count()
         assertEquals(1, launches, "expected exactly one launch callback\n$out")
         assertTrue(out.contains(AwtFirstLaunchProbeMain.WINDOW_MARKER), "no window opened\n$out")
+        // A system quit (`terminate:`) must ask the window first, then end the loop normally.
+        assertTrue(
+            out.contains(AwtFirstLaunchProbeMain.CLOSE_REQUESTED_MARKER),
+            "terminate: quit without asking the window to close\n$out",
+        )
+        assertTrue(out.contains(AwtFirstLaunchProbeMain.LOOP_EXITED_MARKER), "the Tao loop never returned\n$out")
         assertEquals(0, proc.exitValue(), "probe exited abnormally\n$out")
     }
 
