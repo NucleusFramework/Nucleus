@@ -1120,6 +1120,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindows
 /* nativeSetCaptionButtonRects(J[I)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetCaptionButtonRects(JNIEnv *, jclass, jlong, jintArray);
 
+/* nativeSetCaptionColor(JIZ)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetCaptionColor(JNIEnv *, jclass, jlong, jint, jboolean);
+
 /* nativeSetFullscreen(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetFullscreen(JNIEnv *, jclass, jlong, jboolean);
 

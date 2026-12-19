@@ -1516,6 +1516,10 @@ public abstract interface class dev/nucleusframework/window/tao/TaoWindow$Trackp
 	public abstract fun onGesture (IIIII)V
 }
 
+public final class dev/nucleusframework/window/tao/TaoWindowCaptionColorKt {
+	public static final fun setCaptionColor-4WTKRHQ (Ldev/nucleusframework/window/tao/TaoWindow;J)V
+}
+
 public final class dev/nucleusframework/window/tao/TextureViewController {
 	public static final field $stable I
 	public static final field Companion Ldev/nucleusframework/window/tao/TextureViewController$Companion;

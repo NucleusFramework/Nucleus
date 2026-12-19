@@ -100,6 +100,14 @@ internal object NativeTaoWindowsDecoBridge {
         visible: Boolean,
     )
 
+    /** `DWMWA_CAPTION_COLOR` of a system-framed window (#841); [hasColor] false restores the system's. */
+    @JvmStatic
+    external fun nativeSetCaptionColor(
+        hwnd: Long,
+        argb: Int,
+        hasColor: Boolean,
+    )
+
     /**
      * Applies a system backdrop, where [style] is the
      * `DWM_SYSTEMBACKDROP_TYPE` wire value — see
