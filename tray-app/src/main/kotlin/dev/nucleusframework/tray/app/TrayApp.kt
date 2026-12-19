@@ -586,11 +586,19 @@ private fun TrayAppImplPanel(
     val contentHash = ComposableIconUtils.calculateContentHash(iconRenderProperties, iconContent) + isDark.hashCode()
     val pngIconPath =
         remember(contentHash) {
-            ComposableIconUtils.renderComposableToPngFile(iconRenderProperties, iconContent)
+            if (Platform.Current == Platform.MacOS) {
+                ComposableIconUtils.renderComposableToMacStatusItemFile(iconRenderProperties, iconContent)
+            } else {
+                ComposableIconUtils.renderComposableToPngFile(iconRenderProperties, iconContent)
+            }
         }
     val windowsIconPath =
         remember(contentHash) {
-            ComposableIconUtils.renderComposableToIcoFile(iconRenderProperties, iconContent)
+            if (Platform.Current == Platform.Windows) {
+                ComposableIconUtils.renderComposableToIcoFile(iconRenderProperties, iconContent)
+            } else {
+                pngIconPath
+            }
         }
     val menuHash = MenuContentHash.calculateMenuHash(menu)
 

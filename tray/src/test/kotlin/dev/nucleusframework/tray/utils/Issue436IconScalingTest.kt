@@ -68,7 +68,7 @@ class Issue436IconScalingTest {
     @Test
     fun `ico container writes one directory entry per frame`() {
         val png = MINIMAL_PNG
-        val ico = packPngFramesAsIco(listOf(16 to png, 32 to png, 64 to png))
+        val ico = packPngFramesAsIco(listOf(PngFrame(16, 16, png), PngFrame(32, 32, png), PngFrame(64, 64, png)))
         assertEquals(listOf(16, 32, 64), icoFrames(ico).map { it.size })
     }
 
