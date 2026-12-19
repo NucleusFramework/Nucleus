@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposableOpenTarget
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.UiComposable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.DpSize
@@ -33,7 +34,8 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  * - macOS: the standard AppKit title bar (title, traffic lights, toolbar
  *   behaviour, native drag and double-click), above the content.
  * - Windows: the Win32 caption and frame — native Snap Layouts, the Alt+Space
- *   system menu, DWM colours following the system.
+ *   system menu, DWM colours following the system (the accent colour on the
+ *   title bar when the user shows it there), unless [captionColor] is set.
  * - Linux: the window manager on X11, KWin's server-side decorations on Plasma
  *   (Wayland or X11), and GTK's own title bar where the compositor draws none
  *   (GNOME on Wayland).
@@ -47,6 +49,11 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  *
  * [undecorated] keeps its Compose meaning: a fully borderless window, with no
  * decorations from either side.
+ *
+ * [captionColor] replaces the system's title bar colour on Windows 11, with
+ * [Color.Unspecified] keeping the system's. Windows 10, macOS and Linux ignore it.
+ * The title text stays light or dark with the window background, so pick a
+ * caption colour that suits it.
  *
  * Inside [content], `nucleusWindow` is a portable [NucleusWindow] handle.
  *
@@ -72,6 +79,7 @@ public fun NucleusApplicationScope.Window(
     alwaysOnTop: Boolean = false,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
+    captionColor: Color = Color.Unspecified,
     content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
 ) {
     when (this) {
@@ -103,6 +111,7 @@ public fun NucleusApplicationScope.Window(
                 onPreviewKeyEvent = onPreviewKeyEvent,
                 onKeyEvent = onKeyEvent,
                 systemDecorations = true,
+                captionColor = captionColor,
                 content = content,
             )
     }
@@ -131,6 +140,7 @@ public fun Window(
     alwaysOnTop: Boolean = false,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
+    captionColor: Color = Color.Unspecified,
     content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
 ) {
     LocalNucleusApplicationScope.current.Window(
@@ -147,6 +157,7 @@ public fun Window(
         alwaysOnTop = alwaysOnTop,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
+        captionColor = captionColor,
         content = content,
     )
 }
@@ -175,6 +186,7 @@ public fun NucleusApplicationScope.Window(
     maxSize: DpSize = DpSize.Unspecified,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
+    captionColor: Color = Color.Unspecified,
     content: @Composable NucleusDecoratedWindowScope.() -> Unit,
 ) {
     when (this) {
@@ -207,6 +219,7 @@ public fun NucleusApplicationScope.Window(
                 onPreviewKeyEvent = onPreviewKeyEvent,
                 onKeyEvent = onKeyEvent,
                 systemDecorations = true,
+                captionColor = captionColor,
                 content = content,
             )
     }
@@ -232,6 +245,7 @@ public fun Window(
     maxSize: DpSize = DpSize.Unspecified,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
+    captionColor: Color = Color.Unspecified,
     content: @Composable NucleusDecoratedWindowScope.() -> Unit,
 ) {
     LocalNucleusApplicationScope.current.Window(
@@ -250,6 +264,175 @@ public fun Window(
         maxSize = maxSize,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
+        captionColor = captionColor,
+        content = content,
+    )
+}
+
+/** The signature before `captionColor`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with captionColor.", level = DeprecationLevel.HIDDEN)
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+@ComposableOpenTarget(-1)
+public fun NucleusApplicationScope.Window(
+    onCloseRequest: () -> Unit,
+    state: WindowState = rememberWindowState(),
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    this.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        captionColor = Color.Unspecified,
+        content = content,
+    )
+}
+
+/** The signature before `captionColor`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with captionColor.", level = DeprecationLevel.HIDDEN)
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+@ComposableOpenTarget(-1)
+public fun Window(
+    onCloseRequest: () -> Unit,
+    state: WindowState = rememberWindowState(),
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        captionColor = Color.Unspecified,
+        content = content,
+    )
+}
+
+/** The signature before `captionColor`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with captionColor.", level = DeprecationLevel.HIDDEN)
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun NucleusApplicationScope.Window(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    this.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minSize = minSize,
+        maxSize = maxSize,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        captionColor = Color.Unspecified,
+        content = content,
+    )
+}
+
+/** The signature before `captionColor`, kept for binaries compiled against it. */
+@Deprecated("Use the overload with captionColor.", level = DeprecationLevel.HIDDEN)
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun Window(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minSize = minSize,
+        maxSize = maxSize,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        captionColor = Color.Unspecified,
         content = content,
     )
 }

@@ -172,9 +172,15 @@ typedef struct {
      * work — no caption removal in WM_NCCALCSIZE, default WM_NCHITTEST (so
      * native Snap Layouts, drag and double-click), no NC-mouse re-posting, no
      * WS_SYSMENU strip, Alt+Space reaches the system menu, and DWM keeps its
-     * default caption and border colours. Fullscreen, the startup erase and
-     * the immersive dark mode stay. */
+     * default caption and border colours (the caption colour unless the app
+     * gave one, see captionColor). Fullscreen, the startup erase and the
+     * immersive dark mode stay. */
     BOOL    nativeFrame;
+    /* The app's caption (title bar) colour of a system-framed window
+     * (nativeSetCaptionColor). Kept here because applyCaptionColors reruns on
+     * every theme push, backdrop change and fullscreen exit. */
+    COLORREF captionColor;
+    BOOL    hasCaptionColor;
 } DecoState;
 
 /* Order inside DecoState.captionButtonRects. */
@@ -436,8 +442,11 @@ static void applyCaptionColors(HWND hwnd, DecoState *state) {
     } else if (state && state->nativeFrame) {
         /* System decorations: the caption, border and corners are the
          * system's own. Only the immersive dark mode (set elsewhere) tints
-         * them, like any native window. */
-        caption = (COLORREF)DWMWA_COLOR_DEFAULT;
+         * them, like any native window, and the caption colour the app asked
+         * for (never over a backdrop, which owns the caption). */
+        caption = (state->hasCaptionColor && !backdrop)
+            ? state->captionColor
+            : (COLORREF)DWMWA_COLOR_DEFAULT;
         border = (COLORREF)DWMWA_COLOR_DEFAULT;
         DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
         DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, &border, sizeof(border));
@@ -1484,6 +1493,33 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetBor
         } else {
             state->hasBorderColor = FALSE;
         }
+    }
+    applyCaptionColors(hwnd, state);
+}
+
+/**
+ * Caption (title bar) colour of a system-framed window (#841), through
+ * DWMWA_CAPTION_COLOR. [hasColor] false gives the caption back to the system.
+ * Windows 11 only: DWM rejects the attribute on Windows 10 and the call stays
+ * a no-op. The colour is stored and reapplied with every caption update.
+ */
+JNIEXPORT void JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoWindowsDecoBridge_nativeSetCaptionColor(
+    JNIEnv *env, jclass clazz, jlong hwndLong, jint argb, jboolean hasColor)
+{
+    (void)env; (void)clazz;
+    HWND hwnd = (HWND)(uintptr_t)hwndLong;
+    if (!hwnd) return;
+
+    DecoState *state = getState(hwnd);
+    if (!state) return;
+
+    state->hasCaptionColor = hasColor ? TRUE : FALSE;
+    if (hasColor) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >>  8) & 0xFF;
+        int b =  argb        & 0xFF;
+        state->captionColor = RGB(r, g, b);
     }
     applyCaptionColors(hwnd, state);
 }
