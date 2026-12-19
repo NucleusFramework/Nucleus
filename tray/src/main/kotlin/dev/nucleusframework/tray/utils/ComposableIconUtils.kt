@@ -230,6 +230,7 @@ public object ComposableIconUtils {
             bitmap?.close()
         }
     }
+
     private fun Image.encodeMacStatusItemIco(): ByteArray {
         val retinaHeight = MAC_STATUS_ITEM_HEIGHT * 2
         val retinaWidth = (retinaHeight * width / height).coerceAtLeast(2).let { it + it % 2 }
