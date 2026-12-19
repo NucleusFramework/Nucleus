@@ -8,6 +8,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -63,6 +64,7 @@ internal object TaoDecoratedWindowAdapter {
         onPreviewKeyEvent: (KeyEvent) -> Boolean,
         onKeyEvent: (KeyEvent) -> Boolean,
         systemDecorations: Boolean,
+        captionColor: Color = Color.Unspecified,
         content: @Composable NucleusDecoratedWindowScope.() -> Unit,
     ) {
         // Tao opens a fresh ComposeScene per window; CompositionLocals from
@@ -120,6 +122,7 @@ internal object TaoDecoratedWindowAdapter {
                 compositionLocalContext = outerLocals,
                 systemDecorations = systemDecorations,
             ) {
+                ApplyCaptionColor(captionColor)
                 bindNucleusContent(outerLocals, parentLayoutDirection, nativeContextMenu, content)
             }
         }
@@ -155,6 +158,7 @@ internal object TaoDecoratedWindowAdapter {
         onPreviewKeyEvent: (KeyEvent) -> Boolean,
         onKeyEvent: (KeyEvent) -> Boolean,
         systemDecorations: Boolean,
+        captionColor: Color = Color.Unspecified,
         content: @Composable NucleusDecoratedWindowScope.() -> Unit,
     ) {
         val outerLocals = currentCompositionLocalContext
@@ -188,6 +192,7 @@ internal object TaoDecoratedWindowAdapter {
                 compositionLocalContext = outerLocals,
                 systemDecorations = systemDecorations,
             ) {
+                ApplyCaptionColor(captionColor)
                 bindNucleusContent(outerLocals, parentLayoutDirection, nativeContextMenu, content)
             }
         }
