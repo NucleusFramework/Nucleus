@@ -530,6 +530,39 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     });
 }
 
+/// Windows: sets the big (`ICON_BIG`) window icon, the one the taskbar and
+/// Alt+Tab draw, from straight-alpha RGBA. Empty `pixels` clears. No-op
+/// elsewhere.
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetTaskbarIcon(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    width: jint,
+    height: jint,
+    pixels: jni::objects::JByteArray,
+) {
+    #[cfg(target_os = "windows")]
+    {
+        let buf = if pixels.is_null() || width <= 0 || height <= 0 {
+            Vec::new()
+        } else {
+            match env.convert_byte_array(&pixels) {
+                Ok(b) => b,
+                Err(_) => return,
+            }
+        };
+        send_user_event(UserEvent::SetTaskbarIcon {
+            handle: handle as u64,
+            width: width.max(0) as u32,
+            height: height.max(0) as u32,
+            pixels: buf,
+        });
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = (env, handle, width, height, pixels);
+}
+
 #[no_mangle]
 pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetInnerSize(
     _env: JNIEnv,

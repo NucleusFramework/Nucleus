@@ -205,6 +205,7 @@ public class TaoWindow internal constructor(
 
     @Volatile
     private var scaleFactorListener: ((Float) -> Unit)? = null
+    private val scaleFactorListeners = CopyOnWriteArrayList<(Float) -> Unit>()
 
     @Volatile
     private var closeRequestedListener: (() -> Unit)? = null
@@ -1122,13 +1123,28 @@ public class TaoWindow internal constructor(
         NativeTaoBridge.nativeSetMaxInnerSize(handle, w, h)
     }
 
-    /** [pixels] must be row-major premultiplied RGBA. Empty array clears. */
+    /**
+     * [pixels] must be row-major RGBA: straight alpha on Windows, premultiplied
+     * elsewhere. Empty array clears.
+     */
     public fun setIcon(
         width: Int,
         height: Int,
         pixels: ByteArray,
     ) {
         NativeTaoBridge.nativeSetWindowIcon(handle, width, height, pixels)
+    }
+
+    /**
+     * Windows only (the taskbar / Alt+Tab icon). [pixels] must be row-major straight-alpha RGBA.
+     * Empty array clears.
+     */
+    internal fun setTaskbarIcon(
+        width: Int,
+        height: Int,
+        pixels: ByteArray,
+    ) {
+        NativeTaoBridge.nativeSetTaskbarIcon(handle, width, height, pixels)
     }
 
     /** Logical pixels (matches [TaoApplication.openWindow]'s `width`/`height`). */
@@ -1438,6 +1454,19 @@ public class TaoWindow internal constructor(
 
     public fun onScaleFactorChanged(block: (scale: Float) -> Unit) {
         scaleFactorListener = block
+    }
+
+    /**
+     * Multi-cast counterpart of [onScaleFactorChanged], which keeps a single listener. Also
+     * fires once when the window is ready, with the scale it was created at.
+     */
+    internal fun addScaleFactorListener(block: (Float) -> Unit) {
+        scaleFactorListeners += block
+    }
+
+    /** Detaches a listener registered with [addScaleFactorListener]. */
+    internal fun removeScaleFactorListener(block: (Float) -> Unit) {
+        scaleFactorListeners -= block
     }
 
     public fun onCloseRequested(block: () -> Unit) {
@@ -1762,6 +1791,10 @@ public class TaoWindow internal constructor(
                 // native window map, whose lock a stalled loop may hold (#643).
                 TaoEventLoopWatchdog.registerWindow(handle)
                 readyListener?.invoke(a, b)
+                // The window is created asynchronously, so a scale read before
+                // this point can be the 1.0 fallback.
+                val readyScale = scaleFactor
+                scaleFactorListeners.forEach { it.invoke(readyScale) }
             }
             TaoEventCode.RESIZED -> {
                 // Win32 emits WM_SIZE/SIZE_MINIMIZED as 0x0. Keep resize
@@ -1778,7 +1811,10 @@ public class TaoWindow internal constructor(
                 pendingMove = false
                 movedListeners.forEach { it.invoke(a, b) }
             }
-            TaoEventCode.SCALE_FACTOR_CHANGED -> scaleFactorListener?.invoke(a / 1000f)
+            TaoEventCode.SCALE_FACTOR_CHANGED -> {
+                scaleFactorListener?.invoke(a / 1000f)
+                scaleFactorListeners.forEach { it.invoke(a / 1000f) }
+            }
             TaoEventCode.CLOSE_REQUESTED -> closeRequestedListener?.invoke()
             TaoEventCode.DESTROYED -> destroyed()
             TaoEventCode.REDRAW_REQUESTED -> {

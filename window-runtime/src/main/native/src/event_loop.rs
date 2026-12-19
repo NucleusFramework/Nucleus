@@ -869,6 +869,23 @@ pub(crate) fn run_event_loop_blocking() {
                         }
                     }
                 }
+                #[cfg(target_os = "windows")]
+                UserEvent::SetTaskbarIcon {
+                    handle,
+                    width,
+                    height,
+                    pixels,
+                } => {
+                    use tao::platform::windows::WindowExtWindows;
+                    if let Some(w) = window_for(handle) {
+                        if pixels.is_empty() || width == 0 || height == 0 {
+                            w.set_taskbar_icon(None);
+                        } else if let Ok(icon) = tao::window::Icon::from_rgba(pixels, width, height)
+                        {
+                            w.set_taskbar_icon(Some(icon));
+                        }
+                    }
+                }
                 UserEvent::SetInnerSize {
                     handle,
                     width,
