@@ -195,8 +195,10 @@ public class NativeTray {
             val light = change.lightIconContent ?: return
             val dark = change.darkIconContent ?: return
             try {
-                val lightPath = ComposableIconUtils.renderComposableToPngFile(change.iconRenderProperties, light)
-                val darkPath = ComposableIconUtils.renderComposableToPngFile(change.iconRenderProperties, dark)
+                val lightPath =
+                    ComposableIconUtils.renderComposableToMacStatusItemFile(change.iconRenderProperties, light)
+                val darkPath =
+                    ComposableIconUtils.renderComposableToMacStatusItemFile(change.iconRenderProperties, dark)
                 synchronized(
                     lock,
                 ) { if (!disposed) MacTrayInitializer.setAppearanceIcons(instanceId, lightPath, darkPath) }
@@ -294,7 +296,12 @@ public class NativeTray {
         var attempt = 0
         while (attempt < maxAttempts) {
             try {
-                val pngIconPath = ComposableIconUtils.renderComposableToPngFile(iconRenderProperties, iconContent)
+                val pngIconPath =
+                    if (os == MacOS) {
+                        ComposableIconUtils.renderComposableToMacStatusItemFile(iconRenderProperties, iconContent)
+                    } else {
+                        ComposableIconUtils.renderComposableToPngFile(iconRenderProperties, iconContent)
+                    }
                 val windowsIconPath =
                     if (os == Windows) {
                         ComposableIconUtils.renderComposableToIcoFile(iconRenderProperties, iconContent)
