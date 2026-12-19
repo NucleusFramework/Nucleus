@@ -3,7 +3,7 @@
 // UI — so a non-UI composable called in the caller's scope cannot reclassify
 // the window content. ktlint's `annotation` and `function-type-modifier-spacing`
 // rules contradict each other on the resulting two-annotation parameter type.
-@file:Suppress("MagicNumber", "ktlint:standard:annotation")
+@file:Suppress("MagicNumber", "TooManyFunctions", "ktlint:standard:annotation")
 
 package dev.nucleusframework.window.tao
 
