@@ -92,7 +92,7 @@ public object ComposableIconUtils {
         withRenderedIcon(iconRenderProperties, content) { master ->
             val frames =
                 icoFrameSizesFor(master.width, master.height).map { size ->
-                    size to master.encodeScaledPng(size, size)
+                    PngFrame(size, size, master.encodeScaledPng(size, size))
                 }
             packPngFramesAsIco(frames)
         }
@@ -238,8 +238,12 @@ public object ComposableIconUtils {
         val standard = retina.boxHalved(retinaWidth, retinaHeight)
         return packPngFramesAsIco(
             listOf(
-                MAC_STATUS_ITEM_HEIGHT to encodeStraightRgbaPng(standard, retinaWidth / 2, MAC_STATUS_ITEM_HEIGHT),
-                retinaHeight to encodeStraightRgbaPng(retina, retinaWidth, retinaHeight),
+                PngFrame(
+                    retinaWidth / 2,
+                    MAC_STATUS_ITEM_HEIGHT,
+                    encodeStraightRgbaPng(standard, retinaWidth / 2, MAC_STATUS_ITEM_HEIGHT),
+                ),
+                PngFrame(retinaWidth, retinaHeight, encodeStraightRgbaPng(retina, retinaWidth, retinaHeight)),
             ),
         )
     }
@@ -319,23 +323,29 @@ internal fun icoFrameSizesFor(
     return sizes.ifEmpty { listOf(max.coerceIn(1, 256)) }
 }
 
+internal class PngFrame(
+    val width: Int,
+    val height: Int,
+    val png: ByteArray,
+)
+
 /** Packs PNG blobs into a multi-frame ICO container (Vista+ PNG-in-ICO). */
-internal fun packPngFramesAsIco(frames: List<Pair<Int, ByteArray>>): ByteArray {
+internal fun packPngFramesAsIco(frames: List<PngFrame>): ByteArray {
     require(frames.isNotEmpty()) { "ICO must contain at least one frame" }
     val headerSize = 6
     val entrySize = 16
     val dataStart = headerSize + entrySize * frames.size
-    val total = dataStart + frames.sumOf { it.second.size }
+    val total = dataStart + frames.sumOf { it.png.size }
     val ico = ByteArray(total)
     ico[2] = 1
     ico[4] = frames.size.toByte()
     ico[5] = (frames.size shr 8).toByte()
     var offset = dataStart
-    frames.forEachIndexed { index, (size, png) ->
+    frames.forEachIndexed { index, frame ->
+        val png = frame.png
         val entry = headerSize + index * entrySize
-        val dim = if (size >= 256) 0 else size
-        ico[entry] = dim.toByte()
-        ico[entry + 1] = dim.toByte()
+        ico[entry] = (if (frame.width >= 256) 0 else frame.width).toByte()
+        ico[entry + 1] = (if (frame.height >= 256) 0 else frame.height).toByte()
         ico[entry + 4] = 1
         ico[entry + 6] = 32
         writeIntLe(ico, entry + 8, png.size)
