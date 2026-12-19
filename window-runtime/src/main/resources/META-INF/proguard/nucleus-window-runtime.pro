@@ -20,3 +20,15 @@
 -keepclassmembers class androidx.compose.ui.input.pointer.AwtCursor {
     public java.awt.Cursor getCursor();
 }
+
+# Compose Hot Reload interop (TaoHotReloadBridgeImpl) is compileOnly and loaded with
+# Class.forName only under the hot-reload agent, which brings these classes itself.
+# An application that does not ship them has no hot reload to bridge to.
+-dontwarn org.jetbrains.compose.reload.**
+-dontwarn org.jetbrains.compose.devtools.api.**
+
+# Partial redraw: NucleusLayerDamage and NucleusGraphicsLayerHooks are generated into
+# Compose's jars by the Nucleus Gradle plugin only when partialRedraw is enabled.
+# Without them the runtime catches the LinkageError and repaints whole frames.
+-dontwarn androidx.compose.ui.node.NucleusLayerDamage
+-dontwarn androidx.compose.ui.graphics.layer.NucleusGraphicsLayerHooks
