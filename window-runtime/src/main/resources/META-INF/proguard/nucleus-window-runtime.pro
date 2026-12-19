@@ -32,3 +32,9 @@
 # Without them the runtime catches the LinkageError and repaints whole frames.
 -dontwarn androidx.compose.ui.node.NucleusLayerDamage
 -dontwarn androidx.compose.ui.graphics.layer.NucleusGraphicsLayerHooks
+
+# Native code calls back into listener interfaces nested in the bridges and into their
+# implementations by method name (onPointerEvent, onDragData, pump, onQueryEndSession...),
+# and builds MetalFrame by its constructor. They are no Bridge objects and ProGuard sees
+# no caller, so the window package is kept whole.
+-keep class dev.nucleusframework.window.** { *; }
