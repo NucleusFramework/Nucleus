@@ -432,7 +432,16 @@ pub(crate) enum UserEvent {
     },
     SetWindowIcon {
         handle: u64,
-        // Premultiplied RGBA pixel buffer, row-major. Empty `pixels` clears.
+        // RGBA pixel buffer, row-major (straight alpha on Windows, premultiplied
+        // elsewhere). Empty `pixels` clears.
+        width: u32,
+        height: u32,
+        pixels: Vec<u8>,
+    },
+    /// The big (`ICON_BIG`) window icon, same pixel buffer as `SetWindowIcon`.
+    #[cfg(target_os = "windows")]
+    SetTaskbarIcon {
+        handle: u64,
         width: u32,
         height: u32,
         pixels: Vec<u8>,

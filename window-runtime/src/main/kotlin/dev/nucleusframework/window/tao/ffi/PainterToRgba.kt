@@ -12,13 +12,18 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.nucleusframework.window.tao.scene.ensureSkikoComposeBackend
+import kotlin.math.roundToInt
 
 /**
- * Rasterises a [Painter] into a row-major premultiplied RGBA byte array suitable
- * for `tao::window::Icon::from_rgba`. Returns `null` if the painter has no
- * intrinsic size — Tao requires explicit dimensions.
+ * Rasterises a [Painter] into a row-major RGBA byte array suitable for
+ * `tao::window::Icon::from_rgba`: premultiplied, or straight alpha when
+ * [premultiplied] is `false` (what Windows takes). Returns `null` if the
+ * painter has no intrinsic size — Tao requires explicit dimensions.
  */
-internal fun Painter.toRgbaIcon(sizePx: Int = 64): Triple<Int, Int, ByteArray>? {
+internal fun Painter.toRgbaIcon(
+    sizePx: Int = 64,
+    premultiplied: Boolean = true,
+): Triple<Int, Int, ByteArray>? {
     // May run before any scene exists (window / tray icon at startup).
     ensureSkikoComposeBackend()
     val bitmap = ImageBitmap(sizePx, sizePx, ImageBitmapConfig.Argb8888)
@@ -40,13 +45,21 @@ internal fun Painter.toRgbaIcon(sizePx: Int = 64): Triple<Int, Int, ByteArray>? 
     for (y in 0 until sizePx) {
         for (x in 0 until sizePx) {
             val color = pixelMap[x, y]
-            // Compose `Color` is straight (non-premultiplied). Tao expects
-            // premultiplied RGBA — multiply each channel by alpha.
             val a = color.alpha
-            out[i++] = (color.red * a * 255f).toInt().coerceIn(0, 255).toByte()
-            out[i++] = (color.green * a * 255f).toInt().coerceIn(0, 255).toByte()
-            out[i++] = (color.blue * a * 255f).toInt().coerceIn(0, 255).toByte()
-            out[i++] = (a * 255f).toInt().coerceIn(0, 255).toByte()
+            if (premultiplied) {
+                // Compose `Color` is straight (non-premultiplied). Tao expects
+                // premultiplied RGBA off Windows — multiply each channel by alpha.
+                out[i++] = (color.red * a * 255f).toInt().coerceIn(0, 255).toByte()
+                out[i++] = (color.green * a * 255f).toInt().coerceIn(0, 255).toByte()
+                out[i++] = (color.blue * a * 255f).toInt().coerceIn(0, 255).toByte()
+                out[i++] = (a * 255f).toInt().coerceIn(0, 255).toByte()
+            } else {
+                // Straight RGBA, rounded so a channel comes back as drawn.
+                out[i++] = (color.red * 255f).roundToInt().coerceIn(0, 255).toByte()
+                out[i++] = (color.green * 255f).roundToInt().coerceIn(0, 255).toByte()
+                out[i++] = (color.blue * 255f).roundToInt().coerceIn(0, 255).toByte()
+                out[i++] = (a * 255f).roundToInt().coerceIn(0, 255).toByte()
+            }
         }
     }
     return Triple(sizePx, sizePx, out)
