@@ -3,7 +3,7 @@
 // UI — so a non-UI composable called in the caller's scope cannot reclassify
 // the window content. ktlint's `annotation` and `function-type-modifier-spacing`
 // rules contradict each other on the resulting two-annotation parameter type.
-@file:Suppress("MagicNumber", "ktlint:standard:annotation")
+@file:Suppress("MagicNumber", "TooManyFunctions", "ktlint:standard:annotation")
 
 package dev.nucleusframework.window.tao
 
@@ -680,13 +680,45 @@ public fun ApplicationScope.DecoratedWindow(
             window.setMinimumSize(null, null)
         }
     }
-    LaunchedEffect(window, icon) {
-        if (icon != null) {
-            icon.toRgbaIcon()?.let { (w, h, px) -> window.setIcon(w, h, px) }
-        } else {
-            window.setIcon(0, 0, ByteArray(0))
+    // Windows icons are sized in pixels from the scale factor: redraw them when it changes.
+    if (Platform.Current == Platform.Windows && icon != null) {
+        DisposableEffect(window, icon) {
+            val listener = { scale: Float -> window.setWindowsIcons(icon, scale) }
+            window.addScaleFactorListener(listener)
+            onDispose { window.removeScaleFactorListener(listener) }
         }
     }
+    LaunchedEffect(window, icon) {
+        if (icon != null) {
+            if (Platform.Current == Platform.Windows) {
+                window.setWindowsIcons(icon)
+            } else {
+                icon.toRgbaIcon()?.let { (w, h, px) -> window.setIcon(w, h, px) }
+            }
+        } else {
+            window.setIcon(0, 0, ByteArray(0))
+            window.setTaskbarIcon(0, 0, ByteArray(0))
+        }
+    }
+}
+
+private const val WINDOWS_SMALL_ICON_DP = 16
+private const val WINDOWS_TASKBAR_ICON_DP = 24
+
+/**
+ * Windows draws the title-bar icon at 16 dp and the taskbar / Alt+Tab icon at 24 dp, so each is
+ * rasterized at exactly that many pixels at [scale] (straight alpha) rather than resampled by the shell.
+ */
+internal fun TaoWindow.setWindowsIcons(
+    icon: Painter,
+    scale: Float = scaleFactor,
+) {
+    icon
+        .toRgbaIcon((WINDOWS_SMALL_ICON_DP * scale).roundToInt().coerceAtLeast(1), premultiplied = false)
+        ?.let { (w, h, px) -> setIcon(w, h, px) }
+    icon
+        .toRgbaIcon((WINDOWS_TASKBAR_ICON_DP * scale).roundToInt().coerceAtLeast(1), premultiplied = false)
+        ?.let { (w, h, px) -> setTaskbarIcon(w, h, px) }
 }
 
 /**
