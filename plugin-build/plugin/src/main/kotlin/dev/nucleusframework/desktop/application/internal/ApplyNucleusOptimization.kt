@@ -62,8 +62,13 @@ internal val JvmApplicationData.optNoJavaDesktop: Boolean
 /** Modules dropped from the runtime image by [optNoJavaDesktop]. */
 internal val NO_JAVA_DESKTOP_REMOVED_MODULES = setOf("java.desktop", "jdk.accessibility", "jdk.unsupported.desktop")
 
-/** What `java.desktop` required transitively and the rest of the app may still use. */
-internal val NO_JAVA_DESKTOP_KEPT_MODULES = listOf("java.datatransfer", "java.xml")
+/**
+ * The modules `java.desktop` requires (`java.datatransfer` and `java.xml` transitively, `java.prefs`
+ * not), which the rest of the app may still use: jlink resolved them through `java.desktop`, so an
+ * app never had to list them. Zayit crashed at startup without `java.prefs` (multiplatform-settings'
+ * no-arg `Settings()` is `java.util.prefs`).
+ */
+internal val NO_JAVA_DESKTOP_KEPT_MODULES = listOf("java.datatransfer", "java.prefs", "java.xml")
 
 /** The jlink module list of [app], without `java.desktop` when [optNoJavaDesktop] is on. */
 internal fun runtimeModules(app: JvmApplicationData): List<String> {

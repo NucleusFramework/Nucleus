@@ -728,6 +728,10 @@ internal object NoJavaDesktopPatcher {
     // native-image generates for the lambda embeds the type, so `MouseEvent` and its static
     // initialiser (which starts the toolkit) become reachable even though Compose passes `null`.
     // The implementation method's parameter and the call site's instantiated type become `Object`.
+    // A lambda *returning* an AWT type is retyped to return `Object` the same way, whatever its
+    // body: an `areturn` of any reference verifies against `Object`. Compose's
+    // `LocalAwtWindow = staticCompositionLocalOf<Window?> { null }` failed `LocalAwtWindowKt.<clinit>`
+    // on the JVM (LambdaMetafactory resolves the impl method type), and filament-compose reads it.
     private fun retypeUnusedLambdaParameters(node: ClassNode): List<String> {
         val retyped = mutableListOf<String>()
         for (method in node.methods) {
@@ -753,11 +757,16 @@ internal object NoJavaDesktopPatcher {
                     newImplArgs[firstSam + i] = OBJECT_TYPE
                     newSamArgs[i] = OBJECT_TYPE
                 }
-                if (newImplArgs.contentEquals(implArgs)) continue
-                val newDesc = Type.getMethodDescriptor(Type.getReturnType(impl.desc), *newImplArgs)
+                val implReturn = Type.getReturnType(impl.desc)
+                val awtReturn = implReturn.sort == Type.OBJECT && isJavaDesktopType(implReturn.internalName)
+                val newReturn = if (awtReturn) OBJECT_TYPE else implReturn
+                val newSamReturn =
+                    if (awtReturn && instantiated.returnType == implReturn) OBJECT_TYPE else instantiated.returnType
+                if (newImplArgs.contentEquals(implArgs) && !awtReturn) continue
+                val newDesc = Type.getMethodDescriptor(newReturn, *newImplArgs)
                 retypeMethod(target, implArgs, newImplArgs, newDesc)
                 insn.bsmArgs[1] = Handle(impl.tag, impl.owner, impl.name, newDesc, impl.isInterface)
-                insn.bsmArgs[2] = Type.getMethodType(instantiated.returnType, *newSamArgs)
+                insn.bsmArgs[2] = Type.getMethodType(newSamReturn, *newSamArgs)
                 retyped += target.name
             }
         }
