@@ -549,7 +549,17 @@ abstract class AbstractGenerateAotCacheTask : AbstractNucleusTask() {
         try {
             for (entry in input.entries()) {
                 if (entry.name == java.util.jar.JarFile.MANIFEST_NAME) continue
-                output.putNextEntry(java.util.jar.JarEntry(entry.name))
+                // Keeps a stored entry stored (nucleusOptimization { storedJars }): the installer compresses it.
+                val copy =
+                    java.util.jar.JarEntry(entry.name).apply {
+                        if (entry.method == java.util.zip.ZipEntry.STORED) {
+                            method = java.util.zip.ZipEntry.STORED
+                            size = entry.size
+                            compressedSize = entry.size
+                            crc = entry.crc
+                        }
+                    }
+                output.putNextEntry(copy)
                 input.getInputStream(entry).use { it.copyTo(output) }
                 output.closeEntry()
             }
