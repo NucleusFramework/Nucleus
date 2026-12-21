@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.scene.ComposeScene
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
 import java.awt.Component
 import java.awt.event.InputEvent
@@ -39,7 +40,7 @@ internal fun taoKeyEvent(
     isRepeat: Boolean = false,
 ): KeyEvent {
     val awtEvent =
-        TaoAwtKeyEvent(
+        nativeKeyEvent(
             if (keyDown) java.awt.event.KeyEvent.KEY_PRESSED else java.awt.event.KeyEvent.KEY_RELEASED,
             awtModifierMask(isShift, isCtrl, isAlt, isMeta),
             vkCode,
@@ -77,7 +78,7 @@ internal fun taoTypedKeyEvent(
     isMeta: Boolean,
 ): KeyEvent {
     val awtEvent =
-        TaoAwtKeyEvent(
+        nativeKeyEvent(
             java.awt.event.KeyEvent.KEY_TYPED,
             awtModifierMask(isShift, isCtrl, isAlt, isMeta),
             java.awt.event.KeyEvent.VK_UNDEFINED,
@@ -112,6 +113,26 @@ internal fun ComposeScene.dispatchSyntheticKeyTyped(
     if (!codePoint.isPrintableTextInput(isCtrl, isMeta)) return false
     return sendKeyEvent(taoTypedKeyEvent(codePoint, keyLocation = 0, isShift, isCtrl, isAlt, isMeta))
 }
+
+/**
+ * The `nativeEvent` of a Nucleus key event: a [TaoAwtKeyEvent] (what Compose and apps read through
+ * `awtEventOrNull`), or the AWT-free [TaoKeyEventCarrier] when the runtime has no `java.desktop`
+ * (`nucleusOptimization { noJavaDesktop }`, whose Compose patch accepts the carrier).
+ */
+@Suppress("LongParameterList")
+private fun nativeKeyEvent(
+    id: Int,
+    modifiers: Int,
+    keyCode: Int,
+    keyChar: Char,
+    keyLocation: Int,
+    isRepeat: Boolean,
+): Any =
+    if (NoJavaDesktopHooks.isAbsent) {
+        TaoKeyEventCarrier(id, modifiers, keyCode, keyChar, keyLocation, isRepeat)
+    } else {
+        TaoAwtKeyEvent(id, modifiers, keyCode, keyChar, keyLocation, isRepeat)
+    }
 
 private fun awtModifierMask(
     isShift: Boolean,
@@ -207,28 +228,56 @@ internal class TaoAwtKeyEvent(
     keyLocation: Int,
     val isRepeat: Boolean,
 ) : java.awt.event.KeyEvent(
-        SyntheticAwtKeyEventSource,
+        Source.instance,
         id,
         System.currentTimeMillis(),
         modifiers,
         keyCode,
         keyChar,
         keyLocation,
-    )
+    ) {
+    /**
+     * AWT requires a non-null `Component` as the source of every key event.
+     * The instance is never shown and never receives the event back — it's
+     * a placeholder so the constructor doesn't NPE.
+     *
+     * MUST be a bare [Component], NOT a Swing component (e.g. `JPanel`). It is
+     * initialised lazily on the first key event, ON THE TAO MAIN THREAD that owns
+     * the GTK/GLX event loop. A `JPanel` runs `JComponent.updateUI()` → the GTK Swing
+     * Look&Feel (`GTKStyle.nativeGetXThickness`, a GTK/Xlib call) — or, under
+     * native-image with the Metal L&F, the `Toolkit`/fontmanager init — re-entering
+     * GTK/AWT on the loop thread and DEADLOCKING the whole app on the first keystroke.
+     * A bare `Component` has no UI delegate and touches neither the L&F nor the
+     * toolkit. See [dev.nucleusframework.window.tao.TaoUriHandler] for the same
+     * "AWT init deadlocks the Tao loop" hazard.
+     *
+     * Nested here, never a top-level `val` of this file: the JVM verifies a whole class when
+     * it links it, and a method of the file facade returning `object : Component()` as a
+     * `Component` made the verifier load `java.awt.Component`. On a runtime without
+     * `java.desktop` that failed the facade, i.e. every key event.
+     */
+    private object Source {
+        val instance: Component = object : Component() {}
+    }
+}
 
 /**
- * AWT requires a non-null `Component` as the source of every key event.
- * The instance is never shown and never receives the event back — it's
- * a placeholder so the constructor doesn't NPE.
- *
- * MUST be a bare [Component], NOT a Swing component (e.g. `JPanel`). This `val`
- * is initialised lazily on the first key event, ON THE TAO MAIN THREAD that owns
- * the GTK/GLX event loop. A `JPanel` runs `JComponent.updateUI()` → the GTK Swing
- * Look&Feel (`GTKStyle.nativeGetXThickness`, a GTK/Xlib call) — or, under
- * native-image with the Metal L&F, the `Toolkit`/fontmanager init — re-entering
- * GTK/AWT on the loop thread and DEADLOCKING the whole app on the first keystroke.
- * A bare `Component` has no UI delegate and touches neither the L&F nor the
- * toolkit. See [dev.nucleusframework.window.tao.TaoUriHandler] for the same
- * "AWT init deadlocks the Tao loop" hazard.
+ * The key event's `nativeEvent` on a runtime without `java.desktop`: the fields of the AWT
+ * `KeyEvent` that Compose reads (through the patched `isTypedEvent`) and Nucleus reads (`isRepeat`).
  */
-internal val SyntheticAwtKeyEventSource: Component = object : Component() {}
+internal class TaoKeyEventCarrier(
+    val id: Int,
+    val modifiersEx: Int,
+    val keyCode: Int,
+    val keyChar: Char,
+    val keyLocation: Int,
+    val isRepeat: Boolean,
+) {
+    override fun toString(): String =
+        "TaoKeyEventCarrier(id=$id, keyCode=$keyCode, keyChar=${keyChar.code}, repeat=$isRepeat)"
+
+    companion object {
+        /** `java.awt.event.KeyEvent.KEY_TYPED`. */
+        const val KEY_TYPED: Int = java.awt.event.KeyEvent.KEY_TYPED
+    }
+}

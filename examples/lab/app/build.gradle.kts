@@ -101,6 +101,8 @@ nucleus.application {
     // The Lab dogfoods every runtime optimization; partial redraw also gives the rendering
     // probes and the partial-redraw fixtures the Compose patch they inspect.
     nucleusOptimization = true
+    // -Pnucleus.lab.noJavaDesktop=true: the java.desktop-free runtime prototype (docs/internals/no-java-desktop.md).
+    nucleusOptimization { noJavaDesktop = providers.gradleProperty("nucleus.lab.noJavaDesktop").orNull == "true" }
 
     graalvm {
         isEnabled = true
@@ -138,7 +140,7 @@ nucleus.application {
         description = "Test bench for every Nucleus runtime module"
         cleanupNativeLibs = true
         // Portable cache (metadata only), safe to build in CI and ship to any CPU.
-        enableAotCache = System.getenv("GITHUB_REF") != null
+        enableAotCache = System.getenv("GITHUB_REF") != null || providers.gradleProperty("nucleus.lab.aot").orNull == "true"
         // Ultra = DEB xz -9e + DMG LZMA; AppImage and portable stay lighter (cold start, self-extract).
         compressionLevel = CompressionLevel.Ultra
         artifactName = $$"${name}-${version}-${os}-${arch}.${ext}"

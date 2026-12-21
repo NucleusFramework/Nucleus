@@ -1,0 +1,207 @@
+# A Tao app without `java.desktop` (prototype)
+
+**Status: prototype, Linux x64 only.** `nucleusOptimization { noJavaDesktop = true }` builds the
+jlink runtime of a Tao app without `java.desktop`, `jdk.accessibility` and
+`jdk.unsupported.desktop`. The Material 3 hello world (`examples/cmp-demo`) and the Lab
+(`examples/lab/app`, Jewel) run from such an image on Wayland and on X11. It is opt-in, the
+`nucleusOptimization = true` master does not turn it on, and nothing here is a clean design yet:
+it proves the idea and measures it. Windows and macOS were neither built nor run (see
+[What still needs AWT](#what-still-needs-awt-on-windows-and-macos)).
+
+Why: once the AWT toolkit is never started ([awt-toolkit-free.md](awt-toolkit-free.md)), the module
+still costs ~23 MB of runtime image (~5.6 MB of the `.deb`), and the Lab still loads ~330 of its
+classes (Jewel typography, Compose's AWT event plumbing, cursors) for ~170 ms of class loading.
+
+## What the switch does
+
+- `runtimeModules(app)` (`ApplyNucleusOptimization.kt`) drops the three modules from the jlink
+  list (`suggestRuntimeModules`, `createRuntimeImage`) and adds `java.datatransfer` and `java.xml`,
+  which `java.desktop` used to pull in transitively: Compose's clipboard API is
+  `java.awt.datatransfer` (its own module, kept), and the Lab parses XML.
+- `run` gets `--limit-modules=<the same list>`, so the dev loop fails the way the packaged app does
+  instead of silently using the JDK's `java.desktop`.
+- `checkNoJavaDesktop` (`AbstractCheckNoJavaDesktopTask`, a dependency of `createRuntimeImage`)
+  scans the runtime classpath with ASM and writes `build/nucleus/no-java-desktop-report.txt`:
+  - **link time**: classes that extend, implement or catch a `java.desktop` type; they cannot load
+    at all;
+  - **init time**: a `<clinit>` touching one; the whole class fails on first use;
+  - **run time**: per-jar counts of the remaining references, which only fail on the path that
+    executes them. Guarded references (the transform's own `if (absent)`) are still counted.
+  For the Lab: 88 link-time classes (all on paths a Tao app never takes: `ComposeWindow`,
+  `SkiaLayer`, JNA's `WindowUtils`, FileKit's AWT pickers), 13 init-time, 376 run-time.
+- `NoJavaDesktopTransform` (Gradle artifact transform, chained after `AwtToolkitFreeTransform`,
+  layer damage and LCD) rewrites `ui-desktop`, `foundation-desktop` and `jewel-*` jars; each rule
+  calls `NoJavaDesktopHooks` (`window-runtime`, package `dev.nucleusframework.internal.nojavadesktop`,
+  out of the ABI dump). Every hook behaves as the code it replaced when `java.desktop` is present,
+  so a patched jar still works on a full runtime.
+
+### The transform's rules
+
+| # | Where | What fails without `java.desktop` | Rewrite |
+|---|---|---|---|
+| 1 | any class | a `catch (HeadlessException)` (Compose's clipboard) fails the class at link time | catch type → its JDK superclass (`UnsupportedOperationException`, `Error`, `Exception`, `IllegalStateException`) |
+| 2 | `AwtEvents_desktopKt.getAwtEventOrNull*` | `instanceof java.awt.event.*` on the Tao event | `if (absent) return null` |
+| 3 | `TextFieldKeyInput_desktopKt.isTypedEvent` | same, on every key press in a text field | asks `typedEventState(nativeEvent)` (the Tao carrier says `KEY_TYPED` + printable) |
+| 4 | `PointerIcon(Cursor(n))`, `AwtCursor(Cursor(n))` | `new java.awt.Cursor` (Compose's text / hand icons, Jewel's links) | `pointerIcon(n)` → `TaoPointerIcon` |
+| 5 | Jewel `computeLineHeightPx(Font)` callers | AWT `Font` + `FontMetrics` (Jewel typography) | `lineHeightPx(anchor, ".ttf", size)` from Skia metrics |
+| 6 | `<clinit>` static fields of AWT type | Jewel's `TypographyKt.image` `BufferedImage` | `if (absent) F = null else <original>` (straight-line initializers only) |
+| 7 | `GraphicsEnvironment.isHeadless()` | Jewel's text context menu | `isHeadless()` hook; `KeyEvent.getKeyText(int)` (Compose `Key.toString()`) → `keyText()` |
+| 8 | Jewel `StandaloneShortcutProvider`, `ContextMenuKt.composeKeyEventToSwingKeyStroke` | Swing `KeyStroke` | `if (absent) return null` (no menu accelerators; the menu still handles arrows, Enter, Escape) |
+| 9 | Jewel `StandaloneMenuItemShortcutHintProvider.getShortcutHint` | `KeyStroke` + `KeyEvent` texts | `jewelShortcutHint` ("Ctrl+C", "⌘C") |
+| 10 | Compose `DragAndDropEvent.awtTransferable` | `instanceof DropTarget*Event` | `dropTransferable(nativeEvent)` reads the Tao drop carrier |
+
+The pre-filter only opens classes whose constant pool names `java/awt/` or `javax/swing/`
+(the second one was missing at first: `StandaloneShortcutProvider` names only Swing, so rule 8 never
+ran).
+
+### `window-runtime`
+
+- Synthetic key events: `taoKeyEvent` / `taoTypedKeyEvent` hand Compose a `TaoKeyEventCarrier`
+  (id, modifiers, key code, char, location, repeat) instead of a `java.awt.event.KeyEvent` when
+  the module is absent; `KeyEvent.isRepeat` reads it.
+- Inbound drag and drop: `TaoSceneDnD` builds a `TaoDropCarrier` (transferable + payload) instead
+  of the `DropTargetDragEvent` / `DropTargetDropEvent` pair, which moved to a private
+  `AwtDropEvents` object; `taoPayload` checks the carrier first.
+- Clipboard: `ClipboardPayload.from` skips `DataFlavor.imageFlavor` (null without AWT, see the
+  pitfalls) and keeps the PNG stream, its AWT image work moved to `AwtClipboardImages`; the Linux /
+  macOS / Windows transferables only offer
+  `imageFlavor` when it exists. Images travel as `image/png` bytes.
+- The AWT splash screen is only closed when the module exists.
+
+### The Lab
+
+`ClipboardPort` writes and reads `image/png` (Skia encodes and decodes) when `java.desktop` is
+absent, and its AWT images live in `AwtImages`. Its `Flavored` transferable now returns a fresh
+stream per read (see the pitfalls).
+
+## Verified (Linux x64, GNOME Shell nested, Wayland and `--x11`)
+
+`scripts/awt-toolkit-free-e2e.py` now fails on any `NoClassDefFoundError` /
+`ClassNotFoundException` / `LinkageError` naming an AWT, Swing, `sun.awt`, `sun.java2d`,
+`sun.font`, ImageIO, accessibility or beans class, on `VerifyError` /
+`ExceptionInInitializerError` / an unhandled Tao exception, and when the app exited. `--steps`
+scripts clicks, right-clicks, hovers, drags, typing, keys and screenshots.
+
+- cmp-demo: the standard scenario on Wayland and X11.
+- Lab: Popups & menus, Clipboard (type, Ctrl+A/C/V, the Jewel text context menu and its hints,
+  Copy image → Read clipboard = `image/png` 64×32, Copy text), Keyboard & IME (key log with
+  `Key.toString()`, IME field), Pointer & hover (hover on a Jewel link), Focus, Scroll, Spellcheck,
+  Accessibility, Gestures, Overview, Drag & drop (outbound drags start a native session).
+- Release builds (ProGuard) of both: the same scenarios for the Lab's clipboard and keyboard
+  probes, the standard one for cmp-demo. The release run caught the ProGuard frame pitfall below.
+- Not exercised: an inbound drop. Mutter's RemoteDesktop pointer never completes a drop into
+  the same window, with or without `java.desktop` (same "cancelled" result on the full runtime),
+  so rule 10 and `TaoDropCarrier` are untested end to end.
+
+## Measured
+
+Linux x64, release builds, `nucleusOptimization = true` (cmp-demo through
+`-Pnucleus.demo.optimization=true`), the app images copied to the NVMe disk (not `/tmp`, a tmpfs).
+Cold = every file of the app evicted with `posix_fadvise(DONTNEED)`, then launch → first window in
+a nested GNOME Shell; warm = the next launch; PSS of the process tree 5 s after the window. The
+build switches: `-Pnucleus.demo.noJavaDesktop=true`, `-Pnucleus.lab.noJavaDesktop=true`,
+`-Pnucleus.lab.aot=true`.
+
+Sizes (release, ProGuard; runtime = `lib/runtime`, xz = `tar -cJ` at `-9`):
+
+| | runtime | runtime xz | `.deb` |
+|---|---|---|---|
+| cmp-demo (JDK 27), with `java.desktop` | 90.9 MB | 19.8 MB | 39.4 MB |
+| cmp-demo, `noJavaDesktop` | 67.6 MB | 14.1 MB | 33.8 MB (−5.6) |
+| Lab (JDK 25.0.5.1), with | 92.0 MB | 19.7 MB | 67.9 MB |
+| Lab, `noJavaDesktop` | 70.7 MB | 14.9 MB | 63.1 MB (−4.8) |
+| Lab + AOT cache, with | 92.0 MB | | 77.3 MB (`app.aot` 58.2 MB) |
+| Lab + AOT cache, `noJavaDesktop` | 70.7 MB | | 71.7 MB (−5.5; `app.aot` 55.0 MB) |
+
+Startup, launch → first window, and PSS (6 interleaved runs, medians):
+
+| | cold | warm | PSS |
+|---|---|---|---|
+| cmp-demo, with | 1009 ms | 830 ms | 144 MB |
+| cmp-demo, `noJavaDesktop` | 995 ms | 830 ms | 151 MB |
+| Lab, with | 1520 ms | 1245 ms | 231 MB |
+| Lab, `noJavaDesktop` | 1445 ms (−75) | 1203 ms (−42) | 248 MB |
+| Lab + AOT cache, with | 710 ms | 607 ms | 205 MB |
+| Lab + AOT cache, `noJavaDesktop` | 672 ms (−38) | 568 ms (−39) | 207 MB |
+
+Classes loaded (`-Xlog:class+load`, standard E2E scenario): Lab 8636 → 8153, of which
+`java.desktop` 334 → 0; cmp-demo 4538 → 4470, `java.desktop` 29 → 0 (`HeadlessException`,
+`SplashScreen`, `GraphicsEnvironment`, the `KeyEvent` chain, `Toolkit`).
+
+Reading it:
+
+- The size win is the whole point and it is real: −23 MB of runtime, −5.6 MB of `.deb` (xz
+  already squeezes AWT's native libraries well), on top of the toolkit-free work.
+- Startup: nothing for the hello world (it only loaded 29 classes of the module), ~40 ms for
+  the Lab with or without the AOT cache (its Jewel typography no longer goes through AWT fonts).
+- PSS: no gain. cmp-demo's runs alternate 142 / 154 MB in both variants (noise); without the AOT
+  cache the Lab measured +17 MB, every run (236–255 vs 226–233 MB), with it the two are equal. Not
+  explained; the Skia line-height hook now closes its typefaces at once, measured before that change.
+- cmp-demo has no AOT numbers: its app never ends the training run on its own
+  (`generateReleaseAotCache` times out), with or without `java.desktop`.
+- Without the AOT cache these images have no CDS archive at all, which is why their absolute
+  times are about twice the AOT ones; compare variants within a row pair only.
+
+## What still needs AWT on Windows and macOS
+
+Not built, not run (Linux-only machine). What the scan and the code show:
+
+- The **native clipboards** have AWT fallbacks only for formats the native path lacks; their
+  image paths decode PNG / DIB / TIFF to `BufferedImage` through ImageIO
+  (`TaoWindowsClipboardImages`, `decodeImage`). Without `java.desktop` they must stay on bytes,
+  as on Linux; untested.
+- `core-runtime`'s `DeepLinkHandler` installs the macOS open-URI handler through
+  `java.awt.Desktop`: deep links on macOS need a native replacement (tao already receives
+  `application:openURLs:`).
+- `NucleusUiThread` uses `EventQueue` (AWT EDT detection).
+- `launcher-windows` and `taskbar-progress` take a `java.awt.Window` in part of their API
+  (`WindowsWindowHandle`, overlay icon, thumbnail toolbar).
+- macOS default JVM args carry `--add-opens=java.desktop/...`; without the module the JVM only
+  warns, but they should be dropped.
+- `graalvm-runtime` sets `swing.defaultlaf` and ships AWT / font substitutions; native images
+  already avoid `java.desktop` through `headless` and the metadata work, and are out of scope.
+- Third-party: FileKit's AWT / Swing pickers (Linux uses the portal picker,
+  [awt-toolkit-free.md](awt-toolkit-free.md)), JNA's `WindowUtils`, Skiko's `SkiaLayer` /
+  `Setup.init`; none is reached by a Tao app on Linux.
+- Line heights: Jewel computed them with AWT under the default HiDPI transform; the Skia formula
+  reproduces AWT's `FontMetrics.getHeight()` for an identity transform. On a scaled
+  Windows / macOS display AWT may round differently: compare before trusting it.
+
+## Pitfalls and rejected attempts
+
+- **The verifier loads classes for assignability checks.** A method returning
+  `object : java.awt.Component() {}` as `Component`, or passing a `TaoSyntheticDropEvent` where a
+  `DropTargetDragEvent` is expected, makes the verifier load the AWT superclass while verifying
+  the *whole enclosing class*: the class fails even if that path never runs. A top-level `val`
+  failed, then `by lazy` still failed; the AWT code must live in a class of its own (the nested
+  `TaoAwtKeyEvent.Source`, `AwtDropEvents`, `AwtCalls`).
+- **ProGuard recomputes the stack map frames**, and a guard is not enough: in the release Lab,
+  `ClipboardPayload.from` had `if (absent) null else (imageFlavor as? Image)?.toBufferedImage() ?:
+  decodeImage(png)`; ProGuard's frame at the `?:` merges `java.awt.Image` and `BufferedImage`, the
+  verifier loads both to check it, and the whole companion fails on the first copy, behind the
+  guard (the debug build worked). The AWT side moved to `AwtClipboardImages`, called only when the
+  module exists. Every E2E must also run on a **release** build.
+- **Linking every class to find these does not work with reflection**: `getDeclaredMethods()` /
+  `getDeclaredFields()` link the class but also resolve the signature types, so every class with a
+  `BufferedImage` field or parameter is reported (406 "failures" in the debug Lab, most harmless).
+  A real check needs a link without reflection (a CDS dump of a class list, or an ASM verifier
+  that loads classes the way HotSpot does); not done.
+- **Catch types are resolved at link time**: one `catch (HeadlessException)` fails the whole
+  class (Compose's `PlatformClipboard_desktopKt`, at the first `RootNodeOwner`).
+- **`instanceof` / `checkcast` of an AWT class on a non-null object throws
+  `NoClassDefFoundError`**; on `null` it does not resolve. Hence the carriers are checked first and
+  the Compose accessors are short-circuited.
+- **`DataFlavor.imageFlavor` is `null`** without `java.desktop` (the JDK cannot load
+  `java.awt.Image` and swallows the error); Kotlin's non-null parameter checks then throw an NPE
+  far from the cause (`ClipboardPayload.from` on Ctrl+C).
+- **Hand-written stack map frames**: `FrameNode(F_NEW, nLocal, …)` with `nLocal = 0` gave
+  `VerifyError: Bad local variable type`; use the method's full initial locals.
+- **Skiko's `FontMetrics` is a value class**: Java cannot call its mangled getters, so the hooks
+  are Kotlin.
+- **Single-use streams**: the Lab's transferable returned one `ByteArrayInputStream`; the
+  clipboard read it twice and published empty `image/png` bytes (`Failed to Image::makeFromEncoded`
+  on read-back). Return a fresh stream per `getTransferData`.
+- **`grep` here is a ugrep wrapper that skips binary files**: searching `.class` files needs
+  `command grep -a`.
+- **Mutter RemoteDesktop coordinates are window fractions in the E2E**, but an X11 window is not
+  maximized, so the same fractions miss the controls; compute them per backend.

@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.download.task)
     implementation(libs.thumbnailator)
     implementation(libs.asm)
+    implementation(libs.asm.tree)
 
     // S3 auto-update manifest upload. Replaces shelling out to the `aws` CLI.
     // Force the lightweight JDK-HttpURLConnection client to avoid pulling Netty/Apache

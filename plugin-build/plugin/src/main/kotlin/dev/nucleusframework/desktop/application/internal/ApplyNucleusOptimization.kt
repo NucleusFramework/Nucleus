@@ -55,6 +55,23 @@ internal val JvmApplicationData.optPartialRedraw: Boolean
 internal val JvmApplicationData.optMallocArenas: Boolean
     get() = nucleusOptimizationSettings.mallocArenas ?: nucleusOptimization
 
+/** Opt-in only: the master boolean does not turn it on (prototype). */
+internal val JvmApplicationData.optNoJavaDesktop: Boolean
+    get() = nucleusOptimizationSettings.noJavaDesktop ?: false
+
+/** Modules dropped from the runtime image by [optNoJavaDesktop]. */
+internal val NO_JAVA_DESKTOP_REMOVED_MODULES = setOf("java.desktop", "jdk.accessibility", "jdk.unsupported.desktop")
+
+/** What `java.desktop` required transitively and the rest of the app may still use. */
+internal val NO_JAVA_DESKTOP_KEPT_MODULES = listOf("java.datatransfer", "java.xml")
+
+/** The jlink module list of [app], without `java.desktop` when [optNoJavaDesktop] is on. */
+internal fun runtimeModules(app: JvmApplicationData): List<String> {
+    val modules = app.nativeDistributions.modules
+    if (!app.optNoJavaDesktop) return modules
+    return (modules.filterNot { it in NO_JAVA_DESKTOP_REMOVED_MODULES } + NO_JAVA_DESKTOP_KEPT_MODULES).distinct()
+}
+
 /**
  * Applies [JvmApplicationData.nucleusOptimization] JVM flags without clobbering an
  * explicit collector or heap flags already on [app].

@@ -67,6 +67,11 @@ android {
 nucleus.application {
     mainClass = "com.example.samplecmp.MainKt"
 
+    // -Pnucleus.demo.optimization=true: every nucleusOptimization knob (latest OpenJDK, serial GC, …).
+    // -Pnucleus.demo.noJavaDesktop=true: the java.desktop-free runtime prototype (docs/internals/no-java-desktop.md).
+    nucleusOptimization = providers.gradleProperty("nucleus.demo.optimization").orNull == "true"
+    nucleusOptimization { noJavaDesktop = providers.gradleProperty("nucleus.demo.noJavaDesktop").orNull == "true" }
+
     buildTypes {
         release {
             proguard {
@@ -84,6 +89,8 @@ nucleus.application {
         packageVersion = "1.0.0"
         compressionLevel = CompressionLevel.Ultra
         homepage = "https://github.com/KdroidFilter/NucleusDemo"
+        // Benchmarks (docs/internals/no-java-desktop.md): -Pnucleus.demo.aot=true trains an AOT cache.
+        enableAotCache = providers.gradleProperty("nucleus.demo.aot").orNull == "true"
 
         linux {
             debMaintainer = "KDroidFilter <dev@kdroidfilter.com>"

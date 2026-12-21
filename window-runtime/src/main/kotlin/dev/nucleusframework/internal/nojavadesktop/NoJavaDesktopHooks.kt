@@ -1,0 +1,194 @@
+package dev.nucleusframework.internal.nojavadesktop
+
+import androidx.compose.ui.input.pointer.PointerIcon
+import dev.nucleusframework.window.tao.TaoCursorIcon
+import dev.nucleusframework.window.tao.TaoPointerIcon
+import dev.nucleusframework.window.tao.dnd.TaoDropCarrier
+import dev.nucleusframework.window.tao.event.TaoKeyEventCarrier
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.Font
+import org.jetbrains.skia.FontMgr
+import java.awt.datatransfer.Transferable
+
+/**
+ * Static entry points that the plugin's `NoJavaDesktopTransform` writes into Compose and Jewel
+ * bytecode, so that a Tao app runs on a runtime image without the `java.desktop` module
+ * (`nucleusOptimization { noJavaDesktop = true }`). Not an API: the package is excluded from the
+ * ABI dump and every member may change with the transform. With `java.desktop` present, every hook
+ * behaves as the code it replaced. See `docs/internals/no-java-desktop.md`.
+ */
+public object NoJavaDesktopHooks {
+    /** `true` when the boot layer has no `java.desktop` module (computed once). */
+    @JvmField
+    public val isAbsent: Boolean = ModuleLayer.boot().findModule("java.desktop").isEmpty
+
+    /**
+     * Guard prepended to Compose's `awtEventOrNull` accessors: their `instanceof
+     * java.awt.event.*` would throw `NoClassDefFoundError` on any non-null native event.
+     */
+    @JvmStatic
+    public fun absent(): Boolean = isAbsent
+
+    /**
+     * Foundation's `isTypedEvent` for the AWT-free key carrier: `1` when [nativeEvent] is a
+     * printable KEY_TYPED [TaoKeyEventCarrier], `0` for another carrier, `-1` when it is no carrier
+     * (the original AWT code then runs).
+     */
+    @JvmStatic
+    public fun typedEventState(nativeEvent: Any?): Int {
+        if (nativeEvent !is TaoKeyEventCarrier) return -1
+        return if (nativeEvent.id == TaoKeyEventCarrier.KEY_TYPED && isPrintable(nativeEvent.keyChar)) 1 else 0
+    }
+
+    // Foundation's TextFieldKeyInput_desktopKt.isPrintable, verbatim.
+    private fun isPrintable(c: Char): Boolean {
+        val block = Character.UnicodeBlock.of(c)
+        return !Character.isISOControl(c) && c != '￿' && block != null && block != Character.UnicodeBlock.SPECIALS
+    }
+
+    /**
+     * The `PointerIcon.Default` / `Crosshair` / `Text` / `Hand` singletons, built in
+     * `PointerIcon_desktopKt.<clinit>` from an AWT cursor type.
+     */
+    @JvmStatic
+    public fun pointerIcon(awtCursorType: Int): PointerIcon =
+        if (isAbsent) {
+            TaoPointerIcon(
+                when (awtCursorType) {
+                    AWT_CROSSHAIR_CURSOR -> TaoCursorIcon.CROSSHAIR
+                    AWT_TEXT_CURSOR -> TaoCursorIcon.TEXT
+                    AWT_HAND_CURSOR -> TaoCursorIcon.HAND
+                    else -> TaoCursorIcon.DEFAULT
+                },
+            )
+        } else {
+            AwtCalls.of(awtCursorType)
+        }
+
+    /**
+     * Jewel's `computeInterLineHeightPx` without AWT: `java.awt.FontMetrics.getHeight()` of the
+     * font resource at [fontSize] px, as Skia measures it. Same rounding as AWT's
+     * `FontDesignMetrics` (ascent and descent + leading each rounded up from 0.05 below), which
+     * gives the same integer for Inter at every size from 6 to 40 px. Line heights are a pure
+     * function of the size, so results are cached.
+     */
+    @JvmStatic
+    public fun lineHeightPx(
+        anchor: Class<*>,
+        resource: String,
+        fontSize: Float,
+    ): Int =
+        lineHeights.getOrPut("$resource@$fontSize") {
+            val bytes =
+                checkNotNull(anchor.classLoader.getResourceAsStream(resource)) { "Missing font $resource" }
+                    .use { it.readAllBytes() }
+            // Closed at once: only the integer is kept, never the font's native copy.
+            Data.makeFromBytes(bytes).use { data ->
+                checkNotNull(FontMgr.default.makeFromData(data)) { "Bad font $resource" }.use { typeface ->
+                    Font(typeface, fontSize).use { font ->
+                        val metrics = font.metrics
+                        (ROUNDING_UP - metrics.ascent).toInt() +
+                            (ROUNDING_UP + metrics.descent + metrics.leading).toInt()
+                    }
+                }
+            }
+        }
+
+    private val lineHeights = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** `java.awt.GraphicsEnvironment.isHeadless()`; `false` without java.desktop (a Tao app has a display). */
+    @JvmStatic
+    public fun isHeadless(): Boolean = !isAbsent && AwtCalls.isHeadless()
+
+    /**
+     * `java.awt.event.KeyEvent.getKeyText(keyCode)` (Compose's `Key.toString()`). Without
+     * java.desktop: the English names AWT uses for the common keys, else AWT's own
+     * "Unknown keyCode: 0x…" form.
+     */
+    @JvmStatic
+    @Suppress("MagicNumber") // AWT's VK_* codes
+    public fun keyText(keyCode: Int): String =
+        if (!isAbsent) {
+            AwtCalls.keyText(keyCode)
+        } else {
+            when (keyCode) {
+                in 0x30..0x39, in 0x41..0x5A -> keyCode.toChar().toString()
+                in 0x70..0x7B -> "F${keyCode - 0x6F}"
+                else -> KEY_TEXTS[keyCode] ?: "Unknown keyCode: 0x${Integer.toHexString(keyCode)}"
+            }
+        }
+
+    @Suppress("MagicNumber") // AWT's VK_* codes
+    private val KEY_TEXTS =
+        mapOf(
+            0x0A to "Enter",
+            0x08 to "Backspace",
+            0x09 to "Tab",
+            0x1B to "Escape",
+            0x20 to "Space",
+            0x10 to "Shift",
+            0x11 to "Ctrl",
+            0x12 to "Alt",
+            0x9D to "Meta",
+            0x14 to "Caps Lock",
+            0x25 to "Left",
+            0x26 to "Up",
+            0x27 to "Right",
+            0x28 to "Down",
+            0x21 to "Page Up",
+            0x22 to "Page Down",
+            0x23 to "End",
+            0x24 to "Home",
+            0x7F to "Delete",
+            0x9B to "Insert",
+        )
+
+    /**
+     * Replaces Compose's `DragAndDropEvent.awtTransferable` body when java.desktop is absent: the
+     * inbound drag's native event is then a [TaoDropCarrier], not a `java.awt.dnd` event.
+     */
+    @JvmStatic
+    public fun dropTransferable(nativeEvent: Any?): Transferable =
+        (nativeEvent as? TaoDropCarrier)?.transferable
+            ?: throw IllegalStateException("Not a Tao drag and drop event: $nativeEvent")
+
+    /**
+     * Jewel's context-menu shortcut hint without a Swing `KeyStroke`: "⌘C" on macOS, "Ctrl+C"
+     * elsewhere (what AWT's `KeyEvent.getModifiersExText` + `getKeyText` give), for the four
+     * actions Jewel's standalone provider maps; "" for anything else.
+     */
+    @JvmStatic
+    public fun jewelShortcutHint(
+        action: Any?,
+        copy: Class<*>,
+        paste: Class<*>,
+        cut: Class<*>,
+        selectAll: Class<*>,
+    ): String {
+        val key =
+            when {
+                copy.isInstance(action) -> "C"
+                paste.isInstance(action) -> "V"
+                cut.isInstance(action) -> "X"
+                selectAll.isInstance(action) -> "A"
+                else -> return ""
+            }
+        return if (System.getProperty("os.name").orEmpty().startsWith("Mac")) "\u2318$key" else "Ctrl+$key"
+    }
+
+    private const val ROUNDING_UP = 0.95f
+    private const val AWT_CROSSHAIR_CURSOR = 1
+    private const val AWT_TEXT_CURSOR = 2
+    private const val AWT_HAND_CURSOR = 12
+}
+
+/** Kept apart so that [NoJavaDesktopHooks] never links an AWT class when java.desktop is absent. */
+private object AwtCalls {
+    fun of(type: Int): PointerIcon = PointerIcon(java.awt.Cursor(type))
+
+    fun isHeadless(): Boolean = java.awt.GraphicsEnvironment.isHeadless()
+
+    fun keyText(keyCode: Int): String =
+        java.awt.event.KeyEvent
+            .getKeyText(keyCode)
+}

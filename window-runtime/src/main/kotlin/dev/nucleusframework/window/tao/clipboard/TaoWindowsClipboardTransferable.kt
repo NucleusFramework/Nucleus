@@ -86,7 +86,8 @@ internal class TaoWindowsClipboardTransferable(
                 add(RtfStringFlavor)
             }
             if (imageFormat != null) {
-                add(DataFlavor.imageFlavor)
+                // Null without java.desktop (noJavaDesktop): PNG bytes only.
+                DataFlavor.imageFlavor?.let(::add)
                 add(PngStreamFlavor)
             }
             if (hasFiles) {

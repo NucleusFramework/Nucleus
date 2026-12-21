@@ -72,4 +72,15 @@ abstract class NucleusOptimizationSettings {
      * in the environment always wins. No effect on other platforms or off glibc.
      */
     var mallocArenas: Boolean? = null
+
+    /**
+     * **Prototype, opt-in only** (not turned on by the master boolean): link the runtime image
+     * without `java.desktop` and `jdk.accessibility` (the AWT / Swing / Java2D module and its
+     * accessibility bridge), keeping `java.datatransfer` and `java.xml`, which `java.desktop`
+     * pulled in transitively. Only for Tao apps: Compose's AWT window, Swing, `java.awt.Font` and
+     * `ImageIO` are gone. The plugin patches the libraries that touch AWT on a Tao app's normal paths
+     * (Compose, Jewel) and `checkNoJavaDesktop` reports what still references it. See
+     * `docs/internals/no-java-desktop.md`.
+     */
+    var noJavaDesktop: Boolean? = null
 }

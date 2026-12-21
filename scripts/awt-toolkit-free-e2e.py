@@ -221,6 +221,49 @@ class Input:
             time.sleep(0.02)
 
 
+KEY_NAMES = {"ctrl": KEY_LEFTCTRL, "c": KEY_C, "v": KEY_V, "a": KEY_A, "esc": KEY_ESC,
+             "enter": 28, "tab": 15, "shift": 42, "x": 45, "backspace": 14,
+             "up": 103, "down": 108, "left": 105, "right": 106, "space": 57}
+
+
+def run_steps(steps, inp, shell, at):
+    """--steps: a small script of pointer / keyboard actions (positions are window fractions)."""
+    for step in filter(None, (s.strip() for s in steps.split(";"))):
+        verb, _, arg = step.partition(":")
+        log(f"step {step}")
+        if verb == "click":
+            inp.click(*at(arg))
+        elif verb == "rclick":
+            inp.click(*at(arg), BTN_RIGHT)
+        elif verb == "hover":
+            inp.move(*at(arg))
+        elif verb == "drag":
+            src, dst = arg.split(":")
+            (x0, y0), (x1, y1) = at(src), at(dst)
+            inp.move(x0, y0)
+            time.sleep(0.1)
+            inp._call("NotifyPointerButton", "(ib)", (BTN_LEFT, True))
+            for i in range(1, 21):
+                inp.move(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20)
+                time.sleep(0.03)
+            time.sleep(0.2)
+            inp._call("NotifyPointerButton", "(ib)", (BTN_LEFT, False))
+        elif verb == "type":
+            inp.type_text(arg)
+        elif verb == "key":
+            inp.tap(*(KEY_NAMES[k] for k in arg.split("+")))
+        elif verb == "wheel":
+            inp.wheel(int(arg))
+        elif verb == "wait":
+            time.sleep(float(arg))
+            continue
+        elif verb == "shot":
+            shell.screenshot(os.path.join(WORK, f"{arg}.png"))
+        else:
+            raise SystemExit(f"unknown step {step}")
+        time.sleep(0.4)
+
+
 def jcmd():
     return os.environ.get("JCMD") or shutil.which("jcmd") or "jcmd"
 
@@ -326,6 +369,10 @@ def main():
     ap.add_argument("--type-at", default="0.5,0.5", help="where to click before typing, as window fractions x,y")
     ap.add_argument("--cause", default=TOOLKIT_CLASS,
                     help="class (prefix) whose loading Java stack is logged; default: the toolkit")
+    ap.add_argument("--steps", default="",
+                    help="extra actions after the standard ones, ';'-separated, positions as window "
+                         "fractions: click:x,y  rclick:x,y  hover:x,y  drag:x,y:x2,y2  type:text  "
+                         "key:ctrl+c|esc|enter|tab  wheel:n  wait:seconds  shot:name (saved with --keep)")
     ap.add_argument("command", nargs=argparse.REMAINDER)
     args = ap.parse_args()
     command = [c for c in args.command if c != "--"]
@@ -415,6 +462,9 @@ def main():
         time.sleep(0.2)
         inp.move(win["x"] + 40, win["y"] + 10)
         time.sleep(args.settle)
+        if args.steps:
+            run_steps(args.steps, inp, shell, at)
+            time.sleep(args.settle)
 
         pid = java_pid(app.pid)
         if args.memory:
@@ -446,14 +496,37 @@ def main():
             log("PASS the AWT toolkit was never instantiated")
         else:
             log("(no cause log: the launcher ignored JAVA_TOOL_OPTIONS)")
+        # A runtime without java.desktop (nucleusOptimization { noJavaDesktop }): any AWT,
+        # Swing or Java2D class the app still reaches fails to load and is logged here.
+        app_log.flush()
+        missing = sorted(set(re.findall(
+            r"(?:NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|LinkageError)"
+            r"[: ]+((?:java[./]awt|javax[./]swing|sun[./]awt|sun[./]java2d|sun[./]font|javax[./]imageio|"
+            r"javax[./]accessibility|java[./]beans)[\w./$]*)",
+            open(app_log.name, errors="replace").read())))
+        if missing:
+            failures += 1
+            log(f"FAIL java.desktop classes missing at run time: {missing}")
+        else:
+            log("PASS no missing java.desktop class in the app log")
+        fatal = re.findall(r"(VerifyError[^\n]*|Unhandled exception[^\n]*|ExceptionInInitializerError[^\n]*)",
+                           open(app_log.name, errors="replace").read())
+        if fatal or app.poll() is not None:
+            failures += 1
+            log(f"FAIL the app failed or exited (exit={app.poll()}): {sorted(set(fatal))}")
     finally:
         if app is not None:
-            os.killpg(app.pid, signal.SIGTERM)
             try:
+                os.killpg(app.pid, signal.SIGTERM)
                 app.wait(10)
+            except ProcessLookupError:
+                pass  # the app (and its group) already exited
             except subprocess.TimeoutExpired:
                 os.killpg(app.pid, signal.SIGKILL)
-        os.killpg(shell_proc.pid, signal.SIGTERM)
+        try:
+            os.killpg(shell_proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
         if args.keep:
             log(f"work directory: {WORK}")
         else:
