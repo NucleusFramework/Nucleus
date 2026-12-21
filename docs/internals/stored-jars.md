@@ -49,6 +49,26 @@ measures warm:
 | hello world, cold | 951 ms | 922 ms |
 | hello world, warm | 814 ms | 778 ms |
 
+With every Nucleus optimization and the AOT cache (`nucleusOptimization = true` +
+`enableAotCache = true`, release, the hello world with `aotTraining(10 s)`, trained under Xvfb).
+The JVM accepts the cache with stored JARs: `-Xlog:aot` reports `Opened AOT cache` and
+`Using AOT-linked classes: true` in all four builds:
+
+| | Deflated JARs | Stored JARs | Δ |
+| --- | --- | --- | --- |
+| Lab `.deb` | 79 443 140 B | 54 980 248 B | −31 % |
+| Lab `.rpm` | 79 586 160 B | 55 326 384 B | −30 % |
+| hello world `.deb` | 47 694 040 B | 39 266 816 B | −18 % |
+| hello world `.rpm` | 47 812 368 B | 39 402 632 B | −18 % |
+| Lab, cold start | 702 ms | 694 ms | |
+| Lab, warm start | 597 ms | 593 ms | |
+| hello world, cold start | 541 ms | 538 ms | |
+| hello world, warm start | 466 ms | 462 ms | |
+
+With the cache, classes come from `app.aot` and the JARs are barely read, so startup is the same
+either way. The packages are larger than without AOT because the cache itself ships in them
+(Lab ~57 MB, hello world ~35 MB before compression).
+
 Not measured: a spinning disk, where reading about twice the bytes of the classes loaded at
 startup could cost something on a first launch. Not worth it for a `Zip` or a DMG whose own
 compression is no stronger than deflate.
