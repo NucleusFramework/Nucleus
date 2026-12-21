@@ -255,6 +255,7 @@ public final class dev/nucleusframework/tray/utils/ComposableIconUtils {
 	public final fun calculateContentHash (Ldev/nucleusframework/tray/utils/IconRenderProperties;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)J
 	public final fun renderComposableToIcoBytes (Ldev/nucleusframework/tray/utils/IconRenderProperties;Lkotlin/jvm/functions/Function2;)[B
 	public final fun renderComposableToIcoFile (Ldev/nucleusframework/tray/utils/IconRenderProperties;Lkotlin/jvm/functions/Function2;)Ljava/lang/String;
+	public final fun renderComposableToMacStatusItemFile (Ldev/nucleusframework/tray/utils/IconRenderProperties;Lkotlin/jvm/functions/Function2;)Ljava/lang/String;
 	public final fun renderComposableToPngBytes (Ldev/nucleusframework/tray/utils/IconRenderProperties;Lkotlin/jvm/functions/Function2;)[B
 	public final fun renderComposableToPngFile (Ldev/nucleusframework/tray/utils/IconRenderProperties;Lkotlin/jvm/functions/Function2;)Ljava/lang/String;
 }
