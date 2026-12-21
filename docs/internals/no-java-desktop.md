@@ -199,7 +199,9 @@ Skiko's and Compose's metadata, so it is no option for a GUI. With `noJavaDeskto
   embedded in the libraries' JARs (`--exclude-config` + a filtered copy; window-runtime registers
   `java.awt.dnd.*`), all through `JavaDesktopTaint` (`NoJavaDesktopMetadata.kt`): a class is
   *tainted* when its superclass, interfaces, fields or method signatures name a `java.desktop`
-  class, transitively. Only `java.desktop` types are dropped whole; elsewhere a method or field
+  class, transitively. Only *AWT-bound* types are dropped whole (`isAwtBound`: a `java.desktop`
+  class, a class that extends one or is nested in one that does, an AWT wrapper whose instance
+  fields or constructors take a `java.desktop` type); elsewhere a method or field
   whose signature is tainted is removed, and `allDeclaredMethods` / `allDeclaredFields` on a class
   with one such member are expanded into the clean list (JNA's `Native.getComponentID(Component)`).
   The static analysis registers *every* method of a class with natives for JNI: non-native ones
@@ -215,10 +217,21 @@ Skiko's and Compose's metadata, so it is no option for a GUI. With `noJavaDeskto
   `MouseWheelEvent` fallback of `TaoSyntheticMouseWheelEvent`, the clipboard's ImageIO paths,
   `NucleusUiThread.post`'s `EventQueue`.
 
-Both images then reach only a handful of `java.awt` classes (hubs for type checks: `Component`,
-`Toolkit`, `Cursor`, …) and no AWT method. The Lab kept XToolkit until four more roots were cut,
-none of them code a call tree shows (`MouseEvent`'s `<clinit>` calls `Toolkit.getDefaultToolkit()`,
-so the mere reachability of the type pulls the whole toolkit in):
+Both images now reach no `java.desktop` class at all (only `java.awt.datatransfer`, which is the
+`java.datatransfer` module). The hello world kept five AWT `<clinit>`s as roots (`Toolkit`,
+`Component`, `AWTEvent`, `Cursor`, `Canvas`) through two registrations whose members the filter had
+already cleaned:
+
+- Compose's `AwtCursor`, registered for reflection by the L1 pack: its `cursor` field is a
+  `java.awt.Cursor`, queryable like every member of a reflection-registered type, and
+  `Cursor.<clinit>` reaches `Toolkit` and `GraphicsEnvironment`.
+- Skiko's `HardwareLayer.Companion`, registered for JNI by the static analysis: its hub names
+  `HardwareLayer` (a `Canvas`) as its declaring class, so `Component.<clinit>` and `AWTEvent` came
+  along.
+
+Hence the AWT-bound rule above; it also removed 26 types from the Lab. The Lab kept XToolkit until
+four more roots were cut, none of them code a call tree shows (`MouseEvent`'s `<clinit>` calls
+`Toolkit.getDefaultToolkit()`, so the mere reachability of the type pulls the whole toolkit in):
 
 - **FileKit** handed its pickers JNA's `Native::getWindowID` / `getWindowPointer` as the AWT
   window converter: transform rule 15 passes `NoJavaDesktopHooks.noAwtWindowResolver()` instead.
@@ -243,14 +256,15 @@ At run time neither image maps an AWT library or starts a toolkit thread (E2E, W
 
 | native, Linux x64, CE 25.6.5 | executable | installed | `.deb` | cold | warm | PSS |
 |---|---|---|---|---|---|---|
-| cmp-demo, with | 41.9 MB | 69.8 MB | 20.7 MB | 319 ms | 212 ms | 85 MB |
-| cmp-demo, `noJavaDesktop` | 36.8 MB | 59.9 MB | 17.8 MB (−2.9) | 282 ms | 217 ms | 83 MB |
+| cmp-demo, with | 41.9 MB | 69.8 MB | 20.7 MB | 304 ms | 232 ms | 89 MB |
+| cmp-demo, `noJavaDesktop` | 36.3 MB | 59.3 MB | 17.8 MB (−2.9) | 321 ms | 232 ms | 87 MB |
 | Lab, with | 162.5 MB | 197.2 MB | 50.4 MB | 421 ms | 265 ms | 161 MB |
 | Lab, `noJavaDesktop` | 153.3 MB | 183.2 MB | 46.6 MB (−3.8) | 413 ms | 256 ms | 152 MB |
 
 Medians of 5 (cold = page cache of the app folder evicted, on disk). The win is size and a
-little memory; startup moves within the noise except the hello world's cold start. Cutting the
-Lab's last four roots (XToolkit gone: 41,592 → 39,602 reachable types against the image with AWT)
+little memory; startup moves within the noise (the hello world's cold start went from 37 ms faster
+to 17 ms slower between two runs of the same images). Cutting the
+Lab's last four roots (XToolkit gone: 41,592 → 39,576 reachable types against the image with AWT; cmp-demo 13,450 → 11,853)
 took its executable from 156.1 to 153.3 MB and its `.deb` from 47.1 to 46.6 MB.
 
 ## What still needs AWT on Windows and macOS

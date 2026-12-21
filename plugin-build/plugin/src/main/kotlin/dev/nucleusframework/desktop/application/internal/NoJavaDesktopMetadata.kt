@@ -69,6 +69,43 @@ internal class JavaDesktopTaint(
     }
 
     /**
+     * Whether [className] only makes sense with `java.desktop`, so registering it for reflection or
+     * JNI can only keep AWT reachable: a `java.desktop` class; a class that extends or implements
+     * one, directly or not, which cannot even load without the module; a class nested in such a
+     * class (Skiko's `HardwareLayer.Companion`: its hub names `HardwareLayer`, a `Canvas`, as its
+     * declaring class); or an AWT wrapper, whose instance fields or constructors take a
+     * `java.desktop` type (Compose's `AwtCursor`). Member filtering is not enough for those: a type in
+     * the `reflection` section makes every member queryable, field types included.
+     */
+    fun isAwtBound(className: String): Boolean {
+        val name = className.replace('.', '/')
+        if (isJavaDesktopClassName(name) || extendsJavaDesktop(name)) return true
+        if ('$' in name && extendsJavaDesktop(name.substringBeforeLast('$'))) return true
+        val node = readNode(name) ?: return false
+        return node.fields.any { f ->
+            f.access and org.objectweb.asm.Opcodes.ACC_STATIC == 0 && descriptorClasses(f.desc).any(::isJavaDesktopClassName)
+        } ||
+            node.methods.any { m -> m.name == "<init>" && descriptorClasses(m.desc).any(::isJavaDesktopClassName) }
+    }
+
+    private val extendsCache = HashMap<String, Boolean>()
+
+    private fun extendsJavaDesktop(name: String): Boolean {
+        if (isJavaDesktopClassName(name)) return true
+        extendsCache[name]?.let { return it }
+        extendsCache[name] = false
+        val node = readNode(name) ?: return false
+        val result = (listOfNotNull(node.superName) + node.interfaces).any(::extendsJavaDesktop)
+        extendsCache[name] = result
+        return result
+    }
+
+    private fun readNode(name: String): ClassNode? {
+        val bytes = index[name]?.invoke() ?: return null
+        return ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES) }
+    }
+
+    /**
      * Whether the non-native method [name] of [className] (any overload) has code that names a
      * `java.desktop` class. The static analysis registers every method of a class with natives for
      * JNI; native code never calls such a method back, and registered it roots AWT in the image.
@@ -160,7 +197,7 @@ internal class JavaDesktopTaint(
  */
 internal fun JavaDesktopTaint.filterJni(entries: Set<JniEntry>): Set<JniEntry> =
     entries
-        .filterNot { isJavaDesktopClassName(it.type) }
+        .filterNot { isAwtBound(it.type) }
         .map { entry ->
             entry.copy(
                 methods = entry.methods.filterNot { taintsMethod(it) || codeTouchesJavaDesktop(entry.type, it.name) }.toSet(),
@@ -171,7 +208,7 @@ internal fun JavaDesktopTaint.filterJni(entries: Set<JniEntry>): Set<JniEntry> =
 /** Drops `java.desktop` types, and from the others the methods whose parameters name a tainted class. */
 internal fun JavaDesktopTaint.filterReflection(entries: Set<ReflectionEntry>): Set<ReflectionEntry> =
     entries
-        .filterNot { isJavaDesktopClassName(it.type) }
+        .filterNot { isAwtBound(it.type) }
         .map { entry -> entry.copy(methods = entry.methods.filterNot(::taintsMethod).toSet()) }
         .toSet()
 
@@ -214,7 +251,7 @@ private fun JavaDesktopTaint.filterMetadataJson(node: Any?): Any? =
     when (node) {
         is List<*> ->
             node
-                .filterNot { (it as? Map<String, Any?>)?.let(::taintsEntry) == true }
+                .filterNot { (it as? Map<String, Any?>)?.let { e -> taintsEntry(e) } == true }
                 .map { (it as? Map<String, Any?>)?.let(::expandAllDeclared) ?: it }
                 .map(::filterMetadataJson)
         is Map<*, *> ->
@@ -258,10 +295,13 @@ private val ALL_METHOD_FLAGS =
         Triple("allPublicConstructors", true, true),
     )
 
-/** Only `java.desktop` types go whole; a class merely naming one keeps its other members. */
-private fun taintsEntry(entry: Map<String, Any?>): Boolean {
+/**
+ * Only AWT-bound types ([JavaDesktopTaint.isAwtBound]) go whole; a class merely naming one keeps
+ * its other members (JNA's `Native`).
+ */
+private fun JavaDesktopTaint.taintsEntry(entry: Map<String, Any?>): Boolean {
     val type = entry["type"] ?: entry["name"]
-    return type is String && isJavaDesktopClassName(type.substringBefore('['))
+    return type is String && isAwtBound(type.substringBefore('['))
 }
 
 /**
