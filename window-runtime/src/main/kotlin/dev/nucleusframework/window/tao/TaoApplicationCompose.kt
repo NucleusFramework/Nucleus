@@ -91,6 +91,7 @@ internal fun finishTaoApplication(
     exitProcessOnExit: Boolean,
     failure: Throwable?,
     exit: (Int) -> Unit = { exitProcess(it) },
+    uncaughtExceptionHandler: Thread.UncaughtExceptionHandler? = Thread.getDefaultUncaughtExceptionHandler(),
 ) {
     if (failure != null) {
         // Anything that is NOT the already-handled fatal (broken native lib,
@@ -100,6 +101,7 @@ internal fun finishTaoApplication(
             composeEntryLogger.log(Level.SEVERE, "taoApplication failed", failure)
         }
         if (exitProcessOnExit) {
+            notifyUncaughtExceptionHandler(uncaughtExceptionHandler, failure)
             exit(1)
             return
         }
@@ -107,6 +109,19 @@ internal fun finishTaoApplication(
     }
     if (exitProcessOnExit) {
         exit(0)
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private fun notifyUncaughtExceptionHandler(
+    handler: Thread.UncaughtExceptionHandler?,
+    failure: Throwable,
+) {
+    if (handler == null) return
+    try {
+        handler.uncaughtException(Thread.currentThread(), failure)
+    } catch (handlerFailure: Throwable) {
+        composeEntryLogger.log(Level.SEVERE, "UncaughtExceptionHandler failed", handlerFailure)
     }
 }
 

@@ -472,4 +472,61 @@ class TaoApplicationExitTest {
         assertSame(failure, thrown)
         assertTrue(exits.isEmpty())
     }
+
+    @Test
+    fun `default finish notifies uncaught exception handler before exiting 1`() {
+        val events = mutableListOf<String>()
+        val failure = IllegalStateException("boom")
+        var reportedThread: Thread? = null
+        var reportedThrowable: Throwable? = null
+        finishTaoApplication(
+            exitProcessOnExit = true,
+            failure = failure,
+            exit = { code -> events += "exit:$code" },
+            uncaughtExceptionHandler =
+                Thread.UncaughtExceptionHandler { thread, throwable ->
+                    reportedThread = thread
+                    reportedThrowable = throwable
+                    events += "uncaught"
+                },
+        )
+        assertSame(Thread.currentThread(), reportedThread)
+        assertSame(failure, reportedThrowable)
+        assertEquals(listOf("uncaught", "exit:1"), events)
+    }
+
+    @Test
+    fun `default finish still exits 1 when uncaught exception handler throws`() {
+        val exits = mutableListOf<Int>()
+        finishTaoApplication(
+            exitProcessOnExit = true,
+            failure = IllegalStateException("boom"),
+            exit = { exits += it },
+            uncaughtExceptionHandler =
+                Thread.UncaughtExceptionHandler { _, _ ->
+                    throw IllegalStateException("handler boom")
+                },
+        )
+        assertEquals(listOf(1), exits)
+    }
+
+    @Test
+    fun `exitProcessOnExit false does not invoke uncaught exception handler directly`() {
+        var handlerCalled = false
+        val failure = IllegalStateException("boom")
+        val thrown =
+            assertFailsWith<IllegalStateException> {
+                finishTaoApplication(
+                    exitProcessOnExit = false,
+                    failure = failure,
+                    exit = {},
+                    uncaughtExceptionHandler =
+                        Thread.UncaughtExceptionHandler { _, _ ->
+                            handlerCalled = true
+                        },
+                )
+            }
+        assertSame(failure, thrown)
+        assertFalse(handlerCalled)
+    }
 }
