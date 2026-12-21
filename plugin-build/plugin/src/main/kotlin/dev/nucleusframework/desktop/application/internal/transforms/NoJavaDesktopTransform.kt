@@ -1,5 +1,5 @@
 // Prototype (docs/internals/no-java-desktop.md): one bytecode rule per method, descriptors spelled out.
-@file:Suppress("TooManyFunctions", "CyclomaticComplexMethod", "MagicNumber", "LoopWithTooManyJumpStatements", "MaxLineLength")
+@file:Suppress("TooManyFunctions", "CyclomaticComplexMethod", "MagicNumber", "LoopWithTooManyJumpStatements", "MaxLineLength", "SpreadOperator", "LargeClass")
 
 package dev.nucleusframework.desktop.application.internal.transforms
 
@@ -16,6 +16,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Classpath
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Handle
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 import org.objectweb.asm.tree.AbstractInsnNode
@@ -25,6 +26,7 @@ import org.objectweb.asm.tree.FrameNode
 import org.objectweb.asm.tree.InsnList
 import org.objectweb.asm.tree.InsnNode
 import org.objectweb.asm.tree.IntInsnNode
+import org.objectweb.asm.tree.InvokeDynamicInsnNode
 import org.objectweb.asm.tree.JumpInsnNode
 import org.objectweb.asm.tree.LabelNode
 import org.objectweb.asm.tree.LdcInsnNode
@@ -58,6 +60,10 @@ import java.util.zip.ZipEntry
  *    `NoJavaDesktopHooks.pointerIcon(type)`, a Tao cursor.
  * 5. **Jewel line heights** (`TextStylesKt.compute*LineHeightPx`): Inter's line height measured
  *    with Skia instead of `java.awt.Font` + `FontMetrics`, the same integers.
+ *
+ * Rules 6 to 17 are described where they are applied; 14 (an AWT argument a lambda ignores
+ * becomes `Object`), 15 (FileKit's AWT window converter), 16 (generic signatures naming AWT) and
+ * 17 (JNA's AWT handle methods) only matter to native images.
  */
 @CacheableTransform
 internal abstract class NoJavaDesktopTransform : TransformAction<TransformParameters.None> {
@@ -100,7 +106,8 @@ internal abstract class NoJavaDesktopTransform : TransformAction<TransformParame
     }
 }
 
-private val PATCHED_JAR_PREFIXES = listOf("ui-desktop-", "ui-text-desktop-", "foundation-desktop-", "jewel-", "skiko-awt-")
+private val PATCHED_JAR_PREFIXES =
+    listOf("ui-desktop-", "ui-text-desktop-", "foundation-desktop-", "jewel-", "skiko-awt-", "filekit-dialogs-jvm-", "jna-")
 
 private val AWT_NO_JAVA_DESKTOP_PATCHED: Attribute<Boolean> =
     Attribute.of("dev.nucleusframework.no-java-desktop", Boolean::class.javaObjectType)
@@ -116,9 +123,15 @@ internal fun configureNoJavaDesktopTransform(project: Project) {
 
 /** A cheap pre-filter: the class's constant pool names a `java/awt/` or `javax/swing/` type. */
 private fun containsAwtReference(bytes: ByteArray): Boolean =
-    contains(bytes, AWT_NEEDLE) || contains(bytes, SWING_NEEDLE) || contains(bytes, SWING_DISPATCHER_NEEDLE)
+    contains(bytes, AWT_NEEDLE) || contains(bytes, SWING_NEEDLE) || contains(bytes, SWING_DISPATCHER_NEEDLE) ||
+        contains(bytes, FILEKIT_XDG_RESOLVER_NEEDLE)
 
 private val SWING_DISPATCHER_NEEDLE = "org/jetbrains/skiko/SwingDispatcher".toByteArray()
+
+/** FileKit's XDG picker names AWT only through its resolver class (rule 15). */
+private val FILEKIT_XDG_RESOLVER_NEEDLE = "XdgFilePickerPortal\$resolveXdgPortalParent\$1".toByteArray()
+
+private val SIGNATURE_CLASS = Regex("L([^;<.]+)")
 
 private val AWT_NEEDLE = "java/awt/".toByteArray()
 private val SWING_NEEDLE = "javax/swing/".toByteArray()
@@ -149,6 +162,12 @@ internal object NoJavaDesktopPatcher {
     private const val JEWEL_TYPOGRAPHY_KT = "org/jetbrains/jewel/ui/component/TypographyKt"
     private const val JEWEL_SHORTCUTS = "org/jetbrains/jewel/intui/standalone/menuShortcut/"
     private const val JEWEL_MENU_ACTION = "org/jetbrains/jewel/ui/component/ContextMenuItemOptionAction"
+    private const val FILEKIT_XDG = "io/github/vinceglb/filekit/dialogs/platform/xdg/XdgFilePickerPortal"
+    private const val FILEKIT_WINDOWS = "io/github/vinceglb/filekit/dialogs/platform/windows/WindowsFilePicker"
+    private const val JNA_NATIVE = "com/sun/jna/Native"
+    private const val FILEKIT_PARENT = "io/github/vinceglb/filekit/dialogs/FileKitDialogParent"
+    private const val FUNCTION1 = "kotlin/jvm/functions/Function1"
+    private const val LAMBDA_METAFACTORY = "java/lang/invoke/LambdaMetafactory"
 
     /** Methods returning a Swing / AWT value that may be `null` (no shortcut): `null` without java.desktop. */
     private val NULL_WHEN_ABSENT =
@@ -182,7 +201,7 @@ internal object NoJavaDesktopPatcher {
     ): ByteArray? {
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.EXPAND_FRAMES)
-        var changed = false
+        var changed = patchClassShape(node, applied)
         for (method in node.methods) {
             val where = "${node.name}.${method.name}"
             if (rewriteCatchTypes(method)) {
@@ -251,6 +270,14 @@ internal object NoJavaDesktopPatcher {
             if (method.name == "<clinit>" && guardStaticAwtFields(node, method)) {
                 applied += "static AWT fields in $where"
                 changed = true
+            }
+            if ((node.name == FILEKIT_XDG && method.name == "resolveXdgPortalParent") ||
+                (node.name == FILEKIT_WINDOWS && method.name == "resolveWindowsDialogHandle")
+            ) {
+                if (replaceAwtWindowResolver(node, method)) {
+                    applied += where
+                    changed = true
+                }
             }
             if (rewriteJewelLineHeight(node, method)) {
                 applied += where
@@ -640,6 +667,163 @@ internal object NoJavaDesktopPatcher {
                 add(JumpInsnNode(Opcodes.GOTO, after))
                 add(original)
                 add(FrameNode(Opcodes.F_NEW, locals.size, locals, 0, emptyArray()))
+            },
+        )
+        return true
+    }
+
+    // Rule 16. native-image registers the types named by the generic signatures of every class
+    // it keeps for reflection or finds in the image heap (`ReflectionDataBuilder.
+    // registerTypesForHeapType`), so `Function1<MouseEvent, Unit>` on Jewel's `OnMoveNode`
+    // made `MouseEvent` reachable, whose `<clinit>` starts the toolkit. Only reflection reads
+    // these attributes; the erased descriptors stay as they are.
+    private fun dropAwtGenericSignatures(node: ClassNode): Boolean {
+        var dropped = false
+        fun clean(signature: String?): String? {
+            if (signature == null || !namesJavaDesktopType(signature)) return signature
+            dropped = true
+            return null
+        }
+        node.signature = clean(node.signature)
+        node.fields.forEach { it.signature = clean(it.signature) }
+        node.methods.forEach { method ->
+            method.signature = clean(method.signature)
+            method.localVariables?.forEach { it.signature = clean(it.signature) }
+        }
+        return dropped
+    }
+
+    private fun namesJavaDesktopType(signature: String): Boolean =
+        SIGNATURE_CLASS.findAll(signature).any { isJavaDesktopType(it.groupValues[1]) }
+
+    /** Rules 14, 16 and 17, which change declarations rather than code. */
+    private fun patchClassShape(
+        node: ClassNode,
+        applied: MutableList<String>,
+    ): Boolean {
+        var changed = false
+        retypeUnusedLambdaParameters(node).forEach { name ->
+            applied += "AWT lambda parameter in ${node.name}.$name"
+            changed = true
+        }
+        if (node.name == JNA_NATIVE && node.methods.removeIf { m -> namesJavaDesktopType(m.desc) }) {
+            applied += "AWT handle methods of ${node.name}"
+            changed = true
+        }
+        if (dropAwtGenericSignatures(node)) {
+            applied += "AWT generic signatures in ${node.name}"
+            changed = true
+        }
+        return changed
+    }
+
+    // Rule 17 (patchClassShape). JNA's `Native.getWindowID(Window)`, `getComponentID(Component)`,
+    // `getWindowPointer`, `getComponentPointer` and the native `getWindowHandle0(Component)` are
+    // removed: the JNA metadata registers `Native` for reflection, which makes every one of its
+    // methods queryable and their parameter types reachable. None of them can run without
+    // java.desktop; a caller gets a NoSuchMethodError instead of a NoClassDefFoundError.
+
+    // Rule 14. A lambda whose functional type names an AWT class but whose body ignores that
+    // argument (Jewel's `Modifier.onMove { _: MouseEvent? -> }` hover tracking): the class
+    // native-image generates for the lambda embeds the type, so `MouseEvent` and its static
+    // initialiser (which starts the toolkit) become reachable even though Compose passes `null`.
+    // The implementation method's parameter and the call site's instantiated type become `Object`.
+    private fun retypeUnusedLambdaParameters(node: ClassNode): List<String> {
+        val retyped = mutableListOf<String>()
+        for (method in node.methods) {
+            for (insn in method.instructions) {
+                if (insn !is InvokeDynamicInsnNode || insn.bsm.owner != LAMBDA_METAFACTORY || insn.bsmArgs.size < 3) continue
+                val impl = insn.bsmArgs[1] as? Handle ?: continue
+                val instantiated = insn.bsmArgs[2] as? Type ?: continue
+                if (impl.owner != node.name || impl.tag != Opcodes.H_INVOKESTATIC) continue
+                val target = node.methods.firstOrNull { it.name == impl.name && it.desc == impl.desc } ?: continue
+                // Kotlin's own lambda bodies (`f$lambda$0`, private static, not synthetic).
+                if ("\$lambda\$" !in target.name || (target.access and Opcodes.ACC_PRIVATE) == 0) continue
+                val implArgs = Type.getArgumentTypes(impl.desc)
+                val samArgs = instantiated.argumentTypes
+                val firstSam = implArgs.size - samArgs.size
+                if (firstSam < 0) continue
+                val newImplArgs = implArgs.copyOf()
+                val newSamArgs = samArgs.copyOf()
+                for (i in samArgs.indices) {
+                    val arg = implArgs[firstSam + i]
+                    if (arg.sort != Type.OBJECT || !isJavaDesktopType(arg.internalName)) continue
+                    val slot = implArgs.take(firstSam + i).sumOf { it.size }
+                    if (target.instructions.any { it is VarInsnNode && it.`var` == slot }) continue
+                    newImplArgs[firstSam + i] = OBJECT_TYPE
+                    newSamArgs[i] = OBJECT_TYPE
+                }
+                if (newImplArgs.contentEquals(implArgs)) continue
+                val newDesc = Type.getMethodDescriptor(Type.getReturnType(impl.desc), *newImplArgs)
+                retypeMethod(target, implArgs, newImplArgs, newDesc)
+                insn.bsmArgs[1] = Handle(impl.tag, impl.owner, impl.name, newDesc, impl.isInterface)
+                insn.bsmArgs[2] = Type.getMethodType(instantiated.returnType, *newSamArgs)
+                retyped += target.name
+            }
+        }
+        return retyped
+    }
+
+    private val OBJECT_TYPE: Type = Type.getObjectType("java/lang/Object")
+
+    /** [target] takes [newArgs] instead of [oldArgs]: descriptor, frames and debug locals follow. */
+    private fun retypeMethod(
+        target: MethodNode,
+        oldArgs: Array<Type>,
+        newArgs: Array<Type>,
+        newDesc: String,
+    ) {
+        target.desc = newDesc
+        target.signature = null
+        var slot = 0
+        for (i in oldArgs.indices) {
+            if (oldArgs[i] != newArgs[i]) {
+                val oldName = oldArgs[i].internalName
+                for (insn in target.instructions) {
+                    if (insn is FrameNode && insn.local != null && slot < insn.local.size && insn.local[slot] == oldName) {
+                        insn.local[slot] = "java/lang/Object"
+                    }
+                }
+                target.localVariables?.filter { it.index == slot }?.forEach { it.desc = "Ljava/lang/Object;" }
+            }
+            slot += oldArgs[i].size
+        }
+    }
+
+    // Rule 15. FileKit's pickers hand `FileKitDialogParent` a function that turns an AWT parent
+    // window into a handle with JNA (`Native.getWindowID` / `getWindowPointer`), which reaches
+    // AWT's whole peer code in a native image. Without java.desktop no parent can be AWT (only
+    // `FileKitDialogParent.Awt` calls it), so the function becomes one that returns `null`:
+    //   if (absent()) push NoJavaDesktopHooks.noAwtWindowResolver(); else <original>
+    private fun replaceAwtWindowResolver(
+        owner: ClassNode,
+        method: MethodNode,
+    ): Boolean {
+        val push =
+            method.instructions.firstOrNull {
+                (it is FieldInsnNode && it.opcode == Opcodes.GETSTATIC && it.owner.startsWith("${owner.name}\$")) ||
+                    (it is InvokeDynamicInsnNode && Type.getReturnType(it.desc).internalName == FUNCTION1)
+            } ?: return false
+        val last = push.next?.takeIf { it is TypeInsnNode && it.opcode == Opcodes.CHECKCAST && it.desc == FUNCTION1 } ?: push
+        val original = LabelNode()
+        val after = LabelNode()
+        val locals = initialLocals(owner, method)
+        method.instructions.insertBefore(
+            push,
+            InsnList().apply {
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "absent", "()Z", false))
+                add(JumpInsnNode(Opcodes.IFEQ, original))
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "noAwtWindowResolver", "()L$FUNCTION1;", false))
+                add(JumpInsnNode(Opcodes.GOTO, after))
+                add(original)
+                add(FrameNode(Opcodes.F_NEW, locals.size, locals, 1, arrayOf(FILEKIT_PARENT)))
+            },
+        )
+        method.instructions.insert(
+            last,
+            InsnList().apply {
+                add(after)
+                add(FrameNode(Opcodes.F_NEW, locals.size, locals, 2, arrayOf(FILEKIT_PARENT, FUNCTION1)))
             },
         )
         return true

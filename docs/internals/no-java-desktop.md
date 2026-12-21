@@ -49,6 +49,10 @@ classes (Jewel typography, Compose's AWT event plumbing, cursors) for ~170 ms of
 | 8 | Jewel `StandaloneShortcutProvider`, `ContextMenuKt.composeKeyEventToSwingKeyStroke` | Swing `KeyStroke` | `if (absent) return null` (no menu accelerators; the menu still handles arrows, Enter, Escape) |
 | 9 | Jewel `StandaloneMenuItemShortcutHintProvider.getShortcutHint` | `KeyStroke` + `KeyEvent` texts | `jewelShortcutHint` ("Ctrl+C", "⌘C") |
 | 10 | Compose `DragAndDropEvent.awtTransferable` | `instanceof DropTarget*Event` | `dropTransferable(nativeEvent)` reads the Tao drop carrier |
+| 14 | indy lambdas whose impl ignores an AWT parameter (Jewel popups' `onMove`) | native image only: the lambda's functional type names `MouseEvent` | that parameter becomes `Object` in the impl, `bsmArgs[1]` and `[2]` |
+| 15 | FileKit `XdgFilePickerPortal.resolveXdgPortalParent`, `WindowsFilePicker.resolveWindowsDialogHandle` | native image only: JNA `Native::getWindowID` / `getWindowPointer` as the converter | `if (absent) noAwtWindowResolver() else <original>` |
+| 16 | any class of a patched JAR | native image only: generic signatures naming AWT (`Function1<MouseEvent, Unit>` on Jewel's `OnMoveNode`) | the `Signature` attribute is dropped |
+| 17 | JNA `com.sun.jna.Native` | native image only: its reflection entry makes `getWindowID(Window)` & co. queryable | the five AWT handle methods are removed |
 
 The pre-filter only opens classes whose constant pool names `java/awt/` or `javax/swing/`
 (the second one was missing at first: `StandaloneShortcutProvider` names only Swing, so rule 8 never
@@ -151,9 +155,9 @@ The two savings add up almost exactly (cmp-demo −5.6 and −8.0 MB, Lab −4.8
 −24.8 MB). Against the native images ([above](#native-images-graalvm)): the JVM hello world with
 both is 25.8 MB vs 17.8 MB native (20.7 MB native with `java.desktop`), i.e. 8 MB (45 %) above
 the native `.deb` and 5 MB above the native image that keeps AWT; the Lab without AOT is 38.5 MB
-vs 47.1 MB native, *smaller* than its native image (stored bytecode under xz beats compiled
-code), and 46.9 MB with the AOT cache, still smaller. Installed size is the other way round:
-the stored Lab takes 191 MB of runtime + app (246 MB with AOT) against 186 MB native, and starts
+vs 46.6 MB native, *smaller* than its native image (stored bytecode under xz beats compiled
+code), and 46.9 MB with the AOT cache, about the same. Installed size is the other way round:
+the stored Lab takes 191 MB of runtime + app (246 MB with AOT) against 183 MB native, and starts
 in 0.7–1.4 s against 0.41 s. cmp-demo has no AOT row: its training run never ends on its own
 (below).
 
@@ -211,23 +215,43 @@ Skiko's and Compose's metadata, so it is no option for a GUI. With `noJavaDeskto
   `MouseWheelEvent` fallback of `TaoSyntheticMouseWheelEvent`, the clipboard's ImageIO paths,
   `NucleusUiThread.post`'s `EventQueue`.
 
-Result: the hello world image reaches 6 `java.awt` classes (hubs for type checks: `Component`,
-`Toolkit`, `Cursor`, …) and no AWT method; the Lab still compiles XToolkit in. Its trace ends at
-`java.awt.event.MouseEvent` *"manually created constant"*: no metadata names it any more (checked
-in every directory passed to native-image), so a class constant or a build-time-initialized
-object (window-jewel initializes `org.jetbrains.jewel.foundation.util` at build time) still
-references it. Not found yet; the Lab gains less for that reason. At run time neither image maps
-an AWT library or starts a toolkit thread (E2E, Wayland and `--x11`).
+Both images then reach only a handful of `java.awt` classes (hubs for type checks: `Component`,
+`Toolkit`, `Cursor`, …) and no AWT method. The Lab kept XToolkit until four more roots were cut,
+none of them code a call tree shows (`MouseEvent`'s `<clinit>` calls `Toolkit.getDefaultToolkit()`,
+so the mere reachability of the type pulls the whole toolkit in):
+
+- **FileKit** handed its pickers JNA's `Native::getWindowID` / `getWindowPointer` as the AWT
+  window converter: transform rule 15 passes `NoJavaDesktopHooks.noAwtWindowResolver()` instead.
+- **Jewel lambdas** (`ListComboBox`, `SearchTextField` popups) take a `MouseEvent` they never read;
+  the class native-image generates for an indy lambda embeds the functional type: rule 14 retypes
+  that parameter to `Object`.
+- **Generic signatures**: native-image registers the types named by the generic signatures of
+  every class it keeps in the image heap or for reflection (`ReflectionDataBuilder.
+  registerTypesForHeapType` → `registerTypesForGenericSignature`). Jewel's `OnMoveElement` /
+  `OnMoveNode` carry `Function1<MouseEvent, Unit>`; rule 16 drops every `Signature` attribute that
+  names a `java.desktop` type (only reflection reads them).
+- **Reflection-registered classes make every member queryable**: a type in the `reflection`
+  section, even with only `jniAccessible: true` and no member list, registers the parameter types
+  of all its methods. `launcher-windows`' `NativeWindowsTaskbarBridge.nativeGetHwnd(Window)` now
+  takes `Any` (same JNI symbol, a `jobject` either way), and rule 17 removes JNA `Native`'s five
+  AWT handle methods (`getWindowID`, `getComponentID`, `getWindowPointer`, `getComponentPointer`,
+  `getWindowHandle0`), which cannot run without `java.desktop` anyway. Entries of the `jni`
+  section do not do this (Skiko's `HardwareLayer` there keeps `InputMethodEvent` unreachable).
+
+At run time neither image maps an AWT library or starts a toolkit thread (E2E, Wayland and
+`--x11`).
 
 | native, Linux x64, CE 25.6.5 | executable | installed | `.deb` | cold | warm | PSS |
 |---|---|---|---|---|---|---|
 | cmp-demo, with | 41.9 MB | 69.8 MB | 20.7 MB | 319 ms | 212 ms | 85 MB |
 | cmp-demo, `noJavaDesktop` | 36.8 MB | 59.9 MB | 17.8 MB (−2.9) | 282 ms | 217 ms | 83 MB |
-| Lab, with | 162.5 MB | 197.2 MB | 50.4 MB | 417 ms | 256 ms | 160 MB |
-| Lab, `noJavaDesktop` | 156.1 MB | 185.9 MB | 47.1 MB (−3.3) | 410 ms | 242 ms | 152 MB |
+| Lab, with | 162.5 MB | 197.2 MB | 50.4 MB | 421 ms | 265 ms | 161 MB |
+| Lab, `noJavaDesktop` | 153.3 MB | 183.2 MB | 46.6 MB (−3.8) | 413 ms | 256 ms | 152 MB |
 
 Medians of 5 (cold = page cache of the app folder evicted, on disk). The win is size and a
-little memory; startup moves within the noise except the hello world's cold start.
+little memory; startup moves within the noise except the hello world's cold start. Cutting the
+Lab's last four roots (XToolkit gone: 41,592 → 39,602 reachable types against the image with AWT)
+took its executable from 156.1 to 153.3 MB and its `.deb` from 47.1 to 46.6 MB.
 
 ## What still needs AWT on Windows and macOS
 
@@ -259,8 +283,17 @@ Not built, not run (Linux-only machine). What the scan and the code show:
 - **Native image: dropping every "tainted" type whole breaks libraries.** `com.sun.jna.Native` has
   one `Component` method; removing its registration would kill JNA. Drop members, not classes.
 - **Native image: `AbortOnTypeReachable` only shows the first reason**, and "manually created
-  constant" names none; the call-tree CSV (direct invokes from non-AWT code into AWT) found the
-  code roots, a grep of every metadata directory found the registration roots.
+  constant" names none (it is `ObjectScanner.OtherReason.UNKNOWN`, used by the JNI feature, the
+  reflection builder and plain universe lookups alike). The call-tree CSV (direct invokes from
+  non-AWT code into AWT) found the code roots, a grep of every metadata directory the registration
+  roots; neither shows the generic-signature and queryable-member roots. What found those: a
+  `-J-javaagent` on the builder that instruments `com.oracle.svm.hosted.reflect.*` and
+  `com.oracle.svm.hosted.jni.*` methods to dump the stack (and the method being registered) when an
+  argument names the type. `-H:+PrintImageObjectTree` and `-H:+PrintJNIMethods` were dead ends
+  here (the type is not in the heap; the natives listed are never invoked);
+  `-H:+ReportDynamicAccessInference` crashes CE 25.6.5.1.
+- **Kotlin lambda bodies are not `ACC_SYNTHETIC`** (`private static final …$lambda$0`): a rule
+  that waits for the synthetic flag never applies; match the name and `ACC_PRIVATE`.
 
 - **The verifier loads classes for assignability checks.** A method returning
   `object : java.awt.Component() {}` as `Component`, or passing a `TaoSyntheticDropEvent` where a

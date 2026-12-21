@@ -17,6 +17,7 @@ import java.awt.datatransfer.Transferable
  * ABI dump and every member may change with the transform. With `java.desktop` present, every hook
  * behaves as the code it replaced. See `docs/internals/no-java-desktop.md`.
  */
+@Suppress("TooManyFunctions") // one entry point per transform rule
 public object NoJavaDesktopHooks {
     /**
      * `true` when the boot layer has no `java.desktop` module (computed once), or when the native
@@ -42,6 +43,17 @@ public object NoJavaDesktopHooks {
     public fun openUri(uri: String) {
         dev.nucleusframework.window.tao.TaoUriHandler
             .openUri(uri)
+    }
+
+    /**
+     * What FileKit's pickers get in place of their AWT window converter (JNA's
+     * `Native.getWindowID`): without `java.desktop` no dialog parent is an AWT window.
+     */
+    @JvmStatic
+    public fun noAwtWindowResolver(): (Any?) -> Long? = NoAwtWindowResolver
+
+    private object NoAwtWindowResolver : (Any?) -> Long? {
+        override fun invoke(window: Any?): Long? = null
     }
 
     /** Set by the plugin on `native-image` for `nucleusOptimization { noJavaDesktop }`. */
