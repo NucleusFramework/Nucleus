@@ -56,4 +56,10 @@ public object TaoPointerIcons {
 
     /** Vertical resize: a horizontal splitter or a top/bottom window edge. */
     public val ResizeNorthSouth: PointerIcon = TaoPointerIcon(TaoCursorIcon.NS_RESIZE)
+
+    /** Diagonal resize from the top-left or bottom-right corner (AWT's `NW_RESIZE` / `SE_RESIZE`). */
+    public val ResizeNorthWestSouthEast: PointerIcon = TaoPointerIcon(TaoCursorIcon.NWSE_RESIZE)
+
+    /** Diagonal resize from the top-right or bottom-left corner (AWT's `NE_RESIZE` / `SW_RESIZE`). */
+    public val ResizeNorthEastSouthWest: PointerIcon = TaoPointerIcon(TaoCursorIcon.NESW_RESIZE)
 }

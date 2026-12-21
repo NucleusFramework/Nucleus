@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.scene.ComposeScene
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.tao.TaoPointerScrollEvent
 import java.awt.Component
 import java.awt.event.InputEvent
@@ -154,11 +155,15 @@ internal fun ComposeScene.dispatchAwtShapedScroll(
         keyboardModifiers = keyboardModifiers,
         nativeEvent =
             TaoWheelEventCarrier.create(event)
-                ?: TaoSyntheticMouseWheelEvent.create(
-                    event = event,
-                    x = x,
-                    y = y,
-                    keyboardModifiers = keyboardModifiers,
-                ),
+                ?: if (NoJavaDesktopHooks.isAbsent) {
+                    null
+                } else {
+                    TaoSyntheticMouseWheelEvent.create(
+                        event = event,
+                        x = x,
+                        y = y,
+                        keyboardModifiers = keyboardModifiers,
+                    )
+                },
     )
 }

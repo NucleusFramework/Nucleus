@@ -2,6 +2,7 @@ package dev.nucleusframework.desktop.application.internal
 
 import dev.nucleusframework.desktop.application.dsl.SigningAlgorithm
 import dev.nucleusframework.desktop.application.dsl.WindowsSigningSettings
+import dev.nucleusframework.desktop.application.internal.files.isStoredJar
 import dev.nucleusframework.internal.utils.Arch
 import org.gradle.api.GradleException
 import org.gradle.api.logging.Logger
@@ -111,7 +112,10 @@ internal class WindowsAppImageSigner(
         jar: File,
         libraries: List<EmbeddedLibrary>,
     ) {
-        FileSystems.newFileSystem(jar.toPath(), null as ClassLoader?).use { fs ->
+        // A stored JAR (nucleusOptimization { storedJars }) keeps its signed DLLs stored: zipfs deflates
+        // whatever it writes unless told otherwise.
+        val env = if (jar.isStoredJar()) mapOf("compressionMethod" to "STORED") else emptyMap()
+        FileSystems.newFileSystem(jar.toPath(), env).use { fs ->
             libraries.forEach {
                 Files.copy(it.extracted.toPath(), fs.getPath(it.entry), StandardCopyOption.REPLACE_EXISTING)
             }

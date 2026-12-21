@@ -2,6 +2,7 @@
 
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.desktop.application.tasks.withoutJavaDesktopTypes
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.io.File
@@ -558,6 +559,7 @@ internal fun writePlatformMetadata(
     outputDir: File,
     mainClass: String? = null,
     headless: Boolean = false,
+    noJavaDesktop: Boolean = false,
 ) {
     outputDir.mkdirs()
     val targetFile = File(outputDir, "reachability-metadata.json")
@@ -590,7 +592,7 @@ internal fun writePlatformMetadata(
         object {}::class.java.classLoader.getResourceAsStream(resourcePath)
             ?: return
 
-    if (mainClassEntry == null) {
+    if (mainClassEntry == null && !noJavaDesktop) {
         stream.bufferedReader().use { reader ->
             targetFile.writeText(reader.readText())
         }
@@ -598,17 +600,19 @@ internal fun writePlatformMetadata(
         val slurper = JsonSlurper()
 
         @Suppress("UNCHECKED_CAST")
-        val root =
+        val parsed =
             stream.bufferedReader().use {
-                slurper.parseText(it.readText()) as MutableMap<String, Any?>
+                slurper.parseText(it.readText()) as Map<String, Any?>
             }
+        // noJavaDesktop: this metadata is almost all AWT / Java2D / fonts (see its file).
+        val root = (if (noJavaDesktop) withoutJavaDesktopTypes(parsed) else parsed).toMutableMap()
 
         @Suppress("UNCHECKED_CAST")
         val reflection =
             (root["reflection"] as? MutableList<Any?>)
                 ?: mutableListOf<Any?>().also { root["reflection"] = it }
 
-        reflection.add(0, mainClassEntry)
+        if (mainClassEntry != null) reflection.add(0, mainClassEntry)
 
         targetFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(root)) + "\n")
     }

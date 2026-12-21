@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao.clipboard
 
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.awt.datatransfer.Clipboard
@@ -171,7 +172,7 @@ internal class ClipboardPayload private constructor(
     val files: List<File>,
 ) {
     private val isEmpty: Boolean
-        get() = listOf(text, html, rtf, image).all { it == null } && files.isEmpty()
+        get() = listOf(text, html, rtf, image, png).all { it == null } && files.isEmpty()
 
     companion object {
         /** Null when [contents] carries nothing publishable (only JVM-local flavors, or nothing at all). */
@@ -188,36 +189,55 @@ internal class ClipboardPayload private constructor(
                 (contents.read(RtfStreamFlavor) as? InputStream)?.use { it.readBytes() }
                     ?: (contents.read(RtfStringFlavor) as? String)?.toByteArray(Charsets.ISO_8859_1)
             val pngStream = (contents.read(PngStreamFlavor) as? InputStream)?.use { it.readBytes() }
-            val image =
-                (contents.read(DataFlavor.imageFlavor) as? java.awt.Image)?.toBufferedImage()
-                    ?: pngStream?.let(::decodeImage)
-            val png = pngStream ?: image?.let(::encodePng)
+            // Without java.desktop (noJavaDesktop prototype) the JDK leaves DataFlavor.imageFlavor
+            // null and there is no java.awt.Image to read: images travel as PNG bytes only.
+            // The AWT image work lives in AwtClipboardImages: inlined here, ProGuard's stack map
+            // frames merge java.awt.Image and BufferedImage, and the verifier loads both to check
+            // the method, so the whole class fails without java.desktop even behind the guard.
+            val image = if (NoJavaDesktopHooks.isAbsent) null else AwtClipboardImages.read(contents, pngStream)
+            val png = pngStream ?: if (image == null) null else AwtClipboardImages.encode(image)
             val files = (contents.read(DataFlavor.javaFileListFlavor) as? List<*>)?.filterIsInstance<File>().orEmpty()
             val payload = ClipboardPayload(text, html, rtf, image, png, files)
             return if (payload.isEmpty) null else payload
         }
+    }
+}
 
-        private fun Transferable.read(flavor: DataFlavor): Any? =
+/** The flavor's data, or null when [this] does not offer it (any more). */
+private fun Transferable.read(flavor: DataFlavor): Any? =
+    try {
+        if (isDataFlavorSupported(flavor)) getTransferData(flavor) else null
+    } catch (_: UnsupportedFlavorException) {
+        null
+    } catch (_: IOException) {
+        null
+    }
+
+/**
+ * The AWT side of [ClipboardPayload.from], kept out of it so that it links without java.desktop
+ * (`nucleusOptimization { noJavaDesktop }`); only called when the module is present.
+ */
+private object AwtClipboardImages {
+    fun read(
+        contents: Transferable,
+        pngStream: ByteArray?,
+    ): BufferedImage? =
+        (contents.read(DataFlavor.imageFlavor) as? java.awt.Image)?.toBufferedImage()
+            ?: pngStream?.let(::decodeImage)
+
+    fun encode(image: BufferedImage): ByteArray? = encodePng(image)
+
+    private fun java.awt.Image.toBufferedImage(): BufferedImage? {
+        if (this is BufferedImage) return this
+        val width = getWidth(null)
+        val height = getHeight(null)
+        if (width <= 0 || height <= 0) return null
+        return BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).also { target ->
+            val graphics = target.createGraphics()
             try {
-                if (isDataFlavorSupported(flavor)) getTransferData(flavor) else null
-            } catch (_: UnsupportedFlavorException) {
-                null
-            } catch (_: IOException) {
-                null
-            }
-
-        private fun java.awt.Image.toBufferedImage(): BufferedImage? {
-            if (this is BufferedImage) return this
-            val width = getWidth(null)
-            val height = getHeight(null)
-            if (width <= 0 || height <= 0) return null
-            return BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).also { target ->
-                val graphics = target.createGraphics()
-                try {
-                    graphics.drawImage(this, 0, 0, null)
-                } finally {
-                    graphics.dispose()
-                }
+                graphics.drawImage(this, 0, 0, null)
+            } finally {
+                graphics.dispose()
             }
         }
     }
@@ -228,13 +248,19 @@ internal fun encodeImage(
     image: BufferedImage,
     format: String,
 ): ByteArray? =
-    runCatching {
-        ByteArrayOutputStream().use { out -> if (ImageIO.write(image, format, out)) out.toByteArray() else null }
-    }.getOrNull()
+    if (NoJavaDesktopHooks.isAbsent) {
+        null
+    } else {
+        runCatching {
+            ByteArrayOutputStream().use { out ->
+                if (ImageIO.write(image, format, out)) out.toByteArray() else null
+            }
+        }.getOrNull()
+    }
 
 /** PNG bytes of [image], or null when ImageIO has no writer for it. */
 internal fun encodePng(image: BufferedImage): ByteArray? = encodeImage(image, "png")
 
 /** Decodes PNG (or any ImageIO format: TIFF, BMP, …) bytes. */
 internal fun decodeImage(bytes: ByteArray): BufferedImage? =
-    runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
+    if (NoJavaDesktopHooks.isAbsent) null else runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()

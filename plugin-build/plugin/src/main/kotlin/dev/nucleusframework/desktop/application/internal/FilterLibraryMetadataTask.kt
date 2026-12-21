@@ -1,5 +1,6 @@
 package dev.nucleusframework.desktop.application.internal
 
+import dev.nucleusframework.desktop.application.tasks.withoutJavaDesktopTypes
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
@@ -28,6 +29,13 @@ import java.io.File
 abstract class FilterLibraryMetadataTask : DefaultTask() {
     @get:Input
     abstract val headless: Property<Boolean>
+
+    /**
+     * `nucleusOptimization { noJavaDesktop }`: skips the AWT / font / Java2D packs and every
+     * `java.desktop` type of the other files, while keeping Skiko's and Compose's.
+     */
+    @get:Input
+    abstract val noJavaDesktop: Property<Boolean>
 
     /** The runtime classpath JARs/dirs to check for conditional library presence. */
     @get:InputFiles
@@ -70,10 +78,17 @@ abstract class FilterLibraryMetadataTask : DefaultTask() {
         var includedCount = 0
 
         val skipGuiMetadata = headless.get()
-        val (headlessSkipped, candidates) = index.partition { skipGuiMetadata && it in HEADLESS_SKIP_METADATA }
+        val skipJavaDesktop = noJavaDesktop.getOrElse(false)
+        val (headlessSkipped, candidates) =
+            index.partition {
+                (skipGuiMetadata && it in HEADLESS_SKIP_METADATA) || (skipJavaDesktop && it in JAVA_DESKTOP_METADATA)
+            }
         var skippedCount = headlessSkipped.size
         for (fileName in candidates) {
-            val root = readLibraryMetadata(slurper, "$metadataDir/$fileName") ?: continue
+            val root =
+                readLibraryMetadata(slurper, "$metadataDir/$fileName")
+                    ?.let { if (skipJavaDesktop) withoutJavaDesktopTypes(it) else it }
+                    ?: continue
             if (matchesClasspath(root, classpathPackages)) {
                 includedCount++
 
@@ -130,6 +145,8 @@ abstract class FilterLibraryMetadataTask : DefaultTask() {
 
     /** Holds the per-library metadata files that only matter for GUI (non-headless) images. */
     companion object {
+        private val JAVA_DESKTOP_METADATA = setOf("jdk-awt.json", "jdk-fonts.json", "jdk-graphics2d.json")
+
         private val HEADLESS_SKIP_METADATA =
             setOf(
                 "jdk-awt.json",

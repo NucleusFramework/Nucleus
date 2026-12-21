@@ -55,6 +55,31 @@ internal val JvmApplicationData.optPartialRedraw: Boolean
 internal val JvmApplicationData.optMallocArenas: Boolean
     get() = nucleusOptimizationSettings.mallocArenas ?: nucleusOptimization
 
+/** Opt-in only: the master boolean does not turn it on (prototype). */
+internal val JvmApplicationData.optNoJavaDesktop: Boolean
+    get() = nucleusOptimizationSettings.noJavaDesktop ?: false
+
+/** Modules dropped from the runtime image by [optNoJavaDesktop]. */
+internal val NO_JAVA_DESKTOP_REMOVED_MODULES = setOf("java.desktop", "jdk.accessibility", "jdk.unsupported.desktop")
+
+/**
+ * The modules `java.desktop` requires (`java.datatransfer` and `java.xml` transitively, `java.prefs`
+ * not), which the rest of the app may still use: jlink resolved them through `java.desktop`, so an
+ * app never had to list them. Zayit crashed at startup without `java.prefs` (multiplatform-settings'
+ * no-arg `Settings()` is `java.util.prefs`).
+ */
+internal val NO_JAVA_DESKTOP_KEPT_MODULES = listOf("java.datatransfer", "java.prefs", "java.xml")
+
+/** The jlink module list of [app], without `java.desktop` when [optNoJavaDesktop] is on. */
+internal fun runtimeModules(app: JvmApplicationData): List<String> {
+    val modules = app.nativeDistributions.modules
+    if (!app.optNoJavaDesktop) return modules
+    return (modules.filterNot { it in NO_JAVA_DESKTOP_REMOVED_MODULES } + NO_JAVA_DESKTOP_KEPT_MODULES).distinct()
+}
+
+internal val JvmApplicationData.optStoredJars: Boolean
+    get() = nucleusOptimizationSettings.storedJars ?: nucleusOptimization
+
 /**
  * Applies [JvmApplicationData.nucleusOptimization] JVM flags without clobbering an
  * explicit collector or heap flags already on [app].

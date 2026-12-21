@@ -72,4 +72,26 @@ abstract class NucleusOptimizationSettings {
      * in the environment always wins. No effect on other platforms or off glibc.
      */
     var mallocArenas: Boolean? = null
+
+    /**
+     * **Prototype, opt-in only** (not turned on by the master boolean): link the runtime image
+     * without `java.desktop` and `jdk.accessibility` (the AWT / Swing / Java2D module and its
+     * accessibility bridge), keeping `java.datatransfer` and `java.xml`, which `java.desktop`
+     * pulled in transitively. Only for Tao apps: Compose's AWT window, Swing, `java.awt.Font` and
+     * `ImageIO` are gone. The plugin patches the libraries that touch AWT on a Tao app's normal paths
+     * (Compose, Jewel) and `checkNoJavaDesktop` reports what still references it. See
+     * `docs/internals/no-java-desktop.md`.
+     */
+    var noJavaDesktop: Boolean? = null
+
+    /**
+     * Store the app's JARs uncompressed in the jpackage image. A JAR deflates each entry on its
+     * own, and the installer formats compress the whole image again (xz, LZMA, zstd…), which finds
+     * almost nothing left in deflated data; stored, the class files reach that compressor in the
+     * clear. Measured on Linux: the Lab's `.deb` −35 %, a Material 3 hello world's −19 % with
+     * ProGuard and −33 % without. The price is disk space once installed (the JARs grow about
+     * twofold), and the JVM no longer inflates classes when it loads them. Not worth it for a
+     * `Zip` or a DMG whose own compression is no stronger than deflate.
+     */
+    var storedJars: Boolean? = null
 }
