@@ -124,6 +124,39 @@ Startup, launch → first window, and PSS (6 interleaved runs, medians):
 | Lab + AOT cache, with | 710 ms | 607 ms | 205 MB |
 | Lab + AOT cache, `noJavaDesktop` | 672 ms (−38) | 568 ms (−39) | 207 MB |
 
+### With stored JARs
+
+`nucleusOptimization { storedJars }` ([stored-jars.md](stored-jars.md), cherry-picked here from
+`feat/stored-jars`) writes the app JARs with STORED entries so the `.deb`'s xz sees the classes in
+the clear (checked: every entry of `lib/app/*.jar` is stored). Same release builds, all
+optimizations; "deflated" is `-P…storedJars=false`. Sizes in MB (app = `lib/app`, AOT cache
+included); times and PSS are medians of 5, cold = page cache evicted.
+
+| | `.deb` | runtime | app | cold | warm | PSS |
+|---|---|---|---|---|---|---|
+| cmp-demo, with, deflated | 39.4 | 90.9 | 35.8 | 1003 ms | 845 ms | 148 |
+| cmp-demo, with, stored | 31.5 | 90.9 | 50.0 | 974 ms | 796 ms | 148 |
+| cmp-demo, `noJavaDesktop`, deflated | 33.8 | 67.6 | 35.8 | 1001 ms | 834 ms | 156 |
+| cmp-demo, `noJavaDesktop`, stored | **25.8** | 67.6 | 50.0 | 968 ms | 794 ms | 157 |
+| Lab, with, deflated | 67.9 | 92.0 | 71.2 | 1541 ms | 1256 ms | 237 |
+| Lab, with, stored | 43.4 | 92.0 | 120.7 | 1462 ms | 1148 ms | 237 |
+| Lab, `noJavaDesktop`, deflated | 63.1 | 70.7 | 71.2 | 1434 ms | 1201 ms | 249 |
+| Lab, `noJavaDesktop`, stored | **38.5** | 70.7 | 120.7 | 1403 ms | 1128 ms | 257 |
+| Lab + AOT, with, deflated | 77.3 | 92.0 | 129.4 | 733 ms | 605 ms | 208 |
+| Lab + AOT, with, stored | 52.5 | 92.0 | 178.8 | 725 ms | 596 ms | 208 |
+| Lab + AOT, `noJavaDesktop`, deflated | 71.7 | 70.7 | 126.2 | 704 ms | 578 ms | 208 |
+| Lab + AOT, `noJavaDesktop`, stored | **46.9** | 70.7 | 175.6 | 690 ms | 578 ms | 209 |
+
+The two savings add up almost exactly (cmp-demo −5.6 and −8.0 MB, Lab −4.8 / −5.5 and −24.6 /
+−24.8 MB). Against the native images ([above](#native-images-graalvm)): the JVM hello world with
+both is 25.8 MB vs 17.8 MB native (20.7 MB native with `java.desktop`), i.e. 8 MB (45 %) above
+the native `.deb` and 5 MB above the native image that keeps AWT; the Lab without AOT is 38.5 MB
+vs 47.1 MB native, *smaller* than its native image (stored bytecode under xz beats compiled
+code), and 46.9 MB with the AOT cache, still smaller. Installed size is the other way round:
+the stored Lab takes 191 MB of runtime + app (246 MB with AOT) against 186 MB native, and starts
+in 0.7–1.4 s against 0.41 s. cmp-demo has no AOT row: its training run never ends on its own
+(below).
+
 Classes loaded (`-Xlog:class+load`, standard E2E scenario): Lab 8636 → 8153, of which
 `java.desktop` 334 → 0; cmp-demo 4538 → 4470, `java.desktop` 29 → 0 (`HeadlessException`,
 `SplashScreen`, `GraphicsEnvironment`, the `KeyEvent` chain, `Toolkit`).

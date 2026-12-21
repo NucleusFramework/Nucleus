@@ -70,7 +70,11 @@ nucleus.application {
     // -Pnucleus.demo.optimization=true: every nucleusOptimization knob (latest OpenJDK, serial GC, …).
     // -Pnucleus.demo.noJavaDesktop=true: the java.desktop-free runtime prototype (docs/internals/no-java-desktop.md).
     nucleusOptimization = providers.gradleProperty("nucleus.demo.optimization").orNull == "true"
-    nucleusOptimization { noJavaDesktop = providers.gradleProperty("nucleus.demo.noJavaDesktop").orNull == "true" }
+    nucleusOptimization {
+        noJavaDesktop = providers.gradleProperty("nucleus.demo.noJavaDesktop").orNull == "true"
+        // -Pnucleus.demo.storedJars=false: measure without stored JARs (the master turns them on).
+        providers.gradleProperty("nucleus.demo.storedJars").orNull?.let { storedJars = it == "true" }
+    }
 
     buildTypes {
         release {

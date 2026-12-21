@@ -102,7 +102,11 @@ nucleus.application {
     // probes and the partial-redraw fixtures the Compose patch they inspect.
     nucleusOptimization = true
     // -Pnucleus.lab.noJavaDesktop=true: the java.desktop-free runtime prototype (docs/internals/no-java-desktop.md).
-    nucleusOptimization { noJavaDesktop = providers.gradleProperty("nucleus.lab.noJavaDesktop").orNull == "true" }
+    nucleusOptimization {
+        noJavaDesktop = providers.gradleProperty("nucleus.lab.noJavaDesktop").orNull == "true"
+        // -Pnucleus.lab.storedJars=false: measure without stored JARs (the master turns them on).
+        providers.gradleProperty("nucleus.lab.storedJars").orNull?.let { storedJars = it == "true" }
+    }
 
     graalvm {
         isEnabled = true
