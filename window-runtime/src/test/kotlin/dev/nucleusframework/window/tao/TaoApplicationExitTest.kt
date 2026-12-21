@@ -446,6 +446,7 @@ class TaoApplicationExitTest {
             exitProcessOnExit = true,
             failure = IllegalStateException("boom"),
             exit = { exits += it },
+            uncaughtExceptionHandler = null,
         )
         assertEquals(listOf(1), exits)
     }
