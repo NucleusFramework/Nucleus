@@ -35,6 +35,7 @@ import dev.nucleusframework.desktop.application.internal.files.MacJarSignFileCop
 import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_BUNDLED_NATIVES_MARKER
 import dev.nucleusframework.desktop.application.internal.files.NUCLEUS_NATIVE_LIBRARY_PATH
 import dev.nucleusframework.desktop.application.internal.files.SimpleFileCopyingProcessor
+import dev.nucleusframework.desktop.application.internal.files.StoredJarFileCopyingProcessor
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeEntries
 import dev.nucleusframework.desktop.application.internal.files.copyTo
 import dev.nucleusframework.desktop.application.internal.files.copyZipEntry
@@ -160,6 +161,14 @@ abstract class AbstractJPackageTask
          */
         @get:Input
         val packageFromUberJar: Property<Boolean> = objects.notNullProperty(false)
+
+        /**
+         * Store the app's JARs uncompressed in the app image, so the installer's own compressor
+         * sees the class files in the clear. See
+         * [dev.nucleusframework.desktop.application.dsl.NucleusOptimizationSettings.storedJars].
+         */
+        @get:Input
+        val storeJarsUncompressed: Property<Boolean> = objects.notNullProperty(false)
 
         /**
          * Classpath order of [files] when they come from a directory and so carry none (the
@@ -603,7 +612,12 @@ abstract class AbstractJPackageTask
                 .first { usedNames.add(it) }
         }
 
-        private fun jarCopyingProcessor(): FileCopyingProcessor =
+        private fun jarCopyingProcessor(): FileCopyingProcessor {
+            val copying = platformJarCopyingProcessor()
+            return if (storeJarsUncompressed.get()) StoredJarFileCopyingProcessor(copying) else copying
+        }
+
+        private fun platformJarCopyingProcessor(): FileCopyingProcessor =
             if (currentOS == OS.MacOS) {
                 val tmpDirForSign = signDir.ioFile
                 fileOperations.clearDirs(tmpDirForSign)

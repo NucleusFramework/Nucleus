@@ -72,6 +72,9 @@ internal fun runtimeModules(app: JvmApplicationData): List<String> {
     return (modules.filterNot { it in NO_JAVA_DESKTOP_REMOVED_MODULES } + NO_JAVA_DESKTOP_KEPT_MODULES).distinct()
 }
 
+internal val JvmApplicationData.optStoredJars: Boolean
+    get() = nucleusOptimizationSettings.storedJars ?: nucleusOptimization
+
 /**
  * Applies [JvmApplicationData.nucleusOptimization] JVM flags without clobbering an
  * explicit collector or heap flags already on [app].
