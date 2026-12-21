@@ -27,6 +27,7 @@ import dev.nucleusframework.desktop.application.internal.MacSignerImpl
 import dev.nucleusframework.desktop.application.internal.NoCertificateSigner
 import dev.nucleusframework.desktop.application.internal.LauncherClasspathOrder
 import dev.nucleusframework.desktop.application.internal.PathingJarClasspath
+import dev.nucleusframework.desktop.application.internal.LinuxLauncherPackageQuery
 import dev.nucleusframework.desktop.application.internal.PlistKeys
 import dev.nucleusframework.desktop.application.internal.SKIKO_LIBRARY_PATH
 import dev.nucleusframework.desktop.application.internal.cliArg
@@ -803,6 +804,12 @@ abstract class AbstractJPackageTask
             // process's single pipe read cannot short-read (JDK-8380085 / Nucleus #454).
             if (currentOS == OS.Linux && targetFormat == TargetFormat.RawAppImage) {
                 PathingJarClasspath.collapseInLinuxAppImage(
+                    destinationDir = destinationDir.ioFile,
+                    packageName = packageName.get(),
+                    logger = logger,
+                )
+                // Linux only: skip the launcher's `rpm -qf` / `dpkg -S` owner lookup (~100 ms a launch).
+                LinuxLauncherPackageQuery.disableInLinuxAppImage(
                     destinationDir = destinationDir.ioFile,
                     packageName = packageName.get(),
                     logger = logger,
