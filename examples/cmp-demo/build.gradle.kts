@@ -104,5 +104,7 @@ nucleus.application {
         imageName = "cmp-sample"
         optimization = NativeImageOptimization.SIZE
         advancedObfuscation = true
+        // Diagnostics (docs/internals/no-java-desktop.md): extra native-image arguments, space-separated.
+        providers.gradleProperty("nucleus.demo.nativeImageArgs").orNull?.split(" ")?.let { buildArgs.addAll(it) }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.asAwtTransferable
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.lab.core.LabPaths
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.EncodedImageFormat
@@ -22,7 +23,7 @@ import org.jetbrains.skia.Image as SkiaImage
  * Whether the runtime has `java.desktop` (AWT): without it (`nucleusOptimization { noJavaDesktop }`)
  * `DataFlavor.imageFlavor` is null and there is no `java.awt.Image`, so images travel as PNG bytes.
  */
-private val hasJavaDesktop: Boolean = ModuleLayer.boot().findModule("java.desktop").isPresent
+private val hasJavaDesktop: Boolean get() = !NoJavaDesktopHooks.isAbsent
 
 /** `image/png` as an `InputStream`, what Nucleus' native clipboards publish and read. */
 private val PngFlavor = DataFlavor("image/png; class=java.io.InputStream")

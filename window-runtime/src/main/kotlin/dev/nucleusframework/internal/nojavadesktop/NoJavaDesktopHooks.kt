@@ -18,9 +18,34 @@ import java.awt.datatransfer.Transferable
  * behaves as the code it replaced. See `docs/internals/no-java-desktop.md`.
  */
 public object NoJavaDesktopHooks {
-    /** `true` when the boot layer has no `java.desktop` module (computed once). */
+    /**
+     * `true` when the boot layer has no `java.desktop` module (computed once), or when the native
+     * image was built with `-Dnucleus.noJavaDesktop=true`: the plugin then initializes this object
+     * at build time, so the field is a constant and native-image drops every AWT branch it guards.
+     */
     @JvmField
-    public val isAbsent: Boolean = ModuleLayer.boot().findModule("java.desktop").isEmpty
+    public val isAbsent: Boolean =
+        System.getProperty(NO_JAVA_DESKTOP_PROPERTY).toBoolean() ||
+            ModuleLayer.boot().findModule("java.desktop").isEmpty
+
+    /**
+     * Compose's `isRtl(Locale)` without `java.awt.ComponentOrientation`: the languages that class
+     * lays out right to left.
+     */
+    @JvmStatic
+    public fun isRtl(locale: java.util.Locale): Boolean = locale.language in RTL_LANGUAGES
+
+    private val RTL_LANGUAGES = setOf("ar", "fa", "he", "iw", "ji", "ur", "yi")
+
+    /** Compose's `DesktopUriHandler.openUri` without `java.awt.Desktop`: Tao's own handler. */
+    @JvmStatic
+    public fun openUri(uri: String) {
+        dev.nucleusframework.window.tao.TaoUriHandler
+            .openUri(uri)
+    }
+
+    /** Set by the plugin on `native-image` for `nucleusOptimization { noJavaDesktop }`. */
+    public const val NO_JAVA_DESKTOP_PROPERTY: String = "nucleus.noJavaDesktop"
 
     /**
      * Guard prepended to Compose's `awtEventOrNull` accessors: their `instanceof

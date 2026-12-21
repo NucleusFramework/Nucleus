@@ -4,6 +4,7 @@
 
 package dev.nucleusframework.window.tao.clipboard
 
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
@@ -25,7 +26,10 @@ private const val LCS_SRGB = 0x73524742
 private const val LCS_GM_IMAGES = 4
 
 /** Decodes a packed DIB (CF_DIB / CF_DIBV5); null when malformed. */
-internal fun decodeDib(dib: ByteArray): BufferedImage? {
+internal fun decodeDib(dib: ByteArray): BufferedImage? =
+    if (NoJavaDesktopHooks.isAbsent) null else decodeDibWithImageIo(dib)
+
+private fun decodeDibWithImageIo(dib: ByteArray): BufferedImage? {
     if (dib.size < BITMAPINFOHEADER_SIZE) return null
     val header = ByteBuffer.wrap(dib).order(ByteOrder.LITTLE_ENDIAN)
     val headerSize = header.getInt(0)

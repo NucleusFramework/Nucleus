@@ -142,6 +142,60 @@ Reading it:
 - Without the AOT cache these images have no CDS archive at all, which is why their absolute
   times are about twice the AOT ones; compare variants within a row pair only.
 
+## Native images (GraalVM)
+
+The JDK native-image compiles from always has `java.desktop`, so the switch cannot remove a
+module there: it must keep AWT *unreachable*. AWT cost the image twice: the companion libraries
+copied next to the executable (`libawt*`, `libfontmanager`, `libjavajpeg`, `liblcms`, …, ~5 MB)
+and the AWT / Java2D / X11 code compiled in. `graalvm { headless = true }` drops both but also
+Skiko's and Compose's metadata, so it is no option for a GUI. With `noJavaDesktop` the plugin:
+
+- passes `-Dnucleus.noJavaDesktop=true` and initializes `NoJavaDesktopHooks` (window-runtime) and
+  `NoJavaDesktopFlag` (core-runtime) **at build time**: `isAbsent` is a constant, so every
+  `if (absent)` of the transform and of the runtime code folds and the AWT branch is never analysed
+  (on the JVM the same field still reads the module layer);
+- excludes the services `java.desktop` provides (`-H:ServiceLoaderFeatureExcludeServices`, list in
+  `NO_JAVA_DESKTOP_SERVICES`): `DataFlavor` loads `DesktopDatatransferService` by ServiceLoader and
+  its provider starts the toolkit, which alone pulled XToolkit into every image;
+- skips the L1 packs `jdk-awt`, `jdk-fonts`, `jdk-graphics2d` and every `java.desktop` type of the
+  other packs, the L3 platform metadata, the static analysis, the L2 repository and the metadata
+  embedded in the libraries' JARs (`--exclude-config` + a filtered copy; window-runtime registers
+  `java.awt.dnd.*`), all through `JavaDesktopTaint` (`NoJavaDesktopMetadata.kt`): a class is
+  *tainted* when its superclass, interfaces, fields or method signatures name a `java.desktop`
+  class, transitively. Only `java.desktop` types are dropped whole; elsewhere a method or field
+  whose signature is tainted is removed, and `allDeclaredMethods` / `allDeclaredFields` on a class
+  with one such member are expanded into the clean list (JNA's `Native.getComponentID(Component)`).
+  The static analysis registers *every* method of a class with natives for JNI: non-native ones
+  whose code names AWT are dropped too (Skiko's `WinApiEdtInvoker.invokeAndWaitWhilePumping`);
+- no longer copies the AWT libraries (nor the `libjvm` / `libjava` shims they link) and deletes
+  stale ones from the shared output directory;
+- transform rules 11–13 and runtime guards for the remaining code roots (found with
+  `-H:+PrintAnalysisCallTree -H:PrintAnalysisCallTreeType=CSV` and `-H:AbortOnTypeReachable=`,
+  through `-Pnucleus.demo.nativeImageArgs` / `-Pnucleus.lab.nativeImageArgs`): Skiko's
+  `Setup.init` system look and feel, the `SwingDispatcher` fallback of the generated
+  `NucleusMainUIDispatcher`, Compose's `isRtl` (`ComponentOrientation`, which would also fail on
+  the JVM), `DesktopUriHandler` (→ `TaoUriHandler`), Compose's AWT system clipboard, the AWT
+  `MouseWheelEvent` fallback of `TaoSyntheticMouseWheelEvent`, the clipboard's ImageIO paths,
+  `NucleusUiThread.post`'s `EventQueue`.
+
+Result: the hello world image reaches 6 `java.awt` classes (hubs for type checks: `Component`,
+`Toolkit`, `Cursor`, …) and no AWT method; the Lab still compiles XToolkit in. Its trace ends at
+`java.awt.event.MouseEvent` *"manually created constant"*: no metadata names it any more (checked
+in every directory passed to native-image), so a class constant or a build-time-initialized
+object (window-jewel initializes `org.jetbrains.jewel.foundation.util` at build time) still
+references it. Not found yet; the Lab gains less for that reason. At run time neither image maps
+an AWT library or starts a toolkit thread (E2E, Wayland and `--x11`).
+
+| native, Linux x64, CE 25.6.5 | executable | installed | `.deb` | cold | warm | PSS |
+|---|---|---|---|---|---|---|
+| cmp-demo, with | 41.9 MB | 69.8 MB | 20.7 MB | 319 ms | 212 ms | 85 MB |
+| cmp-demo, `noJavaDesktop` | 36.8 MB | 59.9 MB | 17.8 MB (−2.9) | 282 ms | 217 ms | 83 MB |
+| Lab, with | 162.5 MB | 197.2 MB | 50.4 MB | 417 ms | 256 ms | 160 MB |
+| Lab, `noJavaDesktop` | 156.1 MB | 185.9 MB | 47.1 MB (−3.3) | 410 ms | 242 ms | 152 MB |
+
+Medians of 5 (cold = page cache of the app folder evicted, on disk). The win is size and a
+little memory; startup moves within the noise except the hello world's cold start.
+
 ## What still needs AWT on Windows and macOS
 
 Not built, not run (Linux-only machine). What the scan and the code show:
@@ -158,8 +212,8 @@ Not built, not run (Linux-only machine). What the scan and the code show:
   (`WindowsWindowHandle`, overlay icon, thumbnail toolbar).
 - macOS default JVM args carry `--add-opens=java.desktop/...`; without the module the JVM only
   warns, but they should be dropped.
-- `graalvm-runtime` sets `swing.defaultlaf` and ships AWT / font substitutions; native images
-  already avoid `java.desktop` through `headless` and the metadata work, and are out of scope.
+- `graalvm-runtime` sets `swing.defaultlaf` and ships AWT / font substitutions (harmless: nothing
+  reaches them in a `noJavaDesktop` image, see [Native images](#native-images-graalvm)).
 - Third-party: FileKit's AWT / Swing pickers (Linux uses the portal picker,
   [awt-toolkit-free.md](awt-toolkit-free.md)), JNA's `WindowUtils`, Skiko's `SkiaLayer` /
   `Setup.init`; none is reached by a Tao app on Linux.
@@ -168,6 +222,12 @@ Not built, not run (Linux-only machine). What the scan and the code show:
   Windows / macOS display AWT may round differently: compare before trusting it.
 
 ## Pitfalls and rejected attempts
+
+- **Native image: dropping every "tainted" type whole breaks libraries.** `com.sun.jna.Native` has
+  one `Component` method; removing its registration would kill JNA. Drop members, not classes.
+- **Native image: `AbortOnTypeReachable` only shows the first reason**, and "manually created
+  constant" names none; the call-tree CSV (direct invokes from non-AWT code into AWT) found the
+  code roots, a grep of every metadata directory found the registration roots.
 
 - **The verifier loads classes for assignability checks.** A method returning
   `object : java.awt.Component() {}` as `Component`, or passing a `TaoSyntheticDropEvent` where a

@@ -20,6 +20,7 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.FrameNode
 import org.objectweb.asm.tree.InsnList
 import org.objectweb.asm.tree.InsnNode
@@ -67,7 +68,9 @@ internal abstract class NoJavaDesktopTransform : TransformAction<TransformParame
 
     override fun transform(outputs: TransformOutputs) {
         val input = inputArtifact.get().asFile
-        if (PATCHED_JAR_PREFIXES.none { input.name.startsWith(it) } || !input.name.endsWith(".jar")) {
+        if (PATCHED_JAR_PREFIXES.none { input.name.startsWith(it) } || input.name.startsWith("skiko-awt-runtime") ||
+            !input.name.endsWith(".jar")
+        ) {
             outputs.file(inputArtifact)
             return
         }
@@ -97,7 +100,7 @@ internal abstract class NoJavaDesktopTransform : TransformAction<TransformParame
     }
 }
 
-private val PATCHED_JAR_PREFIXES = listOf("ui-desktop-", "foundation-desktop-", "jewel-")
+private val PATCHED_JAR_PREFIXES = listOf("ui-desktop-", "ui-text-desktop-", "foundation-desktop-", "jewel-", "skiko-awt-")
 
 private val AWT_NO_JAVA_DESKTOP_PATCHED: Attribute<Boolean> =
     Attribute.of("dev.nucleusframework.no-java-desktop", Boolean::class.javaObjectType)
@@ -112,7 +115,10 @@ internal fun configureNoJavaDesktopTransform(project: Project) {
 }
 
 /** A cheap pre-filter: the class's constant pool names a `java/awt/` or `javax/swing/` type. */
-private fun containsAwtReference(bytes: ByteArray): Boolean = contains(bytes, AWT_NEEDLE) || contains(bytes, SWING_NEEDLE)
+private fun containsAwtReference(bytes: ByteArray): Boolean =
+    contains(bytes, AWT_NEEDLE) || contains(bytes, SWING_NEEDLE) || contains(bytes, SWING_DISPATCHER_NEEDLE)
+
+private val SWING_DISPATCHER_NEEDLE = "org/jetbrains/skiko/SwingDispatcher".toByteArray()
 
 private val AWT_NEEDLE = "java/awt/".toByteArray()
 private val SWING_NEEDLE = "javax/swing/".toByteArray()
@@ -153,6 +159,11 @@ internal object NoJavaDesktopPatcher {
             // with none registered (above), a null stroke matches nothing and the menu keeps
             // handling the key itself (arrows, Enter, Escape).
             "org/jetbrains/jewel/ui/component/ContextMenuKt.composeKeyEventToSwingKeyStroke-ZmokQxo",
+            // Skiko's Library.load() -> Setup.init(): Swing's system look and feel, which starts
+            // the AWT toolkit; reachable from every native image (a no-op without Swing).
+            "org/jetbrains/skiko/Actuals_awtKt.setSystemLookAndFeel",
+            // Compose's default system clipboard (AWT Toolkit's); Tao installs its own.
+            "androidx/compose/ui/platform/PlatformClipboard_desktopKt.systemClipboard_delegate\$lambda\$0",
         )
 
     /** AWT exception types caught by library code, and the JDK superclass caught instead. */
@@ -195,6 +206,26 @@ internal object NoJavaDesktopPatcher {
                 method.name == "getShortcutHint" && method.desc == "(L$JEWEL_MENU_ACTION;)Ljava/lang/String;"
             ) {
                 prependJewelShortcutHint(node, method)
+                applied += where
+                changed = true
+            }
+            if (node.name == "androidx/compose/ui/text/intl/DesktopPlatformLocale_desktopKt" && method.name == "isRtl" &&
+                method.desc == "(Landroidx/compose/ui/text/intl/Locale;)Z"
+            ) {
+                prependIsRtl(method)
+                applied += where
+                changed = true
+            }
+            if (node.name == "androidx/compose/ui/platform/DesktopUriHandler" && method.name == "openUri" &&
+                method.desc == "(Ljava/lang/String;)V"
+            ) {
+                prependOpenUri(method)
+                applied += where
+                changed = true
+            }
+            if (node.name == "org/jetbrains/skiko/NucleusMainUIDispatcher" && method.name == "<clinit>" &&
+                guardSwingDispatcherFallback(method)
+            ) {
                 applied += where
                 changed = true
             }
@@ -453,6 +484,65 @@ internal object NoJavaDesktopPatcher {
     }
 
     // Rule 2:  if (NoJavaDesktopHooks.absent()) return null;  <original>
+    // Rule 13 (Compose's default UriHandler): java.awt.Desktop.browse.
+    //   if (absent()) { NoJavaDesktopHooks.openUri(uri); return; }  <original>
+    private fun prependOpenUri(method: MethodNode) {
+        val original = LabelNode()
+        val prefix =
+            InsnList().apply {
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "absent", "()Z", false))
+                add(JumpInsnNode(Opcodes.IFEQ, original))
+                add(VarInsnNode(Opcodes.ALOAD, 1))
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "openUri", "(Ljava/lang/String;)V", false))
+                add(InsnNode(Opcodes.RETURN))
+                add(original)
+                add(FrameNode(Opcodes.F_NEW, 2, arrayOf("androidx/compose/ui/platform/DesktopUriHandler", "java/lang/String"), 0, emptyArray()))
+            }
+        method.instructions.insert(prefix)
+    }
+
+    // Rule 12 (Compose's text direction): java.awt.ComponentOrientation decides RTL locales.
+    //   if (absent()) return NoJavaDesktopHooks.isRtl(locale.getPlatformLocale());  <original>
+    private fun prependIsRtl(method: MethodNode) {
+        val original = LabelNode()
+        val prefix =
+            InsnList().apply {
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "absent", "()Z", false))
+                add(JumpInsnNode(Opcodes.IFEQ, original))
+                add(VarInsnNode(Opcodes.ALOAD, 0))
+                add(MethodInsnNode(Opcodes.INVOKEVIRTUAL, "androidx/compose/ui/text/intl/Locale", "getPlatformLocale", "()Ljava/util/Locale;", false))
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isRtl", "(Ljava/util/Locale;)Z", false))
+                add(InsnNode(Opcodes.IRETURN))
+                add(original)
+                add(FrameNode(Opcodes.F_NEW, 1, arrayOf("androidx/compose/ui/text/intl/Locale"), 0, emptyArray()))
+            }
+        method.instructions.insert(prefix)
+    }
+
+    // Rule 11 (AwtToolkitFreeTransform's generated dispatcher): its fallback when no module provides
+    // Dispatchers.Main is Skiko's SwingDispatcher, which keeps Swing in every native image.
+    //   catch (IllegalStateException e) { if (absent()) throw new IllegalStateException(); <fallback> }
+    private fun guardSwingDispatcherFallback(method: MethodNode): Boolean {
+        val fallback =
+            method.instructions.firstOrNull {
+                it is FieldInsnNode && it.opcode == Opcodes.GETSTATIC && it.owner == "org/jetbrains/skiko/SwingDispatcher"
+            } ?: return false
+        val original = LabelNode()
+        val guard =
+            InsnList().apply {
+                add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "absent", "()Z", false))
+                add(JumpInsnNode(Opcodes.IFEQ, original))
+                add(TypeInsnNode(Opcodes.NEW, "java/lang/IllegalStateException"))
+                add(InsnNode(Opcodes.DUP))
+                add(MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/IllegalStateException", "<init>", "()V", false))
+                add(InsnNode(Opcodes.ATHROW))
+                add(original)
+                add(FrameNode(Opcodes.F_NEW, 0, emptyArray(), 0, emptyArray()))
+            }
+        method.instructions.insertBefore(fallback, guard)
+        return true
+    }
+
     private fun prependAbsentReturnsNull(
         owner: ClassNode,
         method: MethodNode,
@@ -462,8 +552,12 @@ internal object NoJavaDesktopPatcher {
             InsnList().apply {
                 add(MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "absent", "()Z", false))
                 add(JumpInsnNode(Opcodes.IFEQ, original))
-                add(InsnNode(Opcodes.ACONST_NULL))
-                add(InsnNode(Opcodes.ARETURN))
+                if (method.desc.endsWith(")V")) {
+                    add(InsnNode(Opcodes.RETURN))
+                } else {
+                    add(InsnNode(Opcodes.ACONST_NULL))
+                    add(InsnNode(Opcodes.ARETURN))
+                }
                 add(original)
                 val locals = initialLocals(owner, method)
                 add(FrameNode(Opcodes.F_NEW, locals.size, locals, 0, emptyArray()))

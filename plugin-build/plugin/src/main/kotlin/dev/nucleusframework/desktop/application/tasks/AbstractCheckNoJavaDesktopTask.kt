@@ -144,7 +144,7 @@ abstract class AbstractCheckNoJavaDesktopTask : AbstractNucleusTask() {
         }.filter(::isJavaDesktop)
     }
 
-    private companion object {
+    internal companion object {
         const val TOP_TYPES = 40
 
         // java.desktop's packages (java.awt.datatransfer is java.datatransfer, which stays).
@@ -160,3 +160,24 @@ abstract class AbstractCheckNoJavaDesktopTask : AbstractNucleusTask() {
             !type.startsWith("java/awt/datatransfer/") && PREFIXES.any { type.startsWith(it) }
     }
 }
+
+/** Whether [className] (dotted or internal form) belongs to `java.desktop`. */
+internal fun isJavaDesktopClassName(className: String): Boolean =
+    AbstractCheckNoJavaDesktopTask.isJavaDesktop(className.replace('.', '/'))
+
+/**
+ * Drops the entries of a reachability-metadata root whose `type` is a `java.desktop` class
+ * (`nucleusOptimization { noJavaDesktop }`): registered, they keep AWT reachable in a native image.
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun withoutJavaDesktopTypes(root: Map<String, Any?>): Map<String, Any?> =
+    root.mapValues { (_, value) ->
+        if (value is List<*>) {
+            value.filterNot { entry ->
+                val type = (entry as? Map<String, Any?>)?.get("type")
+                type is String && isJavaDesktopClassName(type)
+            }
+        } else {
+            value
+        }
+    }

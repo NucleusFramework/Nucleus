@@ -108,6 +108,8 @@ nucleus.application {
         isEnabled = true
         javaLanguageVersion = 25
         imageName = "nucleus-lab"
+        // Diagnostics (docs/internals/no-java-desktop.md): extra native-image arguments, space-separated.
+        providers.gradleProperty("nucleus.lab.nativeImageArgs").orNull?.split(" ")?.let { buildArgs.addAll(it) }
     }
 
     additionalLaunchers {

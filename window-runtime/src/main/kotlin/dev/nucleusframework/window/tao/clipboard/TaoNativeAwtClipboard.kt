@@ -248,13 +248,19 @@ internal fun encodeImage(
     image: BufferedImage,
     format: String,
 ): ByteArray? =
-    runCatching {
-        ByteArrayOutputStream().use { out -> if (ImageIO.write(image, format, out)) out.toByteArray() else null }
-    }.getOrNull()
+    if (NoJavaDesktopHooks.isAbsent) {
+        null
+    } else {
+        runCatching {
+            ByteArrayOutputStream().use { out ->
+                if (ImageIO.write(image, format, out)) out.toByteArray() else null
+            }
+        }.getOrNull()
+    }
 
 /** PNG bytes of [image], or null when ImageIO has no writer for it. */
 internal fun encodePng(image: BufferedImage): ByteArray? = encodeImage(image, "png")
 
 /** Decodes PNG (or any ImageIO format: TIFF, BMP, …) bytes. */
 internal fun decodeImage(bytes: ByteArray): BufferedImage? =
-    runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
+    if (NoJavaDesktopHooks.isAbsent) null else runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
