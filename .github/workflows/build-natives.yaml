@@ -214,6 +214,32 @@ jobs:
         shell: cmd
         run: call share\src\main\native\windows\build.bat
 
+      - name: Build print Windows DLLs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        shell: cmd
+        run: call print\src\main\native\windows\build.bat
+
+      # The XPS print path for real, short of the dialog: a document through the system's object
+      # model and print ticket to "Microsoft Print to PDF", and the PDF that comes out.
+      - name: Test the print path (Windows)
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          NUCLEUS_PRINT_E2E: ${{ runner.temp }}\print-e2e.pdf
+        run: |
+          if (-not (Get-Printer -Name 'Microsoft Print to PDF' -ErrorAction SilentlyContinue)) {
+            Enable-WindowsOptionalFeature -Online -NoRestart -FeatureName Printing-PrintToPDFServices-Features
+          }
+          cargo test --manifest-path print/src/main/native/Cargo.toml -- --nocapture
+
+      - name: Keep what Windows printed
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: print-e2e-windows
+          path: ${{ runner.temp }}\print-e2e.pdf
+          retention-days: 7
+
       - name: Build authentication Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
@@ -273,6 +299,7 @@ jobs:
             "spellcheck/nucleus_spellcheck.dll"
             "fs-watcher/nucleus_fs_watcher.dll"
             "share/nucleus_share.dll"
+            "print/nucleus_print.dll"
             "authentication/nucleus_authentication.dll"
             "secure-storage/nucleus_secure_storage.dll"
             "speech-recognition/nucleus_speech.dll"
@@ -469,6 +496,10 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash share/src/main/native/macos/build.sh
 
+      - name: Build print macOS dylibs
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash print/src/main/native/macos/build.sh
+
       - name: Build authentication macOS dylibs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash authentication/src/main/native/macos/build.sh
@@ -524,6 +555,7 @@ jobs:
             "spellcheck/libnucleus_spellcheck.dylib"
             "fs-watcher/libnucleus_fs_watcher.dylib"
             "share/libnucleus_share.dylib"
+            "print/libnucleus_print.dylib"
             "authentication/libnucleus_authentication.dylib"
             "secure-storage/libnucleus_secure_storage.dylib"
             "speech-recognition/libnucleus_speech.dylib"
@@ -695,6 +727,10 @@ jobs:
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash share/src/main/native/linux/build.sh
 
+      - name: Build print Linux native libraries
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        run: bash print/src/main/native/linux/build.sh
+
       - name: Build authentication Linux native libraries
         if: steps.natives-cache.outputs.cache-hit != 'true'
         run: bash authentication/src/main/native/linux/build.sh
@@ -740,6 +776,7 @@ jobs:
             "media-control/libnucleus_media_control_linux.so"
             "fs-watcher/libnucleus_fs_watcher.so"
             "share/libnucleus_share.so"
+            "print/libnucleus_print.so"
             "authentication/libnucleus_authentication.so"
             "secure-storage/libnucleus_secure_storage.so"
             "location/libnucleus_location.so"

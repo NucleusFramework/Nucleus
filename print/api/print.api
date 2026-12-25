@@ -1,0 +1,85 @@
+public final class dev/nucleusframework/print/PrintDialog {
+	public static final field INSTANCE Ldev/nucleusframework/print/PrintDialog;
+	public final fun isAvailable (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun print (Ljava/lang/String;Ldev/nucleusframework/print/PrintParent;Ldev/nucleusframework/print/PrintScaling;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun print$default (Ldev/nucleusframework/print/PrintDialog;Ljava/lang/String;Ldev/nucleusframework/print/PrintParent;Ldev/nucleusframework/print/PrintScaling;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/nucleusframework/print/PrintError : java/lang/Enum {
+	public static final field Io Ldev/nucleusframework/print/PrintError;
+	public static final field NoPages Ldev/nucleusframework/print/PrintError;
+	public static final field NoPrinter Ldev/nucleusframework/print/PrintError;
+	public static final field NoWindow Ldev/nucleusframework/print/PrintError;
+	public static final field Platform Ldev/nucleusframework/print/PrintError;
+	public static final field Unsupported Ldev/nucleusframework/print/PrintError;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/print/PrintError;
+	public static fun values ()[Ldev/nucleusframework/print/PrintError;
+}
+
+public final class dev/nucleusframework/print/PrintException : java/lang/Exception {
+	public fun <init> (Ldev/nucleusframework/print/PrintError;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ldev/nucleusframework/print/PrintError;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getError ()Ldev/nucleusframework/print/PrintError;
+}
+
+public abstract interface class dev/nucleusframework/print/PrintParent {
+}
+
+public final class dev/nucleusframework/print/PrintParent$Auto : dev/nucleusframework/print/PrintParent {
+	public static final field INSTANCE Ldev/nucleusframework/print/PrintParent$Auto;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/print/PrintParent$Linux : dev/nucleusframework/print/PrintParent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/nucleusframework/print/PrintParent$Linux;
+	public static synthetic fun copy$default (Ldev/nucleusframework/print/PrintParent$Linux;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/print/PrintParent$Linux;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPortalParent ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/print/PrintParent$MacOs : dev/nucleusframework/print/PrintParent {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/nucleusframework/print/PrintParent$MacOs;
+	public static synthetic fun copy$default (Ldev/nucleusframework/print/PrintParent$MacOs;JILjava/lang/Object;)Ldev/nucleusframework/print/PrintParent$MacOs;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNsWindow ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/print/PrintParent$Windows : dev/nucleusframework/print/PrintParent {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/nucleusframework/print/PrintParent$Windows;
+	public static synthetic fun copy$default (Ldev/nucleusframework/print/PrintParent$Windows;JILjava/lang/Object;)Ldev/nucleusframework/print/PrintParent$Windows;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHwnd ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/print/PrintResult : java/lang/Enum {
+	public static final field Canceled Ldev/nucleusframework/print/PrintResult;
+	public static final field Printed Ldev/nucleusframework/print/PrintResult;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/print/PrintResult;
+	public static fun values ()[Ldev/nucleusframework/print/PrintResult;
+}
+
+public final class dev/nucleusframework/print/PrintScaling : java/lang/Enum {
+	public static final field ActualSize Ldev/nucleusframework/print/PrintScaling;
+	public static final field Fit Ldev/nucleusframework/print/PrintScaling;
+	public static final field ShrinkToFit Ldev/nucleusframework/print/PrintScaling;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/print/PrintScaling;
+	public static fun values ()[Ldev/nucleusframework/print/PrintScaling;
+}
+

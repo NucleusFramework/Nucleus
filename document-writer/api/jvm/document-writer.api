@@ -1,0 +1,555 @@
+public abstract class dev/nucleusframework/document/DocumentDrawing {
+	public synthetic fun <init> (Ljava/lang/Object;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public abstract class dev/nucleusframework/document/DocumentFont {
+	public synthetic fun <init> (Ljava/lang/Object;Ldev/nucleusframework/document/internal/font/FontFile;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun advance (I)F
+	public final fun getAscent ()F
+	public final fun getCapHeight ()F
+	public final fun getDescent ()F
+	public final fun getGlyphCount ()I
+	public final fun getPostScriptName ()Ljava/lang/String;
+	public final fun glyph (I)I
+	public final fun measure (Ljava/lang/String;F)F
+	public final fun missing (Ljava/lang/String;)Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/document/DocumentFontException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract class dev/nucleusframework/document/DocumentImage {
+	public synthetic fun <init> (Ljava/lang/Object;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+}
+
+public final class dev/nucleusframework/document/DocumentImageException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public abstract interface class dev/nucleusframework/document/DocumentOutput {
+	public abstract fun write ([BII)V
+}
+
+public abstract interface class dev/nucleusframework/document/DocumentWriter {
+	public abstract fun drawing (FFLkotlin/jvm/functions/Function1;)Ldev/nucleusframework/document/DocumentDrawing;
+	public abstract fun finish ()V
+	public abstract fun font ([BI)Ldev/nucleusframework/document/DocumentFont;
+	public static synthetic fun font$default (Ldev/nucleusframework/document/DocumentWriter;[BIILjava/lang/Object;)Ldev/nucleusframework/document/DocumentFont;
+	public abstract fun getPageCount ()I
+	public abstract fun image (II[B)Ldev/nucleusframework/document/DocumentImage;
+	public abstract fun jpeg ([B)Ldev/nucleusframework/document/DocumentImage;
+	public abstract fun page (Ldev/nucleusframework/document/PageSize;ILdev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PageRectangle;ZLkotlin/jvm/functions/Function1;)I
+	public static synthetic fun page$default (Ldev/nucleusframework/document/DocumentWriter;Ldev/nucleusframework/document/PageSize;ILdev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PageRectangle;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)I
+	public abstract fun png ([B)Ldev/nucleusframework/document/DocumentImage;
+}
+
+public final class dev/nucleusframework/document/DocumentWriter$DefaultImpls {
+	public static synthetic fun font$default (Ldev/nucleusframework/document/DocumentWriter;[BIILjava/lang/Object;)Ldev/nucleusframework/document/DocumentFont;
+	public static synthetic fun page$default (Ldev/nucleusframework/document/DocumentWriter;Ldev/nucleusframework/document/PageSize;ILdev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PageRectangle;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)I
+}
+
+public abstract interface annotation class dev/nucleusframework/document/InternalNucleusDocumentApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/nucleusframework/document/LineBreaker {
+	public static final field INSTANCE Ldev/nucleusframework/document/LineBreaker;
+	public final fun greedy ([FFFF)Ljava/util/List;
+	public static synthetic fun greedy$default (Ldev/nucleusframework/document/LineBreaker;[FFFFILjava/lang/Object;)Ljava/util/List;
+	public final fun optimal ([FFFF)Ljava/util/List;
+	public static synthetic fun optimal$default (Ldev/nucleusframework/document/LineBreaker;[FFFFILjava/lang/Object;)Ljava/util/List;
+}
+
+public abstract class dev/nucleusframework/document/PageCanvas {
+	public synthetic fun <init> (FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun clip (Ldev/nucleusframework/document/PagePath;Z)V
+	public static synthetic fun clip$default (Ldev/nucleusframework/document/PageCanvas;Ldev/nucleusframework/document/PagePath;ZILjava/lang/Object;)V
+	public abstract fun drawing (Ldev/nucleusframework/document/DocumentDrawing;FFF)V
+	public static synthetic fun drawing$default (Ldev/nucleusframework/document/PageCanvas;Ldev/nucleusframework/document/DocumentDrawing;FFFILjava/lang/Object;)V
+	public abstract fun fill (Ldev/nucleusframework/document/PagePath;Ldev/nucleusframework/document/PagePaint;Z)V
+	public static synthetic fun fill$default (Ldev/nucleusframework/document/PageCanvas;Ldev/nucleusframework/document/PagePath;Ldev/nucleusframework/document/PagePaint;ZILjava/lang/Object;)V
+	public final fun getHeight ()F
+	public final fun getWidth ()F
+	public abstract fun glyphs (Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/document/PagePaint;)V
+	public static synthetic fun glyphs$default (Ldev/nucleusframework/document/PageCanvas;Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/document/PagePaint;ILjava/lang/Object;)V
+	public abstract fun image (Ldev/nucleusframework/document/DocumentImage;Ldev/nucleusframework/document/PageRectangle;)V
+	public abstract fun opacity (FF)V
+	public static synthetic fun opacity$default (Ldev/nucleusframework/document/PageCanvas;FFILjava/lang/Object;)V
+	public abstract fun stroke (Ldev/nucleusframework/document/PagePath;Ldev/nucleusframework/document/PagePaint;Ldev/nucleusframework/document/PageStroke;)V
+	public static synthetic fun stroke$default (Ldev/nucleusframework/document/PageCanvas;Ldev/nucleusframework/document/PagePath;Ldev/nucleusframework/document/PagePaint;Ldev/nucleusframework/document/PageStroke;ILjava/lang/Object;)V
+	public final fun text (Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ldev/nucleusframework/document/PagePaint;)F
+	public static synthetic fun text$default (Ldev/nucleusframework/document/PageCanvas;Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ldev/nucleusframework/document/PagePaint;ILjava/lang/Object;)F
+	public abstract fun transform (Ldev/nucleusframework/document/PageMatrix;)V
+}
+
+public final class dev/nucleusframework/document/PageCanvasKt {
+	public static final fun state (Ldev/nucleusframework/document/PageCanvas;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/nucleusframework/document/PageGlyph {
+	public fun <init> (IFFII)V
+	public synthetic fun <init> (IFFIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getId ()I
+	public final fun getTextEnd ()I
+	public final fun getTextStart ()I
+	public final fun getX ()F
+	public final fun getY ()F
+}
+
+public final class dev/nucleusframework/document/PageGradientStop {
+	public fun <init> (FLdev/nucleusframework/document/PagePaint;)V
+	public final fun getOffset ()F
+}
+
+public final class dev/nucleusframework/document/PageLineCap : java/lang/Enum {
+	public static final field BUTT Ldev/nucleusframework/document/PageLineCap;
+	public static final field ROUND Ldev/nucleusframework/document/PageLineCap;
+	public static final field SQUARE Ldev/nucleusframework/document/PageLineCap;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PageLineCap;
+	public static fun values ()[Ldev/nucleusframework/document/PageLineCap;
+}
+
+public final class dev/nucleusframework/document/PageLineJoin : java/lang/Enum {
+	public static final field BEVEL Ldev/nucleusframework/document/PageLineJoin;
+	public static final field MITER Ldev/nucleusframework/document/PageLineJoin;
+	public static final field ROUND Ldev/nucleusframework/document/PageLineJoin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PageLineJoin;
+	public static fun values ()[Ldev/nucleusframework/document/PageLineJoin;
+}
+
+public final class dev/nucleusframework/document/PageMatrix {
+	public static final field Companion Ldev/nucleusframework/document/PageMatrix$Companion;
+	public fun <init> (FFFFFF)V
+	public final fun getA ()F
+	public final fun getB ()F
+	public final fun getC ()F
+	public final fun getD ()F
+	public final fun getE ()F
+	public final fun getF ()F
+	public final fun then (Ldev/nucleusframework/document/PageMatrix;)Ldev/nucleusframework/document/PageMatrix;
+}
+
+public final class dev/nucleusframework/document/PageMatrix$Companion {
+	public final fun getIdentity ()Ldev/nucleusframework/document/PageMatrix;
+	public final fun rotate (FFF)Ldev/nucleusframework/document/PageMatrix;
+	public static synthetic fun rotate$default (Ldev/nucleusframework/document/PageMatrix$Companion;FFFILjava/lang/Object;)Ldev/nucleusframework/document/PageMatrix;
+	public final fun scale (FF)Ldev/nucleusframework/document/PageMatrix;
+	public static synthetic fun scale$default (Ldev/nucleusframework/document/PageMatrix$Companion;FFILjava/lang/Object;)Ldev/nucleusframework/document/PageMatrix;
+	public final fun skew (F)Ldev/nucleusframework/document/PageMatrix;
+	public final fun translate (FF)Ldev/nucleusframework/document/PageMatrix;
+}
+
+public final class dev/nucleusframework/document/PageOnSheet {
+	public fun <init> (Ldev/nucleusframework/document/PageSize;Ldev/nucleusframework/document/PageMatrix;)V
+	public final fun getMatrix ()Ldev/nucleusframework/document/PageMatrix;
+	public final fun getSheet ()Ldev/nucleusframework/document/PageSize;
+}
+
+public abstract class dev/nucleusframework/document/PagePaint {
+	public static final field Companion Ldev/nucleusframework/document/PagePaint$Companion;
+}
+
+public final class dev/nucleusframework/document/PagePaint$Companion {
+	public final fun cmyk (FFFF)Ldev/nucleusframework/document/PagePaint;
+	public final fun getBlack ()Ldev/nucleusframework/document/PagePaint;
+	public final fun getWhite ()Ldev/nucleusframework/document/PagePaint;
+	public final fun gray (F)Ldev/nucleusframework/document/PagePaint;
+	public final fun linearGradient (FFFFLjava/util/List;Z)Ldev/nucleusframework/document/PagePaint;
+	public static synthetic fun linearGradient$default (Ldev/nucleusframework/document/PagePaint$Companion;FFFFLjava/util/List;ZILjava/lang/Object;)Ldev/nucleusframework/document/PagePaint;
+	public final fun radialGradient (FFFLjava/util/List;Z)Ldev/nucleusframework/document/PagePaint;
+	public static synthetic fun radialGradient$default (Ldev/nucleusframework/document/PagePaint$Companion;FFFLjava/util/List;ZILjava/lang/Object;)Ldev/nucleusframework/document/PagePaint;
+	public final fun rgb (I)Ldev/nucleusframework/document/PagePaint;
+	public final fun rgb (III)Ldev/nucleusframework/document/PagePaint;
+}
+
+public final class dev/nucleusframework/document/PagePath {
+	public static final field Companion Ldev/nucleusframework/document/PagePath$Companion;
+}
+
+public final class dev/nucleusframework/document/PagePath$Builder {
+	public static final field ARC F
+	public final fun close ()V
+	public final fun curveTo (FFFFFF)V
+	public final fun ellipse (Ldev/nucleusframework/document/PageRectangle;)V
+	public final fun lineTo (FF)V
+	public final fun moveTo (FF)V
+	public final fun quadTo (FFFF)V
+	public final fun rectangle (Ldev/nucleusframework/document/PageRectangle;)V
+	public final fun roundRectangle (Ldev/nucleusframework/document/PageRectangle;F)V
+}
+
+public final class dev/nucleusframework/document/PagePath$Companion {
+	public final fun invoke (Lkotlin/jvm/functions/Function1;)Ldev/nucleusframework/document/PagePath;
+	public final fun line (FFFF)Ldev/nucleusframework/document/PagePath;
+	public final fun rectangle (Ldev/nucleusframework/document/PageRectangle;)Ldev/nucleusframework/document/PagePath;
+}
+
+public final class dev/nucleusframework/document/PageRectangle {
+	public fun <init> (FFFF)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getHeight ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/nucleusframework/document/PageSheets {
+	public abstract fun isReversed ()Z
+	public abstract fun keeps (II)Z
+	public abstract fun place (Ldev/nucleusframework/document/PageSize;)Ldev/nucleusframework/document/PageOnSheet;
+}
+
+public final class dev/nucleusframework/document/PageSheetsKt {
+	public static final fun pdfForSheets (Ldev/nucleusframework/document/DocumentOutput;Ldev/nucleusframework/document/PageSheets;)Ldev/nucleusframework/document/DocumentWriter;
+	public static final fun xpsForSheets (Ldev/nucleusframework/document/DocumentOutput;Ldev/nucleusframework/document/PageSheets;)Ldev/nucleusframework/document/DocumentWriter;
+}
+
+public final class dev/nucleusframework/document/PageSize {
+	public static final field Companion Ldev/nucleusframework/document/PageSize$Companion;
+	public fun <init> (FF)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public final fun landscape ()Ldev/nucleusframework/document/PageSize;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/document/PageSize$Companion {
+	public final fun getA3 ()Ldev/nucleusframework/document/PageSize;
+	public final fun getA4 ()Ldev/nucleusframework/document/PageSize;
+	public final fun getA5 ()Ldev/nucleusframework/document/PageSize;
+	public final fun getLegal ()Ldev/nucleusframework/document/PageSize;
+	public final fun getLetter ()Ldev/nucleusframework/document/PageSize;
+	public final fun millimeters (FF)Ldev/nucleusframework/document/PageSize;
+}
+
+public final class dev/nucleusframework/document/PageStroke {
+	public static final field MIN_DASH F
+	public fun <init> ()V
+	public fun <init> (FLdev/nucleusframework/document/PageLineCap;Ldev/nucleusframework/document/PageLineJoin;FLjava/util/List;F)V
+	public synthetic fun <init> (FLdev/nucleusframework/document/PageLineCap;Ldev/nucleusframework/document/PageLineJoin;FLjava/util/List;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCap ()Ldev/nucleusframework/document/PageLineCap;
+	public final fun getDash ()Ljava/util/List;
+	public final fun getDashPhase ()F
+	public final fun getJoin ()Ldev/nucleusframework/document/PageLineJoin;
+	public final fun getMiterLimit ()F
+	public final fun getWidth ()F
+}
+
+public final class dev/nucleusframework/document/PdfBlendMode : java/lang/Enum {
+	public static final field COLOR_BURN Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field COLOR_DODGE Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field DARKEN Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field DIFFERENCE Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field EXCLUSION Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field HARD_LIGHT Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field LIGHTEN Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field MULTIPLY Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field NORMAL Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field OVERLAY Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field SCREEN Ldev/nucleusframework/document/PdfBlendMode;
+	public static final field SOFT_LIGHT Ldev/nucleusframework/document/PdfBlendMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfBlendMode;
+	public static fun values ()[Ldev/nucleusframework/document/PdfBlendMode;
+}
+
+public final class dev/nucleusframework/document/PdfCanvas : dev/nucleusframework/document/PageCanvas {
+	public final fun blend (Ldev/nucleusframework/document/PdfBlendMode;)V
+	public fun clip (Ldev/nucleusframework/document/PagePath;Z)V
+	public final fun content (Lkotlin/jvm/functions/Function1;)Ldev/nucleusframework/document/PdfContentRef;
+	public fun drawing (Ldev/nucleusframework/document/DocumentDrawing;FFF)V
+	public final fun field (Ldev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PdfField;)Ldev/nucleusframework/document/PdfContentRef;
+	public fun fill (Ldev/nucleusframework/document/PagePath;Ldev/nucleusframework/document/PagePaint;Z)V
+	public fun glyphs (Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/document/PagePaint;)V
+	public final fun glyphs (Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/document/PagePaint;Ldev/nucleusframework/document/PdfTextMode;Ldev/nucleusframework/document/PageStroke;)V
+	public static synthetic fun glyphs$default (Ldev/nucleusframework/document/PdfCanvas;Ldev/nucleusframework/document/DocumentFont;FFFLjava/lang/String;Ljava/util/List;Ldev/nucleusframework/document/PagePaint;Ldev/nucleusframework/document/PdfTextMode;Ldev/nucleusframework/document/PageStroke;ILjava/lang/Object;)V
+	public final fun group (FLdev/nucleusframework/document/PdfBlendMode;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun group$default (Ldev/nucleusframework/document/PdfCanvas;FLdev/nucleusframework/document/PdfBlendMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public fun image (Ldev/nucleusframework/document/DocumentImage;Ldev/nucleusframework/document/PageRectangle;)V
+	public final fun link (Ldev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PdfTarget;Ljava/lang/String;)Ldev/nucleusframework/document/PdfContentRef;
+	public static synthetic fun link$default (Ldev/nucleusframework/document/PdfCanvas;Ldev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PdfTarget;Ljava/lang/String;ILjava/lang/Object;)Ldev/nucleusframework/document/PdfContentRef;
+	public final fun masked (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public fun opacity (FF)V
+	public fun stroke (Ldev/nucleusframework/document/PagePath;Ldev/nucleusframework/document/PagePaint;Ldev/nucleusframework/document/PageStroke;)V
+	public fun transform (Ldev/nucleusframework/document/PageMatrix;)V
+}
+
+public final class dev/nucleusframework/document/PdfConformance : java/lang/Enum {
+	public static final field PDF_A_2B Ldev/nucleusframework/document/PdfConformance;
+	public static final field PDF_A_2U Ldev/nucleusframework/document/PdfConformance;
+	public static final field PDF_A_3B Ldev/nucleusframework/document/PdfConformance;
+	public static final field PDF_A_3U Ldev/nucleusframework/document/PdfConformance;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfConformance;
+	public static fun values ()[Ldev/nucleusframework/document/PdfConformance;
+}
+
+public final class dev/nucleusframework/document/PdfConformanceException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/nucleusframework/document/PdfContentRef {
+}
+
+public final class dev/nucleusframework/document/PdfDate {
+	public static final field MAX_OFFSET I
+	public fun <init> (IIIIIII)V
+	public synthetic fun <init> (IIIIIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDay ()I
+	public final fun getHour ()I
+	public final fun getMinute ()I
+	public final fun getMonth ()I
+	public final fun getOffsetMinutes ()I
+	public final fun getSecond ()I
+	public final fun getYear ()I
+}
+
+public final class dev/nucleusframework/document/PdfDocumentMetadata {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getCreationDate ()Ldev/nucleusframework/document/PdfDate;
+	public final fun getCreator ()Ljava/lang/String;
+	public final fun getKeywords ()Ljava/util/List;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class dev/nucleusframework/document/PdfEncryption {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPermissions ()Ljava/util/Set;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/nucleusframework/document/PdfField {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/nucleusframework/document/PdfField$CheckBox : dev/nucleusframework/document/PdfField {
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/nucleusframework/document/PdfField$Choice : dev/nucleusframework/document/PdfField {
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/document/DocumentFont;Ljava/util/List;Ljava/lang/Integer;ZFLjava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/nucleusframework/document/DocumentFont;Ljava/util/List;Ljava/lang/Integer;ZFLjava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/nucleusframework/document/PdfField$RadioButton : dev/nucleusframework/document/PdfField {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/nucleusframework/document/PdfField$Text : dev/nucleusframework/document/PdfField {
+	public fun <init> (Ljava/lang/String;Ldev/nucleusframework/document/DocumentFont;Ljava/lang/String;FZZLjava/lang/Integer;Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/nucleusframework/document/DocumentFont;Ljava/lang/String;FZZLjava/lang/Integer;Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/nucleusframework/document/PdfLabelStyle : java/lang/Enum {
+	public static final field DECIMAL Ldev/nucleusframework/document/PdfLabelStyle;
+	public static final field LOWER_LETTERS Ldev/nucleusframework/document/PdfLabelStyle;
+	public static final field LOWER_ROMAN Ldev/nucleusframework/document/PdfLabelStyle;
+	public static final field UPPER_LETTERS Ldev/nucleusframework/document/PdfLabelStyle;
+	public static final field UPPER_ROMAN Ldev/nucleusframework/document/PdfLabelStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfLabelStyle;
+	public static fun values ()[Ldev/nucleusframework/document/PdfLabelStyle;
+}
+
+public final class dev/nucleusframework/document/PdfOutlineScope {
+	public static final field MAX_DEPTH I
+	public final fun entry (Ljava/lang/String;Ldev/nucleusframework/document/PdfTarget;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun entry$default (Ldev/nucleusframework/document/PdfOutlineScope;Ljava/lang/String;Ldev/nucleusframework/document/PdfTarget;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/nucleusframework/document/PdfPageLayout : java/lang/Enum {
+	public static final field ONE_COLUMN Ldev/nucleusframework/document/PdfPageLayout;
+	public static final field SINGLE_PAGE Ldev/nucleusframework/document/PdfPageLayout;
+	public static final field TWO_COLUMNS Ldev/nucleusframework/document/PdfPageLayout;
+	public static final field TWO_PAGES Ldev/nucleusframework/document/PdfPageLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfPageLayout;
+	public static fun values ()[Ldev/nucleusframework/document/PdfPageLayout;
+}
+
+public final class dev/nucleusframework/document/PdfPermission : java/lang/Enum {
+	public static final field ANNOTATE Ldev/nucleusframework/document/PdfPermission;
+	public static final field ASSEMBLE Ldev/nucleusframework/document/PdfPermission;
+	public static final field COPY Ldev/nucleusframework/document/PdfPermission;
+	public static final field FILL_FORMS Ldev/nucleusframework/document/PdfPermission;
+	public static final field MODIFY Ldev/nucleusframework/document/PdfPermission;
+	public static final field PRINT Ldev/nucleusframework/document/PdfPermission;
+	public static final field PRINT_HIGH_QUALITY Ldev/nucleusframework/document/PdfPermission;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfPermission;
+	public static fun values ()[Ldev/nucleusframework/document/PdfPermission;
+}
+
+public final class dev/nucleusframework/document/PdfRole : java/lang/Enum {
+	public static final field BLOCK_QUOTE Ldev/nucleusframework/document/PdfRole;
+	public static final field CAPTION Ldev/nucleusframework/document/PdfRole;
+	public static final field CODE Ldev/nucleusframework/document/PdfRole;
+	public static final field CONTENTS Ldev/nucleusframework/document/PdfRole;
+	public static final field CONTENTS_ENTRY Ldev/nucleusframework/document/PdfRole;
+	public static final field DIVISION Ldev/nucleusframework/document/PdfRole;
+	public static final field FIGURE Ldev/nucleusframework/document/PdfRole;
+	public static final field FORM Ldev/nucleusframework/document/PdfRole;
+	public static final field HEADING_1 Ldev/nucleusframework/document/PdfRole;
+	public static final field HEADING_2 Ldev/nucleusframework/document/PdfRole;
+	public static final field HEADING_3 Ldev/nucleusframework/document/PdfRole;
+	public static final field HEADING_4 Ldev/nucleusframework/document/PdfRole;
+	public static final field HEADING_5 Ldev/nucleusframework/document/PdfRole;
+	public static final field HEADING_6 Ldev/nucleusframework/document/PdfRole;
+	public static final field LABEL Ldev/nucleusframework/document/PdfRole;
+	public static final field LINK Ldev/nucleusframework/document/PdfRole;
+	public static final field LIST Ldev/nucleusframework/document/PdfRole;
+	public static final field LIST_BODY Ldev/nucleusframework/document/PdfRole;
+	public static final field LIST_ITEM Ldev/nucleusframework/document/PdfRole;
+	public static final field NOTE Ldev/nucleusframework/document/PdfRole;
+	public static final field PARAGRAPH Ldev/nucleusframework/document/PdfRole;
+	public static final field PART Ldev/nucleusframework/document/PdfRole;
+	public static final field QUOTE Ldev/nucleusframework/document/PdfRole;
+	public static final field REFERENCE Ldev/nucleusframework/document/PdfRole;
+	public static final field SECTION Ldev/nucleusframework/document/PdfRole;
+	public static final field SPAN Ldev/nucleusframework/document/PdfRole;
+	public static final field TABLE Ldev/nucleusframework/document/PdfRole;
+	public static final field TABLE_CELL Ldev/nucleusframework/document/PdfRole;
+	public static final field TABLE_HEADER Ldev/nucleusframework/document/PdfRole;
+	public static final field TABLE_ROW Ldev/nucleusframework/document/PdfRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfRole;
+	public static fun values ()[Ldev/nucleusframework/document/PdfRole;
+}
+
+public final class dev/nucleusframework/document/PdfSignature {
+	public static final field MAX_SIZE I
+	public static final field MIN_SIZE I
+	public fun <init> (Ldev/nucleusframework/document/PdfSigner;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;I)V
+	public synthetic fun <init> (Ldev/nucleusframework/document/PdfSigner;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public abstract interface class dev/nucleusframework/document/PdfSigner {
+	public abstract fun sign ()[B
+	public abstract fun update ([BII)V
+}
+
+public final class dev/nucleusframework/document/PdfStructureScope {
+	public static final field MAX_DEPTH I
+	public final fun content ([Ldev/nucleusframework/document/PdfContentRef;)V
+	public final fun element (Ldev/nucleusframework/document/PdfRole;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun element$default (Ldev/nucleusframework/document/PdfStructureScope;Ldev/nucleusframework/document/PdfRole;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public abstract class dev/nucleusframework/document/PdfTarget {
+	public static final field Companion Ldev/nucleusframework/document/PdfTarget$Companion;
+}
+
+public final class dev/nucleusframework/document/PdfTarget$Companion {
+	public final fun named (Ljava/lang/String;)Ldev/nucleusframework/document/PdfTarget;
+	public final fun page (ILjava/lang/Float;)Ldev/nucleusframework/document/PdfTarget;
+	public static synthetic fun page$default (Ldev/nucleusframework/document/PdfTarget$Companion;ILjava/lang/Float;ILjava/lang/Object;)Ldev/nucleusframework/document/PdfTarget;
+	public final fun uri (Ljava/lang/String;)Ldev/nucleusframework/document/PdfTarget;
+}
+
+public final class dev/nucleusframework/document/PdfTextMode : java/lang/Enum {
+	public static final field FILL Ldev/nucleusframework/document/PdfTextMode;
+	public static final field INVISIBLE Ldev/nucleusframework/document/PdfTextMode;
+	public static final field STROKE Ldev/nucleusframework/document/PdfTextMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/document/PdfTextMode;
+	public static fun values ()[Ldev/nucleusframework/document/PdfTextMode;
+}
+
+public final class dev/nucleusframework/document/PdfViewing {
+	public fun <init> ()V
+	public fun <init> (ZLdev/nucleusframework/document/PdfPageLayout;Z)V
+	public synthetic fun <init> (ZLdev/nucleusframework/document/PdfPageLayout;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLayout ()Ldev/nucleusframework/document/PdfPageLayout;
+	public final fun getRightToLeft ()Z
+	public final fun getShowOutline ()Z
+}
+
+public final class dev/nucleusframework/document/PdfWriter : dev/nucleusframework/document/DocumentWriter {
+	public static final field CMYK I
+	public static final field FULL_TURN I
+	public static final field MAX_PAGES I
+	public static final field MAX_TILE F
+	public static final field MIN_TILE F
+	public static final field STOP_STEPS I
+	public fun <init> (Ldev/nucleusframework/document/DocumentOutput;Ldev/nucleusframework/document/PdfWriterOptions;)V
+	public synthetic fun <init> (Ldev/nucleusframework/document/DocumentOutput;Ldev/nucleusframework/document/PdfWriterOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun attach (Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;)V
+	public static synthetic fun attach$default (Ldev/nucleusframework/document/PdfWriter;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;ILjava/lang/Object;)V
+	public final fun destination (Ljava/lang/String;Ldev/nucleusframework/document/PdfTarget;)V
+	public fun drawing (FFLkotlin/jvm/functions/Function1;)Ldev/nucleusframework/document/DocumentDrawing;
+	public fun finish ()V
+	public fun font ([BI)Ldev/nucleusframework/document/DocumentFont;
+	public final fun getMetadata ()Ldev/nucleusframework/document/PdfDocumentMetadata;
+	public fun getPageCount ()I
+	public final fun getViewing ()Ldev/nucleusframework/document/PdfViewing;
+	public fun image (II[B)Ldev/nucleusframework/document/DocumentImage;
+	public fun jpeg ([B)Ldev/nucleusframework/document/DocumentImage;
+	public final fun outline (Lkotlin/jvm/functions/Function1;)V
+	public fun page (Ldev/nucleusframework/document/PageSize;ILdev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PageRectangle;ZLkotlin/jvm/functions/Function1;)I
+	public final fun pageLabels (ILdev/nucleusframework/document/PdfLabelStyle;Ljava/lang/String;I)V
+	public static synthetic fun pageLabels$default (Ldev/nucleusframework/document/PdfWriter;ILdev/nucleusframework/document/PdfLabelStyle;Ljava/lang/String;IILjava/lang/Object;)V
+	public fun png ([B)Ldev/nucleusframework/document/DocumentImage;
+	public final fun setMetadata (Ldev/nucleusframework/document/PdfDocumentMetadata;)V
+	public final fun setViewing (Ldev/nucleusframework/document/PdfViewing;)V
+	public final fun structure (Lkotlin/jvm/functions/Function1;)V
+	public final fun tile (FFLkotlin/jvm/functions/Function1;)Ldev/nucleusframework/document/PagePaint;
+}
+
+public final class dev/nucleusframework/document/PdfWriterKt {
+	public static final fun buildPdf (Ldev/nucleusframework/document/PdfWriterOptions;Lkotlin/jvm/functions/Function1;)[B
+	public static synthetic fun buildPdf$default (Ldev/nucleusframework/document/PdfWriterOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
+}
+
+public final class dev/nucleusframework/document/PdfWriterOptions {
+	public fun <init> ()V
+	public fun <init> (Ldev/nucleusframework/document/PdfConformance;ZZLdev/nucleusframework/document/PdfEncryption;Ldev/nucleusframework/document/PdfSignature;)V
+	public synthetic fun <init> (Ldev/nucleusframework/document/PdfConformance;ZZLdev/nucleusframework/document/PdfEncryption;Ldev/nucleusframework/document/PdfSignature;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConformance ()Ldev/nucleusframework/document/PdfConformance;
+	public final fun getEncryption ()Ldev/nucleusframework/document/PdfEncryption;
+	public final fun getSignature ()Ldev/nucleusframework/document/PdfSignature;
+	public final fun getTagged ()Z
+	public final fun getUniversalAccessibility ()Z
+}
+
+public final class dev/nucleusframework/document/XpsWriter : dev/nucleusframework/document/DocumentWriter {
+	public static final field CMYK I
+	public static final field DOCUMENT Ljava/lang/String;
+	public static final field NAMESPACE Ljava/lang/String;
+	public static final field PAGES Ljava/lang/String;
+	public static final field SEQUENCE Ljava/lang/String;
+	public static final field UNITS_PER_POINT D
+	public fun <init> (Ldev/nucleusframework/document/DocumentOutput;)V
+	public fun drawing (FFLkotlin/jvm/functions/Function1;)Ldev/nucleusframework/document/DocumentDrawing;
+	public fun finish ()V
+	public fun font ([BI)Ldev/nucleusframework/document/DocumentFont;
+	public fun getPageCount ()I
+	public fun image (II[B)Ldev/nucleusframework/document/DocumentImage;
+	public fun jpeg ([B)Ldev/nucleusframework/document/DocumentImage;
+	public fun page (Ldev/nucleusframework/document/PageSize;ILdev/nucleusframework/document/PageRectangle;Ldev/nucleusframework/document/PageRectangle;ZLkotlin/jvm/functions/Function1;)I
+	public fun png ([B)Ldev/nucleusframework/document/DocumentImage;
+}
+
+public final class dev/nucleusframework/document/XpsWriterKt {
+	public static final fun buildXps (Lkotlin/jvm/functions/Function1;)[B
+}
+
