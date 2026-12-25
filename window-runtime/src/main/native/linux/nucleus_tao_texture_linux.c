@@ -728,6 +728,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTextureBridge_nativeResto
         return JNI_FALSE;
     }
     if (display == EGL_NO_DISPLAY || context == EGL_NO_CONTEXT) return JNI_FALSE;
+    nucleus_tao_egl_flush_current();
     return p_eglMakeCurrent((EGLDisplay) display, (EGLSurface) draw,
                             (EGLSurface) read, (EGLContext) context) == EGL_TRUE
         ? JNI_TRUE : JNI_FALSE;
