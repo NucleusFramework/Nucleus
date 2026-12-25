@@ -28,6 +28,19 @@ void *nucleus_tao_egl_current_display(void);
 /** `EGLContext` current on the calling thread, or NULL. */
 void *nucleus_tao_egl_current_context(void);
 
+/**
+ * glFlush on whatever context is current on the calling thread, if any. Goes
+ * before an `eglMakeCurrent` that hands a window's context to another thread
+ * or replaces it: `create_gl_context` turns off the flush EGL would do there
+ * when the driver allows it, and Skia's `flushAndSubmit` doesn't always issue
+ * one. Code that binds another context and then puts the window's back on the
+ * same thread can do without, unless that other context is a window's or a
+ * popup's too: the commands stay queued until its next flush.
+ * Right after `eglSwapBuffers`, which flushes by itself, it has nothing left
+ * to send. Does nothing with `NUCLEUS_TAO_FLUSH_CONTROL=0`.
+ */
+void nucleus_tao_egl_flush_current(void);
+
 /** `EGLContext` of an `EglAttachment` handle (see `nativeAttachX11`), or NULL. */
 void *nucleus_tao_egl_attachment_context(long long handle);
 
