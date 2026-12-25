@@ -232,6 +232,14 @@ jobs:
           }
           cargo test --manifest-path print/src/main/native/Cargo.toml -- --nocapture
 
+      - name: Keep what Windows printed
+        if: steps.natives-cache.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: print-e2e-windows
+          path: ${{ runner.temp }}\print-e2e.pdf
+          retention-days: 7
+
       - name: Build authentication Windows DLLs
         if: steps.natives-cache.outputs.cache-hit != 'true'
         shell: cmd
