@@ -49,6 +49,8 @@ dependencies {
     // compileOnly: NucleusWindow.share is only callable by an app that already builds a
     // ShareRequest, i.e. that has nucleus.share; never forced on consumers.
     compileOnly(project(":share"))
+    // compileOnly: NucleusWindow.print is likewise only for apps that have nucleus.print.
+    compileOnly(project(":print"))
     // compileOnly: NucleusWindow.authenticate likewise needs nucleus.authentication on the app's side.
     compileOnly(project(":authentication"))
     // compileOnly: NucleusWindow.requestLocationAuthorization is only useful to an app that
