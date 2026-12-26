@@ -153,7 +153,9 @@ abstract class AbstractCheckNoJavaDesktopTask : AbstractNucleusTask() {
                 "java/awt/", "javax/swing/", "javax/imageio/", "javax/print/", "javax/sound/",
                 "javax/accessibility/", "java/beans/", "java/applet/", "sun/awt/", "sun/java2d/",
                 "sun/font/", "sun/swing/", "sun/print/", "com/sun/java/swing/", "com/sun/beans/",
-                "com/sun/imageio/", "com/sun/media/sound/",
+                "com/sun/imageio/", "com/sun/media/sound/", "com/sun/accessibility/",
+                // macOS: LWCToolkit and its peers, Aqua, the Apple extensions.
+                "sun/lwawt/", "apple/laf/", "com/apple/laf/", "com/apple/eawt/", "com/apple/eio/",
             )
 
         fun isJavaDesktop(type: String): Boolean =

@@ -62,10 +62,10 @@ import java.io.File
 /** FILEVERSION / PRODUCTVERSION of a Windows version resource are four numbers. */
 private const val WINDOWS_VERSION_COMPONENTS = 4
 
-private val graalvmDefaultJvmArgs: List<String> =
+private fun graalvmDefaultJvmArgs(noJavaDesktop: Boolean): List<String> =
     buildList {
         add("-D$CONFIGURE_SWING_GLOBALS=true")
-        if (currentOS == OS.MacOS) {
+        if (currentOS == OS.MacOS && !noJavaDesktop) {
             add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
             add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
             add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
@@ -329,7 +329,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
 
         jvmArgs =
             buildList {
-                addAll(graalvmDefaultJvmArgs)
+                addAll(graalvmDefaultJvmArgs(app.optNoJavaDesktop))
                 addAll(
                     app.jvmArgs.filter { arg ->
                         // Exclude jpackage-specific artificial args
@@ -1787,6 +1787,8 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             taskNameObject = "graalvmAwtDylibs",
         ) {
             description = "Copy AWT dylibs into .app bundle"
+            // noJavaDesktop (prototype): nothing loads libawt (nor the libjvm / libjava shims it needs).
+            enabled = !app.optNoJavaDesktop
             dependsOn(nativeImageCompile, cleanAppBundle)
             doNotTrackState("Output directory is modified by downstream strip/codesign tasks")
             preferNativeImageJdkShims(nativeCompileDir, "libjava.dylib", "libjvm.dylib")

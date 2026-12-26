@@ -69,13 +69,13 @@ import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.jvm.tasks.Jar
 
-private val defaultJvmArgs: List<String> =
+private fun defaultJvmArgs(noJavaDesktop: Boolean): List<String> =
     buildList {
         add("-D$CONFIGURE_SWING_GLOBALS=true")
         // Nucleus runtime modules load native libraries via JNI; without this flag
         // JDK 24+ (JEP 472) emits warnings and future JDKs will refuse access.
         add("--enable-native-access=ALL-UNNAMED")
-        if (currentOS == OS.MacOS) {
+        if (currentOS == OS.MacOS && !noJavaDesktop) {
             // The decorated-window module uses reflection on java.desktop internals
             // (sun.awt.AWTAccessor) to obtain the native NSWindow pointer.
             // These --add-opens ensure setAccessible works in modular JDKs.
@@ -1087,7 +1087,7 @@ private fun JvmApplicationContext.configurePackageTask(
             val appIdArg = "-D$APP_ID=${resolvedAppIdProvider().get()}"
             // GC flags before app.jvmArgs so an explicit -XX:+Use…GC there still wins.
             val gcArgs = app.garbageCollector?.jvmArgs.orEmpty()
-            var args = defaultJvmArgs + gcArgs + executableTypeArg + appIdArg + app.jvmArgs
+            var args = defaultJvmArgs(app.optNoJavaDesktop) + gcArgs + executableTypeArg + appIdArg + app.jvmArgs
             val splash = app.nativeDistributions.splashImage
             if (splash != null) {
                 args = args + "-splash:\$APPDIR/resources/$splash"
@@ -1474,7 +1474,7 @@ private fun JvmApplicationContext.configureRunTask(
  */
 private fun JvmApplicationContext.devJvmArgs(prepareAppResources: TaskProvider<Sync>): List<String> =
     arrayListOf<String>().apply {
-        addAll(defaultJvmArgs)
+        addAll(defaultJvmArgs(app.optNoJavaDesktop))
         // noJavaDesktop: `run` uses the full JDK, so hide the modules the packaged runtime drops.
         if (app.optNoJavaDesktop && !app.nativeDistributions.includeAllModules) {
             add("--limit-modules=" + runtimeModules(app).joinToString(","))

@@ -213,7 +213,9 @@ public object NoJavaDesktopHooks {
         return if (System.getProperty("os.name").orEmpty().startsWith("Mac")) "\u2318$key" else "Ctrl+$key"
     }
 
-    private const val ROUNDING_UP = 0.95f
+    // AWT's 0.95, minus the float error between its metrics and Skia's: a descent of 4.05 (JetBrains
+    // Mono at 13.5 px) plus 0.95 lands just under 5 there and on 5 here.
+    private const val ROUNDING_UP = 0.9498f
     private const val AWT_CROSSHAIR_CURSOR = 1
     private const val AWT_TEXT_CURSOR = 2
     private const val AWT_HAND_CURSOR = 12

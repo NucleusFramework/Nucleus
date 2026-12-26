@@ -5,8 +5,9 @@
 //
 // Format-agnostic like `platform/windows/clipboard.rs`: list the types, read
 // one type as a string or as raw bytes, publish a set of types in one
-// `clearContents` transaction. Every codec (HTML fragment, RTF, PNG / TIFF)
-// lives in Kotlin (`TaoMacOsClipboardTransferable.kt`); only file URLs are
+// `clearContents` transaction. Every codec (HTML fragment, RTF, PNG) lives in
+// Kotlin (`TaoMacOsClipboardTransferable.kt`), except TIFF to PNG, which Skia
+// cannot decode and ImageIO needs `java.desktop` for; only file URLs are
 // typed here, because `readObjectsForClasses:` already resolves file
 // reference URLs and multi-item pasteboards.
 //
@@ -80,6 +81,14 @@ static NSArray<NSString *> *ns_string_array(JNIEnv *env, jobjectArray array) {
     return result;
 }
 
+static jbyteArray j_bytes(JNIEnv *env, NSData *data) {
+    if (data == nil || data.length > INT32_MAX) return NULL;
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)data.length);
+    if (result == NULL) return NULL;
+    (*env)->SetByteArrayRegion(env, result, 0, (jsize)data.length, (const jbyte *)data.bytes);
+    return result;
+}
+
 static NSPasteboard *pasteboard(void) {
     return [NSPasteboard generalPasteboard];
 }
@@ -129,11 +138,20 @@ JNIEXPORT jbyteArray JNICALL BRIDGE(nativeReadData)(JNIEnv *env, jclass clazz, j
         @try {
             NSString *pbType = ns_string(env, type);
             NSData *data = pbType == nil ? nil : [pasteboard() dataForType:pbType];
-            if (data == nil || data.length > INT32_MAX) return NULL;
-            jbyteArray result = (*env)->NewByteArray(env, (jsize)data.length);
-            if (result == NULL) return NULL;
-            (*env)->SetByteArrayRegion(env, result, 0, (jsize)data.length, (const jbyte *)data.bytes);
-            return result;
+            return j_bytes(env, data);
+        } @catch (NSException *e) {
+            return NULL;
+        }
+    }
+}
+
+/** `public.tiff` re-encoded as PNG, for runtimes without ImageIO. Null when absent or undecodable. */
+JNIEXPORT jbyteArray JNICALL BRIDGE(nativeReadTiffAsPng)(JNIEnv *env, jclass clazz) {
+    @autoreleasepool {
+        @try {
+            NSData *tiff = [pasteboard() dataForType:NSPasteboardTypeTIFF];
+            NSBitmapImageRep *image = tiff == nil ? nil : [NSBitmapImageRep imageRepWithData:tiff];
+            return j_bytes(env, [image representationUsingType:NSBitmapImageFileTypePNG properties:@{}]);
         } @catch (NSException *e) {
             return NULL;
         }

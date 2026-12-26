@@ -4,7 +4,6 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsClipboardBridge
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
-import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -48,9 +47,17 @@ internal class TaoMacOsClipboardTransferable(
     private val fragment: String? by lazy { html?.let(::macOsHtmlFragment) }
     private val rtf: ByteArray? by lazy { read(bridge.TYPE_RTF)?.let(::trimAtNul) }
     private val imageBytes: ByteArray? by lazy { imageType?.let(::read) }
-    private val image: BufferedImage? by lazy { imageBytes?.let(::decodeImage) }
+
+    // Any?, not BufferedImage?: the constructor resolves the lambda's MethodType, which would load
+    // the class on every read, text included, and fail without java.desktop (noJavaDesktop).
+    private val image: Any? by lazy<Any?> { imageBytes?.let(::decodeImage) }
     private val png: ByteArray? by lazy {
-        if (imageType == bridge.TYPE_PNG) imageBytes else image?.let(::encodePng)
+        if (imageType == bridge.TYPE_PNG) {
+            imageBytes
+        } else {
+            checkCurrent()
+            bridge.nativeReadTiffAsPng()
+        }
     }
     private val files: List<File> by lazy {
         checkCurrent()

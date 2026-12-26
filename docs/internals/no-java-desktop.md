@@ -1,12 +1,12 @@
 # A Tao app without `java.desktop` (prototype)
 
-**Status: prototype, Linux x64 only.** `nucleusOptimization { noJavaDesktop = true }` builds the
+**Status: prototype, measured on Linux x64, checked on macOS arm64.** `nucleusOptimization { noJavaDesktop = true }` builds the
 jlink runtime of a Tao app without `java.desktop`, `jdk.accessibility` and
 `jdk.unsupported.desktop`. The Material 3 hello world (`examples/cmp-demo`) and the Lab
 (`examples/lab/app`, Jewel) run from such an image on Wayland and on X11. It is opt-in, the
 `nucleusOptimization = true` master does not turn it on, and nothing here is a clean design yet:
-it proves the idea and measures it. Windows and macOS were neither built nor run (see
-[What still needs AWT](#what-still-needs-awt-on-windows-and-macos)).
+it proves the idea and measures it. macOS was built and run ([macOS](#macos-arm64)), Windows was
+neither (see [What still needs AWT](#what-still-needs-awt-on-windows-and-macos)).
 
 Why: once the AWT toolkit is never started ([awt-toolkit-free.md](awt-toolkit-free.md)), the module
 still costs ~23 MB of runtime image (~5.6 MB of the `.deb`), and the Lab still loads ~330 of its
@@ -269,20 +269,16 @@ took its executable from 156.1 to 153.3 MB and its `.deb` from 47.1 to 46.6 MB.
 
 ## What still needs AWT on Windows and macOS
 
-Not built, not run (Linux-only machine). What the scan and the code show:
+Windows was not built nor run. What the scan and the code show:
 
-- The **native clipboards** have AWT fallbacks only for formats the native path lacks; their
-  image paths decode PNG / DIB / TIFF to `BufferedImage` through ImageIO
-  (`TaoWindowsClipboardImages`, `decodeImage`). Without `java.desktop` they must stay on bytes,
-  as on Linux; untested.
-- `core-runtime`'s `DeepLinkHandler` installs the macOS open-URI handler through
-  `java.awt.Desktop`: deep links on macOS need a native replacement (tao already receives
-  `application:openURLs:`).
+- The **Windows clipboard** decodes DIB to `BufferedImage` through ImageIO
+  (`TaoWindowsClipboardImages`, `decodeImage`): without `java.desktop` an image offered only as a
+  DIB cannot be read. macOS has AppKit re-encode TIFF as PNG (`nativeReadTiffAsPng`).
+- `DeepLinkHandler.register` (deprecated) and `installAwtAppleEventHandler` need `java.awt.Desktop`;
+  `nucleusApplication { onDeepLink { } }` does not: tao's `application:openURLs:` feeds it.
 - `NucleusUiThread` uses `EventQueue` (AWT EDT detection).
 - `launcher-windows` and `taskbar-progress` take a `java.awt.Window` in part of their API
   (`WindowsWindowHandle`, overlay icon, thumbnail toolbar).
-- macOS default JVM args carry `--add-opens=java.desktop/...`; without the module the JVM only
-  warns, but they should be dropped.
 - `graalvm-runtime` sets `swing.defaultlaf` and ships AWT / font substitutions (harmless: nothing
   reaches them in a `noJavaDesktop` image, see [Native images](#native-images-graalvm)).
 - Third-party: FileKit's AWT / Swing pickers (Linux uses the portal picker,
@@ -292,7 +288,24 @@ Not built, not run (Linux-only machine). What the scan and the code show:
   reproduces AWT's `FontMetrics.getHeight()` for an identity transform. On a scaled
   Windows / macOS display AWT may round differently: compare before trusting it.
 
+## macOS (arm64)
+
+macOS 27.2, debug builds: cmp-demo (JVM and native image) and the Lab (JVM, every probe opened by an
+OS deep link) start and load no `java.desktop` class on the JVM. Not checked: real keyboard and
+pointer input, inbound drops, release (ProGuard) builds, the Lab's native image.
+
+- `--add-opens=java.desktop/...` is left out of the default JVM arguments (one warning each).
+- Native image: the AWT dylibs are not copied, and `sun.lwawt`, `com.apple.laf`, `com.apple.eawt`…
+  count as `java.desktop` packages: the L3 metadata registered `LWCToolkit` and its peers, which
+  kept the whole toolkit in the image.
+
 ## Pitfalls and rejected attempts
+
+- **A lambda returning an AWT type loads it when the lambda is created**, not when it runs: its
+  `invokedynamic` carries the return type in a `MethodType`. `val image: BufferedImage? by lazy { }`
+  in the clipboard transferables failed their constructor, i.e. every paste of another process's
+  content, plain text included (an app pasting its own copy gets its own entry back and hides it).
+  Typing the property `Any?` is not enough, Kotlin keeps the inferred type: `lazy<Any?> { }`.
 
 - **Native image: dropping every "tainted" type whole breaks libraries.** `com.sun.jna.Native` has
   one `Component` method; removing its registration would kill JNA. Drop members, not classes.
