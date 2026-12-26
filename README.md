@@ -315,6 +315,8 @@ Each module is published independently to Maven Central — use them together or
 | `nucleus.scheduler-testing` | Test doubles for `scheduler` |
 | `nucleus.fs-watcher` | Native filesystem watcher |
 | `nucleus.share` | Native share sheet, Kotlin Multiplatform (Android, iOS, macOS, Windows, Linux, web) |
+| `nucleus.print` | The native print dialog (AppKit, the XDG Print portal, Win32), and pages drawn on the paper chosen there |
+| `nucleus.document-writer` | Writes PDF (outlines, links, forms, PDF/A, PDF/UA, encryption, signatures) and XPS documents in pure Kotlin Multiplatform (JVM, Android, iOS, JS) |
 | `nucleus.authentication` | Device-owner authentication — Touch ID / Face ID, Windows Hello, polkit, BiometricPrompt — Kotlin Multiplatform |
 | `nucleus.secure-storage` | Secrets in the OS credential store (Keychain, Credential Manager, Secret Service / Flatpak Secret portal, Android Keystore) and `SafeStorage` encryption, Kotlin Multiplatform (JVM, Android, iOS) over keyring-rs on desktop |
 | `nucleus.speech-recognition` | Streaming speech-to-text, Kotlin Multiplatform (Windows, macOS, Android, iOS) |

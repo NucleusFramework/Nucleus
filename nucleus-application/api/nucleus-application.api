@@ -199,6 +199,11 @@ public final class dev/nucleusframework/application/NucleusWindowUnsafe$DefaultI
 	public static fun getTaoWindow (Ldev/nucleusframework/application/NucleusWindowUnsafe;)Ldev/nucleusframework/window/tao/TaoWindow;
 }
 
+public final class dev/nucleusframework/application/PrintKt {
+	public static final fun print (Ldev/nucleusframework/application/NucleusWindow;Ljava/lang/String;Ldev/nucleusframework/print/PrintScaling;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun print$default (Ldev/nucleusframework/application/NucleusWindow;Ljava/lang/String;Ldev/nucleusframework/print/PrintScaling;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class dev/nucleusframework/application/SatelliteKt {
 	public static final fun Satellite-XiQjojk (Ldev/nucleusframework/application/NucleusApplicationScope;Ldev/nucleusframework/window/tao/SatelliteWorkspace;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/window/tao/SatellitePlacement;ZLjava/util/Set;ZZZFFZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ZLdev/nucleusframework/window/ControlButtonsDirection;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun Satellite-vjUbvEY (Ldev/nucleusframework/window/tao/SatelliteWorkspace;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/window/tao/SatellitePlacement;ZLjava/util/Set;ZZZFFZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ZLdev/nucleusframework/window/ControlButtonsDirection;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
