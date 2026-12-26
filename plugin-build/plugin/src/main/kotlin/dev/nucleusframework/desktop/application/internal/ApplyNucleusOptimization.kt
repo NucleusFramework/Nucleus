@@ -55,6 +55,9 @@ internal val JvmApplicationData.optPartialRedraw: Boolean
 internal val JvmApplicationData.optMallocArenas: Boolean
     get() = nucleusOptimizationSettings.mallocArenas ?: nucleusOptimization
 
+internal val JvmApplicationData.optStoredJars: Boolean
+    get() = nucleusOptimizationSettings.storedJars ?: nucleusOptimization
+
 /**
  * Applies [JvmApplicationData.nucleusOptimization] JVM flags without clobbering an
  * explicit collector or heap flags already on [app].

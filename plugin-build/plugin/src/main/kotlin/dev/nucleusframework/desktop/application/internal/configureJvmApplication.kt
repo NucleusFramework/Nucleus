@@ -1052,6 +1052,7 @@ private fun JvmApplicationContext.configurePackageTask(
     packageTask.javaHome.set(app.javaHomeProvider)
 
     wirePackageTaskJars(packageTask, runProguard, flattenJars, stripNativeLibs)
+    packageTask.storeJarsUncompressed.set(provider { app.optStoredJars })
 
     packageTask.launcherMainClass.set(app.mainClass)
     packageTask.sandboxingEnabled.set(sandboxed)

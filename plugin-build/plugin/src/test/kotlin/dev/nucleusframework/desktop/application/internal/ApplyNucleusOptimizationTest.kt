@@ -113,6 +113,27 @@ class ApplyNucleusOptimizationTest {
     }
 
     @Test
+    fun `stored jars follow the master switch and can be forced alone`() {
+        assertFalse("off by default", applicationData().optStoredJars)
+
+        val master = applicationData().apply { nucleusOptimization = true }
+        assertTrue("on under the master switch", master.optStoredJars)
+
+        val vetoed =
+            applicationData().apply {
+                nucleusOptimization = true
+                nucleusOptimizationSettings.storedJars = false
+            }
+        assertFalse("an explicit false wins over the master switch", vetoed.optStoredJars)
+
+        val alone = applicationData().apply { nucleusOptimizationSettings.storedJars = true }
+        applyNucleusOptimization(alone)
+        assertTrue("forced on alone", alone.optStoredJars)
+        assertTrue("touches no JVM flag", alone.jvmArgs.isEmpty())
+        assertFalse(alone.optSingleJar)
+    }
+
+    @Test
     fun `partial redraw is off by default`() {
         val app = applicationData()
         applyNucleusOptimization(app)
