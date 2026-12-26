@@ -40,6 +40,7 @@ internal object IconFileCache {
         val key = sha256(bytes).take(32) + "." + extension
         files[key]?.takeIf { it.isFile }?.let { return it.absolutePath }
 
+        Files.createDirectories(directory.toPath())
         val file = File(directory, PREFIX + key)
         val partial = File(directory, PREFIX + key + ".part")
         partial.writeBytes(bytes)
