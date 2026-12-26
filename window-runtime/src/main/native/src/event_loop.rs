@@ -320,6 +320,7 @@ pub(crate) fn run_event_loop_blocking() {
     // processed, served at `MainEventsCleared`. See UserEvent::RequestRedraw.
     #[cfg(target_os = "windows")]
     let mut pending_redraws: Vec<u64> = Vec::new();
+    let mut held_keys = keymap::HeldKeys::default();
     event_loop.run_return(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
 
@@ -1254,11 +1255,17 @@ pub(crate) fn run_event_loop_blocking() {
                             ElementState::Released => EVENT_KEY_UP,
                             _ => return,
                         };
-                        let (vk, location) = keymap::map_event(
+                        let mapped = keymap::map_event(
                             ke.physical_key,
                             &ke.logical_key,
+                            &ke.key_without_modifiers(),
                             keymap::HOST_KEYPAD_NAV_CODES,
                         );
+                        let (vk, location) = if type_code == EVENT_KEY_DOWN {
+                            held_keys.press(ke.physical_key, ke.repeat, mapped)
+                        } else {
+                            held_keys.release(ke.physical_key, mapped)
+                        };
                         // First Unicode scalar of the produced text (if any). Modifier
                         // keys, arrows, etc. emit `text = None`; printable keys emit
                         // the post-layout / post-modifiers character — exactly what

@@ -251,6 +251,7 @@ typedef EGLBoolean (*PFN_eglSurfaceAttrib)(EGLDisplay, EGLSurface, EGLint, EGLin
 /* EGL_KHR_swap_buffers_with_damage and EGL_EXT_swap_buffers_with_damage share
  * this signature: rects are (x, y, w, h) with a bottom-left origin. */
 typedef EGLBoolean (*PFN_eglSwapBuffersWithDamage)(EGLDisplay, EGLSurface, const EGLint *, EGLint);
+typedef void       (*PFN_glFlush)(void);
 
 #define NUCLEUS_EGL_BUFFER_AGE 0x313D
 #define NUCLEUS_EGL_SWAP_BEHAVIOR 0x3093
@@ -262,6 +263,9 @@ typedef EGLBoolean (*PFN_eglSwapBuffersWithDamage)(EGLDisplay, EGLSurface, const
 #define EGL_VENDOR  0x3053
 #define EGL_VERSION 0x3054
 #define NUCLEUS_EGL_EXTENSIONS 0x3055
+/* EGL_KHR_context_flush_control */
+#define EGL_CONTEXT_RELEASE_BEHAVIOR_KHR      0x2097
+#define EGL_CONTEXT_RELEASE_BEHAVIOR_NONE_KHR 0
 
 /* ── Wayland client + EGL helpers ───────────────────────────────────────── */
 
@@ -391,6 +395,8 @@ static PFN_eglGetCurrentContext  p_eglGetCurrentContext  = NULL;
 static PFN_eglGetCurrentDisplay  p_eglGetCurrentDisplay  = NULL;
 static PFN_eglQuerySurface       p_eglQuerySurface       = NULL;
 static PFN_eglSurfaceAttrib      p_eglSurfaceAttrib      = NULL;
+/* NULL = flush control off, see resolve_flush_control. */
+static PFN_glFlush               p_glFlush               = NULL;
 
 static PFN_XGetWindowAttributes  p_XGetWindowAttributes  = NULL;
 static PFN_XVisualIDFromVisual   p_XVisualIDFromVisual   = NULL;
@@ -443,6 +449,24 @@ static const struct wl_interface *g_wl_subsurface_interface   = NULL;
 static const struct wl_interface *g_wl_surface_interface      = NULL;
 static const struct wl_interface *g_wl_region_interface       = NULL;
 static const struct wl_interface *g_wl_callback_interface     = NULL;
+
+/**
+ * Resolves the glFlush that takes over from EGL's flush on release (see
+ * create_gl_context). Left NULL, contexts keep EGL's own flush and
+ * nucleus_tao_egl_flush_current does nothing, exactly as without flush
+ * control: when glFlush can't be resolved, or with
+ * `NUCLEUS_TAO_FLUSH_CONTROL=0`, the native kill switch. Runs in load_libs,
+ * so it is settled before there is a context to hand to another thread.
+ */
+static void resolve_flush_control(void) {
+    void *flush = NULL;
+    const char *off = getenv("NUCLEUS_TAO_FLUSH_CONTROL");
+    if (!off || strcmp(off, "0") != 0) {
+        if (p_eglGetProcAddress) flush = p_eglGetProcAddress("glFlush");
+        if (!flush && g_libgl)   flush = dlsym(g_libgl, "glFlush");
+    }
+    p_glFlush = (PFN_glFlush) flush;
+}
 
 static int load_libs(void) {
     if (g_libs_loaded) return 1;
@@ -508,6 +532,7 @@ static int load_libs(void) {
     LOAD(g_libegl, eglGetCurrentDisplay);
     LOAD(g_libegl, eglQuerySurface);
     LOAD(g_libegl, eglSurfaceAttrib);
+    resolve_flush_control();
 
     LOAD(g_libx11, XGetWindowAttributes);
     LOAD(g_libx11, XVisualIDFromVisual);
@@ -670,6 +695,22 @@ static int robust_context_attrs(EGLDisplay edpy, EGLint *out) {
 }
 
 /**
+ * Context attributes that turn off EGL's flush on release, appended after the
+ * version/profile ones. Returns the attribute count written: 0 without
+ * EGL_KHR_context_flush_control (EGL 1.5 did not take it into core), or
+ * without a glFlush to replace that flush with (see resolve_flush_control).
+ */
+static int flush_control_attrs(EGLDisplay edpy, EGLint *out) {
+    if (!p_glFlush || !p_eglQueryString) return 0;
+    const char *exts = p_eglQueryString(edpy, NUCLEUS_EGL_EXTENSIONS);
+    if (!egl_has_extension(exts, "EGL_KHR_context_flush_control")) return 0;
+    int n = 0;
+    out[n++] = EGL_CONTEXT_RELEASE_BEHAVIOR_KHR;
+    out[n++] = EGL_CONTEXT_RELEASE_BEHAVIOR_NONE_KHR;
+    return n;
+}
+
+/**
  * Desktop GL 3.3 is the floor for Skia's modern GL renderer; drivers hand us
  * a higher version when they have one. Compatibility profile first (the
  * historical choice, matches the GLX helper), core profile second: Mesa caps
@@ -683,6 +724,13 @@ static int robust_context_attrs(EGLDisplay edpy, EGLint *out) {
  * EGL_CONTEXT_LOST from the swap) instead of a window that silently stops
  * drawing. A driver that refuses robustness gets the plain context it always
  * got; *robust says which one this is.
+ *
+ * Within each, EGL's flush on release is turned off first: the context
+ * changes threads twice per frame (render thread, swap thread), and with that
+ * flush the eglMakeCurrent that follows was measured busy-waiting on NVIDIA's
+ * proprietary driver (620.70.06), for 0.65 to 0.8 ms of CPU while a 60 fps
+ * video plays, but not with a plain glFlush in its place
+ * (nucleus_tao_egl_flush_current). A driver that refuses it gets the default.
  */
 static EGLContext create_gl_context(EGLDisplay edpy, EGLConfig cfg, int *robust) {
     static const EGLint profiles[] = {
@@ -691,9 +739,15 @@ static EGLContext create_gl_context(EGLDisplay edpy, EGLConfig cfg, int *robust)
     };
     EGLint robust_attrs[8];
     int nrobust = robust_context_attrs(edpy, robust_attrs);
+    EGLint flush_attrs[2];
+    const int nflush = flush_control_attrs(edpy, flush_attrs);
     *robust = 0;
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i) {
-        for (int with_robust = nrobust > 0 ? 1 : 0; with_robust >= 0; --with_robust) {
+        // Robust before plain, and no flush on release before the default within each.
+        for (int attempt = 3; attempt >= 0; --attempt) {
+            const int with_robust = attempt >> 1;
+            const int no_flush = attempt & 1;
+            if ((with_robust && nrobust == 0) || (no_flush && nflush == 0)) continue;
             EGLint ctx_attrs[16];
             int n = 0;
             ctx_attrs[n++] = EGL_CONTEXT_MAJOR_VERSION;       ctx_attrs[n++] = 3;
@@ -701,6 +755,9 @@ static EGLContext create_gl_context(EGLDisplay edpy, EGLConfig cfg, int *robust)
             ctx_attrs[n++] = EGL_CONTEXT_OPENGL_PROFILE_MASK; ctx_attrs[n++] = profiles[i];
             if (with_robust) {
                 for (int k = 0; k < nrobust; ++k) ctx_attrs[n++] = robust_attrs[k];
+            }
+            if (no_flush) {
+                for (int k = 0; k < nflush; ++k) ctx_attrs[n++] = flush_attrs[k];
             }
             ctx_attrs[n] = EGL_NONE;
             EGLContext ctx = p_eglCreateContext(edpy, cfg, EGL_NO_CONTEXT, ctx_attrs);
@@ -710,11 +767,12 @@ static EGLContext create_gl_context(EGLDisplay edpy, EGLConfig cfg, int *robust)
                             "unavailable, using a core profile context instead.\n");
                 }
                 *robust = with_robust;
-                DBG("GL context: profile 0x%x robust=%d\n", (unsigned) profiles[i], with_robust);
+                DBG("GL context: profile 0x%x robust=%d no_flush=%d\n",
+                    (unsigned) profiles[i], with_robust, no_flush);
                 return ctx;
             }
-            DBG("eglCreateContext(3.3, profile 0x%x, robust %d) failed: 0x%x\n",
-                (unsigned) profiles[i], with_robust, p_eglGetError ? p_eglGetError() : 0);
+            DBG("eglCreateContext(3.3, profile 0x%x, robust %d, no flush on release %d) failed: 0x%x\n",
+                (unsigned) profiles[i], with_robust, no_flush, p_eglGetError ? p_eglGetError() : 0);
         }
     }
     return EGL_NO_CONTEXT;
@@ -923,6 +981,10 @@ void *nucleus_tao_egl_current_display(void) {
 
 void *nucleus_tao_egl_current_context(void) {
     return p_eglGetCurrentContext ? p_eglGetCurrentContext() : NULL;
+}
+
+void nucleus_tao_egl_flush_current(void) {
+    if (p_glFlush && nucleus_tao_egl_current_context() != EGL_NO_CONTEXT) p_glFlush();
 }
 
 void *nucleus_tao_egl_attachment_context(long long handle) {
@@ -1245,6 +1307,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachX11(
         return 0;
     }
 
+    nucleus_tao_egl_flush_current();
     if (!p_eglMakeCurrent(edpy, surf, surf, ctx)) {
         DBG("eglMakeCurrent failed: 0x%x\n", p_eglGetError ? p_eglGetError() : 0);
         p_eglDestroySurface(edpy, surf);
@@ -1813,6 +1876,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
         p_eglDestroyContext(edpy, ctx);
         goto fail_after_subsurface;
     }
+    nucleus_tao_egl_flush_current();
     if (!p_eglMakeCurrent(edpy, surf, surf, ctx)) {
         DBG("eglMakeCurrent (Wayland) failed: 0x%x\n",
             p_eglGetError ? p_eglGetError() : 0);
@@ -2089,6 +2153,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDetach(
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
     if (att->display) {
+        nucleus_tao_egl_flush_current();
         p_eglMakeCurrent(att->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         if (att->surface) p_eglDestroySurface(att->display, att->surface);
         if (att->context) p_eglDestroyContext(att->display, att->context);
@@ -2136,6 +2201,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeMakeCurrent(
     (void) env; (void) clazz;
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
+    nucleus_tao_egl_flush_current();
     if (!p_eglMakeCurrent(att->display, att->surface, att->surface, att->context)) {
         latch_egl_failure(att);
     }
@@ -2155,6 +2221,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeReleaseCurrent
     (void) env; (void) clazz;
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
+    nucleus_tao_egl_flush_current();
     p_eglMakeCurrent(att->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 

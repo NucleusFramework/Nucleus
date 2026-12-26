@@ -98,7 +98,11 @@ class SandboxBytecodeRewriterTest {
         // Unrelated method keeps its own calls (isEmpty + IllegalArgumentException ctor) but
         // contains no native-load call site.
         val unrelated = calls["callUnrelated"] ?: error("callUnrelated missing")
-        assertTrue(unrelated.none { (_, owner, name) -> name == "load" && (owner == "java/lang/System" || owner == "java/lang/Runtime") })
+        assertTrue(
+            unrelated.none { (_, owner, name) ->
+                name == "load" && (owner == "java/lang/System" || owner == "java/lang/Runtime")
+            },
+        )
     }
 
     @Test

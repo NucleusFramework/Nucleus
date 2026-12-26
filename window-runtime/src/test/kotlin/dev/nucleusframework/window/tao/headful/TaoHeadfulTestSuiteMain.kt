@@ -385,6 +385,7 @@ public object TaoHeadfulTestSuiteMain {
             MacOsControlClickHeadfulCases.all() +
             MacOsCursorShapeHeadfulCases.all() +
             MacOsInboundDndHeadfulCases.all() +
+            MacOsOutboundDragImageHeadfulCases.all() +
             MacOsTrackpadGestureMonkeyHeadfulCases.all() +
             WindowsDragWindowHeadfulCases.all() +
             ChromeReviewHeadfulCases.all() +

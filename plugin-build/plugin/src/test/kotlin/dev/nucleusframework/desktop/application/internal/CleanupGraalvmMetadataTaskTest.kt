@@ -264,7 +264,9 @@ class CleanupGraalvmMetadataTaskTest {
             out.closeEntry()
             // native-image never discovers this copy, so it covers nothing.
             out.putNextEntry(
-                java.util.jar.JarEntry("META-INF/versions/25/META-INF/native-image/acme/lib/reachability-metadata.json"),
+                java.util.jar.JarEntry(
+                    "META-INF/versions/25/META-INF/native-image/acme/lib/reachability-metadata.json",
+                ),
             )
             out.write("""{ "reflection": [ { "type": "acme.app.FromVersioned" } ] }""".toByteArray())
             out.closeEntry()

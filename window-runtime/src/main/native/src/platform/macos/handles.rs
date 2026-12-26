@@ -10,40 +10,35 @@ use jni::JNIEnv;
 
 use tao::platform::macos::WindowExtMacOS;
 
-use crate::state::WINDOWS;
+use crate::state::window_for;
 
 /// Returns the underlying NSView pointer so the JVM can attach a CAMetalLayer.
-/// Must be called on the macOS main thread (i.e. from a Tao event handler).
+///
+/// Any thread: off the main thread tao answers through a `dispatch_sync` to it,
+/// so the `WINDOWS` lock is released first ([window_for]) — the main thread
+/// takes that lock to route every `drawRect:`, and holding it across the hop
+/// deadlocked both threads.
 #[no_mangle]
 pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeNsViewHandle(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
 ) -> jlong {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return 0,
-    };
-    let Some(map) = guard.as_ref() else { return 0 };
-    let Some(window) = map.get(&(handle as u64)) else { return 0 };
+    let Some(window) = window_for(handle as u64) else { return 0 };
     window.ns_view() as jlong
 }
 
 /// Returns the underlying NSWindow pointer for dialog parenting (FileKit sheets,
 /// `beginSheetModalForWindow:`, etc.). Distinct from the NSView returned by
 /// [nativeNsViewHandle]. Safe while the Tao window is alive; 0 if unknown.
+/// Any thread, for the same reason as [nativeNsViewHandle].
 #[no_mangle]
 pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeNsWindowHandle(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
 ) -> jlong {
-    let guard = match WINDOWS.lock() {
-        Ok(g) => g,
-        Err(_) => return 0,
-    };
-    let Some(map) = guard.as_ref() else { return 0 };
-    let Some(window) = map.get(&(handle as u64)) else { return 0 };
+    let Some(window) = window_for(handle as u64) else { return 0 };
     window.ns_window() as jlong
 }
 

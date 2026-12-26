@@ -48,7 +48,14 @@ class JvmApplicationDistributionsSandboxTest {
     fun `direct distribution formats are never sandboxed`() {
         val distributions = newDistributions()
         val formats =
-            listOf(TargetFormat.Dmg, TargetFormat.Zip, TargetFormat.Msi, TargetFormat.Nsis, TargetFormat.AppX, TargetFormat.Deb)
+            listOf(
+                TargetFormat.Dmg,
+                TargetFormat.Zip,
+                TargetFormat.Msi,
+                TargetFormat.Nsis,
+                TargetFormat.AppX,
+                TargetFormat.Deb,
+            )
         for (format in formats) {
             assertFalse(format.name, distributions.isSandboxed(format))
         }

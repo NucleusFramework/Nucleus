@@ -20,11 +20,19 @@ pub(crate) fn handle_for_ns_window(ns_window_ptr: i64) -> Option<u64> {
         return None;
     }
     let target = ns_window_ptr as usize;
-    let guard = WINDOWS.lock().ok()?;
-    let map = guard.as_ref()?;
-    map.iter()
+    // Snapshot first: `ns_window()` may hop to the main thread (see
+    // `handles.rs`), never with the lock held.
+    let windows: Vec<_> = WINDOWS
+        .lock()
+        .ok()?
+        .as_ref()?
+        .iter()
+        .map(|(h, w)| (*h, w.clone()))
+        .collect();
+    windows
+        .into_iter()
         .find(|(_, w)| w.ns_window() as usize == target)
-        .map(|(h, _)| *h)
+        .map(|(h, _)| h)
 }
 
 pub(crate) extern "C" fn trackpad_gesture_callback(

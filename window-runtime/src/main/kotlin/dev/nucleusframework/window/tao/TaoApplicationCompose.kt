@@ -43,10 +43,12 @@ import kotlin.system.exitProcess
  * Once the Tao event loop returns, the default is to terminate the JVM:
  * `exitProcess(0)` on a normal quit, `exitProcess(1)` after a fatal error
  * (#622 — already logged at SEVERE and shown in the native error dialog by
- * then). A forced exit is the default because Compose/Skiko initialisation
- * indirectly touches AWT, which spawns the non-daemon EDT, and that thread
- * keeps the JVM alive long after the Tao loop has shut down. Mirrors Compose
- * Desktop's `application { … }` (which also force-exits the process).
+ * then, and reported to [Thread.getDefaultUncaughtExceptionHandler] before
+ * exiting so JVM crash reporters still receive it). A forced exit is the
+ * default because Compose/Skiko initialisation indirectly touches AWT, which
+ * spawns the non-daemon EDT, and that thread keeps the JVM alive long after
+ * the Tao loop has shut down. Mirrors Compose Desktop's `application { … }`
+ * (which also force-exits the process).
  *
  * Pass [exitProcessOnExit] `false` to return normally instead, matching
  * Compose Desktop's `application(exitProcessOnExit = false)`. A fatal error
@@ -84,13 +86,15 @@ public fun taoApplication(
 
 /**
  * After the Tao loop has stopped: force-exit the process, return to the
- * caller, or rethrow [failure]. [exit] is `exitProcess` in production; tests
- * inject a recorder so this path can run inside the test JVM.
+ * caller, or rethrow [failure]. [exit] is `exitProcess` in production and
+ * [uncaughtExceptionHandler] defaults to the JVM's default handler; tests
+ * inject both so this path can run inside the test JVM without side effects.
  */
 internal fun finishTaoApplication(
     exitProcessOnExit: Boolean,
     failure: Throwable?,
     exit: (Int) -> Unit = { exitProcess(it) },
+    uncaughtExceptionHandler: Thread.UncaughtExceptionHandler? = Thread.getDefaultUncaughtExceptionHandler(),
 ) {
     if (failure != null) {
         // Anything that is NOT the already-handled fatal (broken native lib,
@@ -100,6 +104,11 @@ internal fun finishTaoApplication(
             composeEntryLogger.log(Level.SEVERE, "taoApplication failed", failure)
         }
         if (exitProcessOnExit) {
+            // `exit(1)` bypasses the JVM's normal uncaught-exception path, so
+            // crash reporters installed via Thread.setDefaultUncaughtExceptionHandler
+            // (e.g. Sentry) would never see the fatal error. When exitProcessOnExit
+            // is false, rethrowing below lets the caller or JVM handle it once.
+            notifyUncaughtExceptionHandler(uncaughtExceptionHandler, failure)
             exit(1)
             return
         }
@@ -107,6 +116,20 @@ internal fun finishTaoApplication(
     }
     if (exitProcessOnExit) {
         exit(0)
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private fun notifyUncaughtExceptionHandler(
+    handler: Thread.UncaughtExceptionHandler?,
+    failure: Throwable,
+) {
+    if (handler == null) return
+    try {
+        handler.uncaughtException(Thread.currentThread(), failure)
+    } catch (handlerFailure: Throwable) {
+        // A failing handler must not skip exit(1) and leave the AWT EDT keeping a dead process alive.
+        composeEntryLogger.log(Level.SEVERE, "UncaughtExceptionHandler failed", handlerFailure)
     }
 }
 

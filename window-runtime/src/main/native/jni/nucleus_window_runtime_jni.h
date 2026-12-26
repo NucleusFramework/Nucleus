@@ -835,8 +835,8 @@ JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDn
 /* nativeRevoke(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeRevoke(JNIEnv *, jclass, jlong);
 
-/* nativeStartDrag(J[Ljava/lang/String;Ljava/lang/String;ILdev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$DragPump;)I */
-JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag(JNIEnv *, jclass, jlong, jobjectArray, jstring, jint, jobject);
+/* nativeStartDrag(J[Ljava/lang/String;Ljava/lang/String;I[IIIFIILdev/nucleusframework/window/tao/ffi/NativeTaoMacOsDndBridge$DragPump;)I */
+JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsDndBridge_nativeStartDrag(JNIEnv *, jclass, jlong, jobjectArray, jstring, jint, jintArray, jint, jint, jfloat, jint, jint, jobject);
 
 /* dev.nucleusframework.window.tao.ffi.NativeTaoMacOsNativeViewBridge */
 

@@ -35,6 +35,31 @@ pub(crate) fn window_for(handle: u64) -> Option<Arc<Window>> {
     WINDOWS.lock().ok()?.as_ref()?.get(&handle).cloned()
 }
 
+/// Runs [f] on the window for [handle], for a JNI call from any thread.
+///
+/// macOS: with [WINDOWS] released. tao answers most calls on the main thread
+/// through a `dispatch_sync`, and the main thread takes [WINDOWS] to route
+/// every event (`drawRect:` included): holding the lock across the hop
+/// deadlocked both threads. Should this caller end up dropping the last
+/// reference, tao's `Drop` closes the window on the main thread anyway.
+///
+/// Elsewhere: with [WINDOWS] held, so the event loop's removal always drops
+/// the last reference on its own thread. tao's Linux `Drop` destroys the GTK
+/// window on the dropping thread, and no call here hops threads.
+pub(crate) fn with_window<R>(handle: u64, f: impl FnOnce(&Window) -> R) -> Option<R> {
+    #[cfg(target_os = "macos")]
+    {
+        let window = window_for(handle)?;
+        Some(f(&window))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let guard = WINDOWS.lock().ok()?;
+        let window = guard.as_ref()?.get(&handle)?;
+        Some(f(window))
+    }
+}
+
 /// Handles whose GTK toplevel was destroyed by GTK itself rather than through
 /// `RequestClose` — a transient window taken down with its owner
 /// (`gtk_window_set_destroy_with_parent`). The tao `Window` and its entry in

@@ -1,8 +1,7 @@
 package dev.nucleusframework.desktop.application.internal
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** Tests for [UpdateYmlMerger], the fix for the Linux per-format manifest collision. */
@@ -28,7 +27,12 @@ class UpdateYmlMergerTest {
         }
 
     private fun urls(manifest: String): List<String> =
-        manifest.lineSequence().map { it.trim() }.filter { it.startsWith("- url: ") }.map { it.removePrefix("- url: ") }.toList()
+        manifest
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.startsWith("- url: ") }
+            .map { it.removePrefix("- url: ") }
+            .toList()
 
     private fun fieldOf(manifest: String, url: String, field: String): String? {
         val lines = manifest.lines()
@@ -112,11 +116,6 @@ class UpdateYmlMergerTest {
 
     @Test
     fun `empty input is rejected`() {
-        try {
-            UpdateYmlMerger.merge(emptyList())
-            fail("Expected merge(emptyList()) to throw")
-        } catch (e: IllegalArgumentException) {
-            assertTrue(true)
-        }
+        assertThrows(IllegalArgumentException::class.java) { UpdateYmlMerger.merge(emptyList()) }
     }
 }

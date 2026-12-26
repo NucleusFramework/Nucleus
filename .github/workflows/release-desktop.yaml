@@ -47,7 +47,8 @@ jobs:
     name: Build (${{ matrix.os }} / ${{ matrix.arch }} / ${{ matrix.native && 'native' || 'jvm' }})
     needs: [validate-release-ref, build-natives]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    # Windows: two SignPath requests, each allowed an hour for a person to approve on release tags.
+    timeout-minutes: ${{ startsWith(matrix.os, 'windows') && 240 || 120 }}
     strategy:
       fail-fast: false
       matrix:
@@ -93,12 +94,30 @@ jobs:
       HAS_NOTARIZATION: ${{ secrets.MAC_NOTARIZATION_APPLE_ID != '' }}
       # SignPath Foundation signing (Windows). Read by the Lab build to turn its own signing off.
       NUCLEUS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      # is-dev is 'false' only for a classified release tag (a manual run from a branch leaves it empty).
+      # Release tags are signed with the SignPath Foundation's real certificate once
+      # SIGNPATH_RELEASE_SIGNING_POLICY_SLUG names its policy ("release-signing"); dev tags, and every
+      # tag until then, with the test certificate of SIGNPATH_SIGNING_POLICY_SLUG.
+      SIGNPATH_POLICY: ${{ needs.validate-release-ref.outputs.is-dev == 'false' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG || vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+      # A release-signing request waits for a person to approve it in SignPath: give them an hour.
+      SIGNPATH_TIMEOUT: ${{ needs.validate-release-ref.outputs.is-dev == 'false' && vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG && '3600' || '600' }}
 
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # A release tag meant for the production certificate must not fall back to the Lab's own test
+      # certificate because the SignPath secret or organization went missing.
+      - name: Require SignPath for production signing
+        if: >-
+          runner.os == 'Windows' && needs.validate-release-ref.outputs.is-dev == 'false' &&
+          vars.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG != '' && env.NUCLEUS_SIGNPATH != 'true'
+        shell: bash
+        run: |
+          echo "::error::SIGNPATH_RELEASE_SIGNING_POLICY_SLUG is set, but SIGNPATH_API_TOKEN or SIGNPATH_ORGANIZATION_ID is missing: refusing to sign this release with the test certificate."
+          exit 1
 
       - name: Normalize version for manual runs
         if: github.event_name == 'workflow_dispatch'
@@ -204,10 +223,11 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
           artifact-configuration-slug: app-image
           github-artifact-id: ${{ steps.upload-app-image.outputs.artifact-id }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: ${{ env.SIGNPATH_TIMEOUT }}
           output-artifact-directory: ${{ runner.temp }}/signpath-app-image-signed
 
       - name: Put signed binaries back into the app image
@@ -266,10 +286,11 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
           artifact-configuration-slug: installers
           github-artifact-id: ${{ steps.upload-installers.outputs.artifact-id }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: ${{ env.SIGNPATH_TIMEOUT }}
           output-artifact-directory: ${{ runner.temp }}/signpath-installers-signed
 
       # Signing changed the installers' bytes: their differential-update blockmaps are stale.
@@ -349,7 +370,9 @@ jobs:
   publish:
     name: Publish Release
     needs: [validate-release-ref, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # Only a tag publishes: a manual run from a branch builds, but must never write to a release
+    # (publish-release targets the short ref name, which a branch can share with a tag).
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref_type == 'tag' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 60
 
