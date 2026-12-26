@@ -239,7 +239,9 @@ are listed for transparency, not as a redistribution notice.
 - **GraalVM** (GraalVM CE: GPLv2 with Classpath Exception; Oracle GraalVM: GFTC) — downloaded on
   demand when `graalvm { isEnabled = true }`. Selecting `GraalvmDistribution.ORACLE` makes the
   plugin emit a licensing warning, because the GFTC restricts charging a fee in connection with
-  redistributing the program.
+  redistributing the Oracle GraalVM program itself. The GFTC separately provides that software
+  produced as output by GraalVM Native Image may be used, including for commercial and production
+  purposes; review the current GFTC and individual component licenses for your distribution.
 
 ## Transitive Rust crates
 
