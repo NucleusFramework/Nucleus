@@ -275,6 +275,27 @@ class LinuxTrayTortureTest : LinuxTrayTestBase() {
             assertEquals("other", panel.tooltipText(service))
             // The menu did not change: no layout update for an icon/tooltip change.
             assertTrue(panel.signalsFrom(service, "LayoutUpdated", since).isEmpty())
+
+            // ToolTip carries the icon pixmaps: an icon-only change is still a new tooltip.
+            val iconOnly = System.nanoTime()
+            LinuxTrayInitializer.update(
+                "icon",
+                LinuxFixtures.png(0xFF00FF00.toInt(), 32),
+                "other",
+                null,
+                { Item("x") {} },
+                null,
+            )
+            awaitTrue("NewIcon for an icon-only change") {
+                panel.signalsFrom(service, "NewIcon", iconOnly).isNotEmpty()
+            }
+            awaitTrue("NewToolTip for an icon-only change") {
+                panel.signalsFrom(service, "NewToolTip", iconOnly).isNotEmpty()
+            }
+            assertTrue(
+                panel.signalsFrom(service, "NewTitle", iconOnly).isEmpty(),
+                "no NewTitle when the text is unchanged",
+            )
         }
 
     @Test

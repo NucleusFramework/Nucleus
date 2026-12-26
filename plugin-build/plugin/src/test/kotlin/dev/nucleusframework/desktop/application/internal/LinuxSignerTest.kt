@@ -115,7 +115,11 @@ class LinuxSignerTest {
 
         // Valid signature: passes verification, then stops at ownership (exit 3) — helper is not
         // owned by an installed package in this temp layout.
-        assertEquals("valid signature must pass verification", 3, exitCodeOf("bash", helper.absolutePath, pkg.absolutePath))
+        assertEquals(
+            "valid signature must pass verification",
+            3,
+            exitCodeOf("bash", helper.absolutePath, pkg.absolutePath),
+        )
 
         pkg.appendBytes(byteArrayOf(0))
         val tampered = exitCodeOf("bash", helper.absolutePath, pkg.absolutePath)

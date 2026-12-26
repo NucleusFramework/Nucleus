@@ -50,7 +50,10 @@ class ElectronBuilderAppXWidgetsConfigTest {
         name: String,
         width: Int,
         height: Int,
-    ): File = temp.newFile(name).also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB), "png", it) }
+    ): File =
+        temp.newFile(name).also {
+            ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB), "png", it)
+        }
 
     @Test
     fun `no widget leaves the appx config untouched`() {

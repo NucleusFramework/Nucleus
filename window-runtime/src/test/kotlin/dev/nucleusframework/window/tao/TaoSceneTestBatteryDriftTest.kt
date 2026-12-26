@@ -13,6 +13,7 @@ import dev.nucleusframework.window.tao.event.TaoDirectManipulationGestureTest
 import dev.nucleusframework.window.tao.event.TaoKeyMappingTest
 import dev.nucleusframework.window.tao.event.TaoKeyRepeatTest
 import dev.nucleusframework.window.tao.event.TaoKeyboardModifiersDecodeTest
+import dev.nucleusframework.window.tao.event.TaoSyntheticKeyTest
 import dev.nucleusframework.window.tao.event.TaoSyntheticMouseWheelEventTest
 import dev.nucleusframework.window.tao.event.TaoTouchEventTimeTest
 import dev.nucleusframework.window.tao.event.TaoTrackpadScaleSessionTest
@@ -80,6 +81,7 @@ class TaoSceneTestBatteryDriftTest {
             dev.nucleusframework.window.tao.popup.MacPopupPictureCullTest::class.java,
             TaoKeyboardModifiersDecodeTest::class.java,
             TaoKeyRepeatTest::class.java,
+            TaoSyntheticKeyTest::class.java,
             TaoSyntheticMouseWheelEventTest::class.java,
             TaoTouchEventTimeTest::class.java,
             TaoTouchContactsTest::class.java,
@@ -193,6 +195,10 @@ class TaoSceneTestBatteryDriftTest {
                 "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); freezes the real event loop",
             TaoMainThreadBindingSmokeTest::class.java to
                 "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); runs the real event loop (#829)",
+            TaoAwtFirstLaunchE2ETest::class.java to
+                "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); spawns a child JVM that starts AWT first (#1085)",
+            TaoHandleGetterDeadlockE2ETest::class.java to
+                "opt-in headful e2e (NUCLEUS_TAO_SMOKE=1); polls window getters off the main thread in a child JVM",
             dev.nucleusframework.window.tao.scene.WaylandBufferScaleTest::class.java to
                 "pure-function buffer alignment; already covered via TaoScenePopupTest in the battery",
             XdgPortalParentTest::class.java to

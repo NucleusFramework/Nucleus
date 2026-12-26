@@ -40,6 +40,76 @@ class WindowsAppImageSignerTest {
     }
 
     @Test
+    fun `removing a signature that ends the file truncates its certificate table`() {
+        val image = pe(plus = true, securitySize = 0)
+        val certificate = ByteArray(0x40) { 0x5A }
+        val file =
+            tmp.newFile("signed.exe").apply {
+                writeBytes(image + certificate)
+                writeSecurityDirectory(this, plus = true, offset = image.size, size = certificate.size)
+                writeChecksum(this, 0x1234)
+            }
+        assertFalse(PeSignature.isUnsignedPe(file))
+
+        assertTrue(PeSignature.removeSignature(file))
+
+        assertTrue(PeSignature.isUnsignedPe(file))
+        assertEquals(image.size.toLong(), file.length())
+        assertEquals(0, readChecksum(file))
+    }
+
+    @Test
+    fun `a stale signature pointing inside the image is cleared without cutting the image`() {
+        // jpackage's launcher after its resource edit: the copied entry points into `.rsrc`.
+        val image = pe(plus = true, securitySize = 0) + ByteArray(0x200) { 0x11 }
+        val file =
+            tmp.newFile("launcher.exe").apply {
+                writeBytes(image)
+                writeSecurityDirectory(this, plus = true, offset = 0x180, size = 0x100)
+            }
+
+        assertTrue(PeSignature.removeSignature(file))
+
+        assertTrue(PeSignature.isUnsignedPe(file))
+        assertEquals(image.size.toLong(), file.length())
+        assertArrayEquals(image.copyOfRange(0x200, image.size), file.readBytes().copyOfRange(0x200, image.size))
+    }
+
+    @Test
+    fun `a read-only launcher still has its signature removed, an unsigned one is not touched`() {
+        val image = pe(plus = true, securitySize = 0)
+        val signed =
+            tmp.newFile("signed-ro.exe").apply {
+                writeBytes(image + ByteArray(0x20))
+                writeSecurityDirectory(this, plus = true, offset = image.size, size = 0x20)
+                setWritable(false)
+            }
+        val unsigned = tmp.newFile("unsigned-ro.exe").apply {
+            writeBytes(image)
+            setWritable(false)
+        }
+
+        assertTrue(PeSignature.removeSignature(signed))
+        assertFalse(PeSignature.removeSignature(unsigned))
+
+        assertTrue(PeSignature.isUnsignedPe(signed))
+        assertFalse(unsigned.canWrite())
+    }
+
+    @Test
+    fun `removing a signature leaves unsigned and non-PE files untouched`() {
+        val unsigned = pe(plus = false, securitySize = 0)
+        val unsignedFile = tmp.newFile("unsigned.exe").apply { writeBytes(unsigned) }
+        val text = tmp.newFile("notes.exe").apply { writeText("not a PE") }
+
+        assertFalse(PeSignature.removeSignature(unsignedFile))
+        assertFalse(PeSignature.removeSignature(text))
+
+        assertArrayEquals(unsigned, unsignedFile.readBytes())
+        assertEquals("not a PE", text.readText())
+    }
+
+    @Test
     fun `non-PE data is never a signing candidate`() {
         assertFalse(PeSignature.isUnsignedPe(ByteArray(0)))
         assertFalse(PeSignature.isUnsignedPe("MZ but nothing else".toByteArray()))
@@ -176,6 +246,33 @@ class WindowsAppImageSignerTest {
                 }
             }
         }
+
+    private fun writeSecurityDirectory(
+        file: File,
+        plus: Boolean,
+        offset: Int,
+        size: Int,
+    ) {
+        val bytes = file.readBytes()
+        val directories = 0x80 + 4 + 20 + if (plus) 112 else 96
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).apply {
+            putInt(directories + 4 * 8, offset)
+            putInt(directories + 4 * 8 + 4, size)
+        }
+        file.writeBytes(bytes)
+    }
+
+    private fun writeChecksum(
+        file: File,
+        value: Int,
+    ) {
+        val bytes = file.readBytes()
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(0x80 + 4 + 20 + 64, value)
+        file.writeBytes(bytes)
+    }
+
+    private fun readChecksum(file: File): Int =
+        ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN).getInt(0x80 + 4 + 20 + 64)
 
     /** A minimal PE header: DOS stub pointer, PE signature, COFF header and optional header. */
     private fun pe(

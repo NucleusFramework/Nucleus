@@ -32,6 +32,28 @@ class NucleusNativeLibsTest {
             }
         }
 
+    /** Copies this JAR to [target] with the content of the entry [name] replaced by [content]. */
+    private fun File.withEntry(
+        target: File,
+        name: String,
+        content: ByteArray,
+    ): File {
+        val entries =
+            ZipFile(this).use { original ->
+                original.entries().toList().map { entry ->
+                    entry.name to if (entry.name == name) content else original.getInputStream(entry).readBytes()
+                }
+            }
+        ZipOutputStream(target.outputStream()).use { zip ->
+            entries.forEach { (entryName, bytes) ->
+                zip.putNextEntry(ZipEntry(entryName))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return target
+    }
+
     private fun File.entryNames(): List<String> =
         ZipFile(this).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
 
@@ -242,20 +264,12 @@ class NucleusNativeLibsTest {
                 "nucleus/native/darwin-aarch64/nucleus-widget-extension/",
                 "nucleus/native/darwin-x64/nucleus-widget-extension/",
             ).joinToString("\n", postfix = "\n")
-        val withManifest = tmp.newFile("widget-macos.jar")
-        ZipOutputStream(withManifest.outputStream()).use { zip ->
-            ZipFile(source).use { original ->
-                for (entry in original.entries()) {
-                    zip.putNextEntry(ZipEntry(entry.name))
-                    if (entry.name == "META-INF/nucleus/packaging-only/widget-macos") {
-                        zip.write(manifest.toByteArray())
-                    } else {
-                        original.getInputStream(entry).use { it.copyTo(zip) }
-                    }
-                    zip.closeEntry()
-                }
-            }
-        }
+        val withManifest =
+            source.withEntry(
+                tmp.newFile("widget-macos.jar"),
+                "META-INF/nucleus/packaging-only/widget-macos",
+                manifest.toByteArray(),
+            )
         val packagingOnly = withManifest.nucleusPackagingOnlyEntries()
         assertEquals(2, packagingOnly.size)
 

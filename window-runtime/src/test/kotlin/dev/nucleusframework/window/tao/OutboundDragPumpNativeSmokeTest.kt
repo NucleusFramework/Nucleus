@@ -48,6 +48,12 @@ class OutboundDragPumpNativeSmokeTest {
                 files = null,
                 text = null,
                 allowedEffects = NativeTaoMacOsDndBridge.DROP_EFFECT_COPY,
+                iconArgb = null,
+                iconWidth = 0,
+                iconHeight = 0,
+                iconScale = 1f,
+                iconHotX = 0,
+                iconHotY = 0,
                 pump = MacOsPump,
             ),
         )

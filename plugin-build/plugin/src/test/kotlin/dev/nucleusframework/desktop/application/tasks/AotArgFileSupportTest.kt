@@ -1,6 +1,7 @@
 package dev.nucleusframework.desktop.application.tasks
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -172,5 +173,34 @@ class AotArgFileSupportTest {
 
         assertTrue(tempFile.exists())
         assertEquals(writableDir.absoluteFile, tempFile.parentFile.absoluteFile)
+    }
+
+    @Test
+    fun `missing cache message names the timeout and keeps the training output`() {
+        val message =
+            buildMissingAotCacheMessage(
+                aotCacheFile = File("/out/app.aot"),
+                outcome = AotTrainingOutcome(exitCode = 137, timedOut = true, outputTail = "app started\n"),
+                safetyTimeoutSeconds = 300,
+            )
+
+        assertTrue(message.startsWith("AOT cache file was not created at ${File("/out/app.aot").absolutePath}."))
+        assertTrue(message.contains("after the 300s safety timeout"))
+        assertTrue(message.contains("aotTraining()"))
+        assertTrue(message.endsWith("Last training output:\napp started"))
+    }
+
+    @Test
+    fun `missing cache message reports the exit code of a run that ended on its own`() {
+        val message =
+            buildMissingAotCacheMessage(
+                aotCacheFile = File("/out/app.aot"),
+                outcome = AotTrainingOutcome(exitCode = 1, timedOut = false, outputTail = " "),
+                safetyTimeoutSeconds = 300,
+            )
+
+        assertTrue(message.contains("exited with code 1"))
+        assertFalse(message.contains("safety timeout"))
+        assertFalse(message.contains("Last training output"))
     }
 }

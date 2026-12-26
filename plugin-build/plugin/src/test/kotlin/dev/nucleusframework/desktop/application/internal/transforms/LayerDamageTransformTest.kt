@@ -48,7 +48,10 @@ class LayerDamageTransformTest {
             val hooks = Class.forName(HOOKS, true, loader)
             val events = mutableListOf<String>()
             hooks.getField("recordStart").set(null, java.util.function.Consumer<Any?> { events += "start" })
-            hooks.getField("draw").set(null, java.util.function.BiConsumer<Any?, Any?> { _, parent -> events += "draw:${parent != null}" })
+            hooks.getField("draw").set(
+                null,
+                java.util.function.BiConsumer<Any?, Any?> { _, parent -> events += "draw:${parent != null}" },
+            )
             val layer = allocate(layerClass)
             val parent = allocate(layerClass)
             val record = layerClass.methods.single { it.name.startsWith("record") && it.parameterCount == 4 }
@@ -128,7 +131,8 @@ class LayerDamageTransformTest {
         }
     }
 
-    private fun entryNames(jar: File): List<String> = JarFile(jar).use { file -> file.entries().toList().map { it.name } }
+    private fun entryNames(jar: File): List<String> =
+        JarFile(jar).use { file -> file.entries().toList().map { it.name } }
 
     private class Classpath(
         val jars: List<File>,

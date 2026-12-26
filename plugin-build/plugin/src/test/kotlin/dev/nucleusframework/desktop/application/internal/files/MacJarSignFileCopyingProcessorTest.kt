@@ -59,7 +59,11 @@ class MacJarSignFileCopyingProcessorTest {
 
     @Test
     fun `a jar without native libraries is copied byte-for-byte`() {
-        val source = jar("plain.jar", listOf("a/A.class" to "class A", "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0"))
+        val source =
+            jar(
+                "plain.jar",
+                listOf("a/A.class" to "class A", "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0"),
+            )
         val target = File(tmp.newFolder("out"), source.name)
 
         processor().copy(source, target)

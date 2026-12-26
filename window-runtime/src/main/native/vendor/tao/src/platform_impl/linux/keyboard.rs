@@ -223,7 +223,7 @@ pub(crate) fn make_key_event(
   // a keyval (keysym in X) is a "logical" key name, such as GDK_Enter, GDK_a, GDK_space, etc.
   let keyval_without_modifiers = key.keyval();
   let keyval_with_modifiers =
-    hardware_keycode_to_keyval(scancode).unwrap_or(keyval_without_modifiers);
+    hardware_keycode_to_keyval(scancode, key.group()).unwrap_or(keyval_without_modifiers);
   // get unicode value, with and without modifiers
   let text_without_modifiers = keyval_with_modifiers.to_unicode();
   let text_with_modifiers = keyval_without_modifiers.to_unicode();
@@ -281,8 +281,12 @@ pub(crate) fn make_key_event(
 }
 
 /// Map a hardware keycode to a keyval by performing a lookup in the keymap and finding the
-/// keyval with the lowest group and level
-fn hardware_keycode_to_keyval(keycode: u16) -> Option<RawKey> {
+/// keyval at the lowest level of `group`.
+///
+/// Nucleus patch: `group` is the layout active when the event was sent. Upstream always
+/// reads group 0, the first configured layout. Keys that do not depend on the layout may
+/// only exist in group 0, hence the fallback.
+fn hardware_keycode_to_keyval(keycode: u16, group: u8) -> Option<RawKey> {
   use glib::translate::FromGlib;
   unsafe {
     let keymap = gdk::ffi::gdk_keymap_get_default();
@@ -304,13 +308,13 @@ fn hardware_keycode_to_keyval(keycode: u16) -> Option<RawKey> {
       let keyvals_slice = slice::from_raw_parts(keyvals, nkeys as usize);
       let keys_slice = slice::from_raw_parts(keys, nkeys as usize);
 
-      let resolved_keyval = keys_slice.iter().enumerate().find_map(|(id, gdk_keymap)| {
-        if gdk_keymap.group == 0 && gdk_keymap.level == 0 {
-          Some(RawKey::from_glib(keyvals_slice[id]))
-        } else {
-          None
-        }
-      });
+      let keyval_in_group = |group: c_int| {
+        keys_slice
+          .iter()
+          .position(|gdk_keymap| gdk_keymap.group == group && gdk_keymap.level == 0)
+          .map(|id| RawKey::from_glib(keyvals_slice[id]))
+      };
+      let resolved_keyval = keyval_in_group(c_int::from(group)).or_else(|| keyval_in_group(0));
 
       // notify glib to free the allocated arrays
       glib::ffi::g_free(keyvals as *mut c_void);

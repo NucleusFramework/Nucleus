@@ -268,6 +268,12 @@ impl AppState {
     }));
   }
 
+  /// PATCH(nucleus) #1085: stops the polling timer when a run inside a host
+  /// application ends, since that host's run loop keeps going.
+  pub fn park_waker() {
+    HANDLER.waker().stop();
+  }
+
   pub fn exit() -> i32 {
     HANDLER.set_in_callback(true);
     HANDLER.handle_nonuser_event(EventWrapper::StaticEvent(Event::LoopDestroyed));

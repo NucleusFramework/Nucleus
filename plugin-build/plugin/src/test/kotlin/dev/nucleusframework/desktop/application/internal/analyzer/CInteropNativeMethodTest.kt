@@ -12,6 +12,9 @@ import org.objectweb.asm.Opcodes
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 
+private const val OBJECT = "java/lang/Object"
+private const val PUBLIC_STATIC_NATIVE = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE
+
 /**
  * `native` methods with a GraalVM C interop annotation are bound by native-image, not JNI.
  * Mordant's `terminalinterface.nativeimage.LinuxLibC` (via Clikt) is the case that broke:
@@ -27,7 +30,10 @@ class CInteropNativeMethodTest {
     fun `C interop natives are not JNI entries`() {
         val entries = NativeMethodDetector.detect(libCClass())
 
-        assertEquals(listOf("demo.LibC" to listOf("jniCall")), entries.map { it.type to it.methods.map { m -> m.name }.sorted() })
+        assertEquals(
+            listOf("demo.LibC" to listOf("jniCall")),
+            entries.map { it.type to it.methods.map { m -> m.name }.sorted() },
+        )
     }
 
     @Test
@@ -77,7 +83,10 @@ class CInteropNativeMethodTest {
     fun `class-retention and function-pointer C interop natives are skipped`() {
         val entries = NativeMethodDetector.detect(cInteropOnlyClass())
 
-        assertEquals(listOf("demo.FnPtr" to listOf("jniCall")), entries.map { it.type to it.methods.map { m -> m.name }.sorted() })
+        assertEquals(
+            listOf("demo.FnPtr" to listOf("jniCall")),
+            entries.map { it.type to it.methods.map { m -> m.name }.sorted() },
+        )
     }
 
     @Test
@@ -109,15 +118,29 @@ class CInteropNativeMethodTest {
     /** `object MixedLibC` with INSTANCE, a JNI native and a public @CFunction native. */
     private fun mixedObjectClass(): ByteArray {
         val writer = ClassWriter(0)
-        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "demo/MixedLibC", null, "java/lang/Object", null)
-        writer.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "INSTANCE", "Ldemo/MixedLibC;", null, null).visitEnd()
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "demo/MixedLibC", null, OBJECT, null)
         writer
-            .visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_NATIVE, "tcgetattr", "(ILdemo/MixedLibC\$termios;)I", null, null)
+            .visitField(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "INSTANCE",
+                "Ldemo/MixedLibC;",
+                null,
+                null,
+            )
+            .visitEnd()
+        writer
+            .visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_NATIVE,
+                "tcgetattr",
+                "(ILdemo/MixedLibC\$termios;)I",
+                null,
+                null,
+            )
             .apply {
                 visitAnnotation("Lorg/graalvm/nativeimage/c/function/CFunction;", true).visitEnd()
                 visitEnd()
             }
-        writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE, "jniCall", "()V", null, null).visitEnd()
+        writer.visitMethod(PUBLIC_STATIC_NATIVE, "jniCall", "()V", null, null).visitEnd()
         writer.visitEnd()
         return writer.toByteArray()
     }
@@ -138,7 +161,7 @@ class CInteropNativeMethodTest {
                 visitAnnotation("Lorg/graalvm/nativeimage/c/function/InvokeCFunctionPointer;", true).visitEnd()
                 visitEnd()
             }
-        writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE, "jniCall", "()V", null, null).visitEnd()
+        writer.visitMethod(PUBLIC_STATIC_NATIVE, "jniCall", "()V", null, null).visitEnd()
         writer.visitEnd()
         return writer.toByteArray()
     }
@@ -150,7 +173,7 @@ class CInteropNativeMethodTest {
     ): ByteArray {
         val writer = ClassWriter(0)
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-        writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE, "use", "(L$parameterType;)V", null, null).visitEnd()
+        writer.visitMethod(PUBLIC_STATIC_NATIVE, "use", "(L$parameterType;)V", null, null).visitEnd()
         writer.visitEnd()
         return writer.toByteArray()
     }
@@ -191,7 +214,7 @@ class CInteropNativeMethodTest {
                 visitAnnotation("Lorg/graalvm/nativeimage/c/constant/CConstant;", true).visitEnd()
                 visitEnd()
             }
-        writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_NATIVE, "jniCall", "()V", null, null).visitEnd()
+        writer.visitMethod(PUBLIC_STATIC_NATIVE, "jniCall", "()V", null, null).visitEnd()
         writer.visitEnd()
         return writer.toByteArray()
     }
