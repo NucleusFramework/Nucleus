@@ -49,7 +49,7 @@ internal fun taoKeyEvent(
             isRepeat = keyDown && isRepeat,
         )
     return KeyEvent(
-        key = Key(nativeKeyCode = vkCode, nativeKeyLocation = keyLocation),
+        key = Key(nativeKeyCode = composeKeyCode(vkCode), nativeKeyLocation = keyLocation),
         type = if (keyDown) KeyEventType.KeyDown else KeyEventType.KeyUp,
         codePoint = codePoint,
         isShiftPressed = isShift,
@@ -59,6 +59,22 @@ internal fun taoKeyEvent(
         nativeEvent = awtEvent,
     )
 }
+
+/**
+ * The code Compose's `Key.NumPadDirection*` constants use for a keypad arrow.
+ *
+ * With Num Lock off, the keypad arrows are `VK_KP_*` on X11 but the regular arrow
+ * codes on Windows, and Compose only declares the latter. Only the Compose key is
+ * translated: the nested AWT event keeps the code AWT reports on the platform.
+ */
+private fun composeKeyCode(vkCode: Int): Int =
+    when (vkCode) {
+        java.awt.event.KeyEvent.VK_KP_UP -> java.awt.event.KeyEvent.VK_UP
+        java.awt.event.KeyEvent.VK_KP_DOWN -> java.awt.event.KeyEvent.VK_DOWN
+        java.awt.event.KeyEvent.VK_KP_LEFT -> java.awt.event.KeyEvent.VK_LEFT
+        java.awt.event.KeyEvent.VK_KP_RIGHT -> java.awt.event.KeyEvent.VK_RIGHT
+        else -> vkCode
+    }
 
 /**
  * Builds a Compose [KeyEvent] of type [KeyEventType.Unknown] piggy-backing on a

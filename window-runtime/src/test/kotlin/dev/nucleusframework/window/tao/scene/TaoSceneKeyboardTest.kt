@@ -18,8 +18,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import dev.nucleusframework.window.tao.TaoKeyLocation
 import dev.nucleusframework.window.tao.TaoModifierMask
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
+import dev.nucleusframework.window.tao.event.taoKeyEvent
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
 import dev.nucleusframework.window.tao.isRepeat
 import kotlin.test.Test
@@ -150,6 +152,40 @@ class TaoSceneKeyboardTest {
             typeText("x")
             // Arrow keys report PUA code points (U+F700–F8FF) on macOS — no tofu.
             pressKey(TaoSceneTestScope.NamedKey.ArrowLeft)
+            typeText("y")
+            assertEquals("yx", value)
+        }
+
+    @Test
+    fun `X11 keypad left with num lock off moves the text cursor`() =
+        runTaoSceneTest {
+            var value by mutableStateOf("")
+            setContent {
+                Box(Modifier.fillMaxSize()) {
+                    BasicTextField(
+                        value = value,
+                        onValueChange = { value = it },
+                        modifier = Modifier.size(200.dp, 30.dp),
+                    )
+                }
+            }
+            click(100f, 15f)
+            typeText("x")
+            for (keyDown in listOf(true, false)) {
+                scene.sendKeyEvent(
+                    taoKeyEvent(
+                        keyDown = keyDown,
+                        vkCode = java.awt.event.KeyEvent.VK_KP_LEFT,
+                        keyLocation = TaoKeyLocation.NUMPAD,
+                        isShift = false,
+                        isCtrl = false,
+                        isAlt = false,
+                        isMeta = false,
+                        codePoint = 0,
+                    ),
+                )
+                frame()
+            }
             typeText("y")
             assertEquals("yx", value)
         }

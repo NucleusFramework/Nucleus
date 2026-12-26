@@ -13,6 +13,7 @@ import dev.nucleusframework.window.tao.event.TaoDirectManipulationGestureTest
 import dev.nucleusframework.window.tao.event.TaoKeyMappingTest
 import dev.nucleusframework.window.tao.event.TaoKeyRepeatTest
 import dev.nucleusframework.window.tao.event.TaoKeyboardModifiersDecodeTest
+import dev.nucleusframework.window.tao.event.TaoSyntheticKeyTest
 import dev.nucleusframework.window.tao.event.TaoSyntheticMouseWheelEventTest
 import dev.nucleusframework.window.tao.event.TaoTouchEventTimeTest
 import dev.nucleusframework.window.tao.event.TaoTrackpadScaleSessionTest
@@ -77,6 +78,7 @@ class TaoSceneTestBatteryDriftTest {
             dev.nucleusframework.window.tao.popup.MacPopupPictureCullTest::class.java,
             TaoKeyboardModifiersDecodeTest::class.java,
             TaoKeyRepeatTest::class.java,
+            TaoSyntheticKeyTest::class.java,
             TaoSyntheticMouseWheelEventTest::class.java,
             TaoTouchEventTimeTest::class.java,
             TaoTouchContactsTest::class.java,
