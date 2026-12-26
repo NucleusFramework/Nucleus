@@ -48,6 +48,23 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  * [undecorated] keeps its Compose meaning: a fully borderless window, with no
  * decorations from either side.
  *
+ * [minimizable] and [maximizable] control whether the user can minimize or
+ * maximize the window; `false` disables the platform's corresponding control.
+ * On Linux these are currently no-ops: Tao's Linux backend ignores
+ * `set_minimizable` / `set_maximizable`, and with system decorations the
+ * window manager draws the title bar.
+ *
+ * [nativeContextMenu] replaces Compose-drawn context menus (`ContextMenuArea`,
+ * text Cut/Copy/Paste, spellcheck items) with the OS-looking menu: `NSMenu` on
+ * macOS, or a Compose flyout on Linux (Adwaita) / Windows (Fluent).
+ *
+ * [minimumSize] sets the minimum window size on the v1 overloads (the v2
+ * overloads already have `minSize` / `maxSize`).
+ *
+ * New parameters are appended right before [onPreviewKeyEvent] rather than
+ * grouped with [resizable], so existing positional call sites keep their
+ * meaning.
+ *
  * Inside [content], `nucleusWindow` is a portable [NucleusWindow] handle.
  *
  * The name is Compose's on purpose. A file importing both
@@ -70,6 +87,13 @@ public fun NucleusApplicationScope.Window(
     enabled: Boolean = true,
     focusable: Boolean = true,
     alwaysOnTop: Boolean = false,
+    // Appended rather than grouped with [resizable]: inserting a parameter
+    // mid-list silently shifts every positional call site. Keep new parameters
+    // here, before [onPreviewKeyEvent].
+    minimizable: Boolean = true,
+    maximizable: Boolean = true,
+    nativeContextMenu: Boolean = false,
+    minimumSize: DpSize? = null,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
@@ -84,8 +108,8 @@ public fun NucleusApplicationScope.Window(
                 title = title,
                 icon = icon,
                 resizable = resizable,
-                minimizable = true,
-                maximizable = true,
+                minimizable = minimizable,
+                maximizable = maximizable,
                 enabled = enabled,
                 focusable = focusable,
                 alwaysOnTop = alwaysOnTop,
@@ -97,9 +121,9 @@ public fun NucleusApplicationScope.Window(
                 alwaysOnBottom = false,
                 popupFor = null,
                 nativePopupLayers = false,
-                nativeContextMenu = false,
+                nativeContextMenu = nativeContextMenu,
                 hiddenFromDock = false,
-                minimumSize = null,
+                minimumSize = minimumSize,
                 onPreviewKeyEvent = onPreviewKeyEvent,
                 onKeyEvent = onKeyEvent,
                 systemDecorations = true,
@@ -109,11 +133,113 @@ public fun NucleusApplicationScope.Window(
 }
 
 /**
+ * The signature before `minimizable`, `maximizable`, `nativeContextMenu` and
+ * `minimumSize`, kept for binaries compiled against it.
+ */
+@Deprecated(
+    "Use the overload with minimizable, maximizable, nativeContextMenu and minimumSize.",
+    level = DeprecationLevel.HIDDEN,
+)
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+@ComposableOpenTarget(-1)
+public fun NucleusApplicationScope.Window(
+    onCloseRequest: () -> Unit,
+    state: WindowState = rememberWindowState(),
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    this.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minimizable = true,
+        maximizable = true,
+        nativeContextMenu = false,
+        minimumSize = null,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+    )
+}
+
+/**
  * Receiver-less [Window], resolving the application scope from
  * [LocalNucleusApplicationScope] — callable from anywhere in the composition,
  * like Compose Desktop's `Window`. Fails outside a `nucleusApplication { … }`
  * block, where no scope exists.
  */
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+@ComposableOpenTarget(-1)
+public fun Window(
+    onCloseRequest: () -> Unit,
+    state: WindowState = rememberWindowState(),
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minimizable: Boolean = true,
+    maximizable: Boolean = true,
+    nativeContextMenu: Boolean = false,
+    minimumSize: DpSize? = null,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    LocalNucleusApplicationScope.current.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minimizable = minimizable,
+        maximizable = maximizable,
+        nativeContextMenu = nativeContextMenu,
+        minimumSize = minimumSize,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+    )
+}
+
+/**
+ * The signature before `minimizable`, `maximizable`, `nativeContextMenu` and
+ * `minimumSize`, kept for binaries compiled against it.
+ */
+@Deprecated(
+    "Use the overload with minimizable, maximizable, nativeContextMenu and minimumSize.",
+    level = DeprecationLevel.HIDDEN,
+)
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
 @ComposableOpenTarget(-1)
@@ -145,6 +271,10 @@ public fun Window(
         enabled = enabled,
         focusable = focusable,
         alwaysOnTop = alwaysOnTop,
+        minimizable = true,
+        maximizable = true,
+        nativeContextMenu = false,
+        minimumSize = null,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
@@ -173,6 +303,9 @@ public fun NucleusApplicationScope.Window(
     alwaysOnTop: Boolean = false,
     minSize: DpSize = DpSize.Unspecified,
     maxSize: DpSize = DpSize.Unspecified,
+    minimizable: Boolean = true,
+    maximizable: Boolean = true,
+    nativeContextMenu: Boolean = false,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable NucleusDecoratedWindowScope.() -> Unit,
@@ -187,8 +320,8 @@ public fun NucleusApplicationScope.Window(
                 title = title,
                 icon = icon,
                 resizable = resizable,
-                minimizable = true,
-                maximizable = true,
+                minimizable = minimizable,
+                maximizable = maximizable,
                 enabled = enabled,
                 focusable = focusable,
                 alwaysOnTop = alwaysOnTop,
@@ -200,7 +333,7 @@ public fun NucleusApplicationScope.Window(
                 alwaysOnBottom = false,
                 popupFor = null,
                 nativePopupLayers = false,
-                nativeContextMenu = false,
+                nativeContextMenu = nativeContextMenu,
                 hiddenFromDock = false,
                 minSize = minSize,
                 maxSize = maxSize,
@@ -212,7 +345,114 @@ public fun NucleusApplicationScope.Window(
     }
 }
 
+/**
+ * The signature before `minimizable`, `maximizable` and `nativeContextMenu`,
+ * kept for binaries compiled against it.
+ */
+@Deprecated(
+    "Use the overload with minimizable, maximizable and nativeContextMenu.",
+    level = DeprecationLevel.HIDDEN,
+)
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun NucleusApplicationScope.Window(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    this.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minSize = minSize,
+        maxSize = maxSize,
+        minimizable = true,
+        maximizable = true,
+        nativeContextMenu = false,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+    )
+}
+
 /** Receiver-less v2 [Window], resolving the application scope from [LocalNucleusApplicationScope]. */
+@ExperimentalComposeUiApi
+@Suppress("FunctionNaming", "LongParameterList")
+@Composable
+public fun Window(
+    onCloseRequest: () -> Unit,
+    state: NucleusWindowState,
+    visible: Boolean = true,
+    title: String = "Untitled",
+    icon: Painter? = null,
+    undecorated: Boolean = false,
+    transparent: Boolean = false,
+    resizable: Boolean = true,
+    enabled: Boolean = true,
+    focusable: Boolean = true,
+    alwaysOnTop: Boolean = false,
+    minSize: DpSize = DpSize.Unspecified,
+    maxSize: DpSize = DpSize.Unspecified,
+    minimizable: Boolean = true,
+    maximizable: Boolean = true,
+    nativeContextMenu: Boolean = false,
+    onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
+    onKeyEvent: (KeyEvent) -> Boolean = { false },
+    content: @Composable NucleusDecoratedWindowScope.() -> Unit,
+) {
+    LocalNucleusApplicationScope.current.Window(
+        onCloseRequest = onCloseRequest,
+        state = state,
+        visible = visible,
+        title = title,
+        icon = icon,
+        undecorated = undecorated,
+        transparent = transparent,
+        resizable = resizable,
+        enabled = enabled,
+        focusable = focusable,
+        alwaysOnTop = alwaysOnTop,
+        minSize = minSize,
+        maxSize = maxSize,
+        minimizable = minimizable,
+        maximizable = maximizable,
+        nativeContextMenu = nativeContextMenu,
+        onPreviewKeyEvent = onPreviewKeyEvent,
+        onKeyEvent = onKeyEvent,
+        content = content,
+    )
+}
+
+/**
+ * The signature before `minimizable`, `maximizable` and `nativeContextMenu`,
+ * kept for binaries compiled against it.
+ */
+@Deprecated(
+    "Use the overload with minimizable, maximizable and nativeContextMenu.",
+    level = DeprecationLevel.HIDDEN,
+)
 @ExperimentalComposeUiApi
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -248,6 +488,9 @@ public fun Window(
         alwaysOnTop = alwaysOnTop,
         minSize = minSize,
         maxSize = maxSize,
+        minimizable = true,
+        maximizable = true,
+        nativeContextMenu = false,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
