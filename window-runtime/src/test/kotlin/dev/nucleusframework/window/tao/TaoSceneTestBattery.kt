@@ -11,6 +11,7 @@ import dev.nucleusframework.window.tao.event.TaoDirectManipulationGestureTest
 import dev.nucleusframework.window.tao.event.TaoKeyMappingTest
 import dev.nucleusframework.window.tao.event.TaoKeyRepeatTest
 import dev.nucleusframework.window.tao.event.TaoKeyboardModifiersDecodeTest
+import dev.nucleusframework.window.tao.event.TaoSyntheticKeyTest
 import dev.nucleusframework.window.tao.event.TaoSyntheticMouseWheelEventTest
 import dev.nucleusframework.window.tao.event.TaoTouchEventTimeTest
 import dev.nucleusframework.window.tao.event.TaoTrackpadScaleSessionTest
@@ -156,6 +157,18 @@ public object TaoSceneTestBattery {
         }
         run("TaoKeyRepeatTest: a key listener that ignores the flag still hears repeats") {
             TaoKeyRepeatTest().`a key listener that ignores the flag still hears repeats`()
+        }
+        run("TaoSyntheticKeyTest: X11 keypad arrows become Compose's keypad arrows") {
+            TaoSyntheticKeyTest().`X11 keypad arrows become Compose's keypad arrows`()
+        }
+        run("TaoSyntheticKeyTest: X11 keypad arrows keep their code in the nested AWT event") {
+            TaoSyntheticKeyTest().`X11 keypad arrows keep their code in the nested AWT event`()
+        }
+        run("TaoSyntheticKeyTest: main and Win32 keypad arrows are unchanged") {
+            TaoSyntheticKeyTest().`main and Win32 keypad arrows are unchanged`()
+        }
+        run("TaoSyntheticKeyTest: the other keypad keys are unchanged") {
+            TaoSyntheticKeyTest().`the other keypad keys are unchanged`()
         }
         run("TaoSyntheticMouseWheelEventTest: syntheticEventCarriesAwtScrollMetadata") {
             TaoSyntheticMouseWheelEventTest().syntheticEventCarriesAwtScrollMetadata()
@@ -331,6 +344,9 @@ public object TaoSceneTestBattery {
         }
         run("TaoSceneKeyboardTest: mac function-key code points are filtered from text insertion") {
             TaoSceneKeyboardTest().`mac function-key code points are filtered from text insertion`()
+        }
+        run("TaoSceneKeyboardTest: X11 keypad left with num lock off moves the text cursor") {
+            TaoSceneKeyboardTest().`X11 keypad left with num lock off moves the text cursor`()
         }
         run("TaoSceneKeyboardTest: preview key handler consumes the event before the scene") {
             TaoSceneKeyboardTest().`preview key handler consumes the event before the scene`()
