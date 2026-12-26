@@ -396,6 +396,8 @@ private fun JvmApplicationContext.registerGenerateAppProperties() {
 
 @Suppress("LongMethod")
 private fun JvmApplicationContext.configurePackagingTasks(commonTasks: CommonJvmDesktopTasks) {
+    // Registered up front: Gradle refuses to register a task while configuring another one.
+    macWidgetsExtension()
     val runProguard =
         if (buildType.proguard.isEnabled.orNull == true) {
             tasks.register<AbstractProguardTask>(
