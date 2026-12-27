@@ -373,6 +373,7 @@ class ReadBackTest {
                 "Test",
                 "en-US",
                 PdfDate(2026, 12, 24, 14, 5, 6, 120),
+                "Rights & <more>",
             )
         val font = font(fontBytes)
         val picture = image(2, 1, byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))

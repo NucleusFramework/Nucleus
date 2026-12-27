@@ -61,6 +61,8 @@ public class PdfDocumentMetadata(
     public val language: String? = null,
     /** When it was made. Left out unless given, so that the same calls make the same file. */
     public val creationDate: PdfDate? = null,
+    /** What may be done with it: a copyright notice, a licence. */
+    public val rights: String? = null,
 ) {
     init {
         require(language == null || LANGUAGE.matches(language)) { "Not a language tag: $language" }

@@ -318,13 +318,14 @@ public final class dev/nucleusframework/document/PdfDate {
 
 public final class dev/nucleusframework/document/PdfDocumentMetadata {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ldev/nucleusframework/document/PdfDate;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAuthor ()Ljava/lang/String;
 	public final fun getCreationDate ()Ldev/nucleusframework/document/PdfDate;
 	public final fun getCreator ()Ljava/lang/String;
 	public final fun getKeywords ()Ljava/util/List;
 	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getRights ()Ljava/lang/String;
 	public final fun getSubject ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
 }
