@@ -40,6 +40,11 @@ internal object Xmp {
                 )}</rdf:li></rdf:Alt></dc:description>\n",
             )
         }
+        metadata.rights?.let {
+            out.append(
+                "<dc:rights><rdf:Alt><rdf:li xml:lang=\"x-default\">${escape(it)}</rdf:li></rdf:Alt></dc:rights>\n",
+            )
+        }
         metadata.language?.let {
             out.append(
                 "<dc:language><rdf:Bag><rdf:li>${escape(it)}</rdf:li></rdf:Bag></dc:language>\n",

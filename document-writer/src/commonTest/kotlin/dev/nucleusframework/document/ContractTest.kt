@@ -193,6 +193,19 @@ class ContractTest {
     }
 
     @Test
+    fun rightsAreInTheMetadata() {
+        fun written(rights: String?) =
+            buildPdf {
+                metadata = PdfDocumentMetadata(rights = rights)
+                page(PageSize.A4) {}
+            }.decodeToString()
+
+        val notice = "<rdf:li xml:lang=\"x-default\">© ספר &amp; &lt;more&gt;</rdf:li>"
+        assertTrue("<dc:rights><rdf:Alt>$notice</rdf:Alt></dc:rights>" in written("© ספר & <more>"))
+        assertTrue("dc:rights" !in written(null))
+    }
+
+    @Test
     fun datesAreChecked() {
         PdfDate(2024, 2, 29)
         for (wrong in listOf(Triple(2023, 2, 29), Triple(2024, 13, 1), Triple(2024, 4, 31), Triple(0, 1, 1))) {
