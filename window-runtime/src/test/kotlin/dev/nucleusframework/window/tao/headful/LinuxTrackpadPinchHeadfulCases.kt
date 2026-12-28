@@ -127,8 +127,12 @@ internal object LinuxTrackpadPinchHeadfulCases {
             pinch(PHASE_END, SCALES.first(), onStrip = true)
             awaitUntil("ScaleEnd recorded") { recorder.count(PointerEventType.ScaleEnd) >= 1 }
 
+            val scale = recorder.snapshot().filter { it.type.isScale() }
+            check(scale.map { it.type } == expectedScaleTypes(1)) {
+                "one ScaleStart, one ScaleChange, one ScaleEnd; recorded=${recorder.describe()}"
+            }
             val target = Offset(TARGET_X * window.scaleFactor, TARGET_Y * window.scaleFactor)
-            recorder.snapshot().filter { it.type.isScale() }.forEach {
+            scale.forEach {
                 check((it.position - target).getDistance() <= POSITION_TOLERANCE_PX) {
                     "Scale events must sit at $target (got ${it.position}); recorded=${recorder.describe()}"
                 }
