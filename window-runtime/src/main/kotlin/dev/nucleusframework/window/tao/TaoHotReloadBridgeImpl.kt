@@ -105,8 +105,12 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
 
         fun toLogical(physical: Int): Int = (physical / window.scaleFactor).roundToInt()
 
-        /** Reads the live outer rect and pushes a conflated state update. */
+        /**
+         * Reads the live outer rect and pushes a conflated state update. A hidden window still reports moves and
+         * resizes; publishing them would put a sidecar on screen for a window nobody sees.
+         */
         fun broadcastActiveState() {
+            if (!window.shownRequested) return
             val bounds = window.outerBoundsPx() ?: return
             // [x, y, width, height] physical px → logical.
             val x = toLogical(bounds[BOUNDS_X].toInt())
@@ -159,6 +163,9 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
         }
         window.onMinimizedChanged { minimized ->
             guarded { if (minimized) broadcastGone() else broadcastActiveState() }
+        }
+        window.onVisibilityChanged { visible ->
+            guarded { if (visible) broadcastActiveState() else broadcastGone() }
         }
         window.onDestroyed { guarded { broadcastGone() } }
 

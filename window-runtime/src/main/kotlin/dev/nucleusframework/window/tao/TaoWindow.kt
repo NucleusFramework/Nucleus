@@ -198,6 +198,7 @@ public class TaoWindow internal constructor(
     @Volatile
     private var pendingMove = false
     private val minimizedListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+    private val visibilityListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
 
     @Volatile
     public var isMinimized: Boolean = false
@@ -991,7 +992,8 @@ public class TaoWindow internal constructor(
 
     /** Whether [show] was called since creation or the last [hide]. */
     @Volatile
-    private var shownRequested: Boolean = false
+    internal var shownRequested: Boolean = false
+        private set
 
     /**
      * Shows the window on every desktop instead of only the one it was created
@@ -1344,6 +1346,7 @@ public class TaoWindow internal constructor(
         showObservers.forEach { it(this) }
         shownRequested = true
         NativeTaoBridge.nativeSetVisible(handle, true)
+        visibilityListeners.forEach { it(true) }
         // Queued behind the show above (both ride the same event loop), so the
         // click-through state lands on the mapped window — see
         // [ignoreCursorEvents].
@@ -1362,6 +1365,12 @@ public class TaoWindow internal constructor(
     public fun hide() {
         shownRequested = false
         NativeTaoBridge.nativeSetVisible(handle, false)
+        visibilityListeners.forEach { it(false) }
+    }
+
+    /** Multi-cast: fires on every [show] (`true`) and [hide] (`false`), on the calling thread. */
+    internal fun onVisibilityChanged(block: (visible: Boolean) -> Unit) {
+        visibilityListeners += block
     }
 
     /**
