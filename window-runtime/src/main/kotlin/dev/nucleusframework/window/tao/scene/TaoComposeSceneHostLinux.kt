@@ -3146,6 +3146,13 @@ internal class TaoComposeSceneHostLinux(
         var yl = yPx / s
         val wl = (widthPx / s).toInt()
         val hl = (heightPx / s).toInt()
+        // A mouse resizes from the ring alone, so the content keeps its edge
+        // pixels: a scrollbar flush with the window edge works across its
+        // whole width. Touch, and frames without a ring, use the inner band.
+        if (!forTouch && hasOuterGrip()) {
+            val radius = if (window.isTiled) 0f else cornerRadiusPx.toFloat()
+            return resizeDecoration.hitTestRing(xl, yl, wl, hl, CSD_RING_MAX_LOGICAL, radius)
+        }
         // With the native CSD frame, GTK's shadow ring around the content is
         // part of the window: a pointer inside the ring resolves to the
         // nearest content edge so this band is the single resize authority
@@ -3163,6 +3170,19 @@ internal class TaoComposeSceneHostLinux(
             yl = yl.coerceIn(0f, (hl - 1).toFloat())
         }
         return resizeDecoration.hitTest(xl, yl, wl, hl, forTouch)
+    }
+
+    /**
+     * Whether a mouse can grab the frame outside the content. That takes GTK's
+     * decoration margin to be there now (its width is pinned with the corner
+     * radius, but user CSS outranks that). A tiled window counts on GNOME only:
+     * other compositors may cut a tile's shadow, input included, at its edge.
+     */
+    private fun hasOuterGrip(): Boolean {
+        if (!isCsdActive) return false
+        if (window.isTiled && LinuxDesktopEnvironment.Current != LinuxDesktopEnvironment.Gnome) return false
+        val packed = NativeTaoBridge.nativeLinuxContentOrigin(window.handle)
+        return (packed shr 32).toInt() >= MIN_OUTER_GRIP_LOGICAL && packed.toInt() >= MIN_OUTER_GRIP_LOGICAL
     }
 
     fun onPointerScroll(event: TaoPointerScrollEvent) {
@@ -3847,6 +3867,9 @@ internal class TaoComposeSceneHostLinux(
          * ~23-30px; anything farther is a stray coordinate from a drag grab.
          */
         private const val CSD_RING_MAX_LOGICAL: Float = 48f
+
+        /** Narrowest decoration margin (logical px) that can replace the inner resize band. */
+        private const val MIN_OUTER_GRIP_LOGICAL: Int = 8
 
         // Wire scales — must match Rust `CURSOR_FIXED_SCALE` and
         // `TRACKPAD_VALUE_FIXED_SCALE` in `events.rs`.
