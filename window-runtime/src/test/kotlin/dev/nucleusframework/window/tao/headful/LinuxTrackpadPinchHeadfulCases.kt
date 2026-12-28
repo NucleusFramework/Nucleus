@@ -107,8 +107,8 @@ internal object LinuxTrackpadPinchHeadfulCases {
     /**
      * GTK delivers events in its client-side shadow on input-only border
      * GdkWindows, with coordinates local to them: `touch.rs` must translate
-     * those. Touches share the translation (`scripts/linux-touch-resize-e2e.py`
-     * drives the real strips, which need Wayland).
+     * those. Touches share the translation. The child GdkWindow stands in for
+     * the real strips, which only exist on Wayland.
      */
     private fun pinchOnABorderStripKeepsItsPosition(): TaoWindowTestCase {
         val recorder = EventRecorder()
