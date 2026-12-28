@@ -630,7 +630,10 @@ internal object NativeTaoBridge {
      * [phase] is a `GdkTouchpadGesturePhase` (`0=BEGIN`, `1=UPDATE`, `2=END`,
      * `3=CANCEL`), [scaleMicro] GDK's absolute scale × 1 000 000 (1 000 000 at
      * BEGIN), [angleDeltaMicro] the per-event angle in micro-radians.
-     * Coordinates are widget-local logical px.
+     * Coordinates are widget-local logical px, unless ([stripX], [stripY]) is
+     * non-zero: the event is then delivered on an input-only child GdkWindow
+     * at that position, with [x], [y] local to it, the way GTK delivers events
+     * on the border strips of its client-side shadow.
      *
      * Must run on the Tao / GTK main thread. Returns `false` when the handle
      * is unknown, the window is not realized, or [phase] is out of range.
@@ -643,6 +646,8 @@ internal object NativeTaoBridge {
         y: Int,
         scaleMicro: Int,
         angleDeltaMicro: Int,
+        stripX: Int,
+        stripY: Int,
     ): Boolean
 
     /**

@@ -47,6 +47,7 @@ internal object LinuxTrackpadPinchHeadfulCases {
     fun all(): List<TaoWindowTestCase> =
         listOf(
             pinchArrivesAsScaleEventsAtTheCursor(),
+            pinchOnABorderStripKeepsItsPosition(),
             onePercentPinchZoomsTransformable(),
             cancelledPinchClosesTheScaleGesture(),
             pinchWithAngleNoiseStaysScaleOnly(),
@@ -99,6 +100,38 @@ internal object LinuxTrackpadPinchHeadfulCases {
             }
             check(events.none { it.type == PointerEventType.Press || it.type == PointerEventType.Scroll }) {
                 "a pinch must produce no Press and no Scroll; recorded=${recorder.describe()}"
+            }
+        }
+    }
+
+    /**
+     * GTK delivers events in its client-side shadow on input-only border
+     * GdkWindows, with coordinates local to them: `touch.rs` must translate
+     * those. Touches share the translation (`scripts/linux-touch-resize-e2e.py`
+     * drives the real strips, which need Wayland).
+     */
+    private fun pinchOnABorderStripKeepsItsPosition(): TaoWindowTestCase {
+        val recorder = EventRecorder()
+        return TaoWindowTestCase(
+            name = "Linux GDK pinch delivered on a child GdkWindow keeps its window position",
+            skip = { linuxOnly() },
+            paintDefaultBackground = false,
+            content = { Box(Modifier.fillMaxSize().record(recorder)) },
+        ) {
+            awaitUntil("window mapped") { bounds() != null }
+            settle()
+            recorder.reset()
+
+            pinch(PHASE_BEGIN, 1.0, onStrip = true)
+            pinch(PHASE_UPDATE, SCALES.first(), onStrip = true)
+            pinch(PHASE_END, SCALES.first(), onStrip = true)
+            awaitUntil("ScaleEnd recorded") { recorder.count(PointerEventType.ScaleEnd) >= 1 }
+
+            val target = Offset(TARGET_X * window.scaleFactor, TARGET_Y * window.scaleFactor)
+            recorder.snapshot().filter { it.type.isScale() }.forEach {
+                check((it.position - target).getDistance() <= POSITION_TOLERANCE_PX) {
+                    "Scale events must sit at $target (got ${it.position}); recorded=${recorder.describe()}"
+                }
             }
         }
     }
@@ -377,18 +410,23 @@ internal object LinuxTrackpadPinchHeadfulCases {
         angleDeltaRadians: Double = 0.0,
         x: Int = TARGET_X,
         y: Int = TARGET_Y,
+        onStrip: Boolean = false,
     ) {
         // GDK reports pinch coordinates in the toplevel's GdkWindow, i.e.
         // including the CSD shadow ring `touch.rs` subtracts again.
         val origin = NativeTaoBridge.nativeLinuxContentOrigin(window.handle)
+        val toplevelX = x + (origin shr 32).toInt()
+        val toplevelY = y + origin.toInt()
         val delivered =
             NativeTaoBridge.nativeLinuxInjectGdkTouchpadPinch(
                 window.handle,
                 phase,
-                x + (origin shr 32).toInt(),
-                y + origin.toInt(),
+                if (onStrip) STRIP_LOCAL else toplevelX,
+                if (onStrip) STRIP_LOCAL else toplevelY,
                 (scale * MICRO).toInt(),
                 (angleDeltaRadians * MICRO).toInt(),
+                stripX = if (onStrip) toplevelX - STRIP_LOCAL else 0,
+                stripY = if (onStrip) toplevelY - STRIP_LOCAL else 0,
             )
         check(delivered) { "nativeLinuxInjectGdkTouchpadPinch returned false (window not realized?)" }
         settle(STEP_MILLIS)
@@ -512,6 +550,9 @@ internal object LinuxTrackpadPinchHeadfulCases {
     /** Widget-local logical px, well inside the 800×600 default window. */
     private const val TARGET_X = 400
     private const val TARGET_Y = 300
+
+    /** Where in the 10×10 child GdkWindow a strip pinch lands, on both axes. */
+    private const val STRIP_LOCAL = 5
 
     /** Inside the title bar's 40 dp band, clear of its controls. */
     private const val TITLE_BAR_Y = 18
