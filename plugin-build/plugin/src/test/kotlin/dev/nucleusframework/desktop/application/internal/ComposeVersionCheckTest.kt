@@ -1,5 +1,6 @@
 package dev.nucleusframework.desktop.application.internal
 
+import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -65,5 +66,16 @@ class ComposeVersionCheckTest {
         assertNotNull(composePluginVersionWarning("1.12.1"))
         assertNotNull(composePluginVersionWarning("1.14.0"))
         assertNull(composePluginVersionWarning("1.13.0-beta02"))
+    }
+
+    @Test
+    fun `the JetBrains plugin warning is given once per build`() {
+        val root = ProjectBuilder.builder().build()
+        val app = ProjectBuilder.builder().withName("app").withParent(root).build()
+        val lib = ProjectBuilder.builder().withName("lib").withParent(root).build()
+
+        assertTrue(claimComposePluginWarning(app))
+        assertFalse(claimComposePluginWarning(lib))
+        assertTrue("another build warns again", claimComposePluginWarning(ProjectBuilder.builder().build()))
     }
 }
