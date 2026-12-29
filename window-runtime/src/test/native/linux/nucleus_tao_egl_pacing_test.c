@@ -1,0 +1,161 @@
+/**
+ * Regression test for the Wayland frame-callback pacing in nucleus_tao_egl.c
+ * (#1126): while the compositor withholds the callback of a hidden window,
+ * presents keep the one pending callback and request no new one, and pacing
+ * goes back to one callback per frame once it is answered.
+ *
+ * Includes the source and replaces the libwayland and EGL entry points with
+ * fakes, so it needs no compositor, GPU, display or JVM.
+ *
+ * Build & run from window-runtime (Linux, JAVA_HOME = a JDK):
+ *   cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -I src/main/native/linux \
+ *      src/test/native/linux/nucleus_tao_egl_pacing_test.c -ldl -o /tmp/egl_pacing_test \
+ *   && /tmp/egl_pacing_test
+ */
+
+#include "nucleus_tao_egl.c"
+
+#define MAX_CALLBACKS 16
+#define HIDDEN_PRESENTS 5
+
+static int failures = 0;
+
+static void check(int ok, const char *what) {
+    if (ok) {
+        printf("ok: %s\n", what);
+    } else {
+        fprintf(stderr, "FAIL: %s\n", what);
+        failures++;
+    }
+}
+
+/* ── Fake compositor and libwayland ─────────────────────────────────────── */
+
+typedef struct {
+    int   answered;  /* the compositor sent `done` */
+    int   destroyed; /* the client dropped its proxy */
+    void *data;
+    void (*done)(void *, wl_proxy *, uint32_t);
+} FakeCallback;
+
+static FakeCallback callbacks[MAX_CALLBACKS];
+static int requested;    /* wl_surface.frame requests so far */
+static int swaps;
+static int display_fd;   /* an eventfd, readable while `done` events wait */
+
+static wl_proxy *fake_marshal_flags(wl_proxy *proxy, uint32_t opcode, const struct wl_interface *interface,
+                                    uint32_t version, uint32_t flags, ...) {
+    (void) proxy; (void) interface; (void) version; (void) flags;
+    if (opcode != WL_SURFACE_FRAME || requested == MAX_CALLBACKS) {
+        fprintf(stderr, "unexpected request %u\n", opcode);
+        exit(1);
+    }
+    return (wl_proxy *) &callbacks[requested++];
+}
+
+static int fake_add_listener(wl_proxy *proxy, void (**listener)(void), void *data) {
+    FakeCallback *cb = (FakeCallback *) proxy;
+    cb->done = (void (*)(void *, wl_proxy *, uint32_t)) listener[0];
+    cb->data = data;
+    return 0;
+}
+
+static void fake_proxy_destroy(wl_proxy *proxy) { ((FakeCallback *) proxy)->destroyed = 1; }
+static uint32_t fake_get_version(wl_proxy *proxy) { (void) proxy; return 4; }
+static int  fake_prepare_read(wl_display *d, wl_event_queue *q) { (void) d; (void) q; return 0; }
+static void fake_cancel_read(wl_display *d) { (void) d; }
+static int  fake_flush(wl_display *d) { (void) d; return 0; }
+static int  fake_get_fd(wl_display *d) { (void) d; return display_fd; }
+
+static int fake_read_events(wl_display *d) {
+    (void) d;
+    uint64_t n;
+    return read(display_fd, &n, sizeof(n)) == sizeof(n) ? 0 : -1;
+}
+
+/** Delivers `done` to answered callbacks; like libwayland, never to a destroyed proxy. */
+static int fake_dispatch_pending(wl_display *d, wl_event_queue *q) {
+    (void) d; (void) q;
+    int n = 0;
+    for (int i = 0; i < requested; ++i) {
+        FakeCallback *cb = &callbacks[i];
+        if (!cb->answered || cb->destroyed) continue;
+        cb->done(cb->data, (wl_proxy *) cb, 0);
+        n++;
+    }
+    return n;
+}
+
+static EGLBoolean fake_swap_buffers(EGLDisplay d, EGLSurface s) {
+    (void) d; (void) s;
+    swaps++;
+    return EGL_TRUE;
+}
+
+/** The surface is shown: the compositor answers every callback it still holds. */
+static int answer_callbacks(void) {
+    int n = 0;
+    for (int i = 0; i < requested; ++i) {
+        if (callbacks[i].answered) continue;
+        callbacks[i].answered = 1;
+        n++;
+    }
+    uint64_t one = 1;
+    if (write(display_fd, &one, sizeof(one)) != sizeof(one)) exit(1);
+    return n;
+}
+
+int main(void) {
+    p_wl_proxy_marshal_flags            = fake_marshal_flags;
+    p_wl_proxy_add_listener             = fake_add_listener;
+    p_wl_proxy_destroy                  = fake_proxy_destroy;
+    p_wl_proxy_get_version              = fake_get_version;
+    p_wl_display_prepare_read_queue     = fake_prepare_read;
+    p_wl_display_cancel_read            = fake_cancel_read;
+    p_wl_display_read_events            = fake_read_events;
+    p_wl_display_dispatch_queue_pending = fake_dispatch_pending;
+    p_wl_display_flush                  = fake_flush;
+    p_wl_display_get_fd                 = fake_get_fd;
+    p_eglSwapBuffers                    = fake_swap_buffers;
+    display_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+
+    EglAttachment att;
+    memset(&att, 0, sizeof(att));
+    att.own_pacing = 1;
+    att.paced      = 1;
+    att.wake_fd    = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (display_fd < 0 || att.wake_fd < 0) return 1;
+    const jlong handle = (jlong) (uintptr_t) &att;
+#define PRESENT() Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresent(NULL, NULL, handle)
+
+    PRESENT();
+    check(requested == 1 && swaps == 1, "first present requests a frame callback");
+
+    /* Hidden: nothing is answered, so each present waits for the timeout. */
+    for (int i = 0; i < HIDDEN_PRESENTS; ++i) PRESENT();
+    check(swaps == 1 + HIDDEN_PRESENTS, "hidden window keeps presenting");
+    if (requested != 1) fprintf(stderr, "%d callbacks requested, want 1\n", requested);
+    check(requested == 1, "hidden window requests no new frame callback");
+    check(!callbacks[0].destroyed, "the pending callback is kept");
+
+    /* Shown again: one `done`, then one new callback per frame. */
+    check(answer_callbacks() == 1, "showing the window answers one callback");
+    int before = requested;
+    PRESENT();
+    check(callbacks[0].destroyed && requested == before + 1, "the answered callback is released and a new one requested");
+    answer_callbacks();
+    PRESENT();
+    check(requested == before + 2 && swaps == 3 + HIDDEN_PRESENTS, "pacing is back to one callback per frame");
+
+    /* Teardown wakes the wait: no swap, no request. */
+    Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeWakePresent(NULL, NULL, handle);
+    PRESENT();
+    check(requested == before + 2 && swaps == 3 + HIDDEN_PRESENTS, "a woken present neither swaps nor requests");
+
+    if (failures) {
+        fprintf(stderr, "%d test(s) failed\n", failures);
+        return 1;
+    }
+    printf("all frame pacing tests passed\n");
+    return 0;
+}
