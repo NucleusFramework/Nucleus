@@ -15,6 +15,8 @@
 
 #include "nucleus_tao_egl.c"
 
+#include <fcntl.h>
+
 #define MAX_CALLBACKS 16
 #define HIDDEN_PRESENTS 5
 
@@ -61,6 +63,8 @@ static int fake_add_listener(wl_proxy *proxy, void (**listener)(void), void *dat
 }
 
 static void fake_proxy_destroy(wl_proxy *proxy) { ((FakeCallback *) proxy)->destroyed = 1; }
+static void fake_wrapper_destroy(void *wrapper) { (void) wrapper; }
+static void fake_queue_destroy(wl_event_queue *q) { (void) q; }
 static uint32_t fake_get_version(wl_proxy *proxy) { (void) proxy; return 4; }
 static int  fake_prepare_read(wl_display *d, wl_event_queue *q) { (void) d; (void) q; return 0; }
 static void fake_cancel_read(wl_display *d) { (void) d; }
@@ -110,6 +114,8 @@ int main(void) {
     p_wl_proxy_add_listener             = fake_add_listener;
     p_wl_proxy_destroy                  = fake_proxy_destroy;
     p_wl_proxy_get_version              = fake_get_version;
+    p_wl_proxy_wrapper_destroy          = fake_wrapper_destroy;
+    p_wl_event_queue_destroy            = fake_queue_destroy;
     p_wl_display_prepare_read_queue     = fake_prepare_read;
     p_wl_display_cancel_read            = fake_cancel_read;
     p_wl_display_read_events            = fake_read_events;
@@ -151,6 +157,14 @@ int main(void) {
     Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeWakePresent(NULL, NULL, handle);
     PRESENT();
     check(requested == before + 2 && swaps == 3 + HIDDEN_PRESENTS, "a woken present neither swaps nor requests");
+
+    /* Detach with that callback still unanswered. */
+    FakeCallback *pending = (FakeCallback *) att.frame_cb;
+    const int wake_fd = att.wake_fd;
+    check(pending && !pending->answered && !pending->destroyed, "a callback is still pending at teardown");
+    wl_pacing_destroy(&att);
+    check(pending && pending->destroyed && !att.frame_cb, "teardown destroys the pending callback");
+    check(att.wake_fd == -1 && fcntl(wake_fd, F_GETFD) == -1 && errno == EBADF, "teardown closes the wake fd");
 
     if (failures) {
         fprintf(stderr, "%d test(s) failed\n", failures);
