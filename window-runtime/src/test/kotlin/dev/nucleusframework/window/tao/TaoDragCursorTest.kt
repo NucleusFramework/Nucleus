@@ -140,10 +140,12 @@ class TaoDragCursorTest {
 
     @Test
     fun `a popup closing mid-drag does not reset the held cursor`() {
+        val popup = cursor.newSharing()
         cursor.setIcon(TaoPointerIcons.ResizeEastWest)
         cursor.onPrimaryButton(true)
         cursor.setIcon(PointerIcon.Text)
-        cursor.setForeignCode(TaoCursorIcon.DEFAULT)
+        popup.setIcon(PointerIcon.Hand)
+        popup.close()
         assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
 
         // The owner's own hover comes back, not the popup's icon.
@@ -153,9 +155,73 @@ class TaoDragCursorTest {
 
     @Test
     fun `a popup icon passes through without a hold and is not taken for the owner's hover`() {
-        cursor.setForeignCode(TaoCursorIcon.EW_RESIZE)
+        cursor.newSharing().setIcon(TaoPointerIcons.ResizeEastWest)
         cursor.onPrimaryButton(true)
         cursor.setIcon(PointerIcon.Text)
         assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT), sent)
+    }
+
+    @Test
+    fun `a popup's hold survives another popup closing and hover changes elsewhere`() {
+        val dragged = cursor.newSharing()
+        val other = cursor.newSharing()
+        dragged.setIcon(TaoPointerIcons.ResizeEastWest)
+        dragged.onPrimaryButton(true)
+        other.setIcon(PointerIcon.Hand)
+        other.onPrimaryButton(false)
+        other.close()
+        cursor.setIcon(PointerIcon.Crosshair)
+        cursor.onPrimaryButton(false)
+        dragged.setIcon(PointerIcon.Text)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
+
+        dragged.onPrimaryButton(false)
+        cursor.setIcon(PointerIcon.Hand)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT, TaoCursorIcon.HAND), sent)
+    }
+
+    @Test
+    fun `closing the popup being dragged restores the arrow and frees the cursor`() {
+        val popup = cursor.newSharing()
+        popup.setIcon(TaoPointerIcons.ResizeEastWest)
+        popup.onPrimaryButton(true)
+        popup.close()
+        cursor.setIcon(PointerIcon.Text)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.DEFAULT, TaoCursorIcon.TEXT), sent)
+    }
+
+    @Test
+    fun `closing an idle popup restores the arrow`() {
+        val popup = cursor.newSharing()
+        popup.setIcon(PointerIcon.Text)
+        popup.close()
+        assertEquals(listOf(TaoCursorIcon.TEXT, TaoCursorIcon.DEFAULT), sent)
+    }
+
+    @Test
+    fun `the owner losing focus ends a popup's hold on the popup's hover`() {
+        val popup = cursor.newSharing()
+        popup.setIcon(TaoPointerIcons.ResizeEastWest)
+        popup.onPrimaryButton(true)
+        popup.setIcon(PointerIcon.Text)
+        cursor.cancel()
+        cursor.setIcon(PointerIcon.Hand)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT, TaoCursorIcon.HAND), sent)
+    }
+
+    @Test
+    fun `a press in another scene takes over a hold that lost its release`() {
+        val popup = cursor.newSharing()
+        popup.setIcon(TaoPointerIcons.ResizeEastWest)
+        popup.onPrimaryButton(true)
+        cursor.setIcon(TaoPointerIcons.ResizeNorthSouth)
+        cursor.onPrimaryButton(true)
+        popup.onPrimaryButton(false)
+        popup.close()
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.NS_RESIZE), sent)
+
+        cursor.setIcon(PointerIcon.Text)
+        cursor.onPrimaryButton(false)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.NS_RESIZE, TaoCursorIcon.TEXT), sent)
     }
 }

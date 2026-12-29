@@ -1468,9 +1468,7 @@ internal class TaoComposeSceneHost(
                 popupKeyHandlers.remove(token)
             }
 
-            override fun setCursor(iconCode: Int) {
-                outer.dragCursor.setForeignCode(iconCode)
-            }
+            override fun newDragCursor(): TaoDragCursor = outer.dragCursor.newSharing()
         }
     }
 

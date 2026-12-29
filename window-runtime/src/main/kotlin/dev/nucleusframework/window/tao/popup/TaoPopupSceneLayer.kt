@@ -22,8 +22,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import dev.nucleusframework.window.tao.TaoCursorIcon
-import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.event.appKitWheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
 import dev.nucleusframework.window.tao.ffi.NativeMetalBridge
@@ -261,7 +259,7 @@ internal class TaoPopupSceneLayer(
                 get() = if (scrimColorState.value != null) dialogContainerSize else sceneLayoutSize
         }
 
-    private val dragCursor = TaoDragCursor { code -> host.setCursor(code) }
+    private val dragCursor = host.newDragCursor()
 
     private val sceneBundle: TaoSceneBundle =
         canvasLayersSceneBundle(
@@ -608,7 +606,7 @@ internal class TaoPopupSceneLayer(
         PopupNativeBridge.nativeUninstallOutsideClickMonitor(panelHandle)
         PopupNativeBridge.nativeSetEventCallback(panelHandle, null)
         scrollRouter.cancel()
-        host.setCursor(TaoCursorIcon.DEFAULT)
+        dragCursor.close()
         sceneBundle.close()
         // Close the Skia context on its owning render thread. close() runs in
         // the host's main-thread record pass (Compose disposal), when the render
