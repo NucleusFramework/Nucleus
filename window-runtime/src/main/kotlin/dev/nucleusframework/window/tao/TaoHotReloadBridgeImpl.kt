@@ -106,11 +106,11 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
         fun toLogical(physical: Int): Int = (physical / window.scaleFactor).roundToInt()
 
         /**
-         * Reads the live outer rect and pushes a conflated state update. A hidden window still reports moves and
-         * resizes; publishing them would put a sidecar on screen for a window nobody sees.
+         * Reads the live outer rect and pushes a conflated state update. A hidden or minimized window still
+         * reports moves and resizes; publishing them would put a sidecar on screen for a window nobody sees.
          */
         fun broadcastActiveState() {
-            if (!window.shownRequested) return
+            if (!window.shownRequested || window.isMinimized) return
             val bounds = window.outerBoundsPx() ?: return
             // [x, y, width, height] physical px → logical.
             val x = toLogical(bounds[BOUNDS_X].toInt())
@@ -164,12 +164,14 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
         window.onMinimizedChanged { minimized ->
             guarded { if (minimized) broadcastGone() else broadcastActiveState() }
         }
-        window.onVisibilityChanged { visible ->
-            guarded { if (visible) broadcastActiveState() else broadcastGone() }
+        val scope = CoroutineScope(SupervisorJob() + TaoMainDispatcher)
+        window.onDestroyed { scope.cancel() }
+        window.onVisibilityChanged {
+            scope.launch { guarded { if (window.shownRequested) broadcastActiveState() else broadcastGone() } }
         }
         window.onDestroyed { guarded { broadcastGone() } }
 
-        answerWindowRequests(window, windowId, content)
+        answerWindowRequests(scope, window, windowId, content)
     }
 
     /**
@@ -182,13 +184,11 @@ internal class TaoHotReloadBridgeImpl : TaoHotReloadBridge {
      */
     @OptIn(ExperimentalHotReloadApi::class)
     private fun answerWindowRequests(
+        scope: CoroutineScope,
         window: TaoWindow,
         windowId: WindowId,
         content: () -> TaoWindowContent?,
     ) {
-        val scope = CoroutineScope(SupervisorJob() + TaoMainDispatcher)
-        window.onDestroyed { scope.cancel() }
-
         fun ours(target: WindowId?) = target == null || target == windowId
 
         fun answer(
