@@ -5,7 +5,7 @@ import java.awt.Cursor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Every assertion is on the exact sequence sent to the platform, so a redundant update fails too. */
+/** Cursor assertions are on the exact sequence sent to the platform, so a redundant update fails too. */
 class TaoDragCursorTest {
     private val sent = mutableListOf<Int>()
     private val cursor = TaoDragCursor { sent += it }
@@ -103,5 +103,59 @@ class TaoDragCursorTest {
         cursor.onPrimaryButton(true)
         cursor.setIcon(PointerIcon.Text)
         assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
+    }
+
+    @Test
+    fun `a move with the button already up ends the hold`() {
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        cursor.onMove { true }
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
+
+        cursor.onMove { false }
+        cursor.setIcon(PointerIcon.Hand)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT, TaoCursorIcon.HAND), sent)
+    }
+
+    @Test
+    fun `the button state is only queried during a hold`() {
+        var queries = 0
+        val isDown = {
+            queries++
+            true
+        }
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.onMove(isDown)
+        assertEquals(0, queries)
+
+        cursor.onPrimaryButton(true)
+        cursor.onMove(isDown)
+        assertEquals(1, queries)
+
+        cursor.onPrimaryButton(false)
+        cursor.onMove(isDown)
+        assertEquals(1, queries)
+    }
+
+    @Test
+    fun `a popup closing mid-drag does not reset the held cursor`() {
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        cursor.setForeignCode(TaoCursorIcon.DEFAULT)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
+
+        // The owner's own hover comes back, not the popup's icon.
+        cursor.onPrimaryButton(false)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT), sent)
+    }
+
+    @Test
+    fun `a popup icon passes through without a hold and is not taken for the owner's hover`() {
+        cursor.setForeignCode(TaoCursorIcon.EW_RESIZE)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT), sent)
     }
 }

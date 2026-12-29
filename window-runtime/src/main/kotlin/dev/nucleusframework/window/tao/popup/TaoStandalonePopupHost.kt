@@ -30,6 +30,7 @@ import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
 import dev.nucleusframework.window.tao.event.win32WheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.ffi.NativeTaoGlBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge
+import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsNativeViewBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
 import dev.nucleusframework.window.tao.releaseWindowsTextureImports
@@ -437,6 +438,14 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
 
     // ── Input ─────────────────────────────────────────────────────────────
 
+    /**
+     * The panel takes no mouse capture, so a `WM_LBUTTONUP` outside it never arrives.
+     * Reads as up when the bridge is missing: losing the held cursor beats one that sticks.
+     */
+    private fun isPrimaryButtonDown(): Boolean =
+        NativeTaoWindowsNativeViewBridge.isLoaded &&
+            NativeTaoWindowsNativeViewBridge.nativeQueryPointerButtons() and PRIMARY_BUTTON_BIT != 0
+
     // Every scene dispatch below runs inside framePump.nonReentrant: a drag
     // gesture can force a measure pass synchronously (scrollbar drag →
     // LazyListState.onScroll → forceRemeasure), and a coroutine dispatched
@@ -462,7 +471,9 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
                     TaoNativeWireFormat.PTR_UP -> PointerEventType.Release
                     else -> PointerEventType.Move
                 }
-            if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
+            if (eventType == PointerEventType.Move) {
+                dragCursor.onMove { isPrimaryButtonDown() }
+            } else if (pointerButton == PointerButton.Primary) {
                 dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
             }
             framePump.nonReentrant {
@@ -676,6 +687,9 @@ internal class TaoStandalonePopupHost : StandalonePopupHost {
         const val HIDDEN_X_PX: Int = -32_000
         const val HIDDEN_Y_PX: Int = -32_000
         const val FRAME_INTERVAL_NS: Long = 1_000_000_000L / 60
+
+        /** Left button in `NativeTaoWindowsNativeViewBridge.nativeQueryPointerButtons`. */
+        const val PRIMARY_BUTTON_BIT: Int = 1
 
         val pacer =
             Executors.newSingleThreadScheduledExecutor { r ->

@@ -3098,6 +3098,7 @@ internal class TaoComposeSceneHostLinux(
     private fun releaseOrphanedMarginPresses() {
         for (button in marginPressedButtons.toList()) {
             marginPressedButtons.remove(button)
+            if (button == PointerButton.Primary) dragCursor.onPrimaryButton(false)
             scene?.sendPointerEvent(
                 eventType = PointerEventType.Release,
                 position = lastMarginPosition,
@@ -3426,6 +3427,9 @@ internal class TaoComposeSceneHostLinux(
                         PointerEventType.Press -> outer.marginPressedButtons += button
                         PointerEventType.Release -> outer.marginPressedButtons -= button
                     }
+                }
+                if (button == PointerButton.Primary && eventType != PointerEventType.Move) {
+                    outer.dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
                 }
                 outer.currentKeyboardModifiers = taoKeyboardModifiers(outer.window.modifierState)
                 outer.windowInfo.keyboardModifiers = outer.currentKeyboardModifiers

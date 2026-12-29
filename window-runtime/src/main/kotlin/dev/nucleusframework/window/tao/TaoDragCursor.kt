@@ -34,6 +34,23 @@ internal class TaoDragCursor(
         if (pressed) heldCode = hoverCode.takeIf { it in RESIZE_CODES }
     }
 
+    /**
+     * For a surface that does not capture the mouse, so a release outside it is never
+     * reported: ends the hold once [isPrimaryDown] says the button is up. The platform is
+     * only asked during a hold, never on ordinary hover.
+     */
+    fun onMove(isPrimaryDown: () -> Boolean) {
+        if (heldCode != null && !isPrimaryDown()) cancel()
+    }
+
+    /**
+     * A write by another scene sharing this native cursor (a popup layer). Dropped during a
+     * hold, and never taken for this scene's own hover icon.
+     */
+    fun setForeignCode(code: Int) {
+        if (heldCode == null) setNativeCursor(code)
+    }
+
     /** Ends a hold whose release may never arrive, e.g. on focus loss. No-op without one. */
     fun cancel() {
         val held = heldCode ?: return

@@ -1469,7 +1469,7 @@ internal class TaoComposeSceneHost(
             }
 
             override fun setCursor(iconCode: Int) {
-                NativeTaoBridge.setCursorIcon(outer.window.handle, iconCode)
+                outer.dragCursor.setForeignCode(iconCode)
             }
         }
     }
