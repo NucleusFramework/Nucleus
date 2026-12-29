@@ -1379,7 +1379,8 @@ static int wl_align_to_buffer_scale(int px, int scale) {
  * wait itself, on a queue of our own: wait for the previous frame's callback,
  * ask for the next one, swap — Mesa's interval-1 throttle, except that the
  * wait gives up after WL_FRAME_CALLBACK_TIMEOUT_MS (a hidden window then
- * presents a few times a second instead of never) and nativeWakePresent ends
+ * presents a few times a second instead of never, keeping its one pending
+ * callback rather than asking for more, #1126) and nativeWakePresent ends
  * it at once, so the host's teardown never waits on the compositor. No thread
  * ever sits inside EGL or libwayland waiting on a compositor that may not
  * answer, so nothing another window needs can be held for longer than that. */
@@ -1504,13 +1505,16 @@ static int wl_pace_present(EglAttachment *att) {
     if (att->frame_cb) {
         int r = wl_wait_frame_callback(att, WL_FRAME_CALLBACK_TIMEOUT_MS);
         if (r == WL_WAIT_WOKEN) return 0;
-        if (r != WL_WAIT_DONE && att->frame_cb) {
-            /* Hidden (or the connection is going): stop waiting on this one.
-             * Presenting anyway keeps the window's content current for when
-             * it comes back, at the timeout's pace. */
-            DBG("frame callback timed out (%d); presenting unpaced\n", r);
-            p_wl_proxy_destroy(att->frame_cb);
-            att->frame_cb = NULL;
+        if (att->frame_cb) {
+            /* Hidden (or the connection is going): present anyway, at the
+             * timeout's pace, but keep this callback and ask for no new one.
+             * A wl_callback cannot be cancelled: wl_proxy_destroy only drops
+             * our side, the compositor keeps it and answers it when the
+             * surface is shown again. Asking for one per frame piled up tens
+             * of thousands on a minimized window, and their burst on restore
+             * overflowed the connection. */
+            DBG("frame callback still pending (%d); presenting unpaced\n", r);
+            return 1;
         }
     }
     /* `wl_surface.frame` is double-buffered state: the commit inside the
