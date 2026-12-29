@@ -30,6 +30,7 @@ import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.core.runtime.LinuxDesktopEnvironment
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoApplication
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoGpuRenderContextConsumers
 import dev.nucleusframework.window.tao.TaoModifierMask
@@ -55,7 +56,6 @@ import dev.nucleusframework.window.tao.event.dispatchTrackpadScale
 import dev.nucleusframework.window.tao.event.taoKeyEvent
 import dev.nucleusframework.window.tao.event.taoKeyboardModifiers
 import dev.nucleusframework.window.tao.event.taoTypedKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoEglBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxTouchBridge
@@ -239,6 +239,14 @@ internal class TaoComposeSceneHostLinux(
         LinkedHashMap()
 
     private val windowInfo = TaoWindowInfo()
+
+    /**
+     * Holds a splitter's resize cursor for the whole primary-button drag (see [TaoDragCursor]).
+     * The Rust side maps the code to a freedesktop cursor name and goes through
+     * `gdk_window_set_device_cursor` for every master pointer of the seat — required because
+     * GTK 3 manages cursors via XInput 2's per-device table, which masks legacy `XDefineCursor`.
+     */
+    private val dragCursor = TaoDragCursor { code -> NativeTaoBridge.setCursorIcon(window.handle, code) }
 
     /** This window's view-model store, lifecycle and saved state; see [TaoArchitectureComponents]. */
     private val architectureComponents = TaoArchitectureComponents()
@@ -722,6 +730,7 @@ internal class TaoComposeSceneHostLinux(
         val platformContext =
             LinuxTaoPlatformContext(
                 windowHandle = window.handle,
+                dragCursor = dragCursor,
                 // The custom CSD title bar is drawn inside the same Compose
                 // scene as the rest of the content, so it shares the (0, 0)
                 // origin with everything else. We must NOT report it as a
@@ -1978,6 +1987,7 @@ internal class TaoComposeSceneHostLinux(
     }
 
     fun onFocusChanged(focused: Boolean) {
+        if (!focused) dragCursor.cancel()
         // NB: do NOT clear compositorDragActive on focus-in here. GNOME toggles
         // keyboard focus *during* a compositor resize/move grab, and clearing on
         // that mid-grab focus-in would unmask the following focus-out and flip
@@ -3026,6 +3036,7 @@ internal class TaoComposeSceneHostLinux(
             marginPressedButtons.remove(mapButton(buttonCode))
         }
         if (pressed) pressedButtons.add(buttonCode) else pressedButtons.remove(buttonCode)
+        if (mapButton(buttonCode) == PointerButton.Primary) dragCursor.onPrimaryButton(pressed)
         interruptRotation()
 
         // A press reaching the parent scene is outside every popup layer — the
@@ -4077,6 +4088,7 @@ internal class TaoComposeSceneHostLinux(
 @OptIn(InternalComposeUiApi::class)
 private class LinuxTaoPlatformContext(
     private val windowHandle: Long,
+    private val dragCursor: TaoDragCursor,
     private val topInsetPx: () -> Int,
     /** Live px-per-dp factor of the owning scene — see [TaoPlatformContextBase.sceneScale]. */
     private val scaleProvider: () -> Float,
@@ -4146,14 +4158,8 @@ private class LinuxTaoPlatformContext(
     }
 
     override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
-        // The Rust side maps the code to a freedesktop cursor name and goes
-        // through `gdk_window_set_device_cursor` for every master pointer of
-        // the seat — required because GTK 3 manages cursors via XInput 2's
-        // per-device table, which masks legacy `XDefineCursor`.
-        NativeTaoBridge.setCursorIcon(windowHandle, mapPointerIcon(pointerIcon))
+        dragCursor.setIcon(pointerIcon)
     }
-
-    private fun mapPointerIcon(icon: androidx.compose.ui.input.pointer.PointerIcon): Int = icon.toTaoCursorIconCode()
 }
 
 private val linuxHostLogger: Logger = Logger.getLogger("dev.nucleusframework.window.tao.scene")

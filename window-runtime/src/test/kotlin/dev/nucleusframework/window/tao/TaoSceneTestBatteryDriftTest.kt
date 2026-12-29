@@ -224,6 +224,8 @@ class TaoSceneTestBatteryDriftTest {
                 "seeded model of the Windows session-end state machine (#751); no ComposeScene",
             TaoCursorMappingTest::class.java to
                 "exercises java.awt.Cursor reflection and classpath ProGuard rules (#1020); no ComposeScene",
+            TaoDragCursorTest::class.java to
+                "pure cursor state machine; no ComposeScene",
         )
 
     // An @Ignore'd test is disabled everywhere, so it must not be in the battery either.

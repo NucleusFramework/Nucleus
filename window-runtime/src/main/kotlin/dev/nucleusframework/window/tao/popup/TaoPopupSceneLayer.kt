@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import dev.nucleusframework.window.tao.TaoCursorIcon
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.event.appKitWheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeMetalBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridge
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
@@ -261,6 +261,8 @@ internal class TaoPopupSceneLayer(
                 get() = if (scrimColorState.value != null) dialogContainerSize else sceneLayoutSize
         }
 
+    private val dragCursor = TaoDragCursor { code -> host.setCursor(code) }
+
     private val sceneBundle: TaoSceneBundle =
         canvasLayersSceneBundle(
             coroutineContext = host.sceneCoroutineContext,
@@ -280,7 +282,7 @@ internal class TaoPopupSceneLayer(
                     override val isWindowTransparent: Boolean get() = true
 
                     override fun setPointerIcon(pointerIcon: PointerIcon) {
-                        host.setCursor(pointerIcon.toTaoCursorIconCode())
+                        dragCursor.setIcon(pointerIcon)
                     }
                 },
             requestFrame = { host.requestRedraw() },
@@ -374,6 +376,9 @@ internal class TaoPopupSceneLayer(
                     TaoNativeWireFormat.PTR_UP -> PointerEventType.Release
                     else -> PointerEventType.Move
                 }
+            if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
+                dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
+            }
             if (eventType == PointerEventType.Press) scrollRouter.finishPan()
             innerScene.sendPointerEvent(
                 eventType = eventType,

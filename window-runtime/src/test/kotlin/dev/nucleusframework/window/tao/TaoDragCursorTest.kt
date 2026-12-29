@@ -1,0 +1,107 @@
+package dev.nucleusframework.window.tao
+
+import androidx.compose.ui.input.pointer.PointerIcon
+import java.awt.Cursor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Every assertion is on the exact sequence sent to the platform, so a redundant update fails too. */
+class TaoDragCursorTest {
+    private val sent = mutableListOf<Int>()
+    private val cursor = TaoDragCursor { sent += it }
+
+    @Test
+    fun `leaving the handle mid-drag keeps the resize cursor until release`() {
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Default)
+        cursor.setIcon(PointerIcon.Text)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
+
+        cursor.onPrimaryButton(false)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT), sent)
+    }
+
+    @Test
+    fun `releasing over the handle sends nothing and hover resumes`() {
+        cursor.setIcon(TaoPointerIcons.ResizeNorthSouth)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        cursor.setIcon(TaoPointerIcons.ResizeNorthSouth)
+        cursor.onPrimaryButton(false)
+        assertEquals(listOf(TaoCursorIcon.NS_RESIZE), sent)
+
+        cursor.setIcon(PointerIcon.Default)
+        assertEquals(listOf(TaoCursorIcon.NS_RESIZE, TaoCursorIcon.DEFAULT), sent)
+    }
+
+    @Test
+    fun `an ordinary click or focus loss sends nothing`() {
+        cursor.onPrimaryButton(true)
+        cursor.onPrimaryButton(false)
+        cursor.cancel()
+        assertEquals(emptyList(), sent)
+
+        cursor.setIcon(PointerIcon.Text)
+        cursor.onPrimaryButton(true)
+        cursor.onPrimaryButton(false)
+        cursor.cancel()
+        assertEquals(listOf(TaoCursorIcon.TEXT), sent)
+    }
+
+    @Test
+    fun `hover icons pass through unfiltered, repeats included`() {
+        // The resize frame sets the native cursor on its own, so a repeat is not necessarily redundant.
+        cursor.setIcon(PointerIcon.Hand)
+        cursor.setIcon(PointerIcon.Hand)
+        assertEquals(listOf(TaoCursorIcon.HAND, TaoCursorIcon.HAND), sent)
+    }
+
+    @Test
+    fun `focus loss mid-drag applies the hovered icon and the late release sends nothing`() {
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        cursor.cancel()
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT), sent)
+
+        cursor.setIcon(PointerIcon.Hand)
+        cursor.onPrimaryButton(false)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT, TaoCursorIcon.HAND), sent)
+    }
+
+    @Test
+    fun `a press after a lost release starts from the current hover`() {
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Hand)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE, TaoCursorIcon.TEXT, TaoCursorIcon.HAND), sent)
+    }
+
+    @Test
+    fun `a drag started elsewhere does not hold a resize cursor it crosses`() {
+        cursor.setIcon(PointerIcon.Text)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(TaoPointerIcons.ResizeEastWest)
+        cursor.setIcon(PointerIcon.Default)
+        assertEquals(listOf(TaoCursorIcon.TEXT, TaoCursorIcon.EW_RESIZE, TaoCursorIcon.DEFAULT), sent)
+    }
+
+    @Test
+    fun `a drag from a non-resize icon follows the hover`() {
+        cursor.setIcon(TaoPointerIcons.Grab)
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(TaoPointerIcons.Grabbing)
+        assertEquals(listOf(TaoCursorIcon.GRAB, TaoCursorIcon.GRABBING), sent)
+    }
+
+    @Test
+    fun `an AWT-backed resize icon is held as well`() {
+        cursor.setIcon(PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR)))
+        cursor.onPrimaryButton(true)
+        cursor.setIcon(PointerIcon.Text)
+        assertEquals(listOf(TaoCursorIcon.EW_RESIZE), sent)
+    }
+}

@@ -26,6 +26,7 @@ import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.window.WindowTransparencyMode
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.MacOSStyle
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoFatalCoroutineExceptionHandler
 import dev.nucleusframework.window.tao.TaoKeyLocation
@@ -47,7 +48,6 @@ import dev.nucleusframework.window.tao.event.dispatchTrackpadScale
 import dev.nucleusframework.window.tao.event.taoKeyEvent
 import dev.nucleusframework.window.tao.event.taoKeyboardModifiers
 import dev.nucleusframework.window.tao.event.taoTypedKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeMetalBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDecoBridge
@@ -198,6 +198,9 @@ internal class TaoComposeSceneHost(
     // collapses the available area to zero and consistently places itself
     // above the click → the "inverted" feel reported by users.
     private val windowInfo = TaoWindowInfo()
+
+    /** Holds a splitter's resize cursor for the whole primary-button drag (see [TaoDragCursor]). */
+    private val dragCursor = TaoDragCursor { code -> NativeTaoBridge.setCursorIcon(window.handle, code) }
 
     /** This window's view-model store, lifecycle and saved state; see [TaoArchitectureComponents]. */
     private val architectureComponents = TaoArchitectureComponents()
@@ -518,6 +521,7 @@ internal class TaoComposeSceneHost(
         val taoPlatformContext =
             TaoPlatformContext(
                 windowHandle = window.handle,
+                dragCursor = dragCursor,
                 // The custom title bar is drawn inside the same Compose scene as
                 // the rest of the content, so it shares the (0, 0) origin with
                 // everything else. We must NOT report it as a `PlatformInsets.top`:
@@ -1064,6 +1068,7 @@ internal class TaoComposeSceneHost(
     }
 
     fun onFocusChanged(focused: Boolean) {
+        if (!focused) dragCursor.cancel()
         windowInfo.isWindowFocused = focused
         architectureComponents.onFocusChanged(focused)
         if (!focused) interruptRotation()
@@ -1590,6 +1595,7 @@ internal class TaoComposeSceneHost(
             // interaction so Compose hit-tests this Press fresh. Release the
             // button that is actually stuck, not the one this event carries.
             // See the comment on `isPressed` for the rationale.
+            if (pressedButtonCode == TaoMouseButton.LEFT) dragCursor.onPrimaryButton(false)
             scene?.sendPointerEvent(
                 eventType = PointerEventType.Release,
                 position = Offset(pointerDeadband.x, pointerDeadband.y),
@@ -1603,6 +1609,8 @@ internal class TaoComposeSceneHost(
         }
         isPressed = pressed
         if (pressed) pressedButtonCode = code
+        // After the Ctrl+click remap: a Ctrl+click is a secondary press and holds nothing.
+        if (code == TaoMouseButton.LEFT) dragCursor.onPrimaryButton(pressed)
         if (pressed) nativePointerDispatchedThisEvent = false
         scene?.sendPointerEvent(
             eventType = if (pressed) PointerEventType.Press else PointerEventType.Release,
@@ -2654,6 +2662,7 @@ internal class TaoComposeSceneHost(
 @OptIn(InternalComposeUiApi::class)
 private class TaoPlatformContext(
     private val windowHandle: Long,
+    private val dragCursor: TaoDragCursor,
     private val topInsetPx: () -> Int,
     /** Live px-per-dp factor of the owning scene — see [TaoPlatformContextBase.sceneScale]. */
     private val scaleProvider: () -> Float,
@@ -2686,7 +2695,7 @@ private class TaoPlatformContext(
         }
 
     override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
-        NativeTaoBridge.setCursorIcon(windowHandle, mapPointerIcon(pointerIcon))
+        dragCursor.setIcon(pointerIcon)
     }
 
     /**
@@ -2779,8 +2788,6 @@ private class TaoPlatformContext(
             selMax.toLong(),
         )
     }
-
-    private fun mapPointerIcon(icon: androidx.compose.ui.input.pointer.PointerIcon): Int = icon.toTaoCursorIconCode()
 }
 
 /**
