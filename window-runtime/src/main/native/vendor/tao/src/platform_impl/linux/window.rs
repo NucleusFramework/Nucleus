@@ -315,6 +315,7 @@ impl Window {
       let window_id = WindowId(window.id());
       (window.upcast::<gtk::Window>(), window_id)
     };
+    super::event_loop::connect_on_screen_keyboard_taps(&window);
     event_loop_window_target
       .windows
       .borrow_mut()

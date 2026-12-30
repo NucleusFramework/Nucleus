@@ -16,6 +16,7 @@
 //! read back — GTK pushes everything.
 
 use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
 
 use crate::keyboard::ModifiersState;
 
@@ -236,9 +237,288 @@ impl ImeState {
   }
 }
 
+/// The text a window reports as the text around its cursor.
+///
+/// Tao has no text of its own to report — the text field lives in the host —
+/// and with nothing reported GTK's Wayland input module keeps a NULL surrounding
+/// text: it never tells the compositor any, and it crashes in
+/// `g_utf8_pointer_to_offset` when the compositor sends
+/// `delete_surrounding_text` anyway (GNOME does, still holding the surrounding
+/// text of the client focused before). GNOME's on-screen keyboard deletes
+/// through `delete_surrounding_text` too, and only when the text before the
+/// cursor is not empty, so the placeholder is one character before the cursor.
+/// It alternates between two so that every request reports a change: a held
+/// Backspace deletes again only on a change.
+#[derive(Debug, Default)]
+pub(crate) struct SurroundingPlaceholder {
+  flipped: bool,
+}
+
+impl SurroundingPlaceholder {
+  /// The next text to report, with the cursor after its one character.
+  pub(crate) fn next(&mut self) -> &'static str {
+    self.flipped = !self.flipped;
+    if self.flipped {
+      "a"
+    } else {
+      "b"
+    }
+  }
+}
+
+/// The BackSpace and Delete presses that stand for an input method's
+/// `delete-surrounding` (`offset` and `n_chars` in characters, relative to the
+/// cursor), since only the host knows the text. `None` for a range that does not
+/// touch the cursor, which keys cannot express.
+pub(crate) fn surrounding_delete_keys(offset: i32, n_chars: i32) -> Option<(u32, u32)> {
+  if n_chars <= 0 || offset > 0 || offset.checked_add(n_chars)? < 0 {
+    return None;
+  }
+  let before = offset.unsigned_abs();
+  Some((before, n_chars as u32 - before))
+}
+
+/// Nucleus patch: which taps bring up the on-screen keyboard on Wayland.
+///
+/// GNOME and other Wayland compositors raise their on-screen keyboard when
+/// text-input `enable` arrives while the input is already enabled. GTK's input
+/// module sends that `enable` from a gesture on the client widget, on a single
+/// tap that didn't drag. That gesture never sees a touch on a Nucleus window:
+/// the touch bridge handles touches in the window's `event` signal, and GTK
+/// drops a handled touch on a client-side-decorated window before any gesture
+/// runs. So the window tracks taps itself, and counts one that lands on the
+/// caret's line once the host has moved the caret there, as on a text field.
+#[derive(Default)]
+pub(crate) struct TapToShow {
+  touch: Option<Touch>,
+  tap: Option<Tap>,
+  caret: Option<Caret>,
+}
+
+struct Touch {
+  sequence: usize,
+  x: f64,
+  y: f64,
+  alone: bool,
+}
+
+struct Tap {
+  y: f64,
+  at: Instant,
+}
+
+/// The caret's top and height, in the toplevel window's coordinates.
+#[derive(Clone, Copy)]
+struct Caret {
+  y: f64,
+  height: f64,
+}
+
+/// How long a tap waits for the host to move the caret to it.
+const TAP_WAITS_FOR_CARET: Duration = Duration::from_secs(1);
+
+impl TapToShow {
+  /// A finger touched down. A second finger makes the touch a gesture, not a tap.
+  pub(crate) fn touch_begin(&mut self, sequence: usize, x: f64, y: f64) {
+    self.tap = None;
+    match &mut self.touch {
+      Some(touch) => touch.alone = false,
+      None => {
+        self.touch = Some(Touch {
+          sequence,
+          x,
+          y,
+          alone: true,
+        })
+      }
+    }
+  }
+
+  /// A finger lifted at (`x`, `y`). `dragged` tells whether it moved past the
+  /// drag threshold from where it touched down. Returns whether this was a tap.
+  pub(crate) fn touch_end(
+    &mut self,
+    sequence: usize,
+    x: f64,
+    y: f64,
+    at: Instant,
+    dragged: impl FnOnce(f64, f64, f64, f64) -> bool,
+  ) -> bool {
+    match &self.touch {
+      Some(touch) if touch.sequence == sequence => {}
+      _ => return false,
+    }
+    let Some(touch) = self.touch.take() else {
+      return false;
+    };
+    if !touch.alone || dragged(touch.x, touch.y, x, y) {
+      return false;
+    }
+    self.tap = Some(Tap { y, at });
+    true
+  }
+
+  pub(crate) fn touch_cancel(&mut self) {
+    self.touch = None;
+    self.tap = None;
+  }
+
+  /// The host moved the caret. The caller shows the keyboard on `true`.
+  pub(crate) fn caret_moved(&mut self, y: i32, height: i32, now: Instant) -> bool {
+    self.caret = Some(Caret {
+      y: f64::from(y),
+      height: f64::from(height.max(1)),
+    });
+    self.take_tap_at_caret(now)
+  }
+
+  /// Whether the last tap landed on the caret's line, give or take a line for
+  /// the finger. The tap counts once.
+  pub(crate) fn take_tap_at_caret(&mut self, now: Instant) -> bool {
+    let (Some(tap), Some(caret)) = (&self.tap, self.caret) else {
+      return false;
+    };
+    if now.saturating_duration_since(tap.at) > TAP_WAITS_FOR_CARET {
+      self.tap = None;
+      return false;
+    }
+    if tap.y < caret.y - caret.height || tap.y > caret.y + 2.0 * caret.height {
+      return false;
+    }
+    self.tap = None;
+    true
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  fn never_dragged(_: f64, _: f64, _: f64, _: f64) -> bool {
+    false
+  }
+
+  fn tapped_at(y: f64, at: Instant) -> TapToShow {
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, y);
+    assert!(taps.touch_end(1, 100.0, y, at, never_dragged));
+    taps
+  }
+
+  #[test]
+  fn tap_on_the_caret_line_shows_once() {
+    let now = Instant::now();
+    let mut taps = tapped_at(140.0, now);
+    assert!(taps.caret_moved(133, 18, now));
+    assert!(!taps.take_tap_at_caret(now));
+  }
+
+  #[test]
+  fn tap_waits_for_the_caret_to_come() {
+    let now = Instant::now();
+    let mut taps = TapToShow::default();
+    assert!(!taps.caret_moved(20, 18, now));
+    taps.touch_begin(1, 100.0, 140.0);
+    assert!(taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert!(!taps.take_tap_at_caret(now));
+    assert!(taps.caret_moved(133, 18, now + Duration::from_millis(200)));
+  }
+
+  #[test]
+  fn tap_on_the_unmoved_caret_shows() {
+    let now = Instant::now();
+    let mut taps = TapToShow::default();
+    taps.caret_moved(133, 18, now);
+    taps.touch_begin(1, 100.0, 150.0);
+    assert!(taps.touch_end(1, 100.0, 150.0, now, never_dragged));
+    assert!(taps.take_tap_at_caret(now + Duration::from_millis(300)));
+  }
+
+  #[test]
+  fn tap_away_from_the_caret_does_not_show() {
+    let now = Instant::now();
+    let mut taps = tapped_at(400.0, now);
+    assert!(!taps.caret_moved(133, 18, now));
+    let mut taps = tapped_at(100.0, now);
+    assert!(!taps.caret_moved(133, 18, now));
+  }
+
+  #[test]
+  fn stale_tap_does_not_show() {
+    let now = Instant::now();
+    let mut taps = tapped_at(140.0, now);
+    assert!(!taps.caret_moved(133, 18, now + Duration::from_secs(2)));
+    assert!(!taps.caret_moved(133, 18, now + Duration::from_secs(2)));
+  }
+
+  #[test]
+  fn drag_is_not_a_tap() {
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, 140.0);
+    assert!(!taps.touch_end(1, 100.0, 300.0, Instant::now(), |_, _, _, _| true));
+    assert!(!taps.caret_moved(133, 18, Instant::now()));
+  }
+
+  #[test]
+  fn two_fingers_are_not_a_tap() {
+    let now = Instant::now();
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, 140.0);
+    taps.touch_begin(2, 200.0, 140.0);
+    assert!(!taps.touch_end(2, 200.0, 140.0, now, never_dragged));
+    assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert!(!taps.caret_moved(133, 18, now));
+  }
+
+  #[test]
+  fn cancelled_touch_is_not_a_tap() {
+    let now = Instant::now();
+    let mut taps = tapped_at(140.0, now);
+    taps.touch_cancel();
+    assert!(!taps.caret_moved(133, 18, now));
+  }
+
+  #[test]
+  fn new_touch_drops_the_pending_tap() {
+    let now = Instant::now();
+    let mut taps = tapped_at(140.0, now);
+    taps.touch_begin(2, 100.0, 140.0);
+    assert!(!taps.caret_moved(133, 18, now));
+  }
+
+  #[test]
+  fn placeholder_changes_on_every_request() {
+    let mut p = SurroundingPlaceholder::default();
+    let first = p.next();
+    let second = p.next();
+    assert_eq!(first.chars().count(), 1);
+    assert_ne!(first, second);
+    assert_eq!(p.next(), first);
+  }
+
+  #[test]
+  fn delete_before_the_cursor_is_backspace() {
+    assert_eq!(surrounding_delete_keys(-1, 1), Some((1, 0)));
+    assert_eq!(surrounding_delete_keys(-4, 4), Some((4, 0)));
+  }
+
+  #[test]
+  fn delete_after_the_cursor_is_delete() {
+    assert_eq!(surrounding_delete_keys(0, 2), Some((0, 2)));
+  }
+
+  #[test]
+  fn delete_around_the_cursor_is_both() {
+    assert_eq!(surrounding_delete_keys(-1, 3), Some((1, 2)));
+  }
+
+  #[test]
+  fn delete_away_from_the_cursor_is_refused() {
+    assert_eq!(surrounding_delete_keys(1, 1), None);
+    assert_eq!(surrounding_delete_keys(-3, 1), None);
+    assert_eq!(surrounding_delete_keys(-1, 0), None);
+    assert_eq!(surrounding_delete_keys(i32::MIN, 1), None);
+  }
 
   /// Keycodes are opaque here; these just have to be distinct.
   const KEY_A: u16 = 38;
