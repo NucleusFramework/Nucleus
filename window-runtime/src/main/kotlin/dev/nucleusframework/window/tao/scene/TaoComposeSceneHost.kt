@@ -1464,6 +1464,9 @@ internal class TaoComposeSceneHost(
                 popupKeyHandlers[token] = handler
             }
 
+            override fun onUnhandledKeyEvent(event: KeyEvent): Boolean =
+                architectureComponents.onUnhandledKeyEvent(event)
+
             override fun unregisterKeyHandler(token: Any) {
                 popupKeyHandlers.remove(token)
             }
@@ -2031,8 +2034,9 @@ internal class TaoComposeSceneHost(
         ) {
             return true
         }
-        if (sc.sendKeyEvent(composeEvent)) return true
-        return keyHandler?.invoke(composeEvent) == true
+        return sc.sendKeyEvent(composeEvent) ||
+            keyHandler?.invoke(composeEvent) == true ||
+            architectureComponents.onUnhandledKeyEvent(composeEvent)
     }
 
     private companion object {

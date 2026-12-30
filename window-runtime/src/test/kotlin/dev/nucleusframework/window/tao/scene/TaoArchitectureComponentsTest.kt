@@ -9,6 +9,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventHandler
+import androidx.navigationevent.NavigationEventInfo
+import dev.nucleusframework.window.tao.event.taoKeyEvent
+import java.awt.event.KeyEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -127,6 +131,60 @@ class TaoArchitectureComponentsTest {
         components.onDetached()
         assertEquals(Lifecycle.State.DESTROYED, components.owner.lifecycle.currentState)
     }
+
+    @Test
+    fun `an unhandled Escape press goes back once`() {
+        val components = attachedComponents()
+        var backs = 0
+        components.owner.navigationEventDispatcher.addHandler(backHandler { backs++ })
+
+        assertFalse(components.onUnhandledKeyEvent(key(KeyEvent.VK_A)), "another key")
+        assertTrue(components.onUnhandledKeyEvent(key(KeyEvent.VK_ESCAPE)))
+        assertFalse(components.onUnhandledKeyEvent(key(KeyEvent.VK_ESCAPE, down = false)), "the release")
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `Escape no longer goes back once the window is going`() {
+        val components = attachedComponents()
+        var backs = 0
+        components.owner.navigationEventDispatcher.addHandler(backHandler { backs++ })
+
+        components.onDetaching()
+        assertFalse(components.onUnhandledKeyEvent(key(KeyEvent.VK_ESCAPE)))
+        components.onDetached()
+        assertFalse(components.onUnhandledKeyEvent(key(KeyEvent.VK_ESCAPE)))
+        assertEquals(0, backs)
+    }
+
+    @Test
+    fun `Escape goes back in its own window only`() {
+        val first = attachedComponents()
+        val second = attachedComponents()
+        var backs = 0
+        second.owner.navigationEventDispatcher.addHandler(backHandler { backs++ })
+        first.onUnhandledKeyEvent(key(KeyEvent.VK_ESCAPE))
+        assertEquals(0, backs)
+    }
+
+    private fun key(
+        vkCode: Int,
+        down: Boolean = true,
+    ) = taoKeyEvent(
+        keyDown = down,
+        vkCode = vkCode,
+        keyLocation = KeyEvent.KEY_LOCATION_STANDARD,
+        isShift = false,
+        isCtrl = false,
+        isAlt = false,
+        isMeta = false,
+        codePoint = 0,
+    )
+
+    private fun backHandler(onBack: () -> Unit) =
+        object : NavigationEventHandler<NavigationEventInfo>(NavigationEventInfo.None, isBackEnabled = true) {
+            override fun onBackCompleted() = onBack()
+        }
 
     private fun attachedComponents(): TaoArchitectureComponents =
         TaoArchitectureComponents(enforceMainThread = false).apply { onAttached(focused = true, minimized = false) }
