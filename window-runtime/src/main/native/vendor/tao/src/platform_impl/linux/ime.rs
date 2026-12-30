@@ -290,16 +290,19 @@ pub(crate) fn surrounding_delete_keys(offset: i32, n_chars: i32) -> Option<(u32,
 /// caret's line once the host has moved the caret there, as on a text field.
 #[derive(Default)]
 pub(crate) struct TapToShow {
+  /// The fingers on the screen, by GDK sequence.
+  fingers: HashSet<usize>,
   touch: Option<Touch>,
   tap: Option<Tap>,
   caret: Option<Caret>,
 }
 
+/// The finger that may make a tap: the first one down with no other on the screen.
 struct Touch {
   sequence: usize,
   x: f64,
   y: f64,
-  alone: bool,
+  still_a_tap: bool,
 }
 
 struct Tap {
@@ -318,24 +321,41 @@ struct Caret {
 const TAP_WAITS_FOR_CARET: Duration = Duration::from_secs(1);
 
 impl TapToShow {
-  /// A finger touched down. A second finger makes the touch a gesture, not a tap.
+  /// A finger touched down. While another finger is on the screen, the touch is
+  /// a gesture, not a tap.
   pub(crate) fn touch_begin(&mut self, sequence: usize, x: f64, y: f64) {
     self.tap = None;
-    match &mut self.touch {
-      Some(touch) => touch.alone = false,
-      None => {
-        self.touch = Some(Touch {
-          sequence,
-          x,
-          y,
-          alone: true,
-        })
+    if let Some(touch) = &mut self.touch {
+      touch.still_a_tap = false;
+    } else if self.fingers.is_empty() {
+      self.touch = Some(Touch {
+        sequence,
+        x,
+        y,
+        still_a_tap: true,
+      });
+    }
+    self.fingers.insert(sequence);
+  }
+
+  /// A finger moved to (`x`, `y`). `dragged` tells whether that is past the drag
+  /// threshold from where it touched down; once it is, the touch stays a drag.
+  pub(crate) fn touch_update(
+    &mut self,
+    sequence: usize,
+    x: f64,
+    y: f64,
+    dragged: impl FnOnce(f64, f64, f64, f64) -> bool,
+  ) {
+    if let Some(touch) = &mut self.touch {
+      if touch.sequence == sequence && touch.still_a_tap && dragged(touch.x, touch.y, x, y) {
+        touch.still_a_tap = false;
       }
     }
   }
 
-  /// A finger lifted at (`x`, `y`). `dragged` tells whether it moved past the
-  /// drag threshold from where it touched down. Returns whether this was a tap.
+  /// A finger lifted at (`x`, `y`), with `dragged` as for [`Self::touch_update`].
+  /// Returns whether this was a tap.
   pub(crate) fn touch_end(
     &mut self,
     sequence: usize,
@@ -344,32 +364,35 @@ impl TapToShow {
     at: Instant,
     dragged: impl FnOnce(f64, f64, f64, f64) -> bool,
   ) -> bool {
-    match &self.touch {
-      Some(touch) if touch.sequence == sequence => {}
-      _ => return false,
+    self.fingers.remove(&sequence);
+    if self.touch.as_ref().map(|touch| touch.sequence) != Some(sequence) {
+      return false;
     }
     let Some(touch) = self.touch.take() else {
       return false;
     };
-    if !touch.alone || dragged(touch.x, touch.y, x, y) {
+    if !touch.still_a_tap || dragged(touch.x, touch.y, x, y) {
       return false;
     }
     self.tap = Some(Tap { y, at });
     true
   }
 
-  pub(crate) fn touch_cancel(&mut self) {
-    self.touch = None;
+  pub(crate) fn touch_cancel(&mut self, sequence: usize) {
+    self.fingers.remove(&sequence);
+    if self.touch.as_ref().map(|touch| touch.sequence) == Some(sequence) {
+      self.touch = None;
+    }
     self.tap = None;
   }
 
-  /// The host moved the caret. The caller shows the keyboard on `true`.
-  pub(crate) fn caret_moved(&mut self, y: i32, height: i32, now: Instant) -> bool {
+  /// The host moved the caret. Kept whether or not a field owns the input, as
+  /// the host reports the caret again only when it moves.
+  pub(crate) fn caret_moved(&mut self, y: i32, height: i32) {
     self.caret = Some(Caret {
       y: f64::from(y),
       height: f64::from(height.max(1)),
     });
-    self.take_tap_at_caret(now)
   }
 
   /// Whether the last tap landed on the caret's line, give or take a line for
@@ -398,18 +421,22 @@ mod tests {
     false
   }
 
-  fn tapped_at(y: f64, at: Instant) -> TapToShow {
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, y);
-    assert!(taps.touch_end(1, 100.0, y, at, never_dragged));
-    taps
+  fn past_threshold(x0: f64, y0: f64, x1: f64, y1: f64) -> bool {
+    (x1 - x0).abs() > 8.0 || (y1 - y0).abs() > 8.0
+  }
+
+  fn tap(taps: &mut TapToShow, sequence: usize, y: f64, at: Instant) -> bool {
+    taps.touch_begin(sequence, 100.0, y);
+    taps.touch_end(sequence, 100.0, y, at, never_dragged)
   }
 
   #[test]
   fn tap_on_the_caret_line_shows_once() {
     let now = Instant::now();
-    let mut taps = tapped_at(140.0, now);
-    assert!(taps.caret_moved(133, 18, now));
+    let mut taps = TapToShow::default();
+    assert!(tap(&mut taps, 1, 140.0, now));
+    taps.caret_moved(133, 18);
+    assert!(taps.take_tap_at_caret(now));
     assert!(!taps.take_tap_at_caret(now));
   }
 
@@ -417,46 +444,65 @@ mod tests {
   fn tap_waits_for_the_caret_to_come() {
     let now = Instant::now();
     let mut taps = TapToShow::default();
-    assert!(!taps.caret_moved(20, 18, now));
-    taps.touch_begin(1, 100.0, 140.0);
-    assert!(taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    taps.caret_moved(20, 18);
+    assert!(tap(&mut taps, 1, 140.0, now));
     assert!(!taps.take_tap_at_caret(now));
-    assert!(taps.caret_moved(133, 18, now + Duration::from_millis(200)));
+    taps.caret_moved(133, 18);
+    assert!(taps.take_tap_at_caret(now + Duration::from_millis(200)));
   }
 
   #[test]
-  fn tap_on_the_unmoved_caret_shows() {
+  fn caret_reported_before_the_tap_counts() {
     let now = Instant::now();
     let mut taps = TapToShow::default();
-    taps.caret_moved(133, 18, now);
-    taps.touch_begin(1, 100.0, 150.0);
-    assert!(taps.touch_end(1, 100.0, 150.0, now, never_dragged));
+    taps.caret_moved(133, 18);
+    assert!(tap(&mut taps, 1, 150.0, now));
     assert!(taps.take_tap_at_caret(now + Duration::from_millis(300)));
   }
 
   #[test]
   fn tap_away_from_the_caret_does_not_show() {
     let now = Instant::now();
-    let mut taps = tapped_at(400.0, now);
-    assert!(!taps.caret_moved(133, 18, now));
-    let mut taps = tapped_at(100.0, now);
-    assert!(!taps.caret_moved(133, 18, now));
+    let mut taps = TapToShow::default();
+    taps.caret_moved(133, 18);
+    assert!(tap(&mut taps, 1, 400.0, now));
+    assert!(!taps.take_tap_at_caret(now));
+    assert!(tap(&mut taps, 2, 100.0, now));
+    assert!(!taps.take_tap_at_caret(now));
   }
 
   #[test]
   fn stale_tap_does_not_show() {
     let now = Instant::now();
-    let mut taps = tapped_at(140.0, now);
-    assert!(!taps.caret_moved(133, 18, now + Duration::from_secs(2)));
-    assert!(!taps.caret_moved(133, 18, now + Duration::from_secs(2)));
+    let mut taps = TapToShow::default();
+    assert!(tap(&mut taps, 1, 140.0, now));
+    taps.caret_moved(133, 18);
+    assert!(!taps.take_tap_at_caret(now + Duration::from_secs(2)));
+    assert!(!taps.take_tap_at_caret(now));
   }
 
   #[test]
   fn drag_is_not_a_tap() {
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
-    assert!(!taps.touch_end(1, 100.0, 300.0, Instant::now(), |_, _, _, _| true));
-    assert!(!taps.caret_moved(133, 18, Instant::now()));
+    assert!(!taps.touch_end(1, 100.0, 300.0, Instant::now(), past_threshold));
+  }
+
+  #[test]
+  fn drag_that_comes_back_is_not_a_tap() {
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, 140.0);
+    taps.touch_update(1, 100.0, 300.0, past_threshold);
+    taps.touch_update(1, 100.0, 140.0, past_threshold);
+    assert!(!taps.touch_end(1, 100.0, 140.0, Instant::now(), past_threshold));
+  }
+
+  #[test]
+  fn small_movement_is_still_a_tap() {
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, 140.0);
+    taps.touch_update(1, 103.0, 142.0, past_threshold);
+    assert!(taps.touch_end(1, 103.0, 142.0, Instant::now(), past_threshold));
   }
 
   #[test]
@@ -467,23 +513,41 @@ mod tests {
     taps.touch_begin(2, 200.0, 140.0);
     assert!(!taps.touch_end(2, 200.0, 140.0, now, never_dragged));
     assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
-    assert!(!taps.caret_moved(133, 18, now));
+  }
+
+  #[test]
+  fn touch_while_another_finger_stays_down_is_not_a_tap() {
+    let now = Instant::now();
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, 140.0);
+    taps.touch_begin(2, 200.0, 140.0);
+    assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert!(!tap(&mut taps, 3, 140.0, now));
+    assert!(!taps.touch_end(2, 200.0, 140.0, now, never_dragged));
+    assert!(tap(&mut taps, 4, 140.0, now));
   }
 
   #[test]
   fn cancelled_touch_is_not_a_tap() {
     let now = Instant::now();
-    let mut taps = tapped_at(140.0, now);
-    taps.touch_cancel();
-    assert!(!taps.caret_moved(133, 18, now));
+    let mut taps = TapToShow::default();
+    taps.touch_begin(1, 100.0, 140.0);
+    taps.touch_cancel(1);
+    assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert!(tap(&mut taps, 2, 140.0, now));
+    taps.touch_cancel(3);
+    taps.caret_moved(133, 18);
+    assert!(!taps.take_tap_at_caret(now));
   }
 
   #[test]
   fn new_touch_drops_the_pending_tap() {
     let now = Instant::now();
-    let mut taps = tapped_at(140.0, now);
+    let mut taps = TapToShow::default();
+    assert!(tap(&mut taps, 1, 140.0, now));
     taps.touch_begin(2, 100.0, 140.0);
-    assert!(!taps.caret_moved(133, 18, now));
+    taps.caret_moved(133, 18);
+    assert!(!taps.take_tap_at_caret(now));
   }
 
   #[test]

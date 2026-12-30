@@ -122,14 +122,17 @@ impl OnScreenKeyboard {
 
   fn on_touch(&self, window: &gtk::Window, event: &gdk::Event) {
     let sequence = event.event_sequence().map(|s| s.as_ptr() as usize);
+    let dragged = |x0: f64, y0: f64, x1: f64, y1: f64| {
+      window.drag_check_threshold(x0 as i32, y0 as i32, x1 as i32, y1 as i32)
+    };
     match (event.event_type(), sequence, event.coords()) {
       (gdk::EventType::TouchBegin, Some(sequence), Some((x, y))) => {
         self.taps.borrow_mut().touch_begin(sequence, x, y);
       }
+      (gdk::EventType::TouchUpdate, Some(sequence), Some((x, y))) => {
+        self.taps.borrow_mut().touch_update(sequence, x, y, dragged);
+      }
       (gdk::EventType::TouchEnd, Some(sequence), Some((x, y))) => {
-        let dragged = |x0: f64, y0: f64, x1: f64, y1: f64| {
-          window.drag_check_threshold(x0 as i32, y0 as i32, x1 as i32, y1 as i32)
-        };
         let tapped = self
           .taps
           .borrow_mut()
@@ -146,7 +149,9 @@ impl OnScreenKeyboard {
           });
         }
       }
-      (gdk::EventType::TouchCancel, _, _) => self.taps.borrow_mut().touch_cancel(),
+      (gdk::EventType::TouchCancel, Some(sequence), _) => {
+        self.taps.borrow_mut().touch_cancel(sequence);
+      }
       _ => {}
     }
   }
@@ -702,8 +707,9 @@ impl<T: 'static> EventLoop<T> {
             if let Some((ime, _, keyboard)) = ime_contexts.borrow().get(&id.0) {
               ime.set_cursor_location(&gdk::Rectangle::new(x + dx, y + dy, w, h));
               if let Some(keyboard) = keyboard {
+                keyboard.taps.borrow_mut().caret_moved(y + dy, h);
                 keyboard.show_if(window.upcast_ref(), |taps| {
-                  taps.caret_moved(y + dy, h, Instant::now())
+                  taps.take_tap_at_caret(Instant::now())
                 });
               }
             }
