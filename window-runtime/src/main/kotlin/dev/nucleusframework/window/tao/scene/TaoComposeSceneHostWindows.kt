@@ -2415,8 +2415,9 @@ internal class TaoComposeSceneHostWindows(
         for (handler in popupKeyHandlers.values) {
             if (handler(composeEvent)) return true
         }
-        if (sc.sendKeyEvent(composeEvent)) return true
-        return keyHandler?.invoke(composeEvent) == true
+        return sc.sendKeyEvent(composeEvent) ||
+            keyHandler?.invoke(composeEvent) == true ||
+            architectureComponents.onUnhandledKeyEvent(composeEvent)
     }
 
     /** Push the latest title-bar height (in dp) down to the deco WndProc so
@@ -2571,6 +2572,9 @@ internal class TaoComposeSceneHostWindows(
             ) {
                 outer.popupKeyHandlers[token] = handler
             }
+
+            override fun onUnhandledKeyEvent(event: KeyEvent): Boolean =
+                architectureComponents.onUnhandledKeyEvent(event)
 
             override fun unregisterKeyHandler(token: Any) {
                 outer.popupKeyHandlers.remove(token)

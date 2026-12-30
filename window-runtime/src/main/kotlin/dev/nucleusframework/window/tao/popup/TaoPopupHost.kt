@@ -168,6 +168,13 @@ internal interface TaoPopupHost {
     fun unregisterKeyHandler(token: Any)
 
     /**
+     * Hands the window a key event its popup received itself, as the key
+     * window, and left unconsumed: Escape goes back, which dismisses the popup.
+     * See `TaoArchitectureComponents.onUnhandledKeyEvent`.
+     */
+    fun onUnhandledKeyEvent(event: KeyEvent): Boolean
+
+    /**
      * The cursor of one overlay scene, sharing the host window's native
      * cursor and its resize hold with the window scene and every other
      * overlay. The scene closes it when it goes away.

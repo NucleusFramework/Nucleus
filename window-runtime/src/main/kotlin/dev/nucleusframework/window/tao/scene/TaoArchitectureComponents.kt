@@ -1,10 +1,16 @@
 package dev.nucleusframework.window.tao.scene
 
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.enableSavedStateHandles
+import androidx.navigationevent.NavigationEventInput
 
 /**
  * One window's [PlatformArchitectureComponentsOwner]: the `ViewModelStoreOwner`,
@@ -46,6 +52,12 @@ internal class TaoArchitectureComponents(
     val owner: DefaultArchitectureComponentsOwner =
         DefaultArchitectureComponentsOwner(enforceMainThread = enforceMainThread)
             .apply { enableSavedStateHandles() }
+
+    private val backInput = BackKeyInput()
+
+    init {
+        owner.navigationEventDispatcher.addInput(backInput)
+    }
 
     private var isAttached = false
     private var isDetaching = false
@@ -89,6 +101,20 @@ internal class TaoArchitectureComponents(
         updateLifecycleState()
     }
 
+    /**
+     * Last stop of a key event nothing in the window consumed: an Escape press
+     * completes a back navigation, which runs `BackHandler`, pops a `NavDisplay`
+     * and is also how Compose dismisses a focusable `Popup` or a `Dialog`.
+     * Returns whether [event] was one, handled or not, as Compose Desktop does
+     * (`ComposeSceneMediator.onKeyEvent`).
+     */
+    fun onUnhandledKeyEvent(event: KeyEvent): Boolean {
+        if (isDetaching || isDetached) return false
+        if (event.type != KeyEventType.KeyDown || event.key != Key.Escape) return false
+        backInput.back()
+        return true
+    }
+
     private fun updateLifecycleState() {
         // DESTROYED is terminal: a late focus or minimize event must not try to
         // move a destroyed lifecycle, which LifecycleRegistry rejects.
@@ -107,4 +133,9 @@ internal class TaoArchitectureComponents(
             },
         )
     }
+}
+
+/** The keyboard's back navigation. Compose's own `BackNavigationEventInput` is internal. */
+private class BackKeyInput : NavigationEventInput() {
+    fun back() = dispatchOnBackCompleted()
 }

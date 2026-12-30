@@ -3272,8 +3272,9 @@ internal class TaoComposeSceneHostLinux(
                 if (handler(composeEvent)) return true
             }
         }
-        if (sc.sendKeyEvent(composeEvent)) return true
-        return keyHandler?.invoke(composeEvent) == true
+        return sc.sendKeyEvent(composeEvent) ||
+            keyHandler?.invoke(composeEvent) == true ||
+            architectureComponents.onUnhandledKeyEvent(composeEvent)
     }
 
     /** Native popup layers handed out by [nativePopupLayerFactory] and not yet closed — swept by [detach]. */
