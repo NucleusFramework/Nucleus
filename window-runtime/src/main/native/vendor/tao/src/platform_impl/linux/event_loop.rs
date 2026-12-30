@@ -36,7 +36,7 @@ use crate::{
     ElementState, Event, MouseButton, MouseScrollDelta, StartCause, TouchPhase, WindowEvent,
   },
   event_loop::{ControlFlow, EventLoopClosed, EventLoopWindowTarget as RootELW},
-  keyboard::ModifiersState,
+  keyboard::{KeyCode, ModifiersState},
   monitor::MonitorHandle as RootMonitorHandle,
   platform_impl::platform::{pointer_device_id, DEVICE_ID},
   window::{
@@ -133,18 +133,18 @@ impl OnScreenKeyboard {
         self.taps.borrow_mut().touch_update(sequence, x, y, dragged);
       }
       (gdk::EventType::TouchEnd, Some(sequence), Some((x, y))) => {
-        let tapped = self
+        let tap = self
           .taps
           .borrow_mut()
           .touch_end(sequence, x, y, Instant::now(), dragged);
-        if tapped {
+        if let Some(tap) = tap {
           let window = window.downgrade();
           glib::timeout_add_local_once(TAP_SHOWS_KEYBOARD_AFTER, move || {
             let Some(window) = window.upgrade() else {
               return;
             };
             if let Some(keyboard) = on_screen_keyboard(&window) {
-              keyboard.show_if(&window, |taps| taps.take_tap_at_caret(Instant::now()));
+              keyboard.show_if(&window, |taps| taps.take_tap_numbered(tap, Instant::now()));
             }
           });
         }
@@ -1210,7 +1210,7 @@ impl<T: 'static> EventLoop<T> {
 
             let tx_clone = event_tx.clone();
             let modifier_state = Rc::new(RefCell::new(ImeState::new()));
-            let keyboard_handler = Rc::new(move |event_key: EventKey, element_state, is_repeat| {
+            let keyboard_handler = Rc::new(move |event_key, element_state, is_repeat, code| {
               // Nucleus patch: emit the FULL modifier state, not just the
               // pressed key's own bit — upstream sent `{SHIFT}` when Shift
               // was pressed while Ctrl was held, dropping Ctrl from the
@@ -1251,7 +1251,7 @@ impl<T: 'static> EventLoop<T> {
 
               // Nucleus patch: report auto-repeat (`ImeState::press_is_repeat`);
               // upstream always passed `false`.
-              let event = keyboard::make_key_event(&event_key, is_repeat, None, element_state);
+              let event = keyboard::make_key_event(&event_key, is_repeat, code, element_state);
 
               if let Some(event) = event {
                 if let Err(e) = tx_clone.send(Event::WindowEvent {
@@ -1369,18 +1369,20 @@ impl<T: 'static> EventLoop<T> {
                 let Some((before, after)) = surrounding_delete_keys(offset, n_chars) else {
                   return false;
                 };
+                // The physical key is set, not looked up: the keymap may put
+                // BackSpace on another key, which the host would then press.
                 let keys = [
-                  (gdk::keys::constants::BackSpace, before),
-                  (gdk::keys::constants::Delete, after),
+                  (gdk::keys::constants::BackSpace, KeyCode::Backspace, before),
+                  (gdk::keys::constants::Delete, KeyCode::Delete, after),
                 ];
-                for (keyval, count) in keys {
+                for (keyval, physical_key, count) in keys {
                   for _ in 0..count {
                     for (kind, state) in [
                       (gdk::EventType::KeyPress, ElementState::Pressed),
                       (gdk::EventType::KeyRelease, ElementState::Released),
                     ] {
                       if let Some(key) = synthetic_key(&window, keyval.clone(), kind) {
-                        handler(key, state, false);
+                        handler(key, state, false, Some(physical_key));
                       }
                     }
                   }
@@ -1475,7 +1477,7 @@ impl<T: 'static> EventLoop<T> {
                 KeyPress::Withheld => return glib::Propagation::Stop,
                 KeyPress::Delivered { typed } => typed,
               };
-              handler(event_key.to_owned(), ElementState::Pressed, is_repeat);
+              handler(event_key.to_owned(), ElementState::Pressed, is_repeat, None);
               if !typed.is_empty() {
                 if let Err(e) = typed_tx.send(Event::WindowEvent {
                   window_id: RootWindowId(id),
@@ -1511,7 +1513,7 @@ impl<T: 'static> EventLoop<T> {
               {
                 return glib::Propagation::Stop;
               }
-              handler(event_key.to_owned(), ElementState::Released, false);
+              handler(event_key.to_owned(), ElementState::Released, false, None);
               glib::Propagation::Stop
             });
 

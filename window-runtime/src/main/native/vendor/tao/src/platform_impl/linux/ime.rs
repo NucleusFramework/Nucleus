@@ -294,6 +294,8 @@ pub(crate) struct TapToShow {
   fingers: HashSet<usize>,
   touch: Option<Touch>,
   tap: Option<Tap>,
+  /// Numbers the taps, so a check scheduled for one tap leaves a later one alone.
+  taps_so_far: u64,
   caret: Option<Caret>,
 }
 
@@ -306,6 +308,7 @@ struct Touch {
 }
 
 struct Tap {
+  number: u64,
   y: f64,
   at: Instant,
 }
@@ -355,7 +358,7 @@ impl TapToShow {
   }
 
   /// A finger lifted at (`x`, `y`), with `dragged` as for [`Self::touch_update`].
-  /// Returns whether this was a tap.
+  /// Returns the tap's number if this was a tap.
   pub(crate) fn touch_end(
     &mut self,
     sequence: usize,
@@ -363,19 +366,22 @@ impl TapToShow {
     y: f64,
     at: Instant,
     dragged: impl FnOnce(f64, f64, f64, f64) -> bool,
-  ) -> bool {
+  ) -> Option<u64> {
     self.fingers.remove(&sequence);
     if self.touch.as_ref().map(|touch| touch.sequence) != Some(sequence) {
-      return false;
+      return None;
     }
-    let Some(touch) = self.touch.take() else {
-      return false;
-    };
+    let touch = self.touch.take()?;
     if !touch.still_a_tap || dragged(touch.x, touch.y, x, y) {
-      return false;
+      return None;
     }
-    self.tap = Some(Tap { y, at });
-    true
+    self.taps_so_far += 1;
+    self.tap = Some(Tap {
+      number: self.taps_so_far,
+      y,
+      at,
+    });
+    Some(self.taps_so_far)
   }
 
   pub(crate) fn touch_cancel(&mut self, sequence: usize) {
@@ -398,9 +404,21 @@ impl TapToShow {
   /// Whether the last tap landed on the caret's line, give or take a line for
   /// the finger. The tap counts once.
   pub(crate) fn take_tap_at_caret(&mut self, now: Instant) -> bool {
+    self.take_tap(None, now)
+  }
+
+  /// As [`Self::take_tap_at_caret`], for the tap numbered `number` only.
+  pub(crate) fn take_tap_numbered(&mut self, number: u64, now: Instant) -> bool {
+    self.take_tap(Some(number), now)
+  }
+
+  fn take_tap(&mut self, number: Option<u64>, now: Instant) -> bool {
     let (Some(tap), Some(caret)) = (&self.tap, self.caret) else {
       return false;
     };
+    if number.is_some_and(|number| number != tap.number) {
+      return false;
+    }
     if now.saturating_duration_since(tap.at) > TAP_WAITS_FOR_CARET {
       self.tap = None;
       return false;
@@ -427,7 +445,8 @@ mod tests {
 
   fn tap(taps: &mut TapToShow, sequence: usize, y: f64, at: Instant) -> bool {
     taps.touch_begin(sequence, 100.0, y);
-    taps.touch_end(sequence, 100.0, y, at, never_dragged)
+    let number = taps.touch_end(sequence, 100.0, y, at, never_dragged);
+    number.is_some()
   }
 
   #[test]
@@ -461,6 +480,19 @@ mod tests {
   }
 
   #[test]
+  fn check_for_an_earlier_tap_leaves_the_next_one_alone() {
+    let now = Instant::now();
+    let mut taps = TapToShow::default();
+    taps.caret_moved(133, 18);
+    taps.touch_begin(1, 100.0, 140.0);
+    let first = taps.touch_end(1, 100.0, 140.0, now, never_dragged).unwrap();
+    taps.touch_begin(2, 100.0, 140.0);
+    let second = taps.touch_end(2, 100.0, 140.0, now, never_dragged).unwrap();
+    assert!(!taps.take_tap_numbered(first, now));
+    assert!(taps.take_tap_numbered(second, now));
+  }
+
+  #[test]
   fn tap_away_from_the_caret_does_not_show() {
     let now = Instant::now();
     let mut taps = TapToShow::default();
@@ -483,26 +515,29 @@ mod tests {
 
   #[test]
   fn drag_is_not_a_tap() {
+    let now = Instant::now();
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
-    assert!(!taps.touch_end(1, 100.0, 300.0, Instant::now(), past_threshold));
+    assert_eq!(taps.touch_end(1, 100.0, 300.0, now, past_threshold), None);
   }
 
   #[test]
   fn drag_that_comes_back_is_not_a_tap() {
+    let now = Instant::now();
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
     taps.touch_update(1, 100.0, 300.0, past_threshold);
     taps.touch_update(1, 100.0, 140.0, past_threshold);
-    assert!(!taps.touch_end(1, 100.0, 140.0, Instant::now(), past_threshold));
+    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, past_threshold), None);
   }
 
   #[test]
   fn small_movement_is_still_a_tap() {
+    let now = Instant::now();
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
     taps.touch_update(1, 103.0, 142.0, past_threshold);
-    assert!(taps.touch_end(1, 103.0, 142.0, Instant::now(), past_threshold));
+    assert_ne!(taps.touch_end(1, 103.0, 142.0, now, past_threshold), None);
   }
 
   #[test]
@@ -511,8 +546,8 @@ mod tests {
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
     taps.touch_begin(2, 200.0, 140.0);
-    assert!(!taps.touch_end(2, 200.0, 140.0, now, never_dragged));
-    assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert_eq!(taps.touch_end(2, 200.0, 140.0, now, never_dragged), None);
+    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, never_dragged), None);
   }
 
   #[test]
@@ -521,9 +556,9 @@ mod tests {
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
     taps.touch_begin(2, 200.0, 140.0);
-    assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, never_dragged), None);
     assert!(!tap(&mut taps, 3, 140.0, now));
-    assert!(!taps.touch_end(2, 200.0, 140.0, now, never_dragged));
+    assert_eq!(taps.touch_end(2, 200.0, 140.0, now, never_dragged), None);
     assert!(tap(&mut taps, 4, 140.0, now));
   }
 
@@ -533,7 +568,7 @@ mod tests {
     let mut taps = TapToShow::default();
     taps.touch_begin(1, 100.0, 140.0);
     taps.touch_cancel(1);
-    assert!(!taps.touch_end(1, 100.0, 140.0, now, never_dragged));
+    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, never_dragged), None);
     assert!(tap(&mut taps, 2, 140.0, now));
     taps.touch_cancel(3);
     taps.caret_moved(133, 18);
