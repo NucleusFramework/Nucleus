@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.WindowExceptionHandler
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.scene.TaoRecordedSurface
 import kotlin.coroutines.CoroutineContext
 
@@ -167,11 +168,11 @@ internal interface TaoPopupHost {
     fun unregisterKeyHandler(token: Any)
 
     /**
-     * Forwards a [androidx.compose.ui.input.pointer.PointerIcon] change
-     * from an overlay scene to the host window's cursor. [iconCode] is
-     * one of the `TaoCursorIcon` constants.
+     * The cursor of one overlay scene, sharing the host window's native
+     * cursor and its resize hold with the window scene and every other
+     * overlay. The scene closes it when it goes away.
      */
-    fun setCursor(iconCode: Int)
+    fun newDragCursor(): TaoDragCursor
 }
 
 internal val LocalTaoPopupHost: ProvidableCompositionLocal<TaoPopupHost?> =
