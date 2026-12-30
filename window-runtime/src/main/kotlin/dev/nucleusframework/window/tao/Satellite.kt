@@ -310,17 +310,7 @@ public fun ApplicationScope.Satellite(
 
     // Before the early return below: the ghost belongs to a satellite that is
     // *docked* — it is the preview of it being torn out.
-    workspace.dragGhost?.takeIf { it.satellite === entry }?.let { ghost ->
-        DragGhostWindow(
-            screenRectPx = ghost.screenRectPx,
-            scaleFactor = ghost.scaleFactor,
-            title = ghost.satellite.title,
-            compositionLocalContext = compositionLocalContext,
-            layoutDirection = ghost.layoutDirection,
-        ) {
-            SatelliteGhostCard(ghost.satellite.title, Modifier.fillMaxSize())
-        }
-    }
+    SatelliteDragGhost(workspace, entry, compositionLocalContext)
 
     val placement = entry.placement
     val owner = workspace.owner
@@ -417,6 +407,28 @@ public fun ApplicationScope.Satellite(
                 }
             }
         }
+    }
+}
+
+/** The preview of [entry]'s panel being torn out of its dock, while there is one. */
+@Suppress("FunctionNaming")
+@Composable
+@ComposableOpenTarget(-1)
+private fun ApplicationScope.SatelliteDragGhost(
+    workspace: SatelliteWorkspace,
+    entry: SatelliteEntry,
+    compositionLocalContext: CompositionLocalContext?,
+) {
+    val ghost = workspace.dragGhost?.takeIf { it.satellite === entry } ?: return
+    DragGhostWindow(
+        screenRectPx = ghost.screenRectPx,
+        scaleFactor = ghost.scaleFactor,
+        title = ghost.satellite.title,
+        compositionLocalContext = compositionLocalContext,
+        macOwner = workspace.owner,
+        layoutDirection = ghost.layoutDirection,
+    ) {
+        SatelliteGhostCard(ghost.satellite.title, Modifier.fillMaxSize())
     }
 }
 
