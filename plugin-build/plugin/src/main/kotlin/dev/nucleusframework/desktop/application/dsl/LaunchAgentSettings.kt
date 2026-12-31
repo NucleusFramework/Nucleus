@@ -20,6 +20,9 @@ import java.io.Serializable
  *     }
  * }
  * ```
+ *
+ * With an ad hoc signature, macOS can bind a registered agent to the exact build of its program
+ * and kill it once the app is replaced by another build. Test an update of the signed app.
  */
 class LaunchAgentSettings : Serializable {
     internal val agents: MutableList<LaunchAgentDefinition> = mutableListOf()
@@ -57,7 +60,9 @@ class LaunchAgentDefinition(
     internal var processType: String = "Background"
 
     /**
-     * Path to the executable relative to the app bundle root.
+     * Path to the executable relative to the app bundle root. Defaults to the app's own
+     * executable: `Contents/MacOS/<packageName>`, or `Contents/MacOS/<imageName>` for a GraalVM
+     * native image (`graalvm { imageName }`).
      *
      * Example: `"Contents/MacOS/MyApp"`
      */
