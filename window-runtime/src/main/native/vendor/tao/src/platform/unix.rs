@@ -104,6 +104,17 @@ pub trait WindowExtUnix {
   /// (nucleusframework#842). Off until the first `true`.
   fn set_ime_allowed(&self, allowed: bool);
 
+  /// Nucleus patch: the focused field's text around the cursor, without the
+  /// composition, for the input method. `cursor` is an offset in `text`, both in
+  /// UTF-16 units; keep the text under the 4000 bytes a Wayland message holds.
+  /// Only used on Wayland (nucleusframework#1133).
+  fn set_ime_surrounding_text(&self, text: &[u16], cursor: usize);
+
+  /// Nucleus patch: ask the compositor for its on-screen keyboard. Ignored
+  /// unless the window is active and a text field owns the input. Only used on
+  /// Wayland (nucleusframework#1133).
+  fn show_on_screen_keyboard(&self);
+
   /// Nucleus patch: anchor a popup overlay (`with_popup_transient_for`) at a
   /// logical point of its parent so GDK maps it as a compositor-positioned
   /// `xdg_popup`. See the platform `Window::popup_anchor`.
@@ -141,6 +152,14 @@ impl WindowExtUnix for Window {
 
   fn set_ime_allowed(&self, allowed: bool) {
     self.window.set_ime_allowed(allowed);
+  }
+
+  fn set_ime_surrounding_text(&self, text: &[u16], cursor: usize) {
+    self.window.set_ime_surrounding_text(text, cursor);
+  }
+
+  fn show_on_screen_keyboard(&self) {
+    self.window.show_on_screen_keyboard();
   }
 
   fn popup_anchor(&self, x: i32, y: i32, width: i32, height: i32, shadow: (i32, i32, i32, i32)) {

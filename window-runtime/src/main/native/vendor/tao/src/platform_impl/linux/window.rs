@@ -1169,6 +1169,29 @@ impl Window {
     }
   }
 
+  /// Nucleus patch (nucleusframework#1133), see
+  /// `WindowExtUnix::set_ime_surrounding_text`.
+  pub fn set_ime_surrounding_text(&self, text: &[u16], cursor: usize) {
+    let text = super::ime::SurroundingText::from_utf16(text, cursor);
+    if let Err(e) = self
+      .window_requests_tx
+      .send((self.window_id, WindowRequest::SetImeSurroundingText(text)))
+    {
+      log::warn!("Fail to send ime surrounding text request: {}", e);
+    }
+  }
+
+  /// Nucleus patch (nucleusframework#1133), see
+  /// `WindowExtUnix::show_on_screen_keyboard`.
+  pub fn show_on_screen_keyboard(&self) {
+    if let Err(e) = self
+      .window_requests_tx
+      .send((self.window_id, WindowRequest::ShowOnScreenKeyboard))
+    {
+      log::warn!("Fail to send on-screen keyboard request: {}", e);
+    }
+  }
+
   pub fn request_user_attention(&self, request_type: Option<UserAttentionType>) {
     if let Err(e) = self
       .window_requests_tx
@@ -1503,6 +1526,10 @@ pub enum WindowRequest {
   /// Nucleus patch (nucleusframework#842): whether a text field owns the
   /// input, i.e. whether the window's input context may be focused.
   SetImeAllowed(bool),
+  /// Nucleus patch (nucleusframework#1133): the text around the cursor.
+  SetImeSurroundingText(super::ime::SurroundingText),
+  /// Nucleus patch (nucleusframework#1133): raise the on-screen keyboard.
+  ShowOnScreenKeyboard,
   /// Nucleus patch: anchor a popup overlay at a point of its transient parent
   /// through `gdk_window_move_to_rect` — see `Window::popup_anchor`.
   PopupAnchor {

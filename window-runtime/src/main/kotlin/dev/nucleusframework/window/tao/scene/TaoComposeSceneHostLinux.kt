@@ -151,6 +151,7 @@ internal class TaoComposeSceneHostLinux(
      * delivers text while a text-input session is up.
      */
     private val imeSession = TaoImeSession()
+    private val onScreenKeyboard = TaoOnScreenKeyboard { NativeTaoBridge.nativeShowOnScreenKeyboard(window.handle) }
 
     /** App-level pre-dispatch hook. See [TaoComposeSceneHost.previewKeyHandler]. */
     var previewKeyHandler: ((KeyEvent) -> Boolean)? = null
@@ -727,6 +728,9 @@ internal class TaoComposeSceneHostLinux(
         // counterpart of AWT's guarded `inputMethodTextChanged`.
         window.imePreedit = { text -> exceptionHandler.catchExceptions { imeSession.preedit(text) } }
         window.imeCommit = { text -> exceptionHandler.catchExceptions { imeSession.commit(text) } }
+        window.imeDeleteSurrounding = { before, after ->
+            exceptionHandler.catchExceptions { imeSession.deleteSurrounding(before, after) }
+        }
         val platformContext =
             LinuxTaoPlatformContext(
                 windowHandle = window.handle,
@@ -755,6 +759,7 @@ internal class TaoComposeSceneHostLinux(
                 dragAndDropManager = dndManager,
                 textToolbar = textToolbar,
                 onInputSession = { imeSession.onInputSession(it) },
+                onScreenKeyboard = onScreenKeyboard,
                 isWindowTransparent = fullyTransparent,
             )
         sceneBundle =
@@ -1312,6 +1317,7 @@ internal class TaoComposeSceneHostLinux(
                         TaoTouchEvent.RELEASE, TaoTouchEvent.CANCEL -> PointerEventType.Release
                         else -> return
                     }
+                if (eventType == TaoTouchEvent.RELEASE) onScreenKeyboard.onPointerActivity()
                 sc.sendPointerEvent(
                     eventType = composeType,
                     pointers = pointers,
@@ -3036,7 +3042,10 @@ internal class TaoComposeSceneHostLinux(
             marginPressedButtons.remove(mapButton(buttonCode))
         }
         if (pressed) pressedButtons.add(buttonCode) else pressedButtons.remove(buttonCode)
-        if (mapButton(buttonCode) == PointerButton.Primary) dragCursor.onPrimaryButton(pressed)
+        if (mapButton(buttonCode) == PointerButton.Primary) {
+            dragCursor.onPrimaryButton(pressed)
+            onScreenKeyboard.onPointerActivity()
+        }
         interruptRotation()
 
         // A press reaching the parent scene is outside every popup layer — the
@@ -3726,6 +3735,7 @@ internal class TaoComposeSceneHostLinux(
         window.inboundDragAndDropNode = null
         window.imePreedit = null
         window.imeCommit = null
+        window.imeDeleteSurrounding = null
         imeSession.onInputSession(null)
         shutdownA11yScheduler()
         textToolbar.hide()
@@ -4104,6 +4114,7 @@ private class LinuxTaoPlatformContext(
     override val textToolbar: androidx.compose.ui.platform.TextToolbar,
     /** Publishes the active text-input session to the host's [TaoImeSession] (#558). */
     private val onInputSession: (androidx.compose.ui.platform.PlatformTextInputMethodRequest?) -> Unit = {},
+    private val onScreenKeyboard: TaoOnScreenKeyboard,
     // #559: forwarded to Compose so `CanvasLayersComposeScene` picks the
     // alpha-aware dialog-scrim blend mode (`BlendMode.SrcAtop`) on windows
     // created with `transparent = true` — same as Compose Desktop's
@@ -4129,13 +4140,19 @@ private class LinuxTaoPlatformContext(
      * focus natively, but a window with no field must not focus it, or Wayland
      * compositors raise the on-screen keyboard on every activation. The caret
      * rect goes through the same `nativeSetImeRect` contract Windows uses.
+     *
+     * The text around the caret goes with it (#1133), sent before the context is
+     * focused so the input method never reads the previous field's.
      */
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     override suspend fun startInputMethod(
         request: androidx.compose.ui.platform.PlatformTextInputMethodRequest,
     ): Nothing {
         onInputSession(request)
+        val masked = request.imeOptions.keyboardType.hidesText()
+        pushSurroundingText(imeSurroundingText(request.value(), masked))
         NativeTaoBridge.nativeSetImeAllowed(windowHandle, true)
+        onScreenKeyboard.onSessionStarted()
         try {
             coroutineScope {
                 launch {
@@ -4154,13 +4171,38 @@ private class LinuxTaoPlatformContext(
                             }
                         }
                 }
+                launch {
+                    androidx.compose.runtime
+                        .snapshotFlow { imeSurroundingText(request.value(), masked) }
+                        .collect(::pushSurroundingText)
+                }
                 awaitCancellation()
             }
         } finally {
+            onScreenKeyboard.onSessionEnded()
             NativeTaoBridge.nativeSetImeAllowed(windowHandle, false)
+            pushSurroundingText(TaoImeSurroundingText.Empty)
             onInputSession(null)
         }
     }
+
+    private fun pushSurroundingText(surrounding: TaoImeSurroundingText) {
+        val caret = surrounding.cursor.toLong()
+        NativeTaoBridge.nativeSetImeDocument(windowHandle, surrounding.text, 0L, caret, caret)
+    }
+
+    /**
+     * Compose reaches the keyboard only through this deprecated service
+     * (CMP-9858): it is where `SoftwareKeyboardController.show()` ends, for a tap
+     * in a focused field as for a call of the app. There is no way to hide the
+     * keyboard in the version of text-input-v3 GTK 3 speaks.
+     */
+    @Suppress("DEPRECATION")
+    @Deprecated("See PlatformContext.textInputService")
+    override val textInputService: androidx.compose.ui.text.input.PlatformTextInputService =
+        object : androidx.compose.ui.text.input.PlatformTextInputService by super.textInputService {
+            override fun showSoftwareKeyboard() = onScreenKeyboard.show()
+        }
 
     override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
         dragCursor.setIcon(pointerIcon)

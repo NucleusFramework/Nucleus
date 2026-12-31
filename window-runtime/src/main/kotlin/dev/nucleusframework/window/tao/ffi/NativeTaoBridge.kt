@@ -20,7 +20,7 @@ private const val LIBRARY_NAME = "nucleus_tao"
  * constraint — Tao installs its message pump / GTK main loop on whichever
  * thread calls `nativeRunBlocking`.
  */
-@Suppress("TooManyFunctions")
+@Suppress("LargeClass", "TooManyFunctions")
 internal object NativeTaoBridge {
     private val logger = Logger.getLogger(NativeTaoBridge::class.java.name)
     private val loaded = NativeLibraryLoader.load(LIBRARY_NAME, NativeTaoBridge::class.java)
@@ -236,6 +236,18 @@ internal object NativeTaoBridge {
         fun onImeCommit(
             handle: Long,
             text: String,
+        ) {
+        }
+
+        /**
+         * The input method deletes [before] and [after] code points around the
+         * caret, the composition not counted: GTK's `delete-surrounding`, on
+         * Linux under Wayland only. Default no-op. See issue #1133.
+         */
+        fun onImeDeleteSurrounding(
+            handle: Long,
+            before: Int,
+            after: Int,
         ) {
         }
 
@@ -989,7 +1001,14 @@ internal object NativeTaoBridge {
     )
 
     /**
-     * macOS only: pushes the focused field's committed text (a bounded
+     * Linux only (#1133): asks a Wayland compositor for its on-screen keyboard.
+     * Ignored unless the window is active and a text field owns the input.
+     */
+    @JvmStatic
+    external fun nativeShowOnScreenKeyboard(handle: Long)
+
+    /**
+     * macOS and Linux: pushes the focused field's committed text (a bounded
      * window), the window's document-absolute offset and the selection to
      * the native `NSTextInputClient` cache — all offsets in UTF-16 code
      * units. AppKit reads `selectedRange` / `attributedSubstringForProposedRange`
@@ -998,6 +1017,9 @@ internal object NativeTaoBridge {
      * picker engage and commit through `insertText:replacementRange:`.
      *
      * A negative [selectionStart] invalidates the cache (no focused field).
+     *
+     * On Linux it is the surrounding text of the GTK input context, read under
+     * Wayland only (#1133); GTK takes a caret, which is [selectionEnd].
      */
     @JvmStatic
     external fun nativeSetImeDocument(

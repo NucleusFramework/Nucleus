@@ -1761,6 +1761,17 @@ public class TaoWindow internal constructor(
         imeCommit?.invoke(text)
     }
 
+    /** Deletion around the caret. See [NativeTaoBridge.EventCallback.onImeDeleteSurrounding]. */
+    @Volatile
+    internal var imeDeleteSurrounding: ((Int, Int) -> Unit)? = null
+
+    internal fun dispatchImeDeleteSurrounding(
+        before: Int,
+        after: Int,
+    ) {
+        imeDeleteSurrounding?.invoke(before, after)
+    }
+
     @Suppress("CyclomaticComplexMethod")
     internal fun dispatch(
         code: Int,

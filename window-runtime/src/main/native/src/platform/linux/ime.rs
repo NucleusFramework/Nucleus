@@ -15,7 +15,7 @@
 // `set_ime_position` here, and no bottom-edge adjustment — GTK derives the
 // placement from the rect itself.
 
-use jni::objects::JClass;
+use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jlong};
 use jni::JNIEnv;
 
@@ -68,5 +68,63 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     let Some(map) = guard.as_ref() else { return };
     if let Some(window) = map.get(&(handle as u64)) {
         window.set_ime_allowed(allowed != 0);
+    }
+}
+
+/// The focused field's text around the caret, for the input method (#1133). Same
+/// contract as on macOS: [text] is a window of the field starting at [offset],
+/// and the selection is document-absolute, all in UTF-16 units. GTK takes a
+/// cursor and no anchor, so only [sel_end] counts.
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetImeDocument(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    text: JString,
+    offset: jlong,
+    _sel_start: jlong,
+    sel_end: jlong,
+) {
+    // Raw UTF-16, not `get_string`: a lossy decode would shift the offsets.
+    let raw_env = env.get_raw();
+    if raw_env.is_null() || text.as_raw().is_null() {
+        return;
+    }
+    let utf16: Vec<u16> = unsafe {
+        let (Some(get_length), Some(get_region)) =
+            ((**raw_env).GetStringLength, (**raw_env).GetStringRegion)
+        else {
+            return;
+        };
+        let len = get_length(raw_env, text.as_raw()).max(0);
+        let mut buf = vec![0u16; len as usize];
+        get_region(raw_env, text.as_raw(), 0, len, buf.as_mut_ptr());
+        buf
+    };
+    let cursor = sel_end.saturating_sub(offset).max(0) as usize;
+    let guard = match WINDOWS.lock() {
+        Ok(g) => g,
+        Err(_) => return,
+    };
+    let Some(map) = guard.as_ref() else { return };
+    if let Some(window) = map.get(&(handle as u64)) {
+        window.set_ime_surrounding_text(&utf16, cursor);
+    }
+}
+
+/// Asks the compositor for its on-screen keyboard (#1133).
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeShowOnScreenKeyboard(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    let guard = match WINDOWS.lock() {
+        Ok(g) => g,
+        Err(_) => return,
+    };
+    let Some(map) = guard.as_ref() else { return };
+    if let Some(window) = map.get(&(handle as u64)) {
+        window.show_on_screen_keyboard();
     }
 }

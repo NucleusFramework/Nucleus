@@ -126,6 +126,14 @@
                     ]
                 },
                 {
+                    "name": "onImeDeleteSurrounding",
+                    "parameterTypes": [
+                        "long",
+                        "int",
+                        "int"
+                    ]
+                },
+                {
                     "name": "onQueryEndSession",
                     "parameterTypes": [
                         "int"
@@ -233,6 +241,14 @@
                     "parameterTypes": [
                         "long",
                         "java.lang.String"
+                    ]
+                },
+                {
+                    "name": "onImeDeleteSurrounding",
+                    "parameterTypes": [
+                        "long",
+                        "int",
+                        "int"
                     ]
                 },
                 {
