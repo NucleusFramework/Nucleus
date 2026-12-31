@@ -413,6 +413,7 @@ public object TaoHeadfulTestSuiteMain {
             SatelliteWorkspaceHeadfulCases.all() +
             SatelliteWorkspaceStressHeadfulCases.all() +
             SatelliteWorkspaceMonkeyHeadfulCases.all() +
+            DragGhostOwnerHeadfulCases.all() +
             DockLayoutHeadfulCases.all() +
             DockLayoutMonkeyHeadfulCases.all() +
             TabWorkspaceHeadfulCases.all() +

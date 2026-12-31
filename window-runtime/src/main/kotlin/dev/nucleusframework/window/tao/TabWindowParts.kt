@@ -99,6 +99,7 @@ public fun ApplicationScope.TabDragGhostWindow(
         scaleFactor = ghost.scaleFactor,
         title = ghost.tab.title,
         compositionLocalContext = compositionLocalContext,
+        macOwner = ghost.tab.group?.window,
         layoutDirection = ghost.layoutDirection,
     ) {
         content(ghost)
