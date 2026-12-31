@@ -147,7 +147,8 @@ abstract class AbstractCheckNoJavaDesktopTask : AbstractNucleusTask() {
     internal companion object {
         const val TOP_TYPES = 40
 
-        // java.desktop's packages (java.awt.datatransfer is java.datatransfer, which stays).
+        // java.desktop's packages (java.awt.datatransfer is java.datatransfer, which stays), and those
+        // of the modules that go with it (NO_JAVA_DESKTOP_REMOVED_MODULES).
         val PREFIXES =
             listOf(
                 "java/awt/", "javax/swing/", "javax/imageio/", "javax/print/", "javax/sound/",
@@ -156,6 +157,8 @@ abstract class AbstractCheckNoJavaDesktopTask : AbstractNucleusTask() {
                 "com/sun/imageio/", "com/sun/media/sound/", "com/sun/accessibility/",
                 // macOS: LWCToolkit and its peers, Aqua, the Apple extensions.
                 "sun/lwawt/", "apple/laf/", "com/apple/laf/", "com/apple/eawt/", "com/apple/eio/",
+                // jdk.accessibility (Windows: the Java Access Bridge) and jdk.unsupported.desktop.
+                "com/sun/java/accessibility/", "jdk/swing/interop/",
             )
 
         fun isJavaDesktop(type: String): Boolean =
@@ -163,7 +166,7 @@ abstract class AbstractCheckNoJavaDesktopTask : AbstractNucleusTask() {
     }
 }
 
-/** Whether [className] (dotted or internal form) belongs to `java.desktop`. */
+/** Whether [className] (dotted or internal form) belongs to `java.desktop` or a module removed with it. */
 internal fun isJavaDesktopClassName(className: String): Boolean =
     AbstractCheckNoJavaDesktopTask.isJavaDesktop(className.replace('.', '/'))
 

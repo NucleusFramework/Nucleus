@@ -2447,7 +2447,12 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
         description = "Build native image and package with DLLs"
         dependsOn(copyBinary, copyAppResources, copyNucleusNatives)
         val headless = graalvm.headless.get()
-        if (!headless) {
+        if (app.optNoJavaDesktop) {
+            // noJavaDesktop (prototype): nothing loads AWT (nor the jvm / java shims it needs). The
+            // output directory is shared and never cleaned: drop what a build without it left there.
+            val dir = outputDir.get().asFile
+            doLast { (WINDOWS_AWT_COMPANION_LIBS + "lib/fontconfig.bfc").forEach { file -> File(dir, file).delete() } }
+        } else if (!headless) {
             dependsOn(copyAwtDlls, copyJvmDll, copyFontConfig)
         }
         if (shipsSkikoBesideExecutable(currentOS, headless)) dependsOn(copySkikoLib)
@@ -2496,22 +2501,7 @@ private fun JvmApplicationContext.registerCopyGraalvmAwtDlls(
         dependsOn(nativeImageCompile)
         preferNativeImageJdkShims(nativeCompileDir, "java.dll")
         from(graalvmHome.map { "$it/bin" }) {
-            include(
-                "awt.dll",
-                "java.dll",
-                "javajpeg.dll",
-                "jsound.dll",
-                "fontmanager.dll",
-                "freetype.dll",
-                "lcms.dll",
-                "mlib_image.dll",
-                "javaaccessbridge.dll",
-                // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the
-                // executable's directory, not bin/: without this copy, AWT dies at startup
-                // under Java Access Bridge (screen readers, `jabswitch -enable`) unless some
-                // JDK on PATH happens to provide it — never the case in an MSIX install.
-                "jawt.dll",
-            )
+            include(WINDOWS_AWT_COMPANION_LIBS.filter { lib -> lib != "jvm.dll" })
         }
         into(outputDir)
     }
@@ -3169,9 +3159,34 @@ private val LINUX_AWT_COMPANION_LIBS =
         "libjvm.so",
     )
 
-/** Services `java.desktop` provides (`java --describe-module java.desktop`), plus Java2D's engine. */
+/** The AWT DLLs (and the java.dll / jvm.dll shims they link) shipped beside a Windows executable. */
+private val WINDOWS_AWT_COMPANION_LIBS =
+    listOf(
+        "awt.dll",
+        "java.dll",
+        "javajpeg.dll",
+        "jsound.dll",
+        "fontmanager.dll",
+        "freetype.dll",
+        "lcms.dll",
+        "mlib_image.dll",
+        "javaaccessbridge.dll",
+        // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the
+        // executable's directory, not bin/: without this copy, AWT dies at startup
+        // under Java Access Bridge (screen readers, `jabswitch -enable`) unless some
+        // JDK on PATH happens to provide it — never the case in an MSIX install.
+        "jawt.dll",
+        "jvm.dll",
+    )
+
+/**
+ * Services `java.desktop` provides (`java --describe-module java.desktop`), plus Java2D's engine and
+ * the ones `jdk.accessibility` and `jdk.unsupported.desktop` provide to it.
+ */
 private val NO_JAVA_DESKTOP_SERVICES =
     listOf(
+        "javax.accessibility.AccessibilityProvider",
+        "sun.swing.InteropProvider",
         "sun.datatransfer.DesktopDatatransferService",
         "sun.java2d.pipe.RenderingEngine",
         "java.net.ContentHandlerFactory",

@@ -5,6 +5,12 @@
 package dev.nucleusframework.window.tao.clipboard
 
 import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
@@ -14,7 +20,8 @@ import javax.imageio.ImageIO
 // ── CF_DIB / CF_DIBV5 ───────────────────────────────────────────────────────
 // A packed DIB is a BMP file without its 14-byte BITMAPFILEHEADER, so reading
 // one is prepending that header and handing it to ImageIO's BMP reader (which
-// knows every header version, bit depth, bitfields and top-down rows).
+// knows every header version, bit depth, bitfields and top-down rows). Without
+// java.desktop (noJavaDesktop), Skia's BMP and PNG codecs do the same work.
 
 private const val BITMAPFILEHEADER_SIZE = 14
 private const val BITMAPINFOHEADER_SIZE = 40
@@ -29,7 +36,21 @@ private const val LCS_GM_IMAGES = 4
 internal fun decodeDib(dib: ByteArray): BufferedImage? =
     if (NoJavaDesktopHooks.isAbsent) null else decodeDibWithImageIo(dib)
 
-private fun decodeDibWithImageIo(dib: ByteArray): BufferedImage? {
+private fun decodeDibWithImageIo(dib: ByteArray): BufferedImage? =
+    bmpFile(dib)?.let { file -> runCatching { ImageIO.read(ByteArrayInputStream(file)) }.getOrNull() }
+
+/** PNG bytes of a packed DIB, by Skia alone; null when malformed. */
+internal fun dibToPng(dib: ByteArray): ByteArray? =
+    bmpFile(dib)?.let { file ->
+        runCatching {
+            Image.makeFromEncoded(file).use { image ->
+                image.encodeToData(EncodedImageFormat.PNG)?.use { it.bytes }
+            }
+        }.getOrNull()
+    }
+
+/** The BMP file of a packed DIB; null when its header is malformed. */
+private fun bmpFile(dib: ByteArray): ByteArray? {
     if (dib.size < BITMAPINFOHEADER_SIZE) return null
     val header = ByteBuffer.wrap(dib).order(ByteOrder.LITTLE_ENDIAN)
     val headerSize = header.getInt(0)
@@ -72,7 +93,7 @@ private fun decodeDibWithImageIo(dib: ByteArray): BufferedImage? {
         .putInt(0)
         .putInt(BITMAPFILEHEADER_SIZE + pixelOffset)
     dib.copyInto(file, BITMAPFILEHEADER_SIZE)
-    return runCatching { ImageIO.read(ByteArrayInputStream(file)) }.getOrNull()
+    return file
 }
 
 /**
@@ -80,10 +101,33 @@ private fun decodeDibWithImageIo(dib: ByteArray): BufferedImage? {
  * premultiplied) alpha in BI_BITFIELDS masks — what Office, Paint and browsers
  * read with transparency. Windows synthesizes CF_DIB / CF_BITMAP from it.
  */
-internal fun encodeDibV5(image: BufferedImage): ByteArray {
-    val width = image.width
-    val height = image.height
-    val pixels = image.getRGB(0, 0, width, height, null, 0, width)
+internal fun encodeDibV5(image: BufferedImage): ByteArray =
+    encodeDibV5(image.width, image.height, image.getRGB(0, 0, image.width, image.height, null, 0, image.width))
+
+/** [encodeDibV5] of PNG bytes, decoded by Skia alone; null when malformed. */
+internal fun pngToDibV5(png: ByteArray): ByteArray? =
+    runCatching {
+        Image.makeFromEncoded(png).use { image ->
+            Bitmap().use { bitmap ->
+                val info = ImageInfo(image.width, image.height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
+                check(bitmap.allocPixels(info) && image.readPixels(bitmap))
+                val pixels = IntArray(image.width * image.height)
+                ByteBuffer
+                    .wrap(checkNotNull(bitmap.readPixels()))
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .asIntBuffer()
+                    .get(pixels)
+                encodeDibV5(image.width, image.height, pixels)
+            }
+        }
+    }.getOrNull()
+
+/** [pixels]: straight-alpha ARGB ints, top row first. */
+private fun encodeDibV5(
+    width: Int,
+    height: Int,
+    pixels: IntArray,
+): ByteArray {
     val buffer = ByteBuffer.allocate(BITMAPV5HEADER_SIZE + width * height * 4).order(ByteOrder.LITTLE_ENDIAN)
     buffer
         .putInt(BITMAPV5HEADER_SIZE)

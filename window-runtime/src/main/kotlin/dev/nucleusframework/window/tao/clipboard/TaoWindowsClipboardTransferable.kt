@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao.clipboard
 
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
@@ -63,10 +64,10 @@ internal class TaoWindowsClipboardTransferable(
     // the class on every read, text included, and fail without java.desktop (noJavaDesktop).
     private val image: Any? by lazy<Any?> { readImage() }
     private val png: ByteArray? by lazy {
-        if (imageFormat == ids.png || imageFormat == ids.pngMime) {
-            read(imageFormat)
-        } else {
-            (image as BufferedImage?)?.let(::encodePng)
+        when {
+            imageFormat == ids.png || imageFormat == ids.pngMime -> read(imageFormat)
+            NoJavaDesktopHooks.isAbsent -> read(imageFormat)?.let(::dibToPng)
+            else -> (image as BufferedImage?)?.let(::encodePng)
         }
     }
     private val files: List<File> by lazy {

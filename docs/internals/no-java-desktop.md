@@ -1,12 +1,12 @@
 # A Tao app without `java.desktop` (prototype)
 
-**Status: prototype, measured on Linux x64, checked on macOS arm64.** `nucleusOptimization { noJavaDesktop = true }` builds the
+**Status: prototype, measured on Linux x64, checked on macOS arm64 and Windows x64.** `nucleusOptimization { noJavaDesktop = true }` builds the
 jlink runtime of a Tao app without `java.desktop`, `jdk.accessibility` and
 `jdk.unsupported.desktop`. The Material 3 hello world (`examples/cmp-demo`) and the Lab
 (`examples/lab/app`, Jewel) run from such an image on Wayland and on X11. It is opt-in, the
 `nucleusOptimization = true` master does not turn it on, and nothing here is a clean design yet:
-it proves the idea and measures it. macOS was built and run ([macOS](#macos-arm64)), Windows was
-neither (see [What still needs AWT](#what-still-needs-awt-on-windows-and-macos)).
+it proves the idea and measures it. macOS ([macOS](#macos-arm64)) and
+Windows ([Windows](#windows-x64)) were built and run.
 
 Why: once the AWT toolkit is never started ([awt-toolkit-free.md](awt-toolkit-free.md)), the module
 still costs ~23 MB of runtime image (~5.6 MB of the `.deb`), and the Lab still loads ~330 of its
@@ -69,7 +69,8 @@ ran).
 - Clipboard: `ClipboardPayload.from` skips `DataFlavor.imageFlavor` (null without AWT, see the
   pitfalls) and keeps the PNG stream, its AWT image work moved to `AwtClipboardImages`; the Linux /
   macOS / Windows transferables only offer
-  `imageFlavor` when it exists. Images travel as `image/png` bytes.
+  `imageFlavor` when it exists. Images travel as `image/png` bytes. On Windows, Skia converts them
+  to and from the DIB formats (`pngToDibV5`, `dibToPng`), which many apps read or write alone.
 - The AWT splash screen is only closed when the module exists.
 
 ### The Lab
@@ -269,11 +270,6 @@ took its executable from 156.1 to 153.3 MB and its `.deb` from 47.1 to 46.6 MB.
 
 ## What still needs AWT on Windows and macOS
 
-Windows was not built nor run. What the scan and the code show:
-
-- The **Windows clipboard** decodes DIB to `BufferedImage` through ImageIO
-  (`TaoWindowsClipboardImages`, `decodeImage`): without `java.desktop` an image offered only as a
-  DIB cannot be read. macOS has AppKit re-encode TIFF as PNG (`nativeReadTiffAsPng`).
 - `DeepLinkHandler.register` (deprecated) and `installAwtAppleEventHandler` need `java.awt.Desktop`;
   `nucleusApplication { onDeepLink { } }` does not: tao's `application:openURLs:` feeds it.
 - `NucleusUiThread` uses `EventQueue` (AWT EDT detection).
@@ -285,8 +281,30 @@ Windows was not built nor run. What the scan and the code show:
   [awt-toolkit-free.md](awt-toolkit-free.md)), JNA's `WindowUtils`, Skiko's `SkiaLayer` /
   `Setup.init`; none is reached by a Tao app on Linux.
 - Line heights: Jewel computed them with AWT under the default HiDPI transform; the Skia formula
-  reproduces AWT's `FontMetrics.getHeight()` for an identity transform. On a scaled
-  Windows / macOS display AWT may round differently: compare before trusting it.
+  reproduces AWT's `FontMetrics.getHeight()` for an identity transform. Compared on Windows with
+  scales from 1.25 to 3, for sizes from 6 to 40 px by half pixels: always equal for Inter; for
+  JetBrains Mono, 1 px less than AWT at one to four half sizes per scale (13.5, 23.5, 27.5, 33.5 px),
+  where its descent falls on AWT's rounding limit.
+
+## Windows (x64)
+
+Windows 11, cmp-demo and the Lab, release (ProGuard) JVM builds and native images. Every Lab probe was
+opened in a process of its own: no `java.desktop` class on the JVM, no AWT DLL in the native image.
+Clipboard (text, HTML, PNG, DIB, files), typing, IME field, wheel, cursors, drags inside the window
+(text, URL, file), popups, context menus, dialogs and FileKit's native pickers work. The NSIS
+installer of cmp-demo goes from 37.4 to 31.8 MB (JVM) and from 22.6 to 19.7 MB (native image). Found
+there:
+
+- **`jdk.accessibility` goes with `java.desktop`.** The L3 metadata registers
+  `com.sun.java.accessibility.internal.AccessBridge` for JNI, and its methods take `Component`,
+  `JTable`...: the native image kept `WToolkit`. The packages of `jdk.accessibility` and
+  `jdk.unsupported.desktop` now count as `java.desktop`, and the services both provide are excluded.
+- The AWT DLLs were still copied beside the executable, and `GraalVmInitializer` loaded
+  `fontmanager.dll`, which brings `awt.dll`, `java.dll` and `jvm.dll` in.
+- "Copy image" published `PNG` only, and an image offered only as a DIB was announced as `image/png`
+  and then failed to read.
+
+Not checked: a drop from another app, a real scaled display, MSIX.
 
 ## macOS (arm64)
 

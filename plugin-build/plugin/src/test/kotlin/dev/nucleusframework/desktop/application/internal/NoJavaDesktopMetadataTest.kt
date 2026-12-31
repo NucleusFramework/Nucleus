@@ -20,6 +20,12 @@ class NoJavaDesktopMetadataTest {
     }
 
     @Test
+    fun `the packages of the modules removed with java desktop are recognized`() {
+        listOf("com.sun.java.accessibility.internal.AccessBridge", "jdk.swing.interop.SwingInterOpUtils")
+            .forEach { assertTrue(it, isJavaDesktopClassName(it)) }
+    }
+
+    @Test
     fun `platform metadata registers no java desktop type without java desktop`() {
         listOf("macos", "windows", "linux").forEach { platform ->
             val dir = tmp.newFolder(platform)
