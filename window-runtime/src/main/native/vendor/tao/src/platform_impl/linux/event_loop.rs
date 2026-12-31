@@ -9,7 +9,7 @@ use std::{
   process,
   rc::Rc,
   sync::atomic::{AtomicBool, Ordering},
-  time::{Duration, Instant},
+  time::Instant,
 };
 
 use cairo::Region;
@@ -27,7 +27,7 @@ use gtk::{
 #[cfg(feature = "x11")]
 use crate::platform_impl::platform::device;
 use crate::platform_impl::platform::ime::{
-  surrounding_delete_keys, Commit, ImeState, KeyPress, SurroundingPlaceholder, TapToShow,
+  surrounding_delete_lengths, Commit, ImeState, KeyPress, SurroundingText,
 };
 use crate::{
   dpi::{LogicalPosition, LogicalSize, PhysicalPosition},
@@ -36,7 +36,7 @@ use crate::{
     ElementState, Event, MouseButton, MouseScrollDelta, StartCause, TouchPhase, WindowEvent,
   },
   event_loop::{ControlFlow, EventLoopClosed, EventLoopWindowTarget as RootELW},
-  keyboard::{KeyCode, ModifiersState},
+  keyboard::ModifiersState,
   monitor::MonitorHandle as RootMonitorHandle,
   platform_impl::platform::{pointer_device_id, DEVICE_ID},
   window::{
@@ -76,139 +76,66 @@ fn embed_owns_keyboard(window: &gtk::Window) -> bool {
   unsafe { glib::prelude::ObjectExt::data::<()>(&focus, "nucleus_tao_input_box").is_none() }
 }
 
-/// Nucleus patch: answers the input method's `retrieve-surrounding` with
-/// [`SurroundingPlaceholder`], on Wayland only. Its deletions come back as
-/// `delete-surrounding`, which the window turns into keys.
-fn connect_placeholder_surrounding(ime: &gtk::IMMulticontext) {
-  let placeholder = RefCell::new(SurroundingPlaceholder::default());
-  ime.connect_retrieve_surrounding(move |ime| {
-    ime.set_surrounding(placeholder.borrow_mut().next(), 1);
-    true
-  });
-}
-
-/// Nucleus patch: brings up the on-screen keyboard on a tap at the caret, on
-/// Wayland (see [`TapToShow`]).
-struct OnScreenKeyboard {
-  taps: RefCell<TapToShow>,
+/// Nucleus patch (nucleusframework#1133): what a window's input context needs on
+/// Wayland beyond the plain GTK contract.
+struct WaylandTextInput {
+  /// The host's text around the cursor. Answered even when empty: with no answer
+  /// GTK's Wayland module keeps a NULL text, and crashes in
+  /// `g_utf8_pointer_to_offset` when the compositor sends
+  /// `delete_surrounding_text`.
+  surrounding: Rc<RefCell<SurroundingText>>,
   ime: gtk::IMMulticontext,
-  ime_allowed: Rc<Cell<bool>>,
-  /// GTK's input module sends `enable` while the input is enabled only when an
-  /// input context takes the input from another. This one takes it, and the
-  /// window's context takes it back at once.
+  /// See [`Self::show_on_screen_keyboard`].
   relay: gtk::IMMulticontext,
 }
 
-impl OnScreenKeyboard {
-  fn new(ime: gtk::IMMulticontext, ime_allowed: Rc<Cell<bool>>) -> Self {
+impl WaylandTextInput {
+  fn new(ime: &gtk::IMMulticontext) -> Self {
+    let surrounding = Rc::new(RefCell::new(SurroundingText::default()));
     let relay = gtk::IMMulticontext::new();
-    connect_placeholder_surrounding(&relay);
+    for context in [ime, &relay] {
+      let surrounding = surrounding.clone();
+      context.connect_retrieve_surrounding(move |context| {
+        let surrounding = surrounding.borrow();
+        context.set_surrounding(surrounding.text(), surrounding.cursor());
+        true
+      });
+    }
     Self {
-      taps: RefCell::default(),
-      ime,
-      ime_allowed,
+      surrounding,
+      ime: ime.clone(),
       relay,
     }
   }
 
-  /// Shows the keyboard if `tapped` and a text field of the active window owns
-  /// the input.
-  fn show_if(&self, window: &gtk::Window, tapped: impl FnOnce(&mut TapToShow) -> bool) {
-    if self.ime_allowed.get() && window.is_active() && tapped(&mut self.taps.borrow_mut()) {
+  /// Whether GTK resolved its own text-input-v3 module, not the one
+  /// `GTK_IM_MODULE` names (ibus, fcitx), for which the calls below would drop
+  /// a composition and gain nothing.
+  fn is_text_input_module(&self) -> bool {
+    self.ime.context_id().as_deref() == Some("wayland")
+  }
+
+  /// GTK's module sends the text only along with another change. Its `reset`
+  /// asks for the text again and commits it; it leaves the composition alone,
+  /// and does nothing while the context is not focused.
+  fn set_surrounding(&self, text: SurroundingText) {
+    let changed = *self.surrounding.borrow() != text;
+    self.surrounding.replace(text);
+    if changed && self.is_text_input_module() {
+      self.ime.reset();
+    }
+  }
+
+  /// Compositors raise the on-screen keyboard on an `enable` sent while the
+  /// input is already enabled, the only way in version 1 of the protocol, the
+  /// one GTK 3 speaks. GTK sends it when a context takes the input from
+  /// another: the relay takes it, and the window's context takes it back.
+  fn show_on_screen_keyboard(&self) {
+    if self.is_text_input_module() {
       self.relay.focus_in();
       self.ime.focus_in();
     }
   }
-
-  fn on_touch(&self, window: &gtk::Window, event: &gdk::Event) {
-    let sequence = event.event_sequence().map(|s| s.as_ptr() as usize);
-    let dragged = |x0: f64, y0: f64, x1: f64, y1: f64| {
-      window.drag_check_threshold(x0 as i32, y0 as i32, x1 as i32, y1 as i32)
-    };
-    match (event.event_type(), sequence, event.coords()) {
-      (gdk::EventType::TouchBegin, Some(sequence), Some((x, y))) => {
-        self.taps.borrow_mut().touch_begin(sequence, x, y);
-      }
-      (gdk::EventType::TouchUpdate, Some(sequence), Some((x, y))) => {
-        self.taps.borrow_mut().touch_update(sequence, x, y, dragged);
-      }
-      (gdk::EventType::TouchEnd, Some(sequence), Some((x, y))) => {
-        let tap = self
-          .taps
-          .borrow_mut()
-          .touch_end(sequence, x, y, Instant::now(), dragged);
-        if let Some(tap) = tap {
-          let window = window.downgrade();
-          glib::timeout_add_local_once(TAP_SHOWS_KEYBOARD_AFTER, move || {
-            let Some(window) = window.upgrade() else {
-              return;
-            };
-            if let Some(keyboard) = on_screen_keyboard(&window) {
-              keyboard.show_if(&window, |taps| taps.take_tap_numbered(tap, Instant::now()));
-            }
-          });
-        }
-      }
-      (gdk::EventType::TouchCancel, Some(sequence), _) => {
-        self.taps.borrow_mut().touch_cancel(sequence);
-      }
-      _ => {}
-    }
-  }
-}
-
-thread_local! {
-  /// The on-screen keyboards of this thread's windows, by window id.
-  static ON_SCREEN_KEYBOARDS: RefCell<std::collections::HashMap<u32, Rc<OnScreenKeyboard>>> =
-    RefCell::default();
-}
-
-fn on_screen_keyboard(window: &gtk::Window) -> Option<Rc<OnScreenKeyboard>> {
-  let id = window.downcast_ref::<gtk::ApplicationWindow>()?.id();
-  ON_SCREEN_KEYBOARDS.with(|keyboards| keyboards.borrow().get(&id).cloned())
-}
-
-/// Nucleus patch: watches a new window's touches for its on-screen keyboard.
-/// Connected while the window is built, so before the touch bridge's handler,
-/// which stops touches; this one lets them through.
-pub(crate) fn connect_on_screen_keyboard_taps(window: &gtk::Window) {
-  window.connect_event(|window, event| {
-    if let Some(keyboard) = on_screen_keyboard(window) {
-      keyboard.on_touch(window, event);
-    }
-    glib::Propagation::Proceed
-  });
-}
-
-/// How long a tap's keyboard waits for the host to move the caret, when the
-/// caret stays where it was.
-const TAP_SHOWS_KEYBOARD_AFTER: Duration = Duration::from_millis(300);
-
-/// A key event Tao did not receive from GDK, for `delete-surrounding`.
-fn synthetic_key(
-  window: &gtk::Window,
-  keyval: gdk::keys::Key,
-  kind: gdk::EventType,
-) -> Option<EventKey> {
-  use glib::translate::{ToGlibPtr, ToGlibPtrMut};
-  let gdk_window = window.window()?;
-  let keycode = gdk::Keymap::for_display(&window.display())?
-    .entries_for_keyval(*keyval)
-    .first()?
-    .keycode();
-  let mut event = gdk::Event::new(kind);
-  // SAFETY: `event` was created as a key event, so it is a `GdkEventKey`.
-  // The event owns one reference to its window and drops it when freed.
-  unsafe {
-    let key = ToGlibPtrMut::<*mut gdk::ffi::GdkEvent>::to_glib_none_mut(&mut event).0
-      as *mut gdk::ffi::GdkEventKey;
-    (*key).window = gdk_window.to_glib_full();
-    (*key).send_event = 1;
-    (*key).time = gdk::ffi::GDK_CURRENT_TIME as u32;
-    (*key).keyval = *keyval;
-    (*key).hardware_keycode = keycode as u16;
-  }
-  event.downcast::<EventKey>().ok()
 }
 
 #[derive(Clone)]
@@ -478,7 +405,7 @@ impl<T: 'static> EventLoop<T> {
           (
             gtk::IMMulticontext,
             Rc<Cell<bool>>,
-            Option<Rc<OnScreenKeyboard>>,
+            Option<Rc<WaylandTextInput>>,
           ),
         >,
       >,
@@ -704,14 +631,8 @@ impl<T: 'static> EventLoop<T> {
                 }
               })
               .unwrap_or((0, 0));
-            if let Some((ime, _, keyboard)) = ime_contexts.borrow().get(&id.0) {
+            if let Some((ime, ..)) = ime_contexts.borrow().get(&id.0) {
               ime.set_cursor_location(&gdk::Rectangle::new(x + dx, y + dy, w, h));
-              if let Some(keyboard) = keyboard {
-                keyboard.taps.borrow_mut().caret_moved(y + dy, h);
-                keyboard.show_if(window.upcast_ref(), |taps| {
-                  taps.take_tap_at_caret(Instant::now())
-                });
-              }
             }
           }
           // Nucleus patch (nucleusframework#842): a text field took or gave
@@ -728,6 +649,19 @@ impl<T: 'static> EventLoop<T> {
                 } else if window.is_active() {
                   ime.focus_in();
                 }
+              }
+            }
+          }
+          // Nucleus patch (nucleusframework#1133), Wayland only.
+          WindowRequest::SetImeSurroundingText(text) => {
+            if let Some((_, _, Some(input))) = ime_contexts.borrow().get(&id.0) {
+              input.set_surrounding(text);
+            }
+          }
+          WindowRequest::ShowOnScreenKeyboard => {
+            if let Some((_, ime_allowed, Some(input))) = ime_contexts.borrow().get(&id.0) {
+              if ime_allowed.get() && window.is_active() {
+                input.show_on_screen_keyboard();
               }
             }
           }
@@ -1210,7 +1144,7 @@ impl<T: 'static> EventLoop<T> {
 
             let tx_clone = event_tx.clone();
             let modifier_state = Rc::new(RefCell::new(ImeState::new()));
-            let keyboard_handler = Rc::new(move |event_key, element_state, is_repeat, code| {
+            let keyboard_handler = Rc::new(move |event_key: EventKey, element_state, is_repeat| {
               // Nucleus patch: emit the FULL modifier state, not just the
               // pressed key's own bit — upstream sent `{SHIFT}` when Shift
               // was pressed while Ctrl was held, dropping Ctrl from the
@@ -1251,7 +1185,7 @@ impl<T: 'static> EventLoop<T> {
 
               // Nucleus patch: report auto-repeat (`ImeState::press_is_repeat`);
               // upstream always passed `false`.
-              let event = keyboard::make_key_event(&event_key, is_repeat, code, element_state);
+              let event = keyboard::make_key_event(&event_key, is_repeat, None, element_state);
 
               if let Some(event) = event {
                 if let Err(e) = tx_clone.send(Event::WindowEvent {
@@ -1357,35 +1291,24 @@ impl<T: 'static> EventLoop<T> {
               });
             }
 
-            // Nucleus patch: the text around the cursor, and deletions in it,
-            // for GTK's Wayland input module (see `SurroundingPlaceholder`).
-            // A deletion reaches the host as BackSpace / Delete key presses.
-            let on_wayland = window.display().type_().name() == "GdkWaylandDisplay";
-            if on_wayland {
-              connect_placeholder_surrounding(&ime);
-              let handler = keyboard_handler.clone();
-              let window = window.clone().upcast::<gtk::Window>();
+            // Nucleus patch (nucleusframework#1133): the text around the cursor
+            // and the deletions in it. Only the host can edit its text field.
+            let wayland_input = (window.display().type_().name() == "GdkWaylandDisplay")
+              .then(|| Rc::new(WaylandTextInput::new(&ime)));
+            if wayland_input.is_some() {
+              let tx_clone = event_tx.clone();
               ime.connect_delete_surrounding(move |_, offset, n_chars| {
-                let Some((before, after)) = surrounding_delete_keys(offset, n_chars) else {
+                let Some((before, after)) = surrounding_delete_lengths(offset, n_chars) else {
                   return false;
                 };
-                // The physical key is set, not looked up: the keymap may put
-                // BackSpace on another key, which the host would then press.
-                let keys = [
-                  (gdk::keys::constants::BackSpace, KeyCode::Backspace, before),
-                  (gdk::keys::constants::Delete, KeyCode::Delete, after),
-                ];
-                for (keyval, physical_key, count) in keys {
-                  for _ in 0..count {
-                    for (kind, state) in [
-                      (gdk::EventType::KeyPress, ElementState::Pressed),
-                      (gdk::EventType::KeyRelease, ElementState::Released),
-                    ] {
-                      if let Some(key) = synthetic_key(&window, keyval.clone(), kind) {
-                        handler(key, state, false, Some(physical_key));
-                      }
-                    }
-                  }
+                if let Err(e) = tx_clone.send(Event::WindowEvent {
+                  window_id: RootWindowId(id),
+                  event: WindowEvent::ImeDeleteSurrounding { before, after },
+                }) {
+                  log::warn!(
+                    "Failed to send IME delete surrounding event to event channel: {}",
+                    e
+                  );
                 }
                 true
               });
@@ -1429,21 +1352,11 @@ impl<T: 'static> EventLoop<T> {
               let ime_contexts = ime_contexts.clone();
               window.connect_destroy(move |_| {
                 ime_contexts.borrow_mut().remove(&id.0);
-                ON_SCREEN_KEYBOARDS.with(|keyboards| keyboards.borrow_mut().remove(&id.0));
-              });
-            }
-            // Nucleus patch: taps bring up the on-screen keyboard, see
-            // `connect_on_screen_keyboard_taps`.
-            let keyboard =
-              on_wayland.then(|| Rc::new(OnScreenKeyboard::new(ime.clone(), ime_allowed.clone())));
-            if let Some(keyboard) = &keyboard {
-              ON_SCREEN_KEYBOARDS.with(|keyboards| {
-                keyboards.borrow_mut().insert(id.0, keyboard.clone());
               });
             }
             ime_contexts
               .borrow_mut()
-              .insert(id.0, (ime.clone(), ime_allowed, keyboard));
+              .insert(id.0, (ime.clone(), ime_allowed, wayland_input));
 
             let handler = keyboard_handler.clone();
             let ime_ = ime.clone();
@@ -1477,7 +1390,7 @@ impl<T: 'static> EventLoop<T> {
                 KeyPress::Withheld => return glib::Propagation::Stop,
                 KeyPress::Delivered { typed } => typed,
               };
-              handler(event_key.to_owned(), ElementState::Pressed, is_repeat, None);
+              handler(event_key.to_owned(), ElementState::Pressed, is_repeat);
               if !typed.is_empty() {
                 if let Err(e) = typed_tx.send(Event::WindowEvent {
                   window_id: RootWindowId(id),
@@ -1513,7 +1426,7 @@ impl<T: 'static> EventLoop<T> {
               {
                 return glib::Propagation::Stop;
               }
-              handler(event_key.to_owned(), ElementState::Released, false, None);
+              handler(event_key.to_owned(), ElementState::Released, false);
               glib::Propagation::Stop
             });
 

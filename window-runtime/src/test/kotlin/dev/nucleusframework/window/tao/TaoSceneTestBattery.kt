@@ -22,6 +22,8 @@ import dev.nucleusframework.window.tao.popup.StandaloneFramePumpTest
 import dev.nucleusframework.window.tao.popup.StandalonePopupRenderReentryTest
 import dev.nucleusframework.window.tao.scene.LcdTextTest
 import dev.nucleusframework.window.tao.scene.PartialRedrawTest
+import dev.nucleusframework.window.tao.scene.TaoImeSurroundingTextTest
+import dev.nucleusframework.window.tao.scene.TaoOnScreenKeyboardTest
 import dev.nucleusframework.window.tao.scene.TaoOutOfFrameExecutorTest
 import dev.nucleusframework.window.tao.scene.TaoSceneAnimationTest
 import dev.nucleusframework.window.tao.scene.TaoSceneContentSwapTest
@@ -356,6 +358,54 @@ public object TaoSceneTestBattery {
         }
         run("TaoSceneKeyboardTest: a held key's repeats reach the key handlers as repeats") {
             TaoSceneKeyboardTest().`a held key's repeats reach the key handlers as repeats`()
+        }
+        run("TaoOnScreenKeyboardTest: a session that follows a tap shows the keyboard") {
+            TaoOnScreenKeyboardTest().`a session that follows a tap shows the keyboard`()
+        }
+        run("TaoOnScreenKeyboardTest: a session no tap started leaves the keyboard down") {
+            TaoOnScreenKeyboardTest().`a session no tap started leaves the keyboard down`()
+        }
+        run("TaoOnScreenKeyboardTest: a session long after the last tap leaves the keyboard down") {
+            TaoOnScreenKeyboardTest().`a session long after the last tap leaves the keyboard down`()
+        }
+        run("TaoOnScreenKeyboardTest: one tap shows the keyboard for one session only") {
+            TaoOnScreenKeyboardTest().`one tap shows the keyboard for one session only`()
+        }
+        run("TaoOnScreenKeyboardTest: a request during a session shows the keyboard at once, every time") {
+            TaoOnScreenKeyboardTest().`a request during a session shows the keyboard at once, every time`()
+        }
+        run("TaoOnScreenKeyboardTest: a request just before the session waits for it") {
+            TaoOnScreenKeyboardTest().`a request just before the session waits for it`()
+        }
+        run("TaoImeSurroundingTextTest: the text is reported with the caret") {
+            TaoImeSurroundingTextTest().`the text is reported with the caret`()
+        }
+        run("TaoImeSurroundingTextTest: the composition is left out") {
+            TaoImeSurroundingTextTest().`the composition is left out`()
+        }
+        run("TaoImeSurroundingTextTest: the caret of a selection is its end, whichever way it was made") {
+            TaoImeSurroundingTextTest().`the caret of a selection is its end, whichever way it was made`()
+        }
+        run("TaoImeSurroundingTextTest: a password is only counted") {
+            TaoImeSurroundingTextTest().`a password is only counted`()
+        }
+        run("TaoImeSurroundingTextTest: a long text is cut around the caret, never inside a character") {
+            TaoImeSurroundingTextTest().`a long text is cut around the caret, never inside a character`()
+        }
+        run("TaoImeSurroundingTextTest: deleting before the caret takes whole characters") {
+            TaoImeSurroundingTextTest().`deleting before the caret takes whole characters`()
+        }
+        run("TaoImeSurroundingTextTest: deleting on both sides") {
+            TaoImeSurroundingTextTest().`deleting on both sides`()
+        }
+        run("TaoImeSurroundingTextTest: deleting more than there is stops at the ends") {
+            TaoImeSurroundingTextTest().`deleting more than there is stops at the ends`()
+        }
+        run("TaoImeSurroundingTextTest: deleting with a selection deletes the selection") {
+            TaoImeSurroundingTextTest().`deleting with a selection deletes the selection`()
+        }
+        run("TaoImeSurroundingTextTest: deleting while composing removes text before the composition") {
+            TaoImeSurroundingTextTest().`deleting while composing removes text before the composition`()
         }
         run("TaoSceneImeTest: IME preedit is shown in the field while composing") {
             TaoSceneImeTest().`IME preedit is shown in the field while composing`()

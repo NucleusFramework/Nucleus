@@ -16,7 +16,6 @@
 //! read back — GTK pushes everything.
 
 use std::collections::{HashMap, HashSet};
-use std::time::{Duration, Instant};
 
 use crate::keyboard::ModifiersState;
 
@@ -237,40 +236,48 @@ impl ImeState {
   }
 }
 
-/// The text a window reports as the text around its cursor.
-///
-/// Tao has no text of its own to report — the text field lives in the host —
-/// and with nothing reported GTK's Wayland input module keeps a NULL surrounding
-/// text: it never tells the compositor any, and it crashes in
-/// `g_utf8_pointer_to_offset` when the compositor sends
-/// `delete_surrounding_text` anyway (GNOME does, still holding the surrounding
-/// text of the client focused before). GNOME's on-screen keyboard deletes
-/// through `delete_surrounding_text` too, and only when the text before the
-/// cursor is not empty, so the placeholder is one character before the cursor.
-/// It alternates between two so that every request reports a change: a held
-/// Backspace deletes again only on a change.
-#[derive(Debug, Default)]
-pub(crate) struct SurroundingPlaceholder {
-  flipped: bool,
+/// The host's text around the cursor, for the input method (nucleusframework#1133).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct SurroundingText {
+  text: String,
+  /// Byte offset of the cursor in `text`, always on a character boundary.
+  cursor: usize,
 }
 
-impl SurroundingPlaceholder {
-  /// The next text to report, with the cursor after its one character.
-  pub(crate) fn next(&mut self) -> &'static str {
-    self.flipped = !self.flipped;
-    if self.flipped {
-      "a"
-    } else {
-      "b"
+impl SurroundingText {
+  /// `cursor` counts UTF-16 units, as the host does. Out of range, or inside a
+  /// surrogate pair, it moves back to the nearest character boundary. NUL would
+  /// end the string for GTK while the cursor still points past it.
+  pub(crate) fn from_utf16(text: &[u16], cursor: usize) -> Self {
+    let mut cursor = cursor.min(text.len());
+    let splits_pair = cursor > 0
+      && cursor < text.len()
+      && (0xD800..0xDC00).contains(&text[cursor - 1])
+      && (0xDC00..0xE000).contains(&text[cursor]);
+    if splits_pair {
+      cursor -= 1;
     }
+    let decode = |units: &[u16]| String::from_utf16_lossy(units).replace('\0', "\u{FFFD}");
+    let (before, after) = (decode(&text[..cursor]), decode(&text[cursor..]));
+    Self {
+      cursor: before.len(),
+      text: before + &after,
+    }
+  }
+
+  pub(crate) fn text(&self) -> &str {
+    &self.text
+  }
+
+  pub(crate) fn cursor(&self) -> i32 {
+    self.cursor as i32
   }
 }
 
-/// The BackSpace and Delete presses that stand for an input method's
+/// The characters to delete before and after the cursor for an input method's
 /// `delete-surrounding` (`offset` and `n_chars` in characters, relative to the
-/// cursor), since only the host knows the text. `None` for a range that does not
-/// touch the cursor, which keys cannot express.
-pub(crate) fn surrounding_delete_keys(offset: i32, n_chars: i32) -> Option<(u32, u32)> {
+/// cursor). `None` for a range that does not touch the cursor.
+pub(crate) fn surrounding_delete_lengths(offset: i32, n_chars: i32) -> Option<(u32, u32)> {
   if n_chars <= 0 || offset > 0 || offset.checked_add(n_chars)? < 0 {
     return None;
   }
@@ -278,345 +285,54 @@ pub(crate) fn surrounding_delete_keys(offset: i32, n_chars: i32) -> Option<(u32,
   Some((before, n_chars as u32 - before))
 }
 
-/// Nucleus patch: which taps bring up the on-screen keyboard on Wayland.
-///
-/// GNOME and other Wayland compositors raise their on-screen keyboard when
-/// text-input `enable` arrives while the input is already enabled. GTK's input
-/// module sends that `enable` from a gesture on the client widget, on a single
-/// tap that didn't drag. That gesture never sees a touch on a Nucleus window:
-/// the touch bridge handles touches in the window's `event` signal, and GTK
-/// drops a handled touch on a client-side-decorated window before any gesture
-/// runs. So the window tracks taps itself, and counts one that lands on the
-/// caret's line once the host has moved the caret there, as on a text field.
-#[derive(Default)]
-pub(crate) struct TapToShow {
-  /// The fingers on the screen, by GDK sequence.
-  fingers: HashSet<usize>,
-  touch: Option<Touch>,
-  tap: Option<Tap>,
-  /// Numbers the taps, so a check scheduled for one tap leaves a later one alone.
-  taps_so_far: u64,
-  caret: Option<Caret>,
-}
-
-/// The finger that may make a tap: the first one down with no other on the screen.
-struct Touch {
-  sequence: usize,
-  x: f64,
-  y: f64,
-  still_a_tap: bool,
-}
-
-struct Tap {
-  number: u64,
-  y: f64,
-  at: Instant,
-}
-
-/// The caret's top and height, in the toplevel window's coordinates.
-#[derive(Clone, Copy)]
-struct Caret {
-  y: f64,
-  height: f64,
-}
-
-/// How long a tap waits for the host to move the caret to it.
-const TAP_WAITS_FOR_CARET: Duration = Duration::from_secs(1);
-
-impl TapToShow {
-  /// A finger touched down. While another finger is on the screen, the touch is
-  /// a gesture, not a tap.
-  pub(crate) fn touch_begin(&mut self, sequence: usize, x: f64, y: f64) {
-    self.tap = None;
-    if let Some(touch) = &mut self.touch {
-      touch.still_a_tap = false;
-    } else if self.fingers.is_empty() {
-      self.touch = Some(Touch {
-        sequence,
-        x,
-        y,
-        still_a_tap: true,
-      });
-    }
-    self.fingers.insert(sequence);
-  }
-
-  /// A finger moved to (`x`, `y`). `dragged` tells whether that is past the drag
-  /// threshold from where it touched down; once it is, the touch stays a drag.
-  pub(crate) fn touch_update(
-    &mut self,
-    sequence: usize,
-    x: f64,
-    y: f64,
-    dragged: impl FnOnce(f64, f64, f64, f64) -> bool,
-  ) {
-    if let Some(touch) = &mut self.touch {
-      if touch.sequence == sequence && touch.still_a_tap && dragged(touch.x, touch.y, x, y) {
-        touch.still_a_tap = false;
-      }
-    }
-  }
-
-  /// A finger lifted at (`x`, `y`), with `dragged` as for [`Self::touch_update`].
-  /// Returns the tap's number if this was a tap.
-  pub(crate) fn touch_end(
-    &mut self,
-    sequence: usize,
-    x: f64,
-    y: f64,
-    at: Instant,
-    dragged: impl FnOnce(f64, f64, f64, f64) -> bool,
-  ) -> Option<u64> {
-    self.fingers.remove(&sequence);
-    if self.touch.as_ref().map(|touch| touch.sequence) != Some(sequence) {
-      return None;
-    }
-    let touch = self.touch.take()?;
-    if !touch.still_a_tap || dragged(touch.x, touch.y, x, y) {
-      return None;
-    }
-    self.taps_so_far += 1;
-    self.tap = Some(Tap {
-      number: self.taps_so_far,
-      y,
-      at,
-    });
-    Some(self.taps_so_far)
-  }
-
-  pub(crate) fn touch_cancel(&mut self, sequence: usize) {
-    self.fingers.remove(&sequence);
-    if self.touch.as_ref().map(|touch| touch.sequence) == Some(sequence) {
-      self.touch = None;
-    }
-    self.tap = None;
-  }
-
-  /// The host moved the caret. Kept whether or not a field owns the input, as
-  /// the host reports the caret again only when it moves.
-  pub(crate) fn caret_moved(&mut self, y: i32, height: i32) {
-    self.caret = Some(Caret {
-      y: f64::from(y),
-      height: f64::from(height.max(1)),
-    });
-  }
-
-  /// Whether the last tap landed on the caret's line, give or take a line for
-  /// the finger. The tap counts once.
-  pub(crate) fn take_tap_at_caret(&mut self, now: Instant) -> bool {
-    self.take_tap(None, now)
-  }
-
-  /// As [`Self::take_tap_at_caret`], for the tap numbered `number` only.
-  pub(crate) fn take_tap_numbered(&mut self, number: u64, now: Instant) -> bool {
-    self.take_tap(Some(number), now)
-  }
-
-  fn take_tap(&mut self, number: Option<u64>, now: Instant) -> bool {
-    let (Some(tap), Some(caret)) = (&self.tap, self.caret) else {
-      return false;
-    };
-    if number.is_some_and(|number| number != tap.number) {
-      return false;
-    }
-    if now.saturating_duration_since(tap.at) > TAP_WAITS_FOR_CARET {
-      self.tap = None;
-      return false;
-    }
-    if tap.y < caret.y - caret.height || tap.y > caret.y + 2.0 * caret.height {
-      return false;
-    }
-    self.tap = None;
-    true
-  }
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;
 
-  fn never_dragged(_: f64, _: f64, _: f64, _: f64) -> bool {
-    false
-  }
-
-  fn past_threshold(x0: f64, y0: f64, x1: f64, y1: f64) -> bool {
-    (x1 - x0).abs() > 8.0 || (y1 - y0).abs() > 8.0
-  }
-
-  fn tap(taps: &mut TapToShow, sequence: usize, y: f64, at: Instant) -> bool {
-    taps.touch_begin(sequence, 100.0, y);
-    let number = taps.touch_end(sequence, 100.0, y, at, never_dragged);
-    number.is_some()
+  fn surrounding(text: &str, cursor: usize) -> SurroundingText {
+    SurroundingText::from_utf16(&text.encode_utf16().collect::<Vec<_>>(), cursor)
   }
 
   #[test]
-  fn tap_on_the_caret_line_shows_once() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    assert!(tap(&mut taps, 1, 140.0, now));
-    taps.caret_moved(133, 18);
-    assert!(taps.take_tap_at_caret(now));
-    assert!(!taps.take_tap_at_caret(now));
+  fn surrounding_cursor_is_converted_to_bytes() {
+    let ascii = surrounding("hello", 2);
+    assert_eq!((ascii.text(), ascii.cursor()), ("hello", 2));
+    // é is 2 bytes and 1 unit, 😀 is 4 bytes and 2 units.
+    let mixed = surrounding("é😀b", 3);
+    assert_eq!((mixed.text(), mixed.cursor()), ("é😀b", 6));
+    let hebrew = surrounding("שלום", 4);
+    assert_eq!((hebrew.text(), hebrew.cursor()), ("שלום", 8));
   }
 
   #[test]
-  fn tap_waits_for_the_caret_to_come() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.caret_moved(20, 18);
-    assert!(tap(&mut taps, 1, 140.0, now));
-    assert!(!taps.take_tap_at_caret(now));
-    taps.caret_moved(133, 18);
-    assert!(taps.take_tap_at_caret(now + Duration::from_millis(200)));
+  fn surrounding_cursor_stays_on_a_character() {
+    assert_eq!(surrounding("a😀", 2).cursor(), 1);
+    assert_eq!(surrounding("ab", 9).cursor(), 2);
+    assert_eq!(surrounding("", 0), SurroundingText::default());
   }
 
   #[test]
-  fn caret_reported_before_the_tap_counts() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.caret_moved(133, 18);
-    assert!(tap(&mut taps, 1, 150.0, now));
-    assert!(taps.take_tap_at_caret(now + Duration::from_millis(300)));
+  fn surrounding_text_has_no_nul_and_no_lone_surrogate() {
+    let nul = surrounding("a\0b", 2);
+    assert_eq!((nul.text(), nul.cursor()), ("a\u{FFFD}b", 4));
+    let lone = SurroundingText::from_utf16(&[0xDC00, 0x61], 1);
+    assert_eq!((lone.text(), lone.cursor()), ("\u{FFFD}a", 3));
   }
 
   #[test]
-  fn check_for_an_earlier_tap_leaves_the_next_one_alone() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.caret_moved(133, 18);
-    taps.touch_begin(1, 100.0, 140.0);
-    let first = taps.touch_end(1, 100.0, 140.0, now, never_dragged).unwrap();
-    taps.touch_begin(2, 100.0, 140.0);
-    let second = taps.touch_end(2, 100.0, 140.0, now, never_dragged).unwrap();
-    assert!(!taps.take_tap_numbered(first, now));
-    assert!(taps.take_tap_numbered(second, now));
-  }
-
-  #[test]
-  fn tap_away_from_the_caret_does_not_show() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.caret_moved(133, 18);
-    assert!(tap(&mut taps, 1, 400.0, now));
-    assert!(!taps.take_tap_at_caret(now));
-    assert!(tap(&mut taps, 2, 100.0, now));
-    assert!(!taps.take_tap_at_caret(now));
-  }
-
-  #[test]
-  fn stale_tap_does_not_show() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    assert!(tap(&mut taps, 1, 140.0, now));
-    taps.caret_moved(133, 18);
-    assert!(!taps.take_tap_at_caret(now + Duration::from_secs(2)));
-    assert!(!taps.take_tap_at_caret(now));
-  }
-
-  #[test]
-  fn drag_is_not_a_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, 140.0);
-    assert_eq!(taps.touch_end(1, 100.0, 300.0, now, past_threshold), None);
-  }
-
-  #[test]
-  fn drag_that_comes_back_is_not_a_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, 140.0);
-    taps.touch_update(1, 100.0, 300.0, past_threshold);
-    taps.touch_update(1, 100.0, 140.0, past_threshold);
-    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, past_threshold), None);
-  }
-
-  #[test]
-  fn small_movement_is_still_a_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, 140.0);
-    taps.touch_update(1, 103.0, 142.0, past_threshold);
-    assert_ne!(taps.touch_end(1, 103.0, 142.0, now, past_threshold), None);
-  }
-
-  #[test]
-  fn two_fingers_are_not_a_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, 140.0);
-    taps.touch_begin(2, 200.0, 140.0);
-    assert_eq!(taps.touch_end(2, 200.0, 140.0, now, never_dragged), None);
-    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, never_dragged), None);
-  }
-
-  #[test]
-  fn touch_while_another_finger_stays_down_is_not_a_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, 140.0);
-    taps.touch_begin(2, 200.0, 140.0);
-    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, never_dragged), None);
-    assert!(!tap(&mut taps, 3, 140.0, now));
-    assert_eq!(taps.touch_end(2, 200.0, 140.0, now, never_dragged), None);
-    assert!(tap(&mut taps, 4, 140.0, now));
-  }
-
-  #[test]
-  fn cancelled_touch_is_not_a_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    taps.touch_begin(1, 100.0, 140.0);
-    taps.touch_cancel(1);
-    assert_eq!(taps.touch_end(1, 100.0, 140.0, now, never_dragged), None);
-    assert!(tap(&mut taps, 2, 140.0, now));
-    taps.touch_cancel(3);
-    taps.caret_moved(133, 18);
-    assert!(!taps.take_tap_at_caret(now));
-  }
-
-  #[test]
-  fn new_touch_drops_the_pending_tap() {
-    let now = Instant::now();
-    let mut taps = TapToShow::default();
-    assert!(tap(&mut taps, 1, 140.0, now));
-    taps.touch_begin(2, 100.0, 140.0);
-    taps.caret_moved(133, 18);
-    assert!(!taps.take_tap_at_caret(now));
-  }
-
-  #[test]
-  fn placeholder_changes_on_every_request() {
-    let mut p = SurroundingPlaceholder::default();
-    let first = p.next();
-    let second = p.next();
-    assert_eq!(first.chars().count(), 1);
-    assert_ne!(first, second);
-    assert_eq!(p.next(), first);
-  }
-
-  #[test]
-  fn delete_before_the_cursor_is_backspace() {
-    assert_eq!(surrounding_delete_keys(-1, 1), Some((1, 0)));
-    assert_eq!(surrounding_delete_keys(-4, 4), Some((4, 0)));
-  }
-
-  #[test]
-  fn delete_after_the_cursor_is_delete() {
-    assert_eq!(surrounding_delete_keys(0, 2), Some((0, 2)));
-  }
-
-  #[test]
-  fn delete_around_the_cursor_is_both() {
-    assert_eq!(surrounding_delete_keys(-1, 3), Some((1, 2)));
+  fn delete_lengths_around_the_cursor() {
+    assert_eq!(surrounding_delete_lengths(-1, 1), Some((1, 0)));
+    assert_eq!(surrounding_delete_lengths(-4, 4), Some((4, 0)));
+    assert_eq!(surrounding_delete_lengths(0, 2), Some((0, 2)));
+    assert_eq!(surrounding_delete_lengths(-1, 3), Some((1, 2)));
   }
 
   #[test]
   fn delete_away_from_the_cursor_is_refused() {
-    assert_eq!(surrounding_delete_keys(1, 1), None);
-    assert_eq!(surrounding_delete_keys(-3, 1), None);
-    assert_eq!(surrounding_delete_keys(-1, 0), None);
-    assert_eq!(surrounding_delete_keys(i32::MIN, 1), None);
+    assert_eq!(surrounding_delete_lengths(1, 1), None);
+    assert_eq!(surrounding_delete_lengths(-3, 1), None);
+    assert_eq!(surrounding_delete_lengths(-1, 0), None);
+    assert_eq!(surrounding_delete_lengths(i32::MIN, 1), None);
   }
 
   /// Keycodes are opaque here; these just have to be distinct.
