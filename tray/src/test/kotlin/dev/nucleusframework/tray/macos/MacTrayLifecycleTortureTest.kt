@@ -43,7 +43,7 @@ class MacTrayLifecycleTortureTest {
         menu: dev.nucleusframework.tray.menu.TrayMenuBuilder.() -> Unit,
     ) {
         created += id
-        MacTrayInitializer.initialize(id, MacProbe.pngPath, id, onLeftClick, menu)
+        MacTrayInitializer.initialize(id, MacProbe.iconPath, id, onLeftClick, menu)
     }
 
     @Test
@@ -129,7 +129,7 @@ class MacTrayLifecycleTortureTest {
                             created += id
                             MacTrayInitializer.update(
                                 id,
-                                MacProbe.pngPath,
+                                MacProbe.iconPath,
                                 "w$w",
                                 if (random.nextBoolean()) ({ callbacks.incrementAndGet() }) else null,
                                 {
@@ -186,7 +186,7 @@ class MacTrayLifecycleTortureTest {
         }
         // The main thread still answers, and the last state of every tray is applied.
         ids.forEach { id ->
-            MacTrayInitializer.update(id, MacProbe.pngPath, "final", null, { Item("final $id") {} })
+            MacTrayInitializer.update(id, MacProbe.iconPath, "final", null, { Item("final $id") {} })
             created += id
         }
         ids.forEach { id ->
@@ -265,7 +265,7 @@ class MacTrayLifecycleTortureTest {
                     System.getProperty("java.class.path"),
                     "dev.nucleusframework.tray.macos.MacTrayExitProbeMainKt",
                     mode,
-                    MacProbe.pngPath,
+                    MacProbe.iconPath,
                 ).redirectErrorStream(true).start()
             val ended = process.waitFor(20, TimeUnit.SECONDS)
             val output = process.inputStream.bufferedReader().readText()
@@ -291,7 +291,7 @@ class MacTrayLifecycleTortureTest {
             fail("never laid out: ${snapshot("pos-stable")}", e)
         }
         repeat(20) { n ->
-            MacTrayInitializer.update("pos-stable", MacProbe.pngPath, "t$n", null, { repeat(n) { Item("i$it") {} } })
+            MacTrayInitializer.update("pos-stable", MacProbe.iconPath, "t$n", null, { repeat(n) { Item("i$it") {} } })
             assertTrue(
                 MacTrayInitializer.statusItemPositionFor("pos-stable", xy) ||
                     run {

@@ -680,6 +680,20 @@ static void nt_describe_menu(NSMenu *menu, int depth, NSMutableString *out)
     }
 }
 
+/* The representation AppKit draws on a 1x and on a 2x display. */
+static void nt_describe_frames(NSString *name, NSImage *image, NSMutableString *out)
+{
+    if (!image) return;
+    for (int scale = 1; scale <= 2; scale++) {
+        NSAffineTransform *ctm = [NSAffineTransform transform];
+        [ctm scaleBy:scale];
+        NSImageRep *rep = [image bestRepresentationForRect:(NSRect){NSZeroPoint, image.size}
+                                                   context:nil
+                                                     hints:@{NSImageHintCTM: ctm}];
+        [out appendFormat:@"frame\t%@\t%d\t%ld\t%ld\n", name, scale, (long)rep.pixelsWide, (long)rep.pixelsHigh];
+    }
+}
+
 - (NSString *)describe
 {
     os_unfair_lock_lock(&_lock);
@@ -691,6 +705,9 @@ static void nt_describe_menu(NSMenu *menu, int depth, NSMutableString *out)
     [out appendFormat:@"item\n"];
     [out appendString:queue];
     [out appendFormat:@"image\t%d\t%d\n", (int)button.image.size.width, (int)button.image.size.height];
+    nt_describe_frames(@"shown", button.image, out);
+    nt_describe_frames(@"light", _light, out);
+    nt_describe_frames(@"dark", _dark, out);
     [out appendFormat:@"tooltip\t%@\n", button.toolTip ? nt_escape(button.toolTip) : @"<nil>"];
     [out appendFormat:@"open\t%d\n", _menuVisible ? 1 : 0];
     [out appendFormat:@"tracking\t%@\n", g_trackingTray ? (g_trackingTray == self ? @"self" : @"other") : @"none"];

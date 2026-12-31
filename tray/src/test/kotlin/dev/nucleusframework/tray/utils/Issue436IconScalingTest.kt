@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.Test
@@ -70,6 +71,32 @@ class Issue436IconScalingTest {
         val png = MINIMAL_PNG
         val ico = packPngFramesAsIco(listOf(PngFrame(16, 16, png), PngFrame(32, 32, png), PngFrame(64, 64, png)))
         assertEquals(listOf(16, 32, 64), icoFrames(ico).map { it.size })
+    }
+
+    @Test
+    fun `mac status item ico holds an exact frame for 1x and for retina`() {
+        assertEquals(listOf(18 to 18, 36 to 36), macFrames(sceneWidth = 192, sceneHeight = 192))
+    }
+
+    @Test
+    fun `mac status item ico keeps the aspect ratio of the master`() {
+        assertEquals(listOf(36 to 18, 72 to 36), macFrames(sceneWidth = 384, sceneHeight = 192))
+        assertEquals(listOf(9 to 18, 18 to 36), macFrames(sceneWidth = 96, sceneHeight = 192))
+        // 18.75 points wide: both frames are rounded to the same point width.
+        assertEquals(listOf(19 to 18, 38 to 36), macFrames(sceneWidth = 200, sceneHeight = 192))
+    }
+
+    private fun macFrames(
+        sceneWidth: Int,
+        sceneHeight: Int,
+    ): List<Pair<Int, Int>> {
+        val props = IconRenderProperties.forCurrentOperatingSystem(sceneWidth, sceneHeight)
+        val path = ComposableIconUtils.renderComposableToMacStatusItemFile(props) { SolidRedIcon() }
+        return icoFrames(File(path).readBytes()).map { frame ->
+            assertEquals(frame.size, frame.pngWidth, "ICO directory width does not match the PNG")
+            assertEquals(frame.height, frame.pngHeight, "ICO directory height does not match the PNG")
+            frame.pngWidth to frame.pngHeight
+        }
     }
 
     @Test
@@ -174,6 +201,7 @@ class Issue436IconScalingTest {
 
     private data class IcoFrame(
         val size: Int,
+        val height: Int,
         val pngWidth: Int,
         val pngHeight: Int,
     )
@@ -186,6 +214,8 @@ class Issue436IconScalingTest {
             val entry = 6 + i * 16
             val dirSize = ico[entry].toInt() and 0xFF
             val size = if (dirSize == 0) 256 else dirSize
+            val dirHeight = ico[entry + 1].toInt() and 0xFF
+            val height = if (dirHeight == 0) 256 else dirHeight
             val dataSize =
                 (ico[entry + 8].toInt() and 0xFF) or
                     ((ico[entry + 9].toInt() and 0xFF) shl 8) or
@@ -201,7 +231,7 @@ class Issue436IconScalingTest {
             }
             val png = ico.copyOfRange(offset, offset + dataSize)
             val (pngW, pngH) = pngSize(png)
-            IcoFrame(size = size, pngWidth = pngW, pngHeight = pngH)
+            IcoFrame(size = size, height = height, pngWidth = pngW, pngHeight = pngH)
         }
     }
 }

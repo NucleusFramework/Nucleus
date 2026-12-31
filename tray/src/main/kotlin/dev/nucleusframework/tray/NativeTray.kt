@@ -210,7 +210,7 @@ public class NativeTray {
 
     // Caller holds [lock].
     private fun applyToBackend(
-        pngIconPath: String,
+        iconPath: String,
         windowsIconPath: String,
         change: Change,
     ) {
@@ -221,7 +221,7 @@ public class NativeTray {
                     if (first) {
                         LinuxTrayInitializer.initialize(
                             instanceId,
-                            pngIconPath,
+                            iconPath,
                             tooltip,
                             primaryAction,
                             menuContent,
@@ -230,7 +230,7 @@ public class NativeTray {
                     } else {
                         LinuxTrayInitializer.update(
                             instanceId,
-                            pngIconPath,
+                            iconPath,
                             tooltip,
                             primaryAction,
                             menuContent,
@@ -250,7 +250,7 @@ public class NativeTray {
                     if (first) {
                         MacTrayInitializer.initialize(
                             instanceId,
-                            pngIconPath,
+                            iconPath,
                             tooltip,
                             primaryAction,
                             menuContent,
@@ -259,7 +259,7 @@ public class NativeTray {
                     } else {
                         MacTrayInitializer.update(
                             instanceId,
-                            pngIconPath,
+                            iconPath,
                             tooltip,
                             primaryAction,
                             menuContent,
@@ -296,7 +296,7 @@ public class NativeTray {
         var attempt = 0
         while (attempt < maxAttempts) {
             try {
-                val pngIconPath =
+                val iconPath =
                     if (os == MacOS) {
                         ComposableIconUtils.renderComposableToMacStatusItemFile(iconRenderProperties, iconContent)
                     } else {
@@ -306,13 +306,13 @@ public class NativeTray {
                     if (os == Windows) {
                         ComposableIconUtils.renderComposableToIcoFile(iconRenderProperties, iconContent)
                     } else {
-                        pngIconPath
+                        iconPath
                     }
                 debugln {
                     "[NativeTray] Rendered tray icons (attempt ${attempt + 1}/$maxAttempts): " +
-                        "PNG=$pngIconPath, WIN=$windowsIconPath"
+                        "icon=$iconPath, WIN=$windowsIconPath"
                 }
-                return pngIconPath to windowsIconPath
+                return iconPath to windowsIconPath
             } catch (e: Throwable) {
                 errorln {
                     "[NativeTray] Icon render attempt ${attempt + 1} failed: ${e.message ?: e::class.simpleName}"

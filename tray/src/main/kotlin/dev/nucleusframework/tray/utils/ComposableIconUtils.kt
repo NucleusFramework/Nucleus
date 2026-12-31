@@ -5,20 +5,17 @@ import androidx.compose.ui.ImageComposeScene
 import dev.nucleusframework.tray.InternalNucleusTrayApi
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.MipmapMode
 import java.util.zip.CRC32
+import kotlin.math.roundToInt
 
 /**
  * Utility functions for rendering Composable icons to image files for use in system tray.
  */
-@Suppress("TooManyFunctions")
 @InternalNucleusTrayApi
 public object ComposableIconUtils {
     /**
@@ -101,8 +98,7 @@ public object ComposableIconUtils {
      * Renders a Composable to the ICO file the macOS status item loads.
      *
      * Encodes two frames, 18 px for 1x displays and 36 px for Retina, so AppKit shows an exact
-     * match instead of resizing one large master. The 36 px frame is scaled from the master once;
-     * the 18 px frame is its 2x2 box average. A non-square master keeps its aspect ratio.
+     * match instead of resizing one large master. A non-square master keeps its aspect ratio.
      *
      * @param iconRenderProperties Properties for rendering the icon
      * @param content The Composable content to render
@@ -112,11 +108,21 @@ public object ComposableIconUtils {
     public fun renderComposableToMacStatusItemFile(
         iconRenderProperties: IconRenderProperties,
         content: @Composable () -> Unit,
-    ): String =
-        IconFileCache.store(
-            withRenderedIcon(iconRenderProperties, content) { master -> master.encodeMacStatusItemIco() },
-            "ico",
-        )
+    ): String {
+        val ico =
+            withRenderedIcon(iconRenderProperties, content) { master ->
+                val pointWidth =
+                    (MAC_STATUS_ITEM_HEIGHT * master.width / master.height.toFloat()).roundToInt().coerceAtLeast(1)
+                packPngFramesAsIco(
+                    MAC_STATUS_ITEM_SCALES.map { scale ->
+                        val width = pointWidth * scale
+                        val height = MAC_STATUS_ITEM_HEIGHT * scale
+                        PngFrame(width, height, master.encodeScaledPng(width, height))
+                    },
+                )
+            }
+        return IconFileCache.store(ico, "ico")
+    }
 
     /**
      * Calculates a hash value for the rendered composable content.
@@ -230,77 +236,6 @@ public object ComposableIconUtils {
             bitmap?.close()
         }
     }
-
-    private fun Image.encodeMacStatusItemIco(): ByteArray {
-        val retinaHeight = MAC_STATUS_ITEM_HEIGHT * 2
-        val retinaWidth = (retinaHeight * width / height).coerceAtLeast(2).let { it + it % 2 }
-        val retina = readStraightRgba(retinaWidth, retinaHeight)
-        val standard = retina.boxHalved(retinaWidth, retinaHeight)
-        return packPngFramesAsIco(
-            listOf(
-                PngFrame(
-                    retinaWidth / 2,
-                    MAC_STATUS_ITEM_HEIGHT,
-                    encodeStraightRgbaPng(standard, retinaWidth / 2, MAC_STATUS_ITEM_HEIGHT),
-                ),
-                PngFrame(retinaWidth, retinaHeight, encodeStraightRgbaPng(retina, retinaWidth, retinaHeight)),
-            ),
-        )
-    }
-
-    /** Reads the image scaled to [width]×[height] as straight (non-premultiplied) RGBA bytes. */
-    @Suppress("MagicNumber")
-    private fun Image.readStraightRgba(
-        width: Int,
-        height: Int,
-    ): ByteArray {
-        var bitmap: Bitmap? = null
-        try {
-            bitmap = Bitmap().apply { allocN32Pixels(width, height) }
-            if (this.width == width && this.height == height) {
-                readPixels(bitmap)
-            } else {
-                scalePixels(
-                    bitmap.peekPixels()!!,
-                    FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR),
-                    true,
-                )
-            }
-            return bitmap.readPixels(
-                ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL),
-                width * 4,
-                0,
-                0,
-            ) ?: throw IllegalStateException("Failed to read icon pixels")
-        } finally {
-            bitmap?.close()
-        }
-    }
-
-    @Suppress("MagicNumber")
-    private fun encodeStraightRgbaPng(
-        rgba: ByteArray,
-        width: Int,
-        height: Int,
-    ): ByteArray {
-        var bitmap: Bitmap? = null
-        var image: Image? = null
-        try {
-            bitmap = Bitmap()
-            check(
-                bitmap.installPixels(
-                    ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL),
-                    rgba,
-                    width * 4,
-                ),
-            ) { "Failed to install icon pixels" }
-            image = Image.makeFromBitmap(bitmap)
-            return image.encodeToPngBytes()
-        } finally {
-            image?.close()
-            bitmap?.close()
-        }
-    }
 }
 
 /** Standard Windows small-icon sizes covering 100%–400% DPI. */
@@ -308,6 +243,9 @@ internal val WINDOWS_ICO_FRAME_SIZES = intArrayOf(16, 20, 24, 32, 40, 48, 64)
 
 /** Height in pixels of the macOS status item icon at 1x, as set by `nt_icon_height` in the native tray. */
 private const val MAC_STATUS_ITEM_HEIGHT = 18
+
+/** Display scales a macOS status item icon gets a frame for. */
+private val MAC_STATUS_ITEM_SCALES = listOf(1, 2)
 
 /**
  * ICO frame sizes to emit for a master of [masterWidth]×[masterHeight].
@@ -365,36 +303,4 @@ private fun writeIntLe(
     dest[index + 1] = ((value shr 8) and 0xFF).toByte()
     dest[index + 2] = ((value shr 16) and 0xFF).toByte()
     dest[index + 3] = ((value shr 24) and 0xFF).toByte()
-}
-
-/**
- * Halves straight-alpha RGBA pixels with a 2x2 box filter weighted by alpha, so the colour of
- * transparent pixels never bleeds into the result.
- */
-@Suppress("MagicNumber")
-private fun ByteArray.boxHalved(
-    width: Int,
-    height: Int,
-): ByteArray {
-    val halfWidth = width / 2
-    val halfPixels = halfWidth * (height / 2)
-    val halved = ByteArray(halfPixels * 4)
-    for (pixel in 0 until halfPixels) {
-        var alphaSum = 0
-        val weighted = IntArray(3)
-        for (offset in 0 until 4) {
-            val x = pixel % halfWidth * 2 + offset % 2
-            val y = pixel / halfWidth * 2 + offset / 2
-            val at = (y * width + x) * 4
-            val alpha = this[at + 3].toInt() and 0xFF
-            alphaSum += alpha
-            for (channel in 0 until 3) weighted[channel] += (this[at + channel].toInt() and 0xFF) * alpha
-        }
-        if (alphaSum == 0) continue
-        for (channel in 0 until 3) {
-            halved[pixel * 4 + channel] = ((2 * weighted[channel] + alphaSum) / (2 * alphaSum)).toByte()
-        }
-        halved[pixel * 4 + 3] = ((alphaSum + 2) / 4).toByte()
-    }
-    return halved
 }
