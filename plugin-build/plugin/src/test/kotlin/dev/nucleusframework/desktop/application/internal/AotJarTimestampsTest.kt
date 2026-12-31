@@ -1,6 +1,7 @@
 package dev.nucleusframework.desktop.application.internal
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,9 +45,10 @@ class AotJarTimestampsTest {
     @Test
     fun `the MSI hook pins the JARs of the given directory`() {
         val hook = AotJarTimestamps.msiProjectHook("""lib\app""")
-        val jars = """'[APPLICATIONFOLDER]lib\\app\\*.jar'"""
-        assertTrue("Set-ItemProperty $jars IsReadOnly 0; " in hook)
-        assertTrue("Set-ItemProperty $jars LastWriteTimeUtc '1980-01-01T00:00:02'" in hook)
+        assertTrue("""(New-Object IO.DirectoryInfo 'lib\\app').GetFiles('*.jar') | ForEach-Object {""" in hook)
+        assertTrue("\$_.IsReadOnly = 0; \$_.LastWriteTimeUtc = '1980-01-01T00:00:02'}" in hook)
+        // The install path is the user's: an apostrophe or brackets in it would break the command.
+        assertFalse("[APPLICATIONFOLDER]" in hook)
         assertTrue("""<Custom Action="${AotJarTimestamps.MSI_ACTION}" After="InstallFiles">""" in hook)
     }
 }

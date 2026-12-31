@@ -93,18 +93,21 @@ internal object AotJarTimestamps {
      * the installer's rights, and its failure only costs the app its cache, so it is ignored.
      *
      * electron-builder's MSI installs read-only files, whose date PowerShell cannot change, so the JARs
-     * lose that attribute first. The command has no brackets or braces: Windows Installer would expand
-     * them as properties.
+     * lose that attribute first. The command finds them from its working directory (`Directory`) through
+     * .NET: the install path may hold an apostrophe, which would end a PowerShell string, or brackets,
+     * which PowerShell's own cmdlets take for wildcards. It has no brackets itself: Windows Installer
+     * would expand them as properties.
      */
     fun msiProjectHook(jarDir: String): String {
         val time = INSTANT.toString().removeSuffix("Z")
-        val jars = "'[APPLICATIONFOLDER]${jarDir.replace("\\", "\\\\")}\\\\*.jar'"
+        val dir = jarDir.replace("\\", "\\\\")
+        val pin = "ForEach-Object {\$_.IsReadOnly = 0; \$_.LastWriteTimeUtc = '$time'}"
         return """
             |const fs = require("fs");
             |exports.default = (project) => {
             |  const action = `
             |    <CustomAction Id="$MSI_ACTION" Directory="APPLICATIONFOLDER" Execute="deferred" Impersonate="no" Return="ignore"
-            |      ExeCommand="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -Command &quot;Set-ItemProperty $jars IsReadOnly 0; Set-ItemProperty $jars LastWriteTimeUtc '$time'&quot;"/>
+            |      ExeCommand="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -Command &quot;(New-Object IO.DirectoryInfo '$dir').GetFiles('*.jar') | $pin&quot;"/>
             |    <InstallExecuteSequence>
             |      <Custom Action="$MSI_ACTION" After="InstallFiles">NOT REMOVE</Custom>
             |    </InstallExecuteSequence>
