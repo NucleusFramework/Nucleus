@@ -9,9 +9,10 @@ import java.io.File
  */
 internal object LaunchAgentPlistGenerator {
 
-    fun generate(agent: LaunchAgentDefinition, destDir: File, packageName: String) {
+    /** Writes `<label>.plist` into [destDir]; [executableName] is the program of an agent that declares none. */
+    fun generate(agent: LaunchAgentDefinition, destDir: File, executableName: String) {
         destDir.mkdirs()
-        val resolvedBundleProgram = agent.bundleProgram ?: "Contents/MacOS/$packageName"
+        val resolvedBundleProgram = agent.bundleProgram ?: "Contents/MacOS/$executableName"
         val plist = buildPlistXml(agent, resolvedBundleProgram)
         File(destDir, agent.plistFileName).writeText(plist)
     }
@@ -39,7 +40,7 @@ internal object LaunchAgentPlistGenerator {
             appendLine("  <key>ProgramArguments</key>")
             appendLine("  <array>")
             for (arg in allArgs) {
-                appendLine("    <string>$arg</string>")
+                appendLine("    <string>${escapeXml(arg)}</string>")
             }
             appendLine("  </array>")
         }
@@ -68,9 +69,12 @@ internal object LaunchAgentPlistGenerator {
         appendLine("</plist>")
     }
 
+    private fun escapeXml(value: String): String =
+        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
     private fun StringBuilder.plistKey(key: String, value: String) {
         appendLine("  <key>$key</key>")
-        appendLine("  <string>$value</string>")
+        appendLine("  <string>${escapeXml(value)}</string>")
     }
 
     private fun StringBuilder.plistKey(key: String, value: Int) {
