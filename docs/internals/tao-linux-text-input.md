@@ -33,6 +33,11 @@ keys. It counts code points itself: for a `TextFieldValue` field, Compose's
 `deleteSurroundingTextInCodePoints` counts UTF-16 units and halves an emoji. With
 a selection it deletes the selection alone, which the input method cannot know of.
 
+Known limit: GTK turns the byte lengths of `delete_surrounding_text` into
+characters against the text it holds, without a bounds check and before it calls
+us. A deletion already queued when the host changes the text is measured against
+the new one and can delete the wrong characters. Only GTK can check it.
+
 ## The on-screen keyboard
 
 In version 1, a compositor raises the keyboard on an `enable` sent while the

@@ -395,6 +395,9 @@ public object TaoSceneTestBattery {
         run("TaoImeSurroundingTextTest: deleting before the caret takes whole characters") {
             TaoImeSurroundingTextTest().`deleting before the caret takes whole characters`()
         }
+        run("TaoImeSurroundingTextTest: a caret inside a surrogate pair deletes from the start of the pair") {
+            TaoImeSurroundingTextTest().`a caret inside a surrogate pair deletes from the start of the pair`()
+        }
         run("TaoImeSurroundingTextTest: deleting on both sides") {
             TaoImeSurroundingTextTest().`deleting on both sides`()
         }

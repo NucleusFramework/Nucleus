@@ -135,8 +135,9 @@ class Touch(cm.Pointer):
 def run():
     shell_proc, bus, address = cm.start_shell()
     shell, report = cm.Shell(bus), cm.Report()
-    app = App(address)
+    app = None
     try:
+        app = App(address)
         shell.find_window(TITLE)
         shell.eval("(() => { new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.a11y.applications'})"
                    ".set_boolean('screen-keyboard-enabled', true); return 'ok'; })()")
@@ -276,7 +277,8 @@ def run():
                      f"exit={app.proc.poll()}")
     finally:
         cm.log(f"artifacts in {WORK}")
-        app.proc.terminate()
+        if app:
+            app.proc.terminate()
         os.killpg(shell_proc.pid, signal.SIGTERM)
         try:
             shell_proc.wait(10)

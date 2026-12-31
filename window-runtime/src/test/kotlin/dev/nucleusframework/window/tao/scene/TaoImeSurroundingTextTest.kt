@@ -75,6 +75,14 @@ class TaoImeSurroundingTextTest {
         }
 
     @Test
+    fun `a caret inside a surrogate pair deletes from the start of the pair`() =
+        forEachFieldKind("a😀b") {
+            select(TextRange(2))
+            deleteSurrounding(1, 0)
+            assertEquals("😀b", text())
+        }
+
+    @Test
     fun `deleting on both sides`() =
         forEachFieldKind("abcdef") {
             select(TextRange(3))

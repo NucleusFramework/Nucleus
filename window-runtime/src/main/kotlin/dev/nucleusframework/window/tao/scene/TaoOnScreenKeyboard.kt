@@ -25,7 +25,10 @@ internal class TaoOnScreenKeyboard(
         wantedSince = nanoTime()
     }
 
-    /** Compose or the app asks for the keyboard. Without a session yet, the next one shows it. */
+    /**
+     * Compose or the app asks for the keyboard. Without a session yet, the next
+     * one shows it, if it starts within 500 ms.
+     */
     fun show() {
         if (sessionActive) showNow() else wantedSince = nanoTime()
     }

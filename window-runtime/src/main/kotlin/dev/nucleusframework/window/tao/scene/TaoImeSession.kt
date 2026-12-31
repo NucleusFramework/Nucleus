@@ -146,7 +146,7 @@ internal class TaoImeSession(
             if (composition == null && !value.selection.collapsed) {
                 value.selection.min..value.selection.max
             } else {
-                val caret = (composition ?: value.selection).min
+                val caret = text.characterStart((composition ?: value.selection).min)
                 text.offsetByCodePointsCoerced(caret, -before)..text.offsetByCodePointsCoerced(caret, after)
             }
         isComposing = false
@@ -160,6 +160,12 @@ internal class TaoImeSession(
                 commitText("", 1)
             }
         }
+    }
+
+    /** [index], or the start of the surrogate pair it splits: where the input method was told the caret is. */
+    private fun String.characterStart(index: Int): Int {
+        val splitsPair = index in 1 until length && this[index - 1].isHighSurrogate() && this[index].isLowSurrogate()
+        return if (splitsPair) index - 1 else index
     }
 
     private fun String.offsetByCodePointsCoerced(
