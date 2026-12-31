@@ -92,6 +92,7 @@ internal class ElectronBuilderConfigGenerator(
         dmgBackgroundOverride: File? = null,
         dmgWindowOverride: DmgWindowOverride? = null,
         nsisInclude: File? = null,
+        msiProjectHook: File? = null,
         macBundleName: String? = null,
         appxManifest: AppXManifestFiles? = null,
     ): String {
@@ -169,6 +170,7 @@ internal class ElectronBuilderConfigGenerator(
                     executableName,
                     nsisInclude,
                     appxManifest,
+                    msiProjectHook,
                 )
             OS.Linux ->
                 generateLinuxConfig(
@@ -342,6 +344,7 @@ internal class ElectronBuilderConfigGenerator(
         executableName: String?,
         nsisInclude: File?,
         appxManifest: AppXManifestFiles? = null,
+        msiProjectHook: File? = null,
     ) {
         yaml.appendLine("win:")
         yaml.appendLine("  target:")
@@ -396,6 +399,7 @@ internal class ElectronBuilderConfigGenerator(
                 // the default here; without it the shortcut lands in the start menu root.
                 appendIfNotNull(yaml, "  menuCategory", msi.menuCategory ?: distributions.windows.menuGroup)
                 appendIfNotNull(yaml, "  shortcutName", msi.shortcutName)
+                appendIfNotNull(yaml, "msiProjectCreated", msiProjectHook?.absolutePath)
             }
             TargetFormat.AppX -> generateAppXConfig(yaml, distributions.windows.appx, appxManifest)
             TargetFormat.Portable -> {

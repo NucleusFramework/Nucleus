@@ -12,9 +12,10 @@ import java.time.Instant
  * The JDK's AOT cache records each classpath JAR's size and modification time and refuses the whole
  * cache when either changed (enforced since JDK-8377932: 25.0.4, 26.0.2, 27). electron-builder
  * builds the NSIS payload with `7z -mtm=off`, so every installed file gets the install time as its
- * modification time and the cache never applied to an NSIS install. The JARs are therefore pinned
- * to [INSTANT] before training ([normalize]) and pinned again by the installer ([nsisMacros]) —
- * the approach the Paketo buildpacks take for container images.
+ * modification time and the cache never applied to an NSIS install. An MSI stores DOS local times,
+ * so its files shift by the difference between the build's time zone and the user's. The JARs are
+ * therefore pinned to [INSTANT] before training ([normalize]) and pinned again by the installer
+ * ([nsisMacros], [msiProjectHook]) — the approach the Paketo buildpacks take for container images.
  */
 internal object AotJarTimestamps {
     /** 1980-01-01T00:00:02Z: the ZIP epoch, on an even second so a DOS timestamp can hold it too. */
@@ -43,6 +44,9 @@ internal object AotJarTimestamps {
             .orEmpty()
             .forEach { Files.setLastModifiedTime(it.toPath(), time) }
     }
+
+    /** Id of the MSI custom action that pins the installed JARs. */
+    const val MSI_ACTION = "NucleusPinAotJarTimestamps"
 
     /** [INSTANT] as a Windows FILETIME. */
     fun fileTime(): Long = FILETIME_UNIX_EPOCH + INSTANT.epochSecond * FILETIME_TICKS_PER_SECOND
@@ -79,6 +83,34 @@ internal object AotJarTimestamps {
             |  Pop ${'$'}1
             |  Pop ${'$'}0
             |!macroend
+            |
+        """.trimMargin()
+    }
+
+    /**
+     * An electron-builder `msiProjectCreated` hook adding [MSI_ACTION] to the WiX project: once the
+     * files are in place, it pins the JARs under `<install directory>\<jarDir>`. The action runs with
+     * the installer's rights, and its failure only costs the app its cache, so it is ignored.
+     *
+     * The command has no brackets or braces: Windows Installer would expand them as properties.
+     */
+    fun msiProjectHook(jarDir: String): String {
+        val time = INSTANT.toString().removeSuffix("Z")
+        return """
+            |const fs = require("fs");
+            |exports.default = (project) => {
+            |  const action = `
+            |    <CustomAction Id="$MSI_ACTION" Directory="APPLICATIONFOLDER" Execute="deferred" Impersonate="no" Return="ignore"
+            |      ExeCommand="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -Command &quot;Get-Item '[APPLICATIONFOLDER]${jarDir.replace("\\", "\\\\")}\\*.jar' | Set-ItemProperty -Name LastWriteTimeUtc -Value '$time'&quot;"/>
+            |    <InstallExecuteSequence>
+            |      <Custom Action="$MSI_ACTION" After="InstallFiles">NOT REMOVE</Custom>
+            |    </InstallExecuteSequence>
+            |  `;
+            |  const xml = fs.readFileSync(project, "utf8");
+            |  const end = xml.lastIndexOf("</Product>");
+            |  if (end < 0) throw new Error("No </Product> in " + project);
+            |  fs.writeFileSync(project, xml.slice(0, end) + action + xml.slice(end));
+            |};
             |
         """.trimMargin()
     }
