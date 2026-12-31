@@ -993,6 +993,15 @@ public object TaoApplication {
         ) {
             guarded { lookup(handle)?.dispatchImeCommit(text) }
         }
+
+        @NativeImageAccess(jni = true)
+        override fun onImeDeleteSurrounding(
+            handle: Long,
+            before: Int,
+            after: Int,
+        ) {
+            guarded { lookup(handle)?.dispatchImeDeleteSurrounding(before, after) }
+        }
     }
 }
 

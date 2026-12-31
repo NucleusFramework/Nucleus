@@ -21,6 +21,25 @@ so a resize never takes the #444 in-frame path: a GTK title bar keeps part of th
 and under server-side decorations the content covers the whole toplevel at any size — neither fits
 that path's premise.
 
+## Phones: Phosh (#1111)
+
+Phoc advertises `CLIENT` on `org_kde_kwin_server_decoration` and never answers `none` as KWin does on
+Plasma Mobile (#816), so GTK draws its title bar on a phone too. Phosh speaks through the settings
+instead: while the phone is not docked, its docked manager empties `button-layout` (`appmenu:`) and
+Phoc maximizes every window. `platform/linux/phone_title_bar.rs` follows that: on a Wayland surface
+with `Phosh` in `XDG_CURRENT_DESKTOP`, `gtk_window_set_hide_titlebar_when_maximized` is on while
+`gtk-decoration-layout` holds no window button. Docking restores the buttons and the bar, live.
+
+- GTK only reads the property on its next state change, and docking a maximized window causes none.
+  `gtk_window_set_deletable`, flipped and restored, makes it re-read the property.
+- Not applied to every desktop with an empty `button-layout`: a user who removed the buttons on GNOME
+  still drags and unmaximizes the window with the bar.
+- No parameter on `Window(...)`: hiding the bar of any maximized window would also take the close
+  button away on a desktop, and the app cannot see docking.
+
+`scripts/linux-phone-title-bar-e2e.sh` runs it in a private headless Phoc, docked and undocked, with a
+desktop as control.
+
 ## Title bars inside
 
 `TitleBar`, `DialogTitleBar`, `WindowControls` and `WindowScaffold` treat `hasSystemDecorations` like

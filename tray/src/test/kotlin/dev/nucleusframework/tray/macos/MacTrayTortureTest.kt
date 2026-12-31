@@ -46,7 +46,7 @@ class MacTrayTortureTest {
         if (MacProbe.isMac) MacProbe.awaitStatusItems(0, "status items of the test released")
     }
 
-    private fun icon(): String = MacProbe.pngPath
+    private fun icon(): String = MacProbe.iconPath
 
     private fun init(
         id: String,

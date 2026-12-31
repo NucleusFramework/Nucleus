@@ -25,6 +25,8 @@ import dev.nucleusframework.window.tao.scene.GpuResourceCacheTest
 import dev.nucleusframework.window.tao.scene.LcdTextCaptureTest
 import dev.nucleusframework.window.tao.scene.LcdTextTest
 import dev.nucleusframework.window.tao.scene.PartialRedrawTest
+import dev.nucleusframework.window.tao.scene.TaoImeSurroundingTextTest
+import dev.nucleusframework.window.tao.scene.TaoOnScreenKeyboardTest
 import dev.nucleusframework.window.tao.scene.TaoOutOfFrameExecutorTest
 import dev.nucleusframework.window.tao.scene.TaoSceneAnimationTest
 import dev.nucleusframework.window.tao.scene.TaoSceneContentSwapTest
@@ -97,6 +99,8 @@ class TaoSceneTestBatteryDriftTest {
             WindowWrapContentTest::class.java,
             TaoSceneRenderTest::class.java,
             TaoSceneKeyboardTest::class.java,
+            TaoOnScreenKeyboardTest::class.java,
+            TaoImeSurroundingTextTest::class.java,
             TaoSceneImeTest::class.java,
             TaoScenePointerTest::class.java,
             TaoScenePointerSlopTest::class.java,
@@ -233,6 +237,8 @@ class TaoSceneTestBatteryDriftTest {
                 "seeded model of the Windows session-end state machine (#751); no ComposeScene",
             TaoCursorMappingTest::class.java to
                 "exercises java.awt.Cursor reflection and classpath ProGuard rules (#1020); no ComposeScene",
+            TaoDragCursorTest::class.java to
+                "pure cursor state machine; no ComposeScene",
         )
 
     // An @Ignore'd test is disabled everywhere, so it must not be in the battery either.

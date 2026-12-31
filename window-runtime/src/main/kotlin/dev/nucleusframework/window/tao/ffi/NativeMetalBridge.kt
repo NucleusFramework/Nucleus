@@ -694,6 +694,21 @@ internal object NativeMetalBridge {
     ): Boolean
 
     /**
+     * Headful e2e only (#1129): queues a key press ([down]) or release on
+     * `NSApp` (`postEvent`, delivered after the current callback returns), so
+     * it takes AppKit's whole key path. [keyCode] is a `kVK_*`, [modifiers] the
+     * `NSEventModifierFlags`. The window must be key. `false` when injection is
+     * disabled or the view or its window is gone.
+     */
+    @JvmStatic
+    external fun nativeDiagInjectKey(
+        nsViewPtr: Long,
+        keyCode: Int,
+        modifiers: Long,
+        down: Boolean,
+    ): Boolean
+
+    /**
      * Headful e2e only (#827): queues a synthetic tablet event on `NSApp`
      * (`postEvent`, delivered after the current callback returns), as a
      * tablet driver sends it — a proximity event naming the tool, then mouse

@@ -131,21 +131,56 @@ fn with_window<R, F: FnOnce(&tao::window::Window) -> R>(handle: u64, f: F) -> Op
     map.get(&handle).map(|w| f(w.as_ref()))
 }
 
-/// Translates `(x, y)` reported by a GTK event on the *toplevel* GtkWindow
-/// (whose GdkWindow includes the GTK CSD headerbar on Linux) to physical
-/// pixels of the bin-child content area — the coordinate space the Compose
-/// scene operates in. Same transform `dnd.rs::translate_to_content_phys`
-/// applies for drag-motion coordinates.
+/// Translates `(x, y)` from `event_window`, the GdkWindow GTK delivered the
+/// event on, to the toplevel's own GdkWindow.
+///
+/// Over the content the two are the same. In the CSD shadow ring they are not:
+/// GTK covers the ring with input-only border GdkWindows (one per edge and
+/// corner), and an event there carries coordinates local to that strip, so a
+/// finger on the right ring would otherwise read as one on the left edge. Same
+/// walk as tao's `event_coords_to_toplevel`, which the mouse path uses.
+fn to_toplevel_coords(
+    toplevel: Option<&gdk::Window>,
+    event_window: Option<gdk::Window>,
+    x: f64,
+    y: f64,
+) -> (f64, f64) {
+    let (mut tx, mut ty) = (x, y);
+    let mut current = event_window;
+    while let Some(w) = current {
+        if Some(&w) == toplevel {
+            return (tx, ty);
+        }
+        (tx, ty) = w.coords_to_parent(tx, ty);
+        current = w.effective_parent();
+    }
+    // Not a descendant of the toplevel (or no window at all): nothing to
+    // translate by.
+    (x, y)
+}
+
+/// Translates `(x, y)` reported by a GTK event on `event_window` (the
+/// toplevel, whose GdkWindow includes GTK's CSD margins, or one of its border
+/// strips) to physical pixels of the bin-child content area — the coordinate
+/// space the Compose scene operates in. Same transform
+/// `dnd.rs::translate_to_content_phys` applies for drag-motion coordinates.
 ///
 /// We attach to the toplevel because Tao 0.35's bin_child is a no-window
 /// GtkBox: it has no GdkWindow of its own, so `connect_event` on it never
 /// fires (`bin_child.window()` returns the toplevel's window, not a child).
-fn to_physical_fixed(window: &gtk::Window, x: f64, y: f64) -> (i64, i64) {
-    let scale = window
-        .window()
+fn to_physical_fixed(
+    window: &gtk::Window,
+    event_window: Option<gdk::Window>,
+    x: f64,
+    y: f64,
+) -> (i64, i64) {
+    let toplevel = window.window();
+    let scale = toplevel
+        .as_ref()
         .map(|w| w.scale_factor())
         .unwrap_or(1)
         .max(1) as f64;
+    let (x, y) = to_toplevel_coords(toplevel.as_ref(), event_window, x, y);
     let (lx, ly) = match window.child() {
         Some(child) => window.translate_coordinates(&child, x as i32, y as i32)
             .map(|(cx, cy)| (cx as f64, cy as f64))
@@ -289,7 +324,7 @@ fn handle_touch(
     let seq_ptr = glib::translate::ToGlibPtr::<*mut gdk::ffi::GdkEventSequence>::to_glib_none(&seq).0 as usize;
 
     let (x, y) = ev.position();
-    let (x_fixed, y_fixed) = to_physical_fixed(window, x, y);
+    let (x_fixed, y_fixed) = to_physical_fixed(window, ev.window(), x, y);
 
     let kind = ev.event_type();
     match kind {
@@ -354,7 +389,7 @@ fn handle_touchpad_pinch(
     let scale = ev.scale();
     let angle_delta_rad = ev.angle_delta();
     let (x, y) = ev.position();
-    let (x_fixed, y_fixed) = to_physical_fixed(window, x, y);
+    let (x_fixed, y_fixed) = to_physical_fixed(window, ev.window(), x, y);
 
     let macos_phase: jint = match phase {
         GDK_TOUCHPAD_PHASE_BEGIN  => TRACKPAD_PHASE_BEGAN,
@@ -554,7 +589,9 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxTo
 /// [phase] is a `GdkTouchpadGesturePhase` (`0=BEGIN … 3=CANCEL`), [scale_micro]
 /// GDK's *absolute* scale × 1 000 000 (1 000 000 at BEGIN), [angle_delta_micro]
 /// the per-event angle in micro-radians. Coordinates are widget-local logical
-/// px. Returns JNI `true` when the signal was emitted on a realized window.
+/// px. A non-zero ([strip_x], [strip_y]) puts the event on an input-only child
+/// GdkWindow at that position, as GTK does for its CSD border strips: [x], [y]
+/// are then local to that child. Returns JNI `true` when the signal was emitted on a realized window.
 #[no_mangle]
 pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxInjectGdkTouchpadPinch(
     _env: JNIEnv,
@@ -565,6 +602,8 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     y: jint,
     scale_micro: jint,
     angle_delta_micro: jint,
+    strip_x: jint,
+    strip_y: jint,
 ) -> jni::sys::jboolean {
     use glib::translate::{ToGlibPtr, ToGlibPtrMut};
 
@@ -577,11 +616,26 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     let Some(gdk_window) = gtk_window.window() else {
         return 0;
     };
+    let strip = ((strip_x, strip_y) != (0, 0)).then(|| {
+        gdk::Window::new(
+            Some(&gdk_window),
+            &gdk::WindowAttr {
+                window_type: gdk::WindowType::Child,
+                wclass: gdk::WindowWindowClass::InputOnly,
+                x: Some(strip_x),
+                y: Some(strip_y),
+                width: 10,
+                height: 10,
+                ..Default::default()
+            },
+        )
+    });
+    let event_window = strip.as_ref().unwrap_or(&gdk_window);
     let mut event = gdk::Event::new(EventType::TouchpadPinch);
     unsafe {
         let raw: *mut gdk::ffi::GdkEvent = event.to_glib_none_mut().0;
         let ptr = raw as *mut gdk::ffi::GdkEventTouchpadPinch;
-        (*ptr).window = gdk_window.to_glib_full();
+        (*ptr).window = event_window.to_glib_full();
         (*ptr).send_event = 1;
         (*ptr).phase = phase as i8;
         (*ptr).n_fingers = 2;
@@ -596,5 +650,10 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
         event.set_device(Some(&pointer));
     }
     let _handled: bool = glib::prelude::ObjectExt::emit_by_name(&gtk_window, "event", &[&event]);
+    if let Some(strip) = strip {
+        strip.destroy();
+        // gdk_window_destroy() released the reference `Window::new` gave us.
+        std::mem::forget(strip);
+    }
     1
 }

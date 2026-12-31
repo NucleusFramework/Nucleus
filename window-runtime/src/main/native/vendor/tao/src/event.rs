@@ -417,6 +417,15 @@ pub enum WindowEvent<'a> {
   /// - Not emitted on other platforms.
   ImeCommit(String),
 
+  /// The input method deletes text around the cursor: `before` and `after`
+  /// characters (Unicode scalar values), not counting the composition. Nucleus
+  /// patch for nucleusframework#1133.
+  ///
+  /// ## Platform-specific
+  /// - **Linux (Wayland)**: the GTK input context's `delete-surrounding`.
+  /// - Not emitted on other platforms.
+  ImeDeleteSurrounding { before: u32, after: u32 },
+
   /// The input system committed text in place of a committed-text range.
   /// Nucleus patch for nucleusframework#611/#612 — `insertText:` with a
   /// valid (non-`NSNotFound`) `replacementRange`, outside any composition.
@@ -586,6 +595,10 @@ impl Clone for WindowEvent<'static> {
       ReceivedImeText(c) => ReceivedImeText(c.clone()),
       ImePreedit(text) => ImePreedit(text.clone()),
       ImeCommit(text) => ImeCommit(text.clone()),
+      ImeDeleteSurrounding { before, after } => ImeDeleteSurrounding {
+        before: *before,
+        after: *after,
+      },
       ImeReplaceCommit {
         text,
         start,
@@ -695,6 +708,7 @@ impl<'a> WindowEvent<'a> {
       ReceivedImeText(c) => Some(ReceivedImeText(c)),
       ImePreedit(text) => Some(ImePreedit(text)),
       ImeCommit(text) => Some(ImeCommit(text)),
+      ImeDeleteSurrounding { before, after } => Some(ImeDeleteSurrounding { before, after }),
       ImeReplaceCommit {
         text,
         start,

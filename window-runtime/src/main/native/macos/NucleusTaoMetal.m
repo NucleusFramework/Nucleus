@@ -3198,6 +3198,45 @@ Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectTrack
     return JNI_TRUE;
 }
 
+/* macOS only, headful e2e (#1129): queues a key press or release with
+ * `-[NSApplication postEvent:atStart:]`. It then takes the whole AppKit path of
+ * a real key — `sendEvent:`, the window, key equivalents, the first responder —
+ * which calling `keyDown:` on the view would skip, and Escape's own route
+ * (`cancelOperation:`) lies on it. No WindowServer, so no Accessibility grant;
+ * the window has to be key. `keyCode` is a `kVK_*`, `modifiers` the
+ * NSEventModifierFlags; the characters come from the current layout. Same gate
+ * as nativeDiagInjectScrollWheel. Returns JNI true once the event is queued. */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectKey(
+        JNIEnv *env, jclass clazz, jlong nsViewPtr, jint keyCode, jlong modifiers, jboolean down) {
+    (void)env; (void)clazz;
+    if (![NSThread isMainThread] || nsViewPtr == 0) return JNI_FALSE;
+    if (!taoInputInjectionEnabled()) return JNI_FALSE;
+    NSView *view = (__bridge NSView *)(void *)(uintptr_t)nsViewPtr;
+    NSWindow *window = view.window;
+    if (window == nil) return JNI_FALSE;
+    CGEventRef cg = CGEventCreateKeyboardEvent(NULL, (CGKeyCode) keyCode, down == JNI_TRUE);
+    if (cg == NULL) return JNI_FALSE;
+    // Explicit: a NULL-source event otherwise inherits the keys the user holds.
+    CGEventSetFlags(cg, (CGEventFlags) modifiers);
+    NSEvent *decoded = [NSEvent eventWithCGEvent:cg];
+    CFRelease(cg);
+    if (decoded == nil) return JNI_FALSE;
+    NSEvent *event = [NSEvent keyEventWithType:decoded.type
+                                      location:NSZeroPoint
+                                 modifierFlags:decoded.modifierFlags
+                                     timestamp:NSProcessInfo.processInfo.systemUptime
+                                  windowNumber:window.windowNumber
+                                       context:nil
+                                    characters:decoded.characters ?: @""
+                   charactersIgnoringModifiers:decoded.charactersIgnoringModifiers ?: @""
+                                     isARepeat:NO
+                                       keyCode:(unsigned short) keyCode];
+    if (event == nil) return JNI_FALSE;
+    [NSApp postEvent:event atStart:NO];
+    return JNI_TRUE;
+}
+
 /* macOS only, headful e2e (#827): queues a synthetic tablet event with
  * `-[NSApplication postEvent:atStart:]`, the way a Wacom-class driver delivers
  * a pen: a proximity event naming the tool when it comes within range, then

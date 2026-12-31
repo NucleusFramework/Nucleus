@@ -198,6 +198,7 @@ public class TaoWindow internal constructor(
     @Volatile
     private var pendingMove = false
     private val minimizedListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+    private val visibilityListeners = CopyOnWriteArrayList<() -> Unit>()
 
     @Volatile
     public var isMinimized: Boolean = false
@@ -708,7 +709,9 @@ public class TaoWindow internal constructor(
      * `parent_window = wayland:<handle>`).
      *
      * Blocks until the compositor issues the token or [timeoutMs] elapses.
-     * Returns `null` on X11, when the window is not realized, or on failure.
+     * Returns `null` on X11, on failure, and at once while the window is not
+     * mapped: before it is first shown (the initial composition included) or
+     * while it is hidden. Call again once it is on screen.
      * The returned [XdgForeignExport] must stay open until portal dialogs that
      * borrow [XdgForeignExport.handle] complete — close it afterward.
      *
@@ -736,8 +739,9 @@ public class TaoWindow internal constructor(
      * - **Wayland** → [XdgPortalParent.Wayland] wrapping an [XdgForeignExport]
      *   that must stay open until portal dialogs complete.
      *
-     * Returns `null` when the window is not realized, the bridge is missing,
-     * or Wayland export times out. [timeoutMs] only applies to the Wayland path.
+     * Returns `null` when the window is not realized (on Wayland: not mapped,
+     * see [exportXdgForeignHandle]), the bridge is missing, or the Wayland
+     * export times out. [timeoutMs] only applies to the Wayland path.
      */
     public fun xdgPortalParent(timeoutMs: Long = 5_000L): XdgPortalParent? {
         if (Platform.Current != Platform.Linux || !NativeTaoBridge.isLoaded) return null
@@ -991,7 +995,8 @@ public class TaoWindow internal constructor(
 
     /** Whether [show] was called since creation or the last [hide]. */
     @Volatile
-    private var shownRequested: Boolean = false
+    internal var shownRequested: Boolean = false
+        private set
 
     /**
      * Shows the window on every desktop instead of only the one it was created
@@ -1344,6 +1349,7 @@ public class TaoWindow internal constructor(
         showObservers.forEach { it(this) }
         shownRequested = true
         NativeTaoBridge.nativeSetVisible(handle, true)
+        visibilityListeners.forEach { it() }
         // Queued behind the show above (both ride the same event loop), so the
         // click-through state lands on the mapped window — see
         // [ignoreCursorEvents].
@@ -1362,6 +1368,15 @@ public class TaoWindow internal constructor(
     public fun hide() {
         shownRequested = false
         NativeTaoBridge.nativeSetVisible(handle, false)
+        visibilityListeners.forEach { it() }
+    }
+
+    /**
+     * Multi-cast: fires after every [show] and [hide], on the calling thread. Calls from two threads
+     * can overlap, so read [shownRequested] on the main thread rather than relying on their order.
+     */
+    internal fun onVisibilityChanged(block: () -> Unit) {
+        visibilityListeners += block
     }
 
     /**
@@ -1747,6 +1762,17 @@ public class TaoWindow internal constructor(
 
     internal fun dispatchImeCommit(text: String) {
         imeCommit?.invoke(text)
+    }
+
+    /** Deletion around the caret. See [NativeTaoBridge.EventCallback.onImeDeleteSurrounding]. */
+    @Volatile
+    internal var imeDeleteSurrounding: ((Int, Int) -> Unit)? = null
+
+    internal fun dispatchImeDeleteSurrounding(
+        before: Int,
+        after: Int,
+    ) {
+        imeDeleteSurrounding?.invoke(before, after)
     }
 
     @Suppress("CyclomaticComplexMethod")

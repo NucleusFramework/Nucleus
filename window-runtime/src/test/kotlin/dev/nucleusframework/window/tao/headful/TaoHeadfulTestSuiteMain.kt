@@ -403,6 +403,7 @@ public object TaoHeadfulTestSuiteMain {
             DialogAppearanceHeadfulCases.all() +
             ClipboardHeadfulCases.all() +
             AnimatedWindowSizeHeadfulCases.all() +
+            MacOsFrameAfterResizeHeadfulCases.all() +
             MinimumSizeResizeHeadfulCases.all() +
             ResizeFrameNativeCallsHeadfulCases.all() +
             Issue444HeadfulCases.all() +
@@ -412,6 +413,7 @@ public object TaoHeadfulTestSuiteMain {
             SatelliteWorkspaceHeadfulCases.all() +
             SatelliteWorkspaceStressHeadfulCases.all() +
             SatelliteWorkspaceMonkeyHeadfulCases.all() +
+            DragGhostOwnerHeadfulCases.all() +
             DockLayoutHeadfulCases.all() +
             DockLayoutMonkeyHeadfulCases.all() +
             TabWorkspaceHeadfulCases.all() +
@@ -436,6 +438,7 @@ public object TaoHeadfulTestSuiteMain {
             WorkspaceRaceHeadfulCases.all() +
             ImeHeadfulCases.all() +
             KeyTypedOrderHeadfulCases.all() +
+            EscapeKeyHeadfulCases.all() +
             LinuxFocusFlashHeadfulCases.all() +
             LinuxGraphicsDeviceLossHeadfulCases.all() +
             WindowApiV2HeadfulCases.all() +
@@ -460,7 +463,8 @@ public object TaoHeadfulTestSuiteMain {
             TextureViewMonkeyHeadfulCases.all() +
             GpuCacheReclaimHeadfulCases.all() +
             ModalDialogHeadfulCases.all() +
-            NativePopupKeyboardHeadfulCases.all()
+            NativePopupKeyboardHeadfulCases.all() +
+            XdgForeignExportHeadfulCases.all()
 
     private val cases: List<TaoWindowTestCase> =
         allCases.filter { case ->

@@ -267,6 +267,9 @@ private fun run(
     val app = h.apps[0]
     when (scenario) {
         "click" -> {
+            val snapshot = app.trayId?.let(MacProbe::snapshot)
+            val frames = snapshot?.frames?.get("shown")
+            check(frames == listOf(18 to 18, 36 to 36), "exact icon frames at 1x and 2x: $frames")
             h.click(app)
             check(waitFor(3000) { h.popupOf(app) != null }, "click shows the popup")
             check(app.state.isVisible.value, "state is visible after the click")

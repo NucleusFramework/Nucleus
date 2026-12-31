@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoScreenGeometry
 import dev.nucleusframework.window.tao.WindowsGraphicsRecovery
 import dev.nucleusframework.window.tao.WindowsGraphicsRecoveryHost
@@ -29,10 +30,10 @@ import dev.nucleusframework.window.tao.dnd.TaoSceneDnD
 import dev.nucleusframework.window.tao.event.ProvideTaoWindowsScrollConfig
 import dev.nucleusframework.window.tao.event.dispatchAwtShapedScroll
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.event.win32WheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.ffi.NativeTaoGlBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDndBridge
+import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsNativeViewBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridgeWindows
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
 import dev.nucleusframework.window.tao.releaseWindowsTextureImports
@@ -76,6 +77,7 @@ internal class TaoStandalonePopupHost :
     override val isValid: Boolean
 
     private var panel: Long = 0
+    private val dragCursor = TaoDragCursor { code -> PopupNativeBridgeWindows.nativeSetPanelCursor(panel, code) }
     private var directContext: DirectContext? = null
     private var sceneBundle: TaoSceneBundle? = null
     private val scene: ComposeScene? get() = sceneBundle?.scene
@@ -292,6 +294,7 @@ internal class TaoStandalonePopupHost :
     override fun setVisible(visible: Boolean) {
         if (!isValid || visible == this.visible) return
         this.visible = visible
+        if (!visible) dragCursor.cancel()
         PopupNativeBridgeWindows.nativeSetPanelVisible(panel, visible)
         // High-resolution timers only while animating on screen: the frame
         // pacer relies on ~1 ms scheduling accuracy for a steady 60 fps.
@@ -482,6 +485,14 @@ internal class TaoStandalonePopupHost :
 
     // ── Input ─────────────────────────────────────────────────────────────
 
+    /**
+     * The panel takes no mouse capture, so a `WM_LBUTTONUP` outside it never arrives.
+     * Reads as up when the bridge is missing: losing the held cursor beats one that sticks.
+     */
+    private fun isPrimaryButtonDown(): Boolean =
+        NativeTaoWindowsNativeViewBridge.isLoaded &&
+            NativeTaoWindowsNativeViewBridge.nativeQueryPointerButtons() and PRIMARY_BUTTON_BIT != 0
+
     // Every scene dispatch below runs inside framePump.nonReentrant: a drag
     // gesture can force a measure pass synchronously (scrollbar drag →
     // LazyListState.onScroll → forceRemeasure), and a coroutine dispatched
@@ -508,6 +519,11 @@ internal class TaoStandalonePopupHost :
                     TaoNativeWireFormat.PTR_UP -> PointerEventType.Release
                     else -> PointerEventType.Move
                 }
+            if (eventType == PointerEventType.Move) {
+                dragCursor.onMove { isPrimaryButtonDown() }
+            } else if (pointerButton == PointerButton.Primary) {
+                dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
+            }
             framePump.nonReentrant {
                 sc.sendPointerEvent(
                     eventType = eventType,
@@ -688,11 +704,9 @@ internal class TaoStandalonePopupHost :
 
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             if (!isValid) return
-            PopupNativeBridgeWindows.nativeSetPanelCursor(panel, mapPointerIcon(pointerIcon))
+            dragCursor.setIcon(pointerIcon)
         }
     }
-
-    private fun mapPointerIcon(icon: PointerIcon): Int = icon.toTaoCursorIconCode()
 
     private inner class FlushingDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
         private val queue = ConcurrentLinkedQueue<Runnable>()
@@ -728,6 +742,9 @@ internal class TaoStandalonePopupHost :
         const val HIDDEN_X_PX: Int = -32_000
         const val HIDDEN_Y_PX: Int = -32_000
         const val FRAME_INTERVAL_NS: Long = 1_000_000_000L / 60
+
+        /** Left button in `NativeTaoWindowsNativeViewBridge.nativeQueryPointerButtons`. */
+        const val PRIMARY_BUTTON_BIT: Int = 1
 
         val pacer =
             Executors.newSingleThreadScheduledExecutor { r ->

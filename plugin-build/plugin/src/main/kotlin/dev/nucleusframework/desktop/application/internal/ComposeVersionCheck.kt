@@ -3,6 +3,9 @@ package dev.nucleusframework.desktop.application.internal
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.logging.Logging
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The Nucleus runtime (`window-runtime` and everything above it) is
@@ -72,14 +75,28 @@ internal fun configureComposeVersionCheck(project: Project) {
         val version = jetbrainsComposePluginVersion(project, applied.id) ?: return@withPlugin
         val warning = composePluginVersionWarning(version) ?: return@withPlugin
         // One plugin version per build: say it once, not once per module.
-        val extra = project.gradle.extensions.extraProperties
-        if (extra.has(PLUGIN_WARNED_KEY)) return@withPlugin
-        extra.set(PLUGIN_WARNED_KEY, true)
-        Logging.getLogger(JETBRAINS_COMPOSE_PLUGIN).warn(warning)
+        if (claimComposePluginWarning(project)) Logging.getLogger(JETBRAINS_COMPOSE_PLUGIN).warn(warning)
     }
 }
 
-private const val PLUGIN_WARNED_KEY = "dev.nucleusframework.composePluginVersionWarned"
+private const val PLUGIN_WARNING_SERVICE = "dev.nucleusframework.composePluginVersionWarning"
+
+/**
+ * Remembers for the whole build that the plugin warning was given. A shared
+ * service, because Isolated Projects forbids a project to reach `Gradle.extensions`.
+ */
+internal abstract class ComposePluginWarningService : BuildService<BuildServiceParameters.None> {
+    private val claimed = AtomicBoolean()
+
+    fun claim(): Boolean = claimed.compareAndSet(false, true)
+}
+
+/** `true` for the first project of the build that asks, `false` for the others. */
+internal fun claimComposePluginWarning(project: Project): Boolean =
+    project.gradle.sharedServices
+        .registerIfAbsent(PLUGIN_WARNING_SERVICE, ComposePluginWarningService::class.java) { }
+        .get()
+        .claim()
 
 /** What the resolved [modules] mean for the Nucleus Tao runtime, or `null` when all is well. */
 internal fun composeRuntimeVersionFinding(modules: Collection<ResolvedModule>): ComposeVersionFinding? {

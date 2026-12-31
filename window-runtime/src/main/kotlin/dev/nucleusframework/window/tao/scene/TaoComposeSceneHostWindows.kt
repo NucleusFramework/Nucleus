@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoModifierMask
 import dev.nucleusframework.window.tao.TaoMonitors
@@ -46,7 +47,6 @@ import dev.nucleusframework.window.tao.event.dispatchAwtShapedScroll
 import dev.nucleusframework.window.tao.event.taoKeyEvent
 import dev.nucleusframework.window.tao.event.taoKeyboardModifiers
 import dev.nucleusframework.window.tao.event.taoTypedKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.event.win32WheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoGlBridge
@@ -180,6 +180,9 @@ internal class TaoComposeSceneHostWindows(
     var nativePopupLayers: Boolean = false
 
     private val windowInfo = TaoWindowInfo()
+
+    /** Holds a splitter's resize cursor for the whole primary-button drag (see [TaoDragCursor]). */
+    private val dragCursor = TaoDragCursor { code -> NativeTaoBridge.setCursorIcon(window.handle, code) }
 
     /** This window's view-model store, lifecycle and saved state; see [TaoArchitectureComponents]. */
     private val architectureComponents = TaoArchitectureComponents()
@@ -523,6 +526,7 @@ internal class TaoComposeSceneHostWindows(
         val platformContext =
             WindowsTaoPlatformContext(
                 windowHandle = window.handle,
+                dragCursor = dragCursor,
                 // The custom title bar is drawn inside the same Compose scene as
                 // the rest of the content, so it shares the (0, 0) origin with
                 // everything else. We must NOT report it as a `PlatformInsets.top`:
@@ -1356,6 +1360,8 @@ internal class TaoComposeSceneHostWindows(
         // under the user's hands. `DecoratedWindow` keeps its chrome active
         // through the same question.
         windowInfo.isWindowFocused = focused || isFocusInsideWindowTree()
+        // Only a real loss (not focus moving into an embedded view) ends a cursor hold.
+        if (!windowInfo.isWindowFocused) dragCursor.cancel()
         architectureComponents.onFocusChanged(windowInfo.isWindowFocused)
     }
 
@@ -2186,9 +2192,11 @@ internal class TaoComposeSceneHostWindows(
             // "down" when this press is hit-tested: Compose would see no
             // down transition and the click would be dead.
             for (stale in forwardedNativeButtons.toList()) releaseStaleNativePress(stale)
+            if (button == PointerButton.Primary) dragCursor.onPrimaryButton(true)
             nativePointerDispatchedThisEvent = false
             pressedButtons.add(button)
         } else {
+            if (button == PointerButton.Primary) dragCursor.onPrimaryButton(false)
             if (forwardedNativeButtons.remove(button)) releaseChildCapture()
             // A release whose press the scene never saw (it went to an
             // embed, a popup layer, or the frame) means nothing to it.
@@ -2352,6 +2360,7 @@ internal class TaoComposeSceneHostWindows(
     /** The release the embed kept, synthesized where the scene last saw the pointer. */
     private fun releaseStaleNativePress(button: PointerButton) {
         forwardedNativeButtons.remove(button)
+        if (button == PointerButton.Primary) dragCursor.onPrimaryButton(false)
         releaseChildCapture()
         if (!pressedButtons.remove(button)) return
         scene?.sendPointerEvent(
@@ -2437,8 +2446,9 @@ internal class TaoComposeSceneHostWindows(
         for (handler in popupKeyHandlers.values) {
             if (handler(composeEvent)) return true
         }
-        if (sc.sendKeyEvent(composeEvent)) return true
-        return keyHandler?.invoke(composeEvent) == true
+        return sc.sendKeyEvent(composeEvent) ||
+            keyHandler?.invoke(composeEvent) == true ||
+            architectureComponents.onUnhandledKeyEvent(composeEvent)
     }
 
     /** Push the latest title-bar height (in dp) down to the deco WndProc so
@@ -2596,6 +2606,9 @@ internal class TaoComposeSceneHostWindows(
             ) {
                 outer.popupKeyHandlers[token] = handler
             }
+
+            override fun onUnhandledKeyEvent(event: KeyEvent): Boolean =
+                architectureComponents.onUnhandledKeyEvent(event)
 
             override fun unregisterKeyHandler(token: Any) {
                 outer.popupKeyHandlers.remove(token)
@@ -3203,6 +3216,7 @@ internal class TaoComposeSceneHostWindows(
 @OptIn(InternalComposeUiApi::class)
 private class WindowsTaoPlatformContext(
     private val windowHandle: Long,
+    private val dragCursor: TaoDragCursor,
     private val topInsetPx: () -> Int,
     /** Live px-per-dp factor of the owning scene — see [TaoPlatformContextBase.sceneScale]. */
     private val scaleProvider: () -> Float,
@@ -3269,13 +3283,8 @@ private class WindowsTaoPlatformContext(
     }
 
     override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
-        NativeTaoBridge.setCursorIcon(
-            windowHandle,
-            mapPointerIcon(pointerIcon),
-        )
+        dragCursor.setIcon(pointerIcon)
     }
-
-    private fun mapPointerIcon(icon: androidx.compose.ui.input.pointer.PointerIcon): Int = icon.toTaoCursorIconCode()
 }
 
 /** `NativeView` pointer type / button codes (see `TaoNativeViewHost.dispatchPointerToNative`). */

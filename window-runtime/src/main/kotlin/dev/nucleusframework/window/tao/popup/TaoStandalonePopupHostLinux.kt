@@ -23,13 +23,13 @@ import dev.nucleusframework.window.tao.GraphicsRecoveryHost
 import dev.nucleusframework.window.tao.LinuxGraphicsRecovery
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.dnd.TaoDragAndDropManager
 import dev.nucleusframework.window.tao.dnd.TaoSceneDnD
 import dev.nucleusframework.window.tao.event.dispatchAwtShapedScroll
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
 import dev.nucleusframework.window.tao.event.linuxWheelToAwtScrollEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeTaoEglBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridgeLinux
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
@@ -82,6 +82,7 @@ internal class TaoStandalonePopupHostLinux :
     override val isValid: Boolean
 
     private var panel: Long = 0
+    private val dragCursor = TaoDragCursor { code -> PopupNativeBridgeLinux.nativeSetPanelCursor(panel, code) }
     private var attachment: Long = 0
     private var directContext: DirectContext? = null
     private var sceneBundle: TaoSceneBundle? = null
@@ -287,6 +288,7 @@ internal class TaoStandalonePopupHostLinux :
             PopupNativeBridgeLinux.nativeSetPanelVisible(panel, true)
             scheduleRender()
         } else {
+            dragCursor.cancel()
             // Restore the arrow before unmapping so a text-field I-beam
             // doesn't linger over whatever ends up under the pointer.
             PopupNativeBridgeLinux.nativeSetPanelCursor(panel, TaoCursorIcon.DEFAULT)
@@ -531,6 +533,9 @@ internal class TaoStandalonePopupHostLinux :
                         TaoNativeWireFormat.PTR_UP -> PointerEventType.Release
                         else -> PointerEventType.Move
                     }
+                if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
+                    dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
+                }
                 framePump.nonReentrant {
                     sc.sendPointerEvent(
                         eventType = eventType,
@@ -695,7 +700,7 @@ internal class TaoStandalonePopupHostLinux :
 
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             if (!isValid || disposed) return
-            PopupNativeBridgeLinux.nativeSetPanelCursor(panel, pointerIcon.toTaoCursorIconCode())
+            dragCursor.setIcon(pointerIcon)
         }
     }
 

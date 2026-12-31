@@ -19,13 +19,13 @@ import dev.nucleusframework.graalvm.annotations.NativeImageAccess
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoScreenGeometry
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.dnd.TaoDragAndDropManager
 import dev.nucleusframework.window.tao.dnd.TaoSceneDnD
 import dev.nucleusframework.window.tao.event.appKitWheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeMetalBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDndBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridge
@@ -77,6 +77,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
     override val isValid: Boolean
 
     private var panel: Long = 0
+    private val dragCursor = TaoDragCursor { code -> PopupNativeBridge.nativeSetPanelCursor(panel, code) }
     private var attachmentHandle: Long = 0
     private var directContext: DirectContext? = null
     private var sceneBundle: TaoSceneBundle? = null
@@ -259,6 +260,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             framePump.nonReentrant { renderFrameBlocking() }
             scheduleRender()
         } else {
+            dragCursor.cancel()
             // Restore the arrow before ordering out so a text-field I-beam
             // doesn't linger over whatever ends up under the pointer.
             PopupNativeBridge.nativeSetPanelCursor(panel, TaoCursorIcon.DEFAULT)
@@ -448,6 +450,9 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
                     TaoNativeWireFormat.PTR_UP -> PointerEventType.Release
                     else -> PointerEventType.Move
                 }
+            if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
+                dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
+            }
             framePump.nonReentrant {
                 // A click ends an open trackpad pan first — inside the pump,
                 // like every other scene dispatch here.
@@ -627,7 +632,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
 
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             if (!isValid || disposed) return
-            PopupNativeBridge.nativeSetPanelCursor(panel, pointerIcon.toTaoCursorIconCode())
+            dragCursor.setIcon(pointerIcon)
         }
     }
 

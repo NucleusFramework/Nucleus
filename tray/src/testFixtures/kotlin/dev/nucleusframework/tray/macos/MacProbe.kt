@@ -23,9 +23,9 @@ public object MacProbe {
             .lowercase()
             .contains("mac")
 
-    /** A valid PNG, rendered once per test JVM. */
-    val pngPath: String by lazy {
-        ComposableIconUtils.renderComposableToPngFile(IconRenderProperties.forCurrentOperatingSystem()) {
+    /** A valid status item icon, as the tray renders it, once per test JVM. */
+    val iconPath: String by lazy {
+        ComposableIconUtils.renderComposableToMacStatusItemFile(IconRenderProperties.forCurrentOperatingSystem()) {
             Box(Modifier.fillMaxSize().background(Color(0xFF2E7D32)))
         }
     }
@@ -46,6 +46,8 @@ public object MacProbe {
         val exists: Boolean,
         val imageWidth: Int = 0,
         val imageHeight: Int = 0,
+        /** Pixel sizes AppKit draws at 1x then 2x, by image: `shown`, and `light` / `dark` if set. */
+        val frames: Map<String, List<Pair<Int, Int>>> = emptyMap(),
         val tooltip: String? = null,
         val menuOpen: Boolean = false,
         /** Current run-loop mode of the main thread: `NSEventTrackingRunLoopMode` while any menu tracks. */
@@ -101,6 +103,10 @@ public object MacProbe {
             val f = line.split('\t')
             when (f[0]) {
                 "image" -> snapshot = snapshot.copy(imageWidth = f[1].toInt(), imageHeight = f[2].toInt())
+                "frame" -> {
+                    val sizes = snapshot.frames[f[1]].orEmpty() + (f[3].toInt() to f[4].toInt())
+                    snapshot = snapshot.copy(frames = snapshot.frames + (f[1] to sizes))
+                }
                 "tooltip" -> snapshot = snapshot.copy(tooltip = f[1].takeUnless { it == "<nil>" }?.let(::unescape))
                 "open" -> snapshot = snapshot.copy(menuOpen = f[1] == "1")
                 "mode" -> snapshot = snapshot.copy(mainMode = f[1])
