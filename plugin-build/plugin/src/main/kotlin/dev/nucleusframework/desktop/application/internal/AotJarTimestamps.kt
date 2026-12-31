@@ -92,16 +92,19 @@ internal object AotJarTimestamps {
      * files are in place, it pins the JARs under `<install directory>\<jarDir>`. The action runs with
      * the installer's rights, and its failure only costs the app its cache, so it is ignored.
      *
-     * The command has no brackets or braces: Windows Installer would expand them as properties.
+     * electron-builder's MSI installs read-only files, whose date PowerShell cannot change, so the JARs
+     * lose that attribute first. The command has no brackets or braces: Windows Installer would expand
+     * them as properties.
      */
     fun msiProjectHook(jarDir: String): String {
         val time = INSTANT.toString().removeSuffix("Z")
+        val jars = "'[APPLICATIONFOLDER]${jarDir.replace("\\", "\\\\")}\\\\*.jar'"
         return """
             |const fs = require("fs");
             |exports.default = (project) => {
             |  const action = `
             |    <CustomAction Id="$MSI_ACTION" Directory="APPLICATIONFOLDER" Execute="deferred" Impersonate="no" Return="ignore"
-            |      ExeCommand="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -Command &quot;Get-Item '[APPLICATIONFOLDER]${jarDir.replace("\\", "\\\\")}\\*.jar' | Set-ItemProperty -Name LastWriteTimeUtc -Value '$time'&quot;"/>
+            |      ExeCommand="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -Command &quot;Set-ItemProperty $jars IsReadOnly 0; Set-ItemProperty $jars LastWriteTimeUtc '$time'&quot;"/>
             |    <InstallExecuteSequence>
             |      <Custom Action="$MSI_ACTION" After="InstallFiles">NOT REMOVE</Custom>
             |    </InstallExecuteSequence>

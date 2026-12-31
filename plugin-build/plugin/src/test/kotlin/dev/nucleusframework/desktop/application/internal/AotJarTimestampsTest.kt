@@ -44,8 +44,9 @@ class AotJarTimestampsTest {
     @Test
     fun `the MSI hook pins the JARs of the given directory`() {
         val hook = AotJarTimestamps.msiProjectHook("""lib\app""")
-        assertTrue("""[APPLICATIONFOLDER]lib\\app\\*.jar""" in hook)
-        assertTrue("-Value '1980-01-01T00:00:02'" in hook)
+        val jars = """'[APPLICATIONFOLDER]lib\\app\\*.jar'"""
+        assertTrue("Set-ItemProperty $jars IsReadOnly 0; " in hook)
+        assertTrue("Set-ItemProperty $jars LastWriteTimeUtc '1980-01-01T00:00:02'" in hook)
         assertTrue("""<Custom Action="${AotJarTimestamps.MSI_ACTION}" After="InstallFiles">""" in hook)
     }
 }
