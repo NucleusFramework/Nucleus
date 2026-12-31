@@ -579,7 +579,7 @@ internal object NativeTaoBridge {
      * `FileKitDialogParent.wayland` / portal `wayland:<handle>`).
      *
      * Blocks until the compositor delivers the handle or [timeoutMs] elapses.
-     * Returns `null` on X11, when the window is not realized, or on failure.
+     * Returns `null` on X11, when the window is not mapped, or on failure.
      * Pair with [nativeLinuxUnexportXdgForeignHandle] when the portal dialogs
      * finish — FileKit borrows the handle and does not extend its lifetime.
      */

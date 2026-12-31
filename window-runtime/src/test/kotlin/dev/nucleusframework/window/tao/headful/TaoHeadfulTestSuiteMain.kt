@@ -462,7 +462,8 @@ public object TaoHeadfulTestSuiteMain {
             TextureViewMonkeyHeadfulCases.all() +
             GpuCacheReclaimHeadfulCases.all() +
             ModalDialogHeadfulCases.all() +
-            NativePopupKeyboardHeadfulCases.all()
+            NativePopupKeyboardHeadfulCases.all() +
+            XdgForeignExportHeadfulCases.all()
 
     private val cases: List<TaoWindowTestCase> =
         allCases.filter { case ->

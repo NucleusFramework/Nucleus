@@ -709,7 +709,9 @@ public class TaoWindow internal constructor(
      * `parent_window = wayland:<handle>`).
      *
      * Blocks until the compositor issues the token or [timeoutMs] elapses.
-     * Returns `null` on X11, when the window is not realized, or on failure.
+     * Returns `null` on X11, on failure, and at once while the window is not
+     * mapped: before it is first shown (the initial composition included) or
+     * while it is hidden. Call again once it is on screen.
      * The returned [XdgForeignExport] must stay open until portal dialogs that
      * borrow [XdgForeignExport.handle] complete — close it afterward.
      *
@@ -737,8 +739,9 @@ public class TaoWindow internal constructor(
      * - **Wayland** → [XdgPortalParent.Wayland] wrapping an [XdgForeignExport]
      *   that must stay open until portal dialogs complete.
      *
-     * Returns `null` when the window is not realized, the bridge is missing,
-     * or Wayland export times out. [timeoutMs] only applies to the Wayland path.
+     * Returns `null` when the window is not realized (on Wayland: not mapped,
+     * see [exportXdgForeignHandle]), the bridge is missing, or the Wayland
+     * export times out. [timeoutMs] only applies to the Wayland path.
      */
     public fun xdgPortalParent(timeoutMs: Long = 5_000L): XdgPortalParent? {
         if (Platform.Current != Platform.Linux || !NativeTaoBridge.isLoaded) return null
