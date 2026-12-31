@@ -111,7 +111,11 @@ run_backend() { # x11|wayland
   mouse 850 250; sleep 0.1; mouse 860 260; sleep 0.1; button PRESSED; sleep 0.1; button RELEASED
   mark end
 
+  # The app goes first, while its display still answers: on X11, losing the
+  # XWayland server during its shutdown leaves the JVM stuck for good.
   kill "$app_pid" 2>/dev/null
+  for i in $(seq 1 50); do kill -0 "$app_pid" 2>/dev/null || break; sleep 0.1; done
+  if kill -9 "$app_pid" 2>/dev/null; then echo "  $backend: the app ignored SIGTERM, killed" >&2; fi
   pkill -P "$shell_pid" 2>/dev/null
   kill "$shell_pid" 2>/dev/null
   sleep 1
