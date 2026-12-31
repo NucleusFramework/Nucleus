@@ -503,6 +503,9 @@ pub(crate) fn run_event_loop_blocking() {
                                     window.gtk_window(),
                                 );
                             }
+                            if popup_of == 0 && system_decorations {
+                                crate::platform::linux::phone_title_bar::watch(window.gtk_window());
+                            }
                         }
 
                         // Precision-touchpad pan / pinch (#706). Bound before

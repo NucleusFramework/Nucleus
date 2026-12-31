@@ -6,6 +6,7 @@ mod drag_data;
 pub(crate) mod handles;
 pub(crate) mod ime;
 pub(crate) mod monitor;
+pub(crate) mod phone_title_bar;
 pub(crate) mod scroll;
 pub(crate) mod server_decoration;
 pub(crate) mod touch;
