@@ -100,7 +100,8 @@ internal fun ApplicationScope.DragGhostWindow(
     ) {
         val scope: TaoDecoratedWindowScope = this
         SideEffect { scope.window.closesOnQuit = false }
-        // Composed before the window is first shown, so it never is without its owner
+        // Linked from the first composition: AppKit orders a child front as it is attached, so the
+        // ghost is never on screen without its owner.
         DisposableEffect(scope.window, macOwner) {
             if (Platform.Current == Platform.MacOS) {
                 applyWindowOwnerRelationship(scope.window, macOwner, autoCenter = false, destroyWithOwner = false)

@@ -425,7 +425,8 @@ private fun ApplicationScope.SatelliteDragGhost(
         scaleFactor = ghost.scaleFactor,
         title = ghost.satellite.title,
         compositionLocalContext = compositionLocalContext,
-        macOwner = workspace.owner,
+        // Not the workspace's owner: that can be another window, in another Space.
+        macOwner = entry.dockHost,
         layoutDirection = ghost.layoutDirection,
     ) {
         SatelliteGhostCard(ghost.satellite.title, Modifier.fillMaxSize())
