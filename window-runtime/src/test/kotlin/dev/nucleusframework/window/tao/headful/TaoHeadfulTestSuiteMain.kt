@@ -403,6 +403,7 @@ public object TaoHeadfulTestSuiteMain {
             DialogAppearanceHeadfulCases.all() +
             ClipboardHeadfulCases.all() +
             AnimatedWindowSizeHeadfulCases.all() +
+            MacOsFrameAfterResizeHeadfulCases.all() +
             MinimumSizeResizeHeadfulCases.all() +
             ResizeFrameNativeCallsHeadfulCases.all() +
             Issue444HeadfulCases.all() +
