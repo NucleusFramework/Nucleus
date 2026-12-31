@@ -130,6 +130,13 @@ pub(crate) fn pointer_device_id(source: Option<gtk::gdk::Device>) -> RootDeviceI
   }
 }
 
+/// Whether a pointer event comes from a touchscreen contact, which Nucleus's touch
+/// bridge delivers as a touch: it must not become mouse input as well.
+pub(crate) fn is_touchscreen(source: Option<gtk::gdk::Device>) -> bool {
+  use gtk::{gdk::InputSource, prelude::DeviceExt};
+  source.is_some_and(|device| device.source() == InputSource::Touchscreen)
+}
+
 /// Tool behind a pointer event; see [`pointer_device_id`].
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum PointerSource {

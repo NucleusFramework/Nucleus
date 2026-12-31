@@ -38,7 +38,7 @@ use crate::{
   event_loop::{ControlFlow, EventLoopClosed, EventLoopWindowTarget as RootELW},
   keyboard::ModifiersState,
   monitor::MonitorHandle as RootMonitorHandle,
-  platform_impl::platform::{pointer_device_id, DEVICE_ID},
+  platform_impl::platform::{is_touchscreen, pointer_device_id, DEVICE_ID},
   window::{
     CursorIcon, Fullscreen, ProgressBarState, ResizeDirection, Theme, WindowId as RootWindowId,
   },
@@ -930,10 +930,7 @@ impl<T: 'static> EventLoop<T> {
               // GDK emits crossing events for the first touchscreen contact too.
               // Nucleus delivers that contact through its touch bridge; it is
               // not mouse hover and must not become a mouse-only CursorMoved.
-              if crossing
-                .source_device()
-                .is_some_and(|device| device.source() == gdk::InputSource::Touchscreen)
-              {
+              if is_touchscreen(crossing.source_device()) {
                 return glib::Propagation::Proceed;
               }
               if let Err(e) = tx_clone.send(Event::WindowEvent {
@@ -981,7 +978,12 @@ impl<T: 'static> EventLoop<T> {
 
             let tx_clone = event_tx.clone();
             window.connect_motion_notify_event(move |window, motion| {
-              if cursor_moved {
+              // PATCH(nucleus): the X server also sends the first touchscreen
+              // contact as an emulated motion, just before its TouchBegin (not
+              // flagged as emulated, only the source device tells). The touch
+              // bridge delivers that contact; a mouse-only CursorMoved on top
+              // makes Compose release the finger, then press it again (#1110).
+              if cursor_moved && !is_touchscreen(motion.source_device()) {
                 // Nucleus patch: report the event's own coordinates instead of
                 // `Device::window_at_position()`. The latter resolves the window
                 // currently UNDER the pointer, so the moment a button-held drag
@@ -1025,10 +1027,7 @@ impl<T: 'static> EventLoop<T> {
 
             let tx_clone = event_tx.clone();
             window.connect_leave_notify_event(move |_, crossing| {
-              if crossing
-                .source_device()
-                .is_some_and(|device| device.source() == gdk::InputSource::Touchscreen)
-              {
+              if is_touchscreen(crossing.source_device()) {
                 return glib::Propagation::Proceed;
               }
               if let Err(e) = tx_clone.send(Event::WindowEvent {

@@ -1292,6 +1292,10 @@ internal class TaoComposeSceneHostLinux(
                         compositorDragActive = true
                         return
                     }
+                    // A new finger means no compositor grab is in flight, as in
+                    // [onPointerButton]: a touch-only session has no mouse motion
+                    // to end it.
+                    endCompositorGrab()
                 }
 
                 val pointers = ArrayList<ComposeScenePointer>(count)

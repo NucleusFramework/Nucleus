@@ -88,7 +88,7 @@ is what was found in tao's issues, PRs and `dev` branch on 2026-11-17.
 | Key auto-repeat flag (old `0010`) | f582745db | kept | send | Stock tao always reports `repeat: false`. |
 | `key_without_modifiers` read from the active layout, not the first configured one | #1076 | added on 0.37.3 | send | Nothing upstream (searched 2026-12-10). Stock tao always looks the key up in group 0. |
 | Drain pending GTK events between loop steps (#814) | 794feaa98, 43936bdac | kept | maybe | Performance; the batch limit is a heuristic. |
-| Touchscreen crossing events kept out of mouse input | 81ad361ef | kept | maybe | |
+| Touchscreen crossing events and, on X11, the motion the server emulates for the first contact (#1110) kept out of mouse input | 81ad361ef, #1110 | kept; motion added on 0.37.3 | maybe | |
 | Input context focused only while a text field owns input (#842) | 57044dfec | kept | send, with the input method work | Without it the on-screen keyboard opens on every activation. |
 | Tablet pen device ids (old `0011`) | 04c0262fb | kept | maybe | New API on all three platforms. |
 | Size echo for a window sized while hidden (old `0015`) | 608347413 | kept | send | |
