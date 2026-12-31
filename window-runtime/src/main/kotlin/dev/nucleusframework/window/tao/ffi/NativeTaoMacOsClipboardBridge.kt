@@ -12,7 +12,8 @@ import dev.nucleusframework.graalvm.annotations.NativeImageAccess
  * Format-agnostic on purpose: types are pasteboard type identifiers
  * (`public.utf8-plain-text`, `public.html`, …), data is read as a String
  * (decoded by `stringForType:`) or raw bytes and written as bytes, and every codec is Kotlin
- * (`TaoMacOsClipboardTransferable.kt`). Only file URLs are typed natively.
+ * (`TaoMacOsClipboardTransferable.kt`). Only file URLs and the TIFF to PNG conversion are typed
+ * natively.
  *
  * Every entry point may be called from any thread, drains its own autorelease
  * pool, and returns null / -1 / 0 instead of throwing.
@@ -57,6 +58,10 @@ internal object NativeTaoMacOsClipboardBridge {
     /** `dataForType:` as raw bytes. Null when absent. */
     @JvmStatic
     external fun nativeReadData(type: String): ByteArray?
+
+    /** The `public.tiff` image re-encoded as PNG by AppKit (no ImageIO). Null when absent or undecodable. */
+    @JvmStatic
+    external fun nativeReadTiffAsPng(): ByteArray?
 
     /** Every file URL on the pasteboard as an absolute path. Null when there is none. */
     @JvmStatic

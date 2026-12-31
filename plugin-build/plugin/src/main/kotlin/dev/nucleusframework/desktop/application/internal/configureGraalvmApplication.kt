@@ -62,10 +62,10 @@ import java.io.File
 /** FILEVERSION / PRODUCTVERSION of a Windows version resource are four numbers. */
 private const val WINDOWS_VERSION_COMPONENTS = 4
 
-private val graalvmDefaultJvmArgs: List<String> =
+private fun graalvmDefaultJvmArgs(noJavaDesktop: Boolean): List<String> =
     buildList {
         add("-D$CONFIGURE_SWING_GLOBALS=true")
-        if (currentOS == OS.MacOS) {
+        if (currentOS == OS.MacOS && !noJavaDesktop) {
             add("--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
             add("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED")
             add("--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
@@ -329,7 +329,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
 
         jvmArgs =
             buildList {
-                addAll(graalvmDefaultJvmArgs)
+                addAll(graalvmDefaultJvmArgs(app.optNoJavaDesktop))
                 addAll(
                     app.jvmArgs.filter { arg ->
                         // Exclude jpackage-specific artificial args
@@ -678,8 +678,10 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
         ) {
             description = "Generate platform-specific GraalVM metadata for AWT/Java2D and main class"
             val headlessForMetadata = graalvm.headless.get()
+            val noJavaDesktopForMetadata = app.optNoJavaDesktop
             inputs.property("mainClass", mainClassName.orEmpty())
             inputs.property("headless", headlessForMetadata)
+            inputs.property("noJavaDesktop", noJavaDesktopForMetadata)
             outputs.dir(platformMetadataDir)
 
             doLast {
@@ -694,6 +696,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                     platformMetadataDir.get().asFile,
                     mainClassName,
                     headless = headlessForMetadata,
+                    noJavaDesktop = noJavaDesktopForMetadata,
                 )
                 val headlessSuffix = if (headlessForMetadata) ", headless" else ""
                 logger.lifecycle(
@@ -771,6 +774,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                     task.outputDir.set(staticMetadataDir)
                     task.detectOrphanProjectClasses.set(graalvm.detectOrphanProjectClasses)
                     task.reflectionForProjectClasses.set(graalvm.reflectionForProjectClasses)
+                    task.noJavaDesktop.set(app.optNoJavaDesktop)
                     // The JDK native-image will actually run on, not the requested language version.
                     task.targetJavaVersion.set(graalvmJavaLauncher.map(::javaFeatureVersion))
                     if (runtimeCfg != null) {
@@ -802,6 +806,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                     task.group = NUCLEUS_TASK_GROUP
                     task.outputDir.set(libraryMetadataDir)
                     task.headless.set(graalvm.headless)
+                    task.noJavaDesktop.set(app.optNoJavaDesktop)
                     task.targetJavaVersion.set(graalvmJavaLauncher.map(::javaFeatureVersion))
                     if (runtimeCfg != null) {
                         task.runtimeClasspath.from(runtimeCfg)
@@ -1009,6 +1014,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
             val resolvedGarbageCollector = graalvm.garbageCollector.orNull
             val resolvedImageName = imageName.get()
             val resolvedHeadless = graalvm.headless.get()
+            val resolvedNoJavaDesktop = app.optNoJavaDesktop
             val resolvedUberJar = uberJarFile.get().asFile.absolutePath
             val resolvedExtraClasspath = extraClasspath?.get()?.asFile?.absolutePath
             val resolvedMacOsMinVersion =
@@ -1088,6 +1094,7 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
             inputs.property("pgoEnabled", resolvedPgoEnabled)
             inputs.property("imageName", resolvedImageName)
             inputs.property("headless", resolvedHeadless)
+            inputs.property("noJavaDesktop", resolvedNoJavaDesktop)
             if (resolvedMacOsMinVersion != null) {
                 inputs.property("macOsMinVersion", resolvedMacOsMinVersion)
             }
@@ -1145,6 +1152,19 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                         if (resolvedHeadless) {
                             add("-Djava.awt.headless=true")
                             add("-Dnucleus.graalvm.headless=true")
+                        }
+                        // noJavaDesktop (prototype): NoJavaDesktopHooks.isAbsent becomes a build-time
+                        // constant, so native-image drops every AWT branch it guards.
+                        if (resolvedNoJavaDesktop) {
+                            add("-Dnucleus.noJavaDesktop=true")
+                            add(
+                                "--initialize-at-build-time=" +
+                                    "dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks," +
+                                    "dev.nucleusframework.core.runtime.NoJavaDesktopFlag",
+                            )
+                            // The services java.desktop provides: native-image registers the JDK's
+                            // providers, and java.datatransfer's starts the AWT toolkit (XToolkit).
+                            add("-H:ServiceLoaderFeatureExcludeServices=${NO_JAVA_DESKTOP_SERVICES.joinToString(",")}")
                         }
 
                         // Garbage collector + default runtime max heap. Serial GC otherwise defaults
@@ -1325,6 +1345,20 @@ internal fun JvmApplicationContext.configureGraalvmApplication() {
                                         add("-H:ConfigurationFileDirectories=$dir")
                                     }
                                 }
+                            }
+                        }
+
+                        // noJavaDesktop (prototype): every metadata source (the libraries' own, L1, L2,
+                        // L3, static analysis) read through a copy without the entries that name AWT.
+                        if (resolvedNoJavaDesktop) {
+                            val extraJars =
+                                resolvedExtraClasspath.orEmpty().split(File.pathSeparator).filter { it.isNotBlank() }
+                            val jars = listOf(File(resolvedUberJar)) + extraJars.map(::File)
+                            val njdDir = File(outputDir.parentFile, "noJavaDesktopMetadata")
+                            njdDir.deleteRecursively()
+                            JavaDesktopTaint(jars).use { taint ->
+                                replaceAll { arg -> taint.rewriteConfigDirectoryArg(arg, njdDir) }
+                                addAll(taint.rewriteEmbeddedMetadata(jars, File(njdDir, "embedded")))
                             }
                         }
 
@@ -1753,6 +1787,8 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             taskNameObject = "graalvmAwtDylibs",
         ) {
             description = "Copy AWT dylibs into .app bundle"
+            // noJavaDesktop (prototype): nothing loads libawt (nor the libjvm / libjava shims it needs).
+            enabled = !app.optNoJavaDesktop
             dependsOn(nativeImageCompile, cleanAppBundle)
             doNotTrackState("Output directory is modified by downstream strip/codesign tasks")
             preferNativeImageJdkShims(nativeCompileDir, "libjava.dylib", "libjvm.dylib")
@@ -2411,7 +2447,12 @@ private fun JvmApplicationContext.configureWindowsGraalvmPackaging(
         description = "Build native image and package with DLLs"
         dependsOn(copyBinary, copyAppResources, copyNucleusNatives)
         val headless = graalvm.headless.get()
-        if (!headless) {
+        if (app.optNoJavaDesktop) {
+            // noJavaDesktop (prototype): nothing loads AWT (nor the jvm / java shims it needs). The
+            // output directory is shared and never cleaned: drop what a build without it left there.
+            val dir = outputDir.get().asFile
+            doLast { (WINDOWS_AWT_COMPANION_LIBS + "lib/fontconfig.bfc").forEach { file -> File(dir, file).delete() } }
+        } else if (!headless) {
             dependsOn(copyAwtDlls, copyJvmDll, copyFontConfig)
         }
         if (shipsSkikoBesideExecutable(currentOS, headless)) dependsOn(copySkikoLib)
@@ -2460,22 +2501,7 @@ private fun JvmApplicationContext.registerCopyGraalvmAwtDlls(
         dependsOn(nativeImageCompile)
         preferNativeImageJdkShims(nativeCompileDir, "java.dll")
         from(graalvmHome.map { "$it/bin" }) {
-            include(
-                "awt.dll",
-                "java.dll",
-                "javajpeg.dll",
-                "jsound.dll",
-                "fontmanager.dll",
-                "freetype.dll",
-                "lcms.dll",
-                "mlib_image.dll",
-                "javaaccessbridge.dll",
-                // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the
-                // executable's directory, not bin/: without this copy, AWT dies at startup
-                // under Java Access Bridge (screen readers, `jabswitch -enable`) unless some
-                // JDK on PATH happens to provide it — never the case in an MSIX install.
-                "jawt.dll",
-            )
+            include(WINDOWS_AWT_COMPANION_LIBS.filter { lib -> lib != "jvm.dll" })
         }
         into(outputDir)
     }
@@ -2566,6 +2592,11 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
         registerCopyGraalvmLinuxGuiLibs(graalvmHome, nativeImageCompile, nativeCompileDir, packageUberJar, outputDir)
     val copyAwtSoLibs = guiLibs.awtSoLibs
     val copyJvmSo = guiLibs.jvmSo
+    // noJavaDesktop (prototype): nothing loads libawt (nor the libjvm / libjava shims it needs).
+    if (app.optNoJavaDesktop) {
+        copyAwtSoLibs.configure { it.enabled = false }
+        copyJvmSo.configure { it.enabled = false }
+    }
     val copySkikoLib = guiLibs.skikoLib
 
     val fixRpath =
@@ -2589,6 +2620,11 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
             description = "Set RPATH to \$ORIGIN on companion .so libs so inter-library deps resolve"
             dependsOn(copyAwtSoLibs, copyJvmSo, copyNucleusNatives)
             val dir = outputDir.get().asFile.absolutePath
+            // The output directory is shared and never cleaned: a build without noJavaDesktop
+            // leaves its AWT libraries there, and the next package would ship them again.
+            if (app.optNoJavaDesktop) {
+                doFirst { LINUX_AWT_COMPANION_LIBS.forEach { lib -> File(dir, lib).delete() } }
+            }
             commandLine("bash", "-c", "for f in '$dir'/*.so; do patchelf --set-rpath '\$ORIGIN' \"\$f\"; done")
         }
 
@@ -2669,19 +2705,7 @@ private fun JvmApplicationContext.registerCopyGraalvmLinuxGuiLibs(
             dependsOn(nativeImageCompile)
             preferNativeImageJdkShims(nativeCompileDir, "libjava.so")
             from(graalvmHome.map { "$it/lib" }) {
-                include(
-                    "libawt.so",
-                    "libawt_headless.so",
-                    "libawt_xawt.so",
-                    "libfontmanager.so",
-                    "libfreetype.so",
-                    "libjava.so",
-                    "libjavajpeg.so",
-                    "libjawt.so",
-                    "libjsound.so",
-                    "liblcms.so",
-                    "libmlib_image.so",
-                )
+                include(LINUX_AWT_COMPANION_LIBS.filter { lib -> lib != "libjvm.so" })
             }
             into(outputDir)
         }
@@ -3117,3 +3141,63 @@ private fun resourceSrcDirsOf(p: Project): List<FileCollection> {
 
     return collections
 }
+
+/** The AWT libraries (and the libjava / libjvm shims they link) shipped beside a Linux executable. */
+private val LINUX_AWT_COMPANION_LIBS =
+    listOf(
+        "libawt.so",
+        "libawt_headless.so",
+        "libawt_xawt.so",
+        "libfontmanager.so",
+        "libfreetype.so",
+        "libjava.so",
+        "libjavajpeg.so",
+        "libjawt.so",
+        "libjsound.so",
+        "liblcms.so",
+        "libmlib_image.so",
+        "libjvm.so",
+    )
+
+/** The AWT DLLs (and the java.dll / jvm.dll shims they link) shipped beside a Windows executable. */
+private val WINDOWS_AWT_COMPANION_LIBS =
+    listOf(
+        "awt.dll",
+        "java.dll",
+        "javajpeg.dll",
+        "jsound.dll",
+        "fontmanager.dll",
+        "freetype.dll",
+        "lcms.dll",
+        "mlib_image.dll",
+        "javaaccessbridge.dll",
+        // javaaccessbridge.dll imports jawt.dll, which Windows resolves from the
+        // executable's directory, not bin/: without this copy, AWT dies at startup
+        // under Java Access Bridge (screen readers, `jabswitch -enable`) unless some
+        // JDK on PATH happens to provide it — never the case in an MSIX install.
+        "jawt.dll",
+        "jvm.dll",
+    )
+
+/**
+ * Services `java.desktop` provides (`java --describe-module java.desktop`), plus Java2D's engine and
+ * the ones `jdk.accessibility` and `jdk.unsupported.desktop` provide to it.
+ */
+private val NO_JAVA_DESKTOP_SERVICES =
+    listOf(
+        "javax.accessibility.AccessibilityProvider",
+        "sun.swing.InteropProvider",
+        "sun.datatransfer.DesktopDatatransferService",
+        "sun.java2d.pipe.RenderingEngine",
+        "java.net.ContentHandlerFactory",
+        "javax.print.PrintServiceLookup",
+        "javax.print.StreamPrintServiceFactory",
+        "javax.sound.midi.spi.MidiDeviceProvider",
+        "javax.sound.midi.spi.MidiFileReader",
+        "javax.sound.midi.spi.MidiFileWriter",
+        "javax.sound.midi.spi.SoundbankReader",
+        "javax.sound.sampled.spi.AudioFileReader",
+        "javax.sound.sampled.spi.AudioFileWriter",
+        "javax.sound.sampled.spi.FormatConversionProvider",
+        "javax.sound.sampled.spi.MixerProvider",
+    )

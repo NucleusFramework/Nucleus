@@ -801,6 +801,9 @@ JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTa
 /* nativeReadString(Ljava/lang/String;)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeReadString(JNIEnv *, jclass, jstring);
 
+/* nativeReadTiffAsPng()[B */
+JNIEXPORT jbyteArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeReadTiffAsPng(JNIEnv *, jclass);
+
 /* nativeTypes()[Ljava/lang/String; */
 JNIEXPORT jobjectArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoMacOsClipboardBridge_nativeTypes(JNIEnv *, jclass);
 

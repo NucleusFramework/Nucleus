@@ -2,7 +2,6 @@ package dev.nucleusframework.launcher.windows
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import dev.nucleusframework.graalvm.annotations.NativeImageAccess
-import java.awt.Window
 
 private const val LIBRARY_NAME = "nucleus_launcher_windows"
 
@@ -14,8 +13,11 @@ internal object NativeWindowsTaskbarBridge {
 
     // ---- HWND extraction (AWT interop) ----
 
+    // `Any`, not `java.awt.Window`: the reflection metadata of this JNI class makes every member
+    // queryable, and a `Window` here kept AWT in native images built without java.desktop
+    // (docs/internals/no-java-desktop.md). The native side reads it as a `jobject` either way.
     @JvmStatic
-    external fun nativeGetHwnd(window: Window): Long
+    external fun nativeGetHwnd(window: Any): Long
 
     // ---- Overlay Icon ----
 

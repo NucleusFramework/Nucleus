@@ -92,8 +92,8 @@ public object GraalVmInitializer {
         // A headless image (`graalvm { headless = true }`) is built without the AWT/font JNI
         // metadata, so libfontmanager's JNI_OnLoad would fail its lookups and leave a pending JNI
         // exception that aborts the VM — the catch below cannot stop it. Such an image never
-        // renders text through Java2D anyway.
-        if (isNativeImage && !BuildTimeProperties.headless) {
+        // renders text through Java2D anyway, and neither does one built without java.desktop.
+        if (isNativeImage && !BuildTimeProperties.headless && !BuildTimeProperties.noJavaDesktop) {
             try {
                 System.loadLibrary("fontmanager")
             } catch (_: Throwable) {

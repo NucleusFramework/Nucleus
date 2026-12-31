@@ -2,6 +2,7 @@ package dev.nucleusframework.window.tao
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draganddrop.DragAndDropEvent
+import dev.nucleusframework.window.tao.dnd.TaoDropCarrier
 import dev.nucleusframework.window.tao.dnd.TaoSyntheticDragEvent
 import dev.nucleusframework.window.tao.dnd.TaoSyntheticDropEvent
 
@@ -54,6 +55,8 @@ public val DragAndDropEvent.taoPayload: TaoDragAndDropPayload?
     @OptIn(ExperimentalComposeUiApi::class)
     get() =
         when (val native = nativeEvent) {
+            // First: without java.desktop the next two `is` checks would load AWT classes.
+            is TaoDropCarrier -> native.payload
             is TaoSyntheticDropEvent -> native.payload
             is TaoSyntheticDragEvent -> native.payload
             else -> null

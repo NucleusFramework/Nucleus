@@ -32,6 +32,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.styling.LocalDecoratedWindowStyle
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDecoBridge
@@ -648,12 +649,9 @@ public fun ApplicationScope.DecoratedWindow(
             // The JVM splash screen auto-closes when the first AWT Window becomes
             // visible. The Tao backend never creates AWT windows, so we close it
             // explicitly here — same semantic: "first app window is now shown".
-            try {
-                java.awt.SplashScreen
-                    .getSplashScreen()
-                    ?.close()
-            } catch (_: Throwable) {
-                // No-op in headless or non-splash environments.
+            // No java.desktop (noJavaDesktop prototype): no AWT splash either.
+            if (!NoJavaDesktopHooks.isAbsent) {
+                AwtSplashScreen.close()
             }
         } else {
             window.hide()
@@ -979,3 +977,20 @@ private const val RECT_ARRAY_LENGTH = 4
 /** ~1.5 s: a slow Xvfb maps well within this; a real session in a few polls. */
 private const val X11_MAP_WAIT_RETRIES = 60
 private const val X11_MAP_WAIT_RETRY_MS = 25L
+
+/**
+ * The JVM splash screen (`-splash:`), in an object of its own so that this file links without
+ * java.desktop (`nucleusOptimization { noJavaDesktop }`).
+ */
+private object AwtSplashScreen {
+    /** Closes it, if any; a no-op in headless or splash-less runs. */
+    fun close() {
+        try {
+            java.awt.SplashScreen
+                .getSplashScreen()
+                ?.close()
+        } catch (_: Throwable) {
+            // No-op in headless or non-splash environments.
+        }
+    }
+}

@@ -68,6 +68,10 @@ abstract class AnalyzeStaticMetadataTask : DefaultTask() {
     @get:Input
     abstract val targetJavaVersion: Property<Int>
 
+    /** `nucleusOptimization { noJavaDesktop }`: drops every entry that would keep AWT in the image. */
+    @get:Input
+    abstract val noJavaDesktop: Property<Boolean>
+
     /** Output directory where reachability-metadata.json is written. */
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -118,8 +122,10 @@ abstract class AnalyzeStaticMetadataTask : DefaultTask() {
             logProjectEntries(tag, projectEntries)
         }
 
-        val allReflection = result.allReflectionEntries
-        val jniEntries = result.jniEntries
+        val taint = if (noJavaDesktop.getOrElse(false)) JavaDesktopTaint(classpathEntries) else null
+        val allReflection = taint?.filterReflection(result.allReflectionEntries) ?: result.allReflectionEntries
+        val jniEntries = taint?.filterJni(result.jniEntries) ?: result.jniEntries
+        taint?.close()
         val resources = result.resourcePatterns
 
         logger.lifecycle(

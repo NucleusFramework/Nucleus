@@ -78,8 +78,8 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun `the system property is preferred, the override kept as a fallback`() {
-        val fromProperty = Path.of("/tmp/from-property")
-        val override = Path.of("/tmp/from-override")
+        val fromProperty = absolutePath("/tmp/from-property")
+        val override = absolutePath("/tmp/from-override")
 
         assertEquals(
             listOf(fromProperty, override),
@@ -89,7 +89,7 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun `programmatic override applies when the property is absent or blank`() {
-        val override = Path.of("/tmp/from-override")
+        val override = absolutePath("/tmp/from-override")
 
         assertEquals(listOf(override), NativeLibraryLoader.requestedCacheDirs(null, override))
         assertEquals(listOf(override), NativeLibraryLoader.requestedCacheDirs("  ", override))
@@ -103,7 +103,7 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun `a property the platform cannot parse is dropped, not fatal`() {
-        val override = Path.of("/tmp/from-override")
+        val override = absolutePath("/tmp/from-override")
 
         assertEquals(
             listOf(override),
@@ -123,10 +123,12 @@ class NativeLibraryLoaderTest {
     fun `default cache dir follows the platform conventions`() {
         // The env values are absolute for the *test* file system: a real
         // `C:\Users\...` is not absolute to the Linux/macOS provider running CI.
-        val env = mapOf("LOCALAPPDATA" to "/appdata/local", "XDG_CACHE_HOME" to "/xdg/cache")
+        val localAppData = absolutePath("/appdata/local")
+        val xdgCache = absolutePath("/xdg/cache")
+        val env = mapOf("LOCALAPPDATA" to "$localAppData", "XDG_CACHE_HOME" to "$xdgCache")
 
         assertEquals(
-            Path.of("/appdata/local", "nucleus", "native"),
+            localAppData.resolve("nucleus/native"),
             NativeLibraryLoader.defaultCacheDir("Windows 11", "/home/me", env::get),
         )
         assertEquals(
@@ -134,7 +136,7 @@ class NativeLibraryLoaderTest {
             NativeLibraryLoader.defaultCacheDir("Mac OS X", "/home/me", env::get),
         )
         assertEquals(
-            Path.of("/xdg/cache", "nucleus", "native"),
+            xdgCache.resolve("nucleus/native"),
             NativeLibraryLoader.defaultCacheDir("Linux", "/home/me", env::get),
         )
         assertEquals(
@@ -203,22 +205,21 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun `an unusable configured directory falls back to the next candidate`() {
-        val readOnly = Files.createTempDirectory("nucleus-ro")
+        // A regular file: no directory can be created below it, on any platform.
+        val unusable = Files.createTempFile("nucleus-file", null)
         val fallback = Files.createTempDirectory("nucleus-fallback")
         try {
-            readOnly.toFile().setWritable(false)
             NativeLibraryLoader.resetCacheDirForTesting()
             NativeLibraryLoader.cacheDirectory = fallback
-            System.setProperty(NativeLibraryLoader.CACHE_DIR_PROPERTY, readOnly.resolve("sub").toString())
+            System.setProperty(NativeLibraryLoader.CACHE_DIR_PROPERTY, unusable.resolve("sub").toString())
 
-            // The property naming an unwritable directory must not discard the
+            // The property naming an unusable directory must not discard the
             // directory the application set itself (the 3-level chain of #303).
             assertEquals(fallback, NativeLibraryLoader.cacheRoot())
         } finally {
             System.clearProperty(NativeLibraryLoader.CACHE_DIR_PROPERTY)
             NativeLibraryLoader.resetCacheDirForTesting()
-            readOnly.toFile().setWritable(true)
-            readOnly.toFile().deleteRecursively()
+            Files.deleteIfExists(unusable)
             fallback.toFile().deleteRecursively()
         }
     }
@@ -232,4 +233,7 @@ class NativeLibraryLoaderTest {
             NativeLibraryLoader.resetCacheDirForTesting()
         }
     }
+
+    /** [path] as an absolute path of the test's file system: on Windows, "/tmp" has no drive. */
+    private fun absolutePath(path: String): Path = Path.of(path).toAbsolutePath()
 }

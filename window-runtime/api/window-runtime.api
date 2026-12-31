@@ -1361,7 +1361,9 @@ public final class dev/nucleusframework/window/tao/TaoPointerIcons {
 	public final fun getNotAllowed ()Landroidx/compose/ui/input/pointer/PointerIcon;
 	public final fun getProgress ()Landroidx/compose/ui/input/pointer/PointerIcon;
 	public final fun getResizeEastWest ()Landroidx/compose/ui/input/pointer/PointerIcon;
+	public final fun getResizeNorthEastSouthWest ()Landroidx/compose/ui/input/pointer/PointerIcon;
 	public final fun getResizeNorthSouth ()Landroidx/compose/ui/input/pointer/PointerIcon;
+	public final fun getResizeNorthWestSouthEast ()Landroidx/compose/ui/input/pointer/PointerIcon;
 	public final fun getWait ()Landroidx/compose/ui/input/pointer/PointerIcon;
 }
 

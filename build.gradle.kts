@@ -49,6 +49,8 @@ apiValidation {
     // reach Compose's internal AwtDragAndDropTransferable (Java friend-package
     // access). Implementation detail of window-runtime, not public ABI.
     ignoredPackages.add("androidx.compose.ui.draganddrop")
+    // Bytecode hooks of the noJavaDesktop prototype (plugin NoJavaDesktopTransform), not an API.
+    ignoredPackages.add("dev.nucleusframework.internal.nojavadesktop")
     // ComposeWindowV2Access lives in androidx.compose.ui.window.v2 to reach
     // Compose 1.12's internal WindowState/DialogState request channels. Nothing
     // user-facing lives there — inspectableWindowBounds is in

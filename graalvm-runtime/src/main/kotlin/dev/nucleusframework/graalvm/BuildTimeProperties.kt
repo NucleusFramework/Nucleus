@@ -17,7 +17,16 @@ internal object BuildTimeProperties {
     @JvmField
     val headless: Boolean = System.getProperty(BUILD_HEADLESS_PROPERTY).toBoolean()
 
+    /**
+     * `-Dnucleus.noJavaDesktop=true` at build time, which `nucleusOptimization { noJavaDesktop = true }`
+     * passes (`docs/internals/no-java-desktop.md`): the image has no AWT to initialize.
+     */
+    @JvmField
+    val noJavaDesktop: Boolean = System.getProperty(BUILD_NO_JAVA_DESKTOP_PROPERTY).toBoolean()
+
     const val BUILD_HEADLESS_PROPERTY: String = "nucleus.graalvm.headless"
+
+    const val BUILD_NO_JAVA_DESKTOP_PROPERTY: String = "nucleus.noJavaDesktop"
 
     const val HEADLESS_PROPERTY: String = "java.awt.headless"
 }

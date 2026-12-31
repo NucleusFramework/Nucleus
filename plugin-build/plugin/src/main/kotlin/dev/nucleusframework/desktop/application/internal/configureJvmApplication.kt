@@ -15,6 +15,7 @@ import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.internal.files.nucleusNativeDir
 import dev.nucleusframework.desktop.application.internal.transforms.configureAwtToolkitFreeTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLayerDamageTransform
+import dev.nucleusframework.desktop.application.internal.transforms.configureNoJavaDesktopTransform
 import dev.nucleusframework.desktop.application.internal.transforms.configureLcdTextDefaultTransform
 import dev.nucleusframework.desktop.application.internal.validation.validateMacBundleName
 import dev.nucleusframework.desktop.application.internal.validation.validatePackageVersions
@@ -24,6 +25,7 @@ import dev.nucleusframework.desktop.application.tasks.AbstractExtractNativeLibsT
 import dev.nucleusframework.desktop.application.tasks.AbstractGenerateAotCacheTask
 import dev.nucleusframework.desktop.application.tasks.AbstractGenerateAppPropertiesTask
 import dev.nucleusframework.desktop.application.tasks.AbstractGenerateFlathubRepositoryTask
+import dev.nucleusframework.desktop.application.tasks.AbstractCheckNoJavaDesktopTask
 import dev.nucleusframework.desktop.application.tasks.AbstractJLinkTask
 import dev.nucleusframework.desktop.application.tasks.AbstractJPackageTask
 import dev.nucleusframework.desktop.application.tasks.isForeignSkikoNative
@@ -67,13 +69,13 @@ import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.jvm.tasks.Jar
 
-private val defaultJvmArgs: List<String> =
+private fun defaultJvmArgs(noJavaDesktop: Boolean): List<String> =
     buildList {
         add("-D$CONFIGURE_SWING_GLOBALS=true")
         // Nucleus runtime modules load native libraries via JNI; without this flag
         // JDK 24+ (JEP 472) emits warnings and future JDKs will refuse access.
         add("--enable-native-access=ALL-UNNAMED")
-        if (currentOS == OS.MacOS) {
+        if (currentOS == OS.MacOS && !noJavaDesktop) {
             // The decorated-window module uses reflection on java.desktop internals
             // (sun.awt.AWTAccessor) to obtain the native NSWindow pointer.
             // These --add-opens ensure setAccessible works in modular JDKs.
@@ -116,6 +118,10 @@ internal fun JvmApplicationContext.configureJvmApplication() {
     // nucleusOptimization: give Compose's render layers the content version
     // the damage tracker reads — see LayerDamageTransform.
     if (app.optPartialRedraw) configureLayerDamageTransform(project)
+
+    // Prototype: a runtime image without java.desktop — patch the Compose / Jewel paths that a
+    // Tao app takes and that would load AWT classes (see NoJavaDesktopTransform).
+    if (app.optNoJavaDesktop) configureNoJavaDesktopTransform(project)
 
     validatePackageVersions()
     validateMacBundleName()
@@ -167,12 +173,29 @@ private fun JvmApplicationContext.configureCommonJvmDesktopTasks(): CommonJvmDes
         ) {
             dependsOn(checkRuntime)
             javaHome.set(app.javaHomeProvider)
-            modules.set(provider { app.nativeDistributions.modules })
+            modules.set(provider { runtimeModules(app) })
 
             useAppRuntimeFiles { (jarFiles, mainJar) ->
                 files.from(jarFiles)
                 launcherMainJar.set(mainJar)
             }
+        }
+
+    // noJavaDesktop prototype: report what in the runtime classpath still needs java.desktop.
+    val checkNoJavaDesktop =
+        if (app.optNoJavaDesktop) {
+            tasks.register<AbstractCheckNoJavaDesktopTask>(
+                taskNameAction = "check",
+                taskNameObject = "noJavaDesktop",
+            ) {
+                useAppRuntimeFiles { (jarFiles, mainJar) ->
+                    files.from(jarFiles)
+                    files.from(mainJar)
+                }
+                report.set(project.layout.buildDirectory.file("nucleus/no-java-desktop-report.txt"))
+            }
+        } else {
+            null
         }
 
     val extractNativeLibs =
@@ -252,11 +275,12 @@ private fun JvmApplicationContext.configureCommonJvmDesktopTasks(): CommonJvmDes
         ) {
             dependsOn(checkRuntime)
             javaHome.set(app.javaHomeProvider)
-            modules.set(provider { app.nativeDistributions.modules })
+            modules.set(provider { runtimeModules(app) })
             includeAllModules.set(provider { app.nativeDistributions.includeAllModules })
             javaRuntimePropertiesFile.set(checkRuntime.flatMap { it.javaRuntimePropertiesFile })
             stripJreFonts.set(provider { app.nativeDistributions.stripJreFonts })
             destinationDir.set(appTmpDir.dir("runtime"))
+            checkNoJavaDesktop?.let { dependsOn(it) }
         }
 
     val patchCaCertificates =
@@ -1065,7 +1089,7 @@ private fun JvmApplicationContext.configurePackageTask(
             val appIdArg = "-D$APP_ID=${resolvedAppIdProvider().get()}"
             // GC flags before app.jvmArgs so an explicit -XX:+Use…GC there still wins.
             val gcArgs = app.garbageCollector?.jvmArgs.orEmpty()
-            var args = defaultJvmArgs + gcArgs + executableTypeArg + appIdArg + app.jvmArgs
+            var args = defaultJvmArgs(app.optNoJavaDesktop) + gcArgs + executableTypeArg + appIdArg + app.jvmArgs
             val splash = app.nativeDistributions.splashImage
             if (splash != null) {
                 args = args + "-splash:\$APPDIR/resources/$splash"
@@ -1452,7 +1476,11 @@ private fun JvmApplicationContext.configureRunTask(
  */
 private fun JvmApplicationContext.devJvmArgs(prepareAppResources: TaskProvider<Sync>): List<String> =
     arrayListOf<String>().apply {
-        addAll(defaultJvmArgs)
+        addAll(defaultJvmArgs(app.optNoJavaDesktop))
+        // noJavaDesktop: `run` uses the full JDK, so hide the modules the packaged runtime drops.
+        if (app.optNoJavaDesktop && !app.nativeDistributions.includeAllModules) {
+            add("--limit-modules=" + runtimeModules(app).joinToString(","))
+        }
         // Same collector in dev as in the packaged app; before app.jvmArgs so an
         // explicit -XX:+Use…GC there still wins.
         app.garbageCollector?.let { addAll(it.jvmArgs) }

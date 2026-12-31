@@ -11,8 +11,10 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.scene.ComposeSceneDragAndDropNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.tao.TaoDragAndDropPayload
 import java.awt.Point
+import java.awt.datatransfer.Transferable
 import java.awt.dnd.DnDConstants
 
 /**
@@ -140,22 +142,13 @@ internal object TaoSceneDnD {
     ): DragAndDropEvent {
         val payload = data ?: EMPTY_PAYLOAD
         val transferable = TaoDropTransferable(payload)
-        val cursor = Point(xPx, yPx)
-        val native =
-            if (drop) {
-                TaoSyntheticDropEvent(
-                    cursorLocn = cursor,
-                    dropAction = DnDConstants.ACTION_COPY,
-                    backingTransferable = transferable,
-                    payload = payload,
-                )
+        // Without java.desktop (noJavaDesktop prototype) there is no DropTarget*Event to build:
+        // the event carries the transferable itself, read back by the patched awtTransferable.
+        val native: Any =
+            if (NoJavaDesktopHooks.isAbsent) {
+                TaoDropCarrier(transferable, payload, drop)
             } else {
-                TaoSyntheticDragEvent(
-                    cursorLocn = cursor,
-                    dropAction = DnDConstants.ACTION_COPY,
-                    backingTransferable = transferable,
-                    payload = payload,
-                )
+                AwtDropEvents.create(xPx, yPx, transferable, payload, drop)
             }
         return DragAndDropEvent(
             action = DragAndDropTransferAction.Copy,
@@ -346,4 +339,47 @@ internal object TaoSceneDnD {
     private const val RED_SHIFT = 16
     private const val GREEN_SHIFT = 8
     private const val CHANNEL_MAX = 0xFF
+}
+
+/**
+ * The AWT drop events, built in a class of their own: the JVM verifier would load
+ * `java.awt.dnd.DropTargetDragEvent` to check the caller, which fails without java.desktop.
+ */
+private object AwtDropEvents {
+    fun create(
+        xPx: Int,
+        yPx: Int,
+        transferable: Transferable,
+        payload: TaoDragAndDropPayload,
+        drop: Boolean,
+    ): Any {
+        val cursor = Point(xPx, yPx)
+        return if (drop) {
+            TaoSyntheticDropEvent(
+                cursorLocn = cursor,
+                dropAction = DnDConstants.ACTION_COPY,
+                backingTransferable = transferable,
+                payload = payload,
+            )
+        } else {
+            TaoSyntheticDragEvent(
+                cursorLocn = cursor,
+                dropAction = DnDConstants.ACTION_COPY,
+                backingTransferable = transferable,
+                payload = payload,
+            )
+        }
+    }
+}
+
+/**
+ * [DragAndDropEvent.nativeEvent] of an inbound drag when the runtime has no java.desktop: the
+ * transferable and payload with no AWT event around them.
+ */
+internal class TaoDropCarrier(
+    val transferable: Transferable,
+    val payload: TaoDragAndDropPayload,
+    val isDrop: Boolean,
+) {
+    override fun toString(): String = "TaoDropCarrier(drop=$isDrop)"
 }

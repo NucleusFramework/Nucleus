@@ -56,7 +56,7 @@ JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindo
 /* nativeClearOverlayIcon(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeClearOverlayIcon(JNIEnv *, jclass, jlong);
 
-/* nativeGetHwnd(Ljava/awt/Window;)J */
+/* nativeGetHwnd(Ljava/lang/Object;)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_launcher_windows_NativeWindowsTaskbarBridge_nativeGetHwnd(JNIEnv *, jclass, jobject);
 
 /* nativeSetOverlayIcon(JILjava/lang/String;ILjava/lang/String;)Ljava/lang/String; */

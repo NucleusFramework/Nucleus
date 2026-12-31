@@ -1,5 +1,6 @@
 package dev.nucleusframework.window.tao.clipboard
 
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsClipboardBridge
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
@@ -58,9 +59,16 @@ internal class TaoWindowsClipboardTransferable(
 
     private val html: CfHtml? by lazy { read(ids.html)?.let(::decodeCfHtml) }
     private val rtf: ByteArray? by lazy { read(ids.rtf)?.let(::trimAtNul) }
-    private val image: BufferedImage? by lazy { readImage() }
+
+    // Any?, not BufferedImage?: the constructor resolves the lambda's MethodType, which would load
+    // the class on every read, text included, and fail without java.desktop (noJavaDesktop).
+    private val image: Any? by lazy<Any?> { readImage() }
     private val png: ByteArray? by lazy {
-        if (imageFormat == ids.png || imageFormat == ids.pngMime) read(imageFormat) else image?.let(::encodePng)
+        when {
+            imageFormat == ids.png || imageFormat == ids.pngMime -> read(imageFormat)
+            NoJavaDesktopHooks.isAbsent -> read(imageFormat)?.let(::dibToPng)
+            else -> (image as BufferedImage?)?.let(::encodePng)
+        }
     }
     private val files: List<File> by lazy {
         checkCurrent()
@@ -86,7 +94,8 @@ internal class TaoWindowsClipboardTransferable(
                 add(RtfStringFlavor)
             }
             if (imageFormat != null) {
-                add(DataFlavor.imageFlavor)
+                // Null without java.desktop (noJavaDesktop): PNG bytes only.
+                DataFlavor.imageFlavor?.let(::add)
                 add(PngStreamFlavor)
             }
             if (hasFiles) {

@@ -3,7 +3,6 @@ package dev.nucleusframework.window.tao.clipboard
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
-import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -61,7 +60,10 @@ internal class TaoLinuxClipboardTransferable(
         // target (BMP, TIFF, JPEG…) only when there is none.
         (if (hasPng) fetcher.contents(LinuxClipboardTargets.PNG) else null) ?: fetcher.imagePng()
     }
-    private val image: BufferedImage? by lazy { png?.let(::decodeImage) }
+
+    // Any?, not BufferedImage?: the constructor resolves the lambda's MethodType, which would load
+    // the class on every read, text included, and fail without java.desktop (noJavaDesktop).
+    private val image: Any? by lazy<Any?> { png?.let(::decodeImage) }
     private val files: List<File> by lazy {
         checkCurrent()
         parseUriList(fetcher.uriList())
@@ -81,7 +83,8 @@ internal class TaoLinuxClipboardTransferable(
                 add(RtfStringFlavor)
             }
             if (hasImage) {
-                add(DataFlavor.imageFlavor)
+                // Null without java.desktop (noJavaDesktop): PNG bytes only.
+                DataFlavor.imageFlavor?.let(::add)
                 add(PngStreamFlavor)
             }
             if (hasFiles) {

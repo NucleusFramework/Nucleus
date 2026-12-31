@@ -3,8 +3,10 @@ package dev.nucleusframework.window.tao
 import androidx.compose.ui.awt.awtEventOrNull
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import dev.nucleusframework.internal.nojavadesktop.NoJavaDesktopHooks
 import dev.nucleusframework.window.ExperimentalNucleusApi
 import dev.nucleusframework.window.tao.event.TaoAwtKeyEvent
+import dev.nucleusframework.window.tao.event.TaoKeyEventCarrier
 
 /**
  * Whether this key-down is an auto-repeat of a key the user is holding, rather
@@ -18,4 +20,10 @@ import dev.nucleusframework.window.tao.event.TaoAwtKeyEvent
  */
 @ExperimentalNucleusApi
 public val KeyEvent.isRepeat: Boolean
-    get() = (awtEventOrNull as? TaoAwtKeyEvent)?.isRepeat == true
+    get() =
+        if (NoJavaDesktopHooks.isAbsent) {
+            // No java.desktop: the native event is the AWT-free carrier (TaoAwtKeyEvent cannot load).
+            (nativeKeyEvent as? TaoKeyEventCarrier)?.isRepeat == true
+        } else {
+            (awtEventOrNull as? TaoAwtKeyEvent)?.isRepeat == true
+        }

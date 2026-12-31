@@ -67,6 +67,15 @@ android {
 nucleus.application {
     mainClass = "com.example.samplecmp.MainKt"
 
+    // -Pnucleus.demo.optimization=true: every nucleusOptimization knob (latest OpenJDK, serial GC, …).
+    // -Pnucleus.demo.noJavaDesktop=true: the java.desktop-free runtime prototype (docs/internals/no-java-desktop.md).
+    nucleusOptimization = providers.gradleProperty("nucleus.demo.optimization").orNull == "true"
+    nucleusOptimization {
+        noJavaDesktop = providers.gradleProperty("nucleus.demo.noJavaDesktop").orNull == "true"
+        // -Pnucleus.demo.storedJars=false: measure without stored JARs (the master turns them on).
+        providers.gradleProperty("nucleus.demo.storedJars").orNull?.let { storedJars = it == "true" }
+    }
+
     buildTypes {
         release {
             proguard {
@@ -84,6 +93,8 @@ nucleus.application {
         packageVersion = "1.0.0"
         compressionLevel = CompressionLevel.Ultra
         homepage = "https://github.com/KdroidFilter/NucleusDemo"
+        // Benchmarks (docs/internals/no-java-desktop.md): -Pnucleus.demo.aot=true trains an AOT cache.
+        enableAotCache = providers.gradleProperty("nucleus.demo.aot").orNull == "true"
 
         linux {
             debMaintainer = "KDroidFilter <dev@kdroidfilter.com>"
@@ -97,5 +108,7 @@ nucleus.application {
         imageName = "cmp-sample"
         optimization = NativeImageOptimization.SIZE
         advancedObfuscation = true
+        // Diagnostics (docs/internals/no-java-desktop.md): extra native-image arguments, space-separated.
+        providers.gradleProperty("nucleus.demo.nativeImageArgs").orNull?.split(" ")?.let { buildArgs.addAll(it) }
     }
 }

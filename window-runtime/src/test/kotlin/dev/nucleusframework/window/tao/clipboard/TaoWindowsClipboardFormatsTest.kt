@@ -104,6 +104,23 @@ class TaoWindowsClipboardFormatsTest {
     }
 
     @Test
+    fun `skia converts between png and dib like imageio, alpha included`() {
+        val image = BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(0, 0, 0xFFFF0000.toInt())
+        image.setRGB(2, 1, 0x800000FF.toInt())
+        val dib = assertNotNull(pngToDibV5(assertNotNull(encodePng(image))))
+        assertContentEquals(encodeDibV5(image), dib)
+
+        val decoded = assertNotNull(decodeImage(assertNotNull(dibToPng(dib))))
+        assertEquals(0xFFFF0000.toInt(), decoded.getRGB(0, 0))
+        assertEquals(0x800000FF.toInt(), decoded.getRGB(2, 1))
+        assertEquals(0, decoded.getRGB(1, 0))
+
+        assertNull(pngToDibV5(byteArrayOf(1, 2, 3)))
+        assertNull(dibToPng(ByteArray(64)))
+    }
+
+    @Test
     fun `reads a 24-bit bottom-up CF_DIB with GlobalSize padding`() {
         val width = 2
         val height = 2
@@ -125,11 +142,13 @@ class TaoWindowsClipboardFormatsTest {
         // Bottom row first: blue, green; then top row: red, white.
         dib.put(byteArrayOf(-1, 0, 0, 0, -1, 0, 0, 0))
         dib.put(byteArrayOf(0, 0, -1, -1, -1, -1, 0, 0))
-        val decoded = assertNotNull(decodeDib(dib.array()))
-        assertEquals(0xFFFF0000.toInt(), decoded.getRGB(0, 0))
-        assertEquals(0xFFFFFFFF.toInt(), decoded.getRGB(1, 0))
-        assertEquals(0xFF0000FF.toInt(), decoded.getRGB(0, 1))
-        assertEquals(0xFF00FF00.toInt(), decoded.getRGB(1, 1))
+        for (decoded in listOf(decodeDib(dib.array()), dibToPng(dib.array())?.let(::decodeImage))) {
+            assertNotNull(decoded)
+            assertEquals(0xFFFF0000.toInt(), decoded.getRGB(0, 0))
+            assertEquals(0xFFFFFFFF.toInt(), decoded.getRGB(1, 0))
+            assertEquals(0xFF0000FF.toInt(), decoded.getRGB(0, 1))
+            assertEquals(0xFF00FF00.toInt(), decoded.getRGB(1, 1))
+        }
     }
 
     @Test

@@ -93,7 +93,9 @@ internal object WindowsClipboardPayload {
             }
         }
         add(ids.png, payload.png)
-        add(NativeTaoWindowsClipboardBridge.CF_DIBV5, payload.image?.let(::encodeDibV5))
+        // Without java.desktop (noJavaDesktop) the payload has PNG bytes only.
+        val dib = payload.image?.let(::encodeDibV5) ?: payload.png?.let(::pngToDibV5)
+        add(NativeTaoWindowsClipboardBridge.CF_DIBV5, dib)
         add(ids.html, payload.html?.let(::encodeCfHtml))
         add(ids.rtf, payload.rtf?.let(::encodeRtf))
         add(NativeTaoWindowsClipboardBridge.CF_UNICODETEXT, payload.text?.let(::encodeUnicodeText))

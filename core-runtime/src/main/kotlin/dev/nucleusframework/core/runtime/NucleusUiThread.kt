@@ -83,7 +83,7 @@ public object NucleusUiThread {
             }
         if (target != null) {
             target.execute(runnable)
-        } else {
+        } else if (!NoJavaDesktopFlag.isAbsent) {
             EventQueue.invokeLater(runnable)
         }
     }
