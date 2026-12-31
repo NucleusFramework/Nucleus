@@ -2,6 +2,7 @@ package dev.nucleusframework.core.runtime
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -20,6 +21,8 @@ class AppImageIntegrationTest {
 
     @Before
     fun setUp() {
+        // AppImages are Linux only, and so are the ':'-separated paths of XDG_DATA_DIRS.
+        assumeTrue(File.pathSeparatorChar == ':')
         appDir = tmp.newFolder("appdir")
         // A space in the image path, so Exec quoting is exercised by every test.
         appImage = tmp.newFolder("images").resolve("My App.AppImage").apply { writeText("image") }

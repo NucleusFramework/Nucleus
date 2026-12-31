@@ -188,24 +188,35 @@ dependencies {
 
 tasks.withType<Test> {
     maxHeapSize = "1g"
-    systemProperty("test.analysis.libraries", testAnalysisLibraries.asPath)
-    systemProperty(
-        "test.lcd.uitext.jars",
-        (testLcdPatchLibraries.files + testLcdPatchLibrariesConsumer.files)
-            .map { it.absolutePath }
-            .distinct()
-            .joinToString(java.io.File.pathSeparator),
-    )
-    systemProperty("test.lcd.support.jars", testLcdSupportLibraries.asPath)
-    systemProperty("test.layerdamage.classpath.plugin", testLayerDamageLibraries.asPath)
-    systemProperty("test.layerdamage.classpath.consumer", testLayerDamageLibrariesConsumer.asPath)
-    systemProperty("test.awtfree.classpath", testAwtToolkitFreeLibraries.asPath)
-    systemProperty("test.oracle.repo.zip", testOracleRepo.singleFile.absolutePath)
-    systemProperty("test.zayit.libraries", testZayitLibraries.asPath)
     val zayitMetadataDir =
         providers
             .gradleProperty("test.zayit.metadata.dir")
             .orElse(providers.environmentVariable("ZAYIT_METADATA_DIR"))
             .orElse("")
-    systemProperty("test.zayit.metadata.dir", zayitMetadataDir.get())
+    // Passed through a java @argfile: these class paths alone exceed the 32,767 characters of a
+    // Windows command line (CreateProcess error 206).
+    val properties =
+        mapOf(
+            "test.analysis.libraries" to testAnalysisLibraries.asPath,
+            "test.lcd.uitext.jars" to
+                (testLcdPatchLibraries.files + testLcdPatchLibrariesConsumer.files)
+                    .map { it.absolutePath }
+                    .distinct()
+                    .joinToString(java.io.File.pathSeparator),
+            "test.lcd.support.jars" to testLcdSupportLibraries.asPath,
+            "test.layerdamage.classpath.plugin" to testLayerDamageLibraries.asPath,
+            "test.layerdamage.classpath.consumer" to testLayerDamageLibrariesConsumer.asPath,
+            "test.awtfree.classpath" to testAwtToolkitFreeLibraries.asPath,
+            "test.oracle.repo.zip" to testOracleRepo.singleFile.absolutePath,
+            "test.zayit.libraries" to testZayitLibraries.asPath,
+            "test.zayit.metadata.dir" to zayitMetadataDir.get(),
+        )
+    val argFile = temporaryDir.resolve("system-properties.args")
+    inputs.properties(properties)
+    jvmArgs("@${argFile.absolutePath}")
+    doFirst {
+        argFile.writeText(
+            properties.entries.joinToString("\n") { (key, value) -> "\"-D$key=${value.replace("\\", "\\\\")}\"" },
+        )
+    }
 }
