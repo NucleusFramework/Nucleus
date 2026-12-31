@@ -45,7 +45,7 @@ class AotJarTimestampsTest {
     @Test
     fun `the MSI hook pins the JARs of the given directory`() {
         val hook = AotJarTimestamps.msiProjectHook("""lib\app""")
-        assertTrue("""(New-Object IO.DirectoryInfo 'lib\\app').GetFiles('*.jar') | ForEach-Object {""" in hook)
+        assertTrue("""([\\[]IO.DirectoryInfo[\\]]'lib\\app').GetFiles('*.jar') | ForEach-Object {""" in hook)
         assertTrue("\$_.IsReadOnly = 0; \$_.LastWriteTimeUtc = '1980-01-01T00:00:02'}" in hook)
         // The install path is the user's: an apostrophe or brackets in it would break the command.
         assertFalse("[APPLICATIONFOLDER]" in hook)
