@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeScenePointer
+import androidx.compose.ui.scene.hasInvalidations
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
@@ -870,7 +871,8 @@ internal class TaoComposeSceneHost(
         // one stale size per turn, and the scene replayed the whole
         // animation once it had ended.
         val presented = renderFrameBlocking(pumpDispatcher = false, inWindowTransaction = inWindowTransaction)
-        if (presented) presentedInDispatch = true else window.requestRedraw()
+        presentedInDispatch = presented
+        if (!presented) window.requestRedraw()
         purgeResizeScratchIfDue()
     }
 
@@ -923,7 +925,9 @@ internal class TaoComposeSceneHost(
      * next same-turn present would sit behind it in `nextDrawable`, turning a
      * ~3 ms present into a ~15 ms one. The frame still records (the frame
      * clock tick Compose animations run on) and paces, so the loop keeps
-     * waking the Tao loop. Read on the render thread, hence volatile.
+     * waking the Tao loop. What it records can be newer than the same-turn
+     * frame: [TaoSceneBundle.visualDirty] tells, and another frame then
+     * presents it (#1135). Read on the render thread, hence volatile.
      */
     @Volatile
     private var presentedInDispatch: Boolean = false
@@ -2232,6 +2236,7 @@ internal class TaoComposeSceneHost(
         var mainPresented = false
         val skipMain = presentedInDispatch
         presentedInDispatch = false
+        val skippedChanges = skipMain && bundle.visualDirty.get()
         withContext(renderDispatcher) {
             try {
                 mainPresented =
@@ -2266,6 +2271,24 @@ internal class TaoComposeSceneHost(
                 NativeMetalBridge.nativeStopDisplayLink(handle)
             }
         if (mainPresented) TaoPresentDiagnostics.record(window.handle, IntSize(frameW, frameH))
+        repaintIfOutdated(frameW, frameH, skippedChanges)
+
+        // ── interop skip-drain (main) ──
+        // If the main frame was skipped before its present lambda fired
+        // (nativeBeginFrame returned null), the queued AppKit mutations would
+        // otherwise leak until the next successful frame. Apply best-effort.
+        if (needsTransaction && !mainPresented && tx.actions.isNotEmpty()) {
+            tx.performTransaction()
+            if (!tx.isInteropActive) rendererIsInteropActive = false
+        }
+    }
+
+    /** End of a render-loop frame: asks for another when the screen may not show the latest content. */
+    private fun repaintIfOutdated(
+        frameW: Int,
+        frameH: Int,
+        skippedChanges: Boolean,
+    ) {
         // The window was resized while this frame was in flight (#817): its
         // timed present of the old size can reach the screen *after* the
         // same-turn present [onResized] made at the new one, and the
@@ -2275,15 +2298,10 @@ internal class TaoComposeSceneHost(
         if (frameW != widthPx || frameH != heightPx) {
             presentedInDispatch = false
             requestFrame()
-        }
-
-        // ── interop skip-drain (main) ──
-        // If the main frame was skipped before its present lambda fired
-        // (nativeBeginFrame returned null), the queued AppKit mutations would
-        // otherwise leak until the next successful frame. Apply best-effort.
-        if (needsTransaction && !mainPresented && tx.actions.isNotEmpty()) {
-            tx.performTransaction()
-            if (!tx.isInteropActive) rendererIsInteropActive = false
+        } else if (skippedChanges) {
+            // This frame changed the content but was not presented, and its
+            // record consumed the invalidation: nothing else would repaint (#1135).
+            requestFrame()
         }
     }
 
@@ -2499,6 +2517,8 @@ internal class TaoComposeSceneHost(
         val frameW = widthPx
         val frameH = heightPx
         val mainPicture = recordSceneToPicture(bundle, frameW, frameH)
+        // From here on, dirty means newer than this frame; see [presentedInDispatch].
+        bundle.visualDirty.set(bundle.scene.hasInvalidations())
         val popupSurfaces = recordPopupSurfaces()
         if (pumpDispatcher) TaoMainDispatcher.pump()
         val handle = attachmentHandle
