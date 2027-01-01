@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposableOpenTarget
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.UiComposable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.DpSize
@@ -33,7 +34,8 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  * - macOS: the standard AppKit title bar (title, traffic lights, toolbar
  *   behaviour, native drag and double-click), above the content.
  * - Windows: the Win32 caption and frame — native Snap Layouts, the Alt+Space
- *   system menu, DWM colours following the system.
+ *   system menu, DWM colours following the system (the accent colour on the
+ *   title bar when the user shows it there), unless [captionColor] is set.
  * - Linux: the window manager on X11, KWin's server-side decorations on Plasma
  *   (Wayland or X11), and GTK's own title bar where the compositor draws none
  *   (GNOME on Wayland).
@@ -60,6 +62,11 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  *
  * [minimumSize] sets the minimum window size on the v1 overloads (the v2
  * overloads already have `minSize` / `maxSize`).
+ *
+ * [captionColor] replaces the system's title bar colour on Windows 11, with
+ * [Color.Unspecified] keeping the system's. Windows 10, macOS and Linux ignore it,
+ * and so does an [undecorated] window. Alpha is ignored: [Color.Transparent] is a
+ * black title bar. Windows picks a light or dark title and buttons to contrast with it.
  *
  * New parameters are appended right before [onPreviewKeyEvent] rather than
  * grouped with [resizable], so existing positional call sites keep their
@@ -94,6 +101,7 @@ public fun NucleusApplicationScope.Window(
     maximizable: Boolean = true,
     nativeContextMenu: Boolean = false,
     minimumSize: DpSize? = null,
+    captionColor: Color = Color.Unspecified,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
@@ -127,6 +135,7 @@ public fun NucleusApplicationScope.Window(
                 onPreviewKeyEvent = onPreviewKeyEvent,
                 onKeyEvent = onKeyEvent,
                 systemDecorations = true,
+                captionColor = captionColor,
                 content = content,
             )
     }
@@ -175,6 +184,7 @@ public fun NucleusApplicationScope.Window(
         maximizable = true,
         nativeContextMenu = false,
         minimumSize = null,
+        captionColor = Color.Unspecified,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
@@ -206,6 +216,7 @@ public fun Window(
     maximizable: Boolean = true,
     nativeContextMenu: Boolean = false,
     minimumSize: DpSize? = null,
+    captionColor: Color = Color.Unspecified,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable @UiComposable NucleusDecoratedWindowScope.() -> Unit,
@@ -226,6 +237,7 @@ public fun Window(
         maximizable = maximizable,
         nativeContextMenu = nativeContextMenu,
         minimumSize = minimumSize,
+        captionColor = captionColor,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
@@ -275,6 +287,7 @@ public fun Window(
         maximizable = true,
         nativeContextMenu = false,
         minimumSize = null,
+        captionColor = Color.Unspecified,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
@@ -306,6 +319,7 @@ public fun NucleusApplicationScope.Window(
     minimizable: Boolean = true,
     maximizable: Boolean = true,
     nativeContextMenu: Boolean = false,
+    captionColor: Color = Color.Unspecified,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable NucleusDecoratedWindowScope.() -> Unit,
@@ -340,6 +354,7 @@ public fun NucleusApplicationScope.Window(
                 onPreviewKeyEvent = onPreviewKeyEvent,
                 onKeyEvent = onKeyEvent,
                 systemDecorations = true,
+                captionColor = captionColor,
                 content = content,
             )
     }
@@ -391,6 +406,7 @@ public fun NucleusApplicationScope.Window(
         minimizable = true,
         maximizable = true,
         nativeContextMenu = false,
+        captionColor = Color.Unspecified,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
@@ -418,6 +434,7 @@ public fun Window(
     minimizable: Boolean = true,
     maximizable: Boolean = true,
     nativeContextMenu: Boolean = false,
+    captionColor: Color = Color.Unspecified,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable NucleusDecoratedWindowScope.() -> Unit,
@@ -439,6 +456,7 @@ public fun Window(
         minimizable = minimizable,
         maximizable = maximizable,
         nativeContextMenu = nativeContextMenu,
+        captionColor = captionColor,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,
@@ -491,6 +509,7 @@ public fun Window(
         minimizable = true,
         maximizable = true,
         nativeContextMenu = false,
+        captionColor = Color.Unspecified,
         onPreviewKeyEvent = onPreviewKeyEvent,
         onKeyEvent = onKeyEvent,
         content = content,

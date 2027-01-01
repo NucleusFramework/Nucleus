@@ -57,6 +57,11 @@ class SystemDecorationsProbe : Probe {
                         "With the Nucleus TitleBar on, it shows its text but no window controls and reserves no room for them",
                     ),
                     Check("snap", "Windows: hovering maximize shows Snap Layouts; Alt+Space opens the system menu"),
+                    Check(
+                        "caption-color",
+                        "Windows 11: the green caption applies live, survives fullscreen, and switching it off " +
+                            "restores the system's",
+                    ),
                     Check("dialog", "The DialogWindow has the native dialog title bar and stays over its window"),
                 ),
             keywords = listOf("native", "title bar", "ssd", "csd", "kwin", "gnome", "appkit", "window", "#841"),
@@ -89,6 +94,9 @@ class SystemDecorationsProbe : Probe {
                 }
                 SwitchRow("Nucleus TitleBar inside", state.withTitleBar) {
                     vm.onIntent(SystemDecorationsIntent.SetWithTitleBar(it))
+                }
+                SwitchRow("Green caption (Windows 11)", state.withCaptionColor) {
+                    vm.onIntent(SystemDecorationsIntent.SetWithCaptionColor(it))
                 }
                 SubHeading("Dialog")
                 Actions {

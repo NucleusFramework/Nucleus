@@ -47,6 +47,19 @@ the #816 suppressed state — no window controls, no room reserved, collapse whe
 drive native chrome: no `heightHolder` publish, no Windows caption push, no macOS traffic-light layout,
 no fullscreen overlay, no large-corner toolbar.
 
+## Caption colour (Windows 11)
+
+`Window(captionColor = …)`, or `TaoWindow.setCaptionColor` (dialogs too), sets `DWMWA_CAPTION_COLOR` on a
+system-framed window; `Color.Unspecified` restores `DWMWA_COLOR_DEFAULT`. The colour lives in `DecoState`
+because `applyCaptionColors` reruns on every theme push, backdrop change and fullscreen exit.
+
+- `Window` applies it from a `DisposableEffect`: a `LaunchedEffect` runs after `show()`, so the first
+  frames would have the system colour.
+- No text colour to set: DWM contrasts the title and the buttons with the caption colour, whatever
+  `DWMWA_USE_IMMERSIVE_DARK_MODE` says (checked on build 26100, light and dark).
+- DWM has no alpha here, so `Color.Transparent` is black. A backdrop owns the caption while it is active.
+- Windows 10 rejects the attribute, which leaves the call without effect.
+
 ## Not offered
 
 `DialogWindow` has no `undecorated` / `transparent` / `alwaysOnTop`: the Tao dialog path does not
@@ -57,7 +70,8 @@ support them, and a parameter that silently does nothing is worse than none.
 `SystemDecorationsHeadfulCases` (`taoHeadfulTest`, filter `system decorations`): the content must have
 the requested size, the outer frame must be at least a title bar taller than it wherever the
 decorations are part of the client (GNOME's GTK title bar, macOS, Windows, an X11 window manager's
-frame), and a `TitleBar` inside must not claim a caption height. Under KWin's server-side decorations
+frame), and a `TitleBar` inside must not claim a caption height. On
+Windows 11 the caption colour is read back from the screen, for a window and a dialog. Under KWin's server-side decorations
 the client surface is the content, so the outer frame equals it there. The title-bar gestures on GNOME
 (move, double-click, edge resize) go through GTK and the compositor, so in-process injection cannot
 reach them: check them with a real pointer.
