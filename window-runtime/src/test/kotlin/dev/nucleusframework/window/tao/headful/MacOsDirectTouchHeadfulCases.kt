@@ -107,6 +107,15 @@ internal object MacOsDirectTouchHeadfulCases {
             }
         }
 
+    private fun skipReason(): String? =
+        when {
+            Platform.Current != Platform.MacOS -> "macOS only — AppKit direct touch"
+            !NativeMetalBridge.isLoaded -> "nucleus_tao_metal not loaded"
+            !NativeMetalBridge.nativeDiagDirectTouchSupported() ->
+                "macOS 27 or later: earlier versions have no direct touch (CI runs these on xcode-27)"
+            else -> null
+        }
+
     private fun touchCase(
         name: String,
         content: @androidx.compose.runtime.Composable () -> Unit = {
@@ -116,15 +125,7 @@ internal object MacOsDirectTouchHeadfulCases {
     ): TaoWindowTestCase =
         TaoWindowTestCase(
             name = name,
-            skip = {
-                when {
-                    Platform.Current != Platform.MacOS -> "macOS only — AppKit direct touch"
-                    !NativeMetalBridge.isLoaded -> "nucleus_tao_metal not loaded"
-                    !NativeMetalBridge.nativeDiagDirectTouchSupported() ->
-                        "macOS 27 or later: earlier versions have no direct touch (CI runs these on xcode-27)"
-                    else -> null
-                }
-            },
+            skip = ::skipReason,
             paintDefaultBackground = false,
             nativePopupLayers = true,
             content = { content() },
@@ -429,13 +430,7 @@ internal object MacOsDirectTouchHeadfulCases {
     private fun twoWindowsTrackFingersAtOnce(): TaoWindowTestCase =
         TaoWindowTestCase(
             name = "#892 a finger on each of two windows reaches both at once",
-            skip = {
-                when {
-                    Platform.Current != Platform.MacOS -> "macOS only — AppKit direct touch"
-                    !NativeMetalBridge.isLoaded -> "nucleus_tao_metal not loaded"
-                    else -> null
-                }
-            },
+            skip = ::skipReason,
             paintDefaultBackground = false,
             applicationContent = {
                 DecoratedWindow(
@@ -511,13 +506,7 @@ internal object MacOsDirectTouchHeadfulCases {
     private fun emulationWithoutTheForwarder(): TaoWindowTestCase =
         TaoWindowTestCase(
             name = "#892 without the forwarder AppKit emulates a mouse: a tap clicks",
-            skip = {
-                when {
-                    Platform.Current != Platform.MacOS -> "macOS only — AppKit direct touch"
-                    !NativeMetalBridge.isLoaded -> "nucleus_tao_metal not loaded"
-                    else -> null
-                }
-            },
+            skip = ::skipReason,
             paintDefaultBackground = false,
             content = { Box(Modifier.fillMaxSize().then(recorder()).clickable { clicks.incrementAndGet() }) },
         ) {
