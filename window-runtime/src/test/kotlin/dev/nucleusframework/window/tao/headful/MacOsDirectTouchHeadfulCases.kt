@@ -120,6 +120,8 @@ internal object MacOsDirectTouchHeadfulCases {
                 when {
                     Platform.Current != Platform.MacOS -> "macOS only — AppKit direct touch"
                     !NativeMetalBridge.isLoaded -> "nucleus_tao_metal not loaded"
+                    !NativeMetalBridge.nativeDiagDirectTouchSupported() ->
+                        "macOS 27 or later: earlier versions have no direct touch (CI runs these on xcode-27)"
                     else -> null
                 }
             },
