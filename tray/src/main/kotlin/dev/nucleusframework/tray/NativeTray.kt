@@ -38,7 +38,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.internal.LowPriorityInOverloadResolution
 
@@ -50,7 +49,12 @@ import kotlin.internal.LowPriorityInOverloadResolution
  * returns, no queued or in-flight change can recreate the icon.
  */
 @InternalNucleusTrayApi
-public class NativeTray {
+public class NativeTray internal constructor(
+    private val state: TrayState?,
+) {
+    /** Creates an icon without monitoring its registration. */
+    public constructor() : this(null)
+
     private val trayScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val os = Platform.Current
 
@@ -176,6 +180,7 @@ public class NativeTray {
                         }
             }
         if (icons == null) {
+            if (synchronized(lock) { !initialized }) state?.report(TrayAvailability.Unavailable)
             errorln { "[NativeTray] Icon rendering kept failing; change dropped." }
             return
         }
@@ -184,8 +189,12 @@ public class NativeTray {
             if (disposed) return
             try {
                 applyToBackend(icons.first, icons.second, change)
-                initialized = true
+                if (!initialized) {
+                    initialized = true
+                    if (state != null) trayScope.launch { state.observe(::isAvailable) }
+                }
             } catch (t: Throwable) {
+                if (!initialized) state?.report(TrayAvailability.Unavailable)
                 errorln { "[NativeTray] Error applying tray change: $t" }
             }
         }
@@ -207,6 +216,14 @@ public class NativeTray {
             }
         }
     }
+
+    private fun isAvailable(): Boolean =
+        when (os) {
+            Linux -> LinuxTrayInitializer.isAvailable(instanceId)
+            Windows -> WindowsTrayInitializer.isAvailable(instanceId)
+            MacOS -> MacTrayInitializer.isAvailable(instanceId)
+            else -> false
+        }
 
     // Caller holds [lock].
     private fun applyToBackend(
@@ -329,6 +346,7 @@ public class NativeTray {
         synchronized(lock) {
             if (disposed) return
             disposed = true
+            state?.report(TrayAvailability.Disposed)
             changes.close()
             trayScope.cancel()
             when (os) {
@@ -442,6 +460,29 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (TrayMenuBuilder.() -> Unit)? = null,
 ) {
+    Tray(
+        state = null,
+        iconContent = iconContent,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
+}
+
+/** As [Tray], reporting this icon's registration to [state] when supplied. */
+@Composable
+@LowPriorityInOverloadResolution
+public fun Tray(
+    state: TrayState?,
+    iconContent: @Composable () -> Unit,
+    iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
+    tooltip: String,
+    primaryAction: (() -> Unit)? = null,
+    onMenuOpened: (() -> Unit)? = null,
+    menuContent: (TrayMenuBuilder.() -> Unit)? = null,
+) {
     val isDark = isMenuBarInDarkMode() // Observe menu bar theme to trigger recomposition on changes
 
     // Calculate a hash of the rendered composable content to detect changes, including theme state
@@ -454,10 +495,10 @@ public fun Tray(
     // state must not run, and a fresh lambda per recomposition must not re-apply the tray.
     val latestPrimaryAction = rememberLatestCallback(primaryAction)
     val latestOnMenuOpened = rememberLatestCallback(onMenuOpened)
-    val tray = remember { NativeTray() }
+    val tray = remember(state) { NativeTray(state) }
 
     // On any content/menu change, delegate to retry-safe path
-    LaunchedEffect(contentHash, tooltip, latestPrimaryAction, menuContent, menuHash, latestOnMenuOpened) {
+    LaunchedEffect(tray, contentHash, tooltip, latestPrimaryAction, menuContent, menuHash, latestOnMenuOpened) {
         tray.updateComposable(
             iconContent = iconContent,
             iconRenderProperties = iconRenderProperties,
@@ -471,7 +512,7 @@ public fun Tray(
         )
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(tray) {
         onDispose {
             debugln { "[NativeTray] onDispose" }
             tray.dispose()
@@ -495,6 +536,31 @@ public fun Tray(
 @Composable
 @LowPriorityInOverloadResolution
 public fun Tray(
+    icon: ImageVector,
+    tint: Color? = null,
+    iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
+    tooltip: String,
+    primaryAction: (() -> Unit)? = null,
+    onMenuOpened: (() -> Unit)? = null,
+    menuContent: (TrayMenuBuilder.() -> Unit)? = null,
+) {
+    Tray(
+        state = null,
+        icon = icon,
+        tint = tint,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
+}
+
+/** As [Tray], reporting this icon's registration to [state] when supplied. */
+@Composable
+@LowPriorityInOverloadResolution
+public fun Tray(
+    state: TrayState?,
     icon: ImageVector,
     tint: Color? = null,
     iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
@@ -576,9 +642,9 @@ public fun Tray(
     // state must not run, and a fresh lambda per recomposition must not re-apply the tray.
     val latestPrimaryAction = rememberLatestCallback(primaryAction)
     val latestOnMenuOpened = rememberLatestCallback(onMenuOpened)
-    val tray = remember { NativeTray() }
+    val tray = remember(state) { NativeTray(state) }
 
-    LaunchedEffect(contentHash, tooltip, latestPrimaryAction, menuContent, menuHash, latestOnMenuOpened) {
+    LaunchedEffect(tray, contentHash, tooltip, latestPrimaryAction, menuContent, menuHash, latestOnMenuOpened) {
         tray.updateComposable(
             iconContent = iconContent,
             iconRenderProperties = iconRenderProperties,
@@ -594,7 +660,7 @@ public fun Tray(
         )
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(tray) {
         onDispose {
             debugln { "[NativeTray] onDispose" }
             tray.dispose()
@@ -616,6 +682,29 @@ public fun Tray(
 @Composable
 @LowPriorityInOverloadResolution
 public fun Tray(
+    icon: Painter,
+    iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
+    tooltip: String,
+    primaryAction: (() -> Unit)? = null,
+    onMenuOpened: (() -> Unit)? = null,
+    menuContent: (TrayMenuBuilder.() -> Unit)? = null,
+) {
+    Tray(
+        state = null,
+        icon = icon,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
+}
+
+/** As [Tray], reporting this icon's registration to [state] when supplied. */
+@Composable
+@LowPriorityInOverloadResolution
+public fun Tray(
+    state: TrayState?,
     icon: Painter,
     iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
     tooltip: String,
@@ -647,9 +736,9 @@ public fun Tray(
     // state must not run, and a fresh lambda per recomposition must not re-apply the tray.
     val latestPrimaryAction = rememberLatestCallback(primaryAction)
     val latestOnMenuOpened = rememberLatestCallback(onMenuOpened)
-    val tray = remember { NativeTray() }
+    val tray = remember(state) { NativeTray(state) }
 
-    LaunchedEffect(contentHash, tooltip, latestPrimaryAction, menuContent, menuHash, latestOnMenuOpened) {
+    LaunchedEffect(tray, contentHash, tooltip, latestPrimaryAction, menuContent, menuHash, latestOnMenuOpened) {
         tray.updateComposable(
             iconContent = iconContent,
             iconRenderProperties = iconRenderProperties,
@@ -663,7 +752,7 @@ public fun Tray(
         )
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(tray) {
         onDispose {
             debugln { "[NativeTray] onDispose" }
             tray.dispose()
@@ -686,30 +775,17 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (TrayMenuBuilder.() -> Unit)? = null,
 ) {
-    val os = Platform.Current
-
-    if (os == Windows) {
-        // Use Painter for Windows
-        Tray(
-            icon = windowsIcon,
-            iconRenderProperties = iconRenderProperties,
-            tooltip = tooltip,
-            primaryAction = primaryAction,
-            onMenuOpened = onMenuOpened,
-            menuContent = menuContent,
-        )
-    } else {
-        // Use ImageVector for macOS and Linux
-        Tray(
-            icon = macLinuxIcon,
-            tint = tint,
-            iconRenderProperties = iconRenderProperties,
-            tooltip = tooltip,
-            primaryAction = primaryAction,
-            onMenuOpened = onMenuOpened,
-            menuContent = menuContent,
-        )
-    }
+    Tray(
+        state = null,
+        windowsIcon = windowsIcon,
+        macLinuxIcon = macLinuxIcon,
+        tint = tint,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
 }
 
 /**
@@ -725,10 +801,9 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (TrayMenuBuilder.() -> Unit)? = null,
 ) {
-    // Convert DrawableResource to Painter and delegate to the Painter overload
-    val painter = painterResource(icon)
     Tray(
-        icon = painter,
+        state = null,
+        icon = icon,
         iconRenderProperties = iconRenderProperties,
         tooltip = tooltip,
         primaryAction = primaryAction,
@@ -763,29 +838,15 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (TrayMenuBuilder.() -> Unit)? = null,
 ) {
-    val os = Platform.Current
-
-    if (os == Windows) {
-        // Convert DrawableResource to Painter for Windows and delegate
-        val painter = painterResource(windowsIcon)
-        Tray(
-            icon = painter,
-            iconRenderProperties = iconRenderProperties,
-            tooltip = tooltip,
-            primaryAction = primaryAction,
-            onMenuOpened = onMenuOpened,
-            menuContent = menuContent,
-        )
-    } else {
-        // Use ImageVector for macOS and Linux
-        Tray(
-            icon = macLinuxIcon,
-            tint = tint,
-            iconRenderProperties = iconRenderProperties,
-            tooltip = tooltip,
-            primaryAction = primaryAction,
-            onMenuOpened = onMenuOpened,
-            menuContent = menuContent,
-        )
-    }
+    Tray(
+        state = null,
+        windowsIcon = windowsIcon,
+        macLinuxIcon = macLinuxIcon,
+        tint = tint,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
 }

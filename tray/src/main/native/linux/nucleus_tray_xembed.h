@@ -39,6 +39,10 @@ NT_HIDDEN int nt_xembed_fd(nt_xembed *x);
 NT_HIDDEN void nt_xembed_dispatch(nt_xembed *x);
 /* Milliseconds until the next timer, -1 for none. */
 NT_HIDDEN int nt_xembed_timeout_ms(nt_xembed *x);
+/* Refresh the selection owner and the mapped state of an embedded icon. */
+NT_HIDDEN void nt_xembed_check(nt_xembed *x);
+/* The most recent check found a viewable, embedded icon. */
+NT_HIDDEN int nt_xembed_available(nt_xembed *x);
 /* True once the X connection is gone: close it, nothing more will show. */
 NT_HIDDEN int nt_xembed_broken(nt_xembed *x);
 

@@ -15,6 +15,24 @@ What `tray-app` needs from `tray` (`NativeTray`, icon rendering, the icon's posi
 - Callbacks are stable wrappers over the **latest** lambdas (`rememberUpdatedState`): `primaryAction` / `onMenuOpened` captured values never go stale, and a fresh lambda per recomposition no longer re-applies the tray. A composable-menu click resolves its handler in the latest recording by item path, since the native menu is only rebuilt when the structure changes.
 - `jni_utf8.h` (shared by every bridge) encodes real UTF-8 and **drops** U+0000 (it used to truncate, losing e.g. the shortcut hint after it). `src/main/native/shared/**` is an input of every `buildNative*` task.
 
+## Registration of one icon
+
+Use a separate state for each icon. Remember it in the same conditional scope as the tray.
+
+```kotlin
+val state = rememberTrayState()
+Tray(state = state, icon = icon, tooltip = "Example", primaryAction = ::showWindow)
+val availability by state.availability.collectAsState()
+```
+
+Only hide the last window while `availability == TrayAvailability.Available`. If registration
+is lost while that window is hidden, show it again. A registered icon can still be in an
+overflow menu. The application decides when to hide or restore a window.
+
+The state starts as `Initializing`. A background worker samples the backend every 250 ms.
+`Unavailable` can recover, including after a panel restart. Removing the icon ends monitoring
+and sets `Disposed` permanently. Calls without a state skip the worker.
+
 ## Windows
 
 - One tray = one daemon thread (`NucleusTray-<id>`) that owns the hidden window (`NucleusTrayWindow`, top-level so it still receives `TaskbarCreated`), the HMENU and the HICON. The context hangs off `GWLP_USERDATA`: no process-wide list, no lock, so an open popup menu (`TrackPopupMenu` runs a modal loop) on one tray never stalls another. Callbacks are JNI global refs stored on their tray / menu item, never in a shared list (disposing a tray used to drop every other tray's menu callbacks).

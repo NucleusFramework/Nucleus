@@ -142,6 +142,12 @@ JNIEXPORT jint JNICALL BRIDGE(nativeInitTray)(JNIEnv *env, jclass clazz, jlong h
     return (jint)tray_init(tray_of(handle));
 }
 
+JNIEXPORT jboolean JNICALL BRIDGE(nativeIsAvailable)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    (void)env; (void)clazz;
+    return tray_is_available(tray_of(handle)) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jint JNICALL BRIDGE(nativePumpTray)(JNIEnv *env, jclass clazz, jlong handle, jboolean wait)
 {
     (void)env; (void)clazz;

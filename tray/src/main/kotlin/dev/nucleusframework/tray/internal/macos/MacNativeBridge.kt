@@ -51,6 +51,9 @@ internal object MacNativeBridge {
     /** Removes the status item (closing its menu if open) and releases [handle]. Final. */
     @JvmStatic external fun nativeDispose(handle: Long)
 
+    /** The last visibility and image state published by AppKit. */
+    @JvmStatic external fun nativeIsAvailable(handle: Long): Boolean
+
     /** Writes [x, y] (points, top-left origin) into [outXY]; 0 while the item is not laid out. */
     @JvmStatic external fun nativeGetStatusItemPosition(
         handle: Long,

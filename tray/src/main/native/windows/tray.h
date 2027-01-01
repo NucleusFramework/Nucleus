@@ -1,8 +1,8 @@
 /* tray.h - Windows notification-area icon (Shell_NotifyIcon) used by nucleus_tray.dll.
  *
- * Threading: every function except tray_wake() and tray_get_identity() must be called on the
- * tray's own thread, the one that called tray_init(). That thread owns the hidden window, the
- * menu, the icon and pumps the messages; nothing is shared between trays, so there is no lock.
+ * Threading: every function except tray_wake(), tray_is_available() and tray_get_identity() runs
+ * on the thread that called tray_init(). That thread owns the hidden window, the menu, the icon
+ * and pumps the messages. Cross-thread readers keep the tray alive for the duration of a call.
  */
 #ifndef NUCLEUS_TRAY_H
 #define NUCLEUS_TRAY_H
@@ -34,6 +34,8 @@ struct tray {
     void *impl;                     /* TrayContext, owned by the tray thread */
     volatile void *wake_hwnd;       /* hidden window, readable from any thread */
     volatile unsigned int uid;      /* Shell icon id */
+    volatile long available;        /* latest Shell registration result */
+    volatile long check_pending;    /* at most one availability message in flight */
     volatile long closing;          /* set by tray_wake(cancel_menu): no more menus, stop pumping */
 };
 
@@ -43,6 +45,8 @@ int  tray_init(struct tray *tray);
 int  tray_pump(struct tray *tray, int wait);
 void tray_update(struct tray *tray);
 void tray_exit(struct tray *tray);
+/* Any thread: reads the cached registration and schedules a refresh on the owner thread. */
+int tray_is_available(struct tray *tray);
 /* Any thread: wakes tray_pump(); cancel_menu also closes an open popup menu. */
 void tray_wake(struct tray *tray, int cancel_menu);
 

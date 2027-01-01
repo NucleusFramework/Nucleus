@@ -53,6 +53,9 @@ public object MacTrayInitializer {
         manager(id)?.setAppearanceIcons(lightIconPath, darkIconPath)
     }
 
+    /** True when AppKit has a visible status item with an image for tray [id]. */
+    internal fun isAvailable(id: String): Boolean = manager(id)?.isAvailable() == true
+
     /** Removes tray [id]. */
     internal fun dispose(id: String) {
         synchronized(this) {

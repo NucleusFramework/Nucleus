@@ -59,6 +59,12 @@ internal class LinuxTrayManager(
                 CoroutineExceptionHandler { _, e -> errorln { "[LinuxTray] $instanceId callback failed: $e" } },
         )
 
+    /** Read under the same lock as disposal: the native thread frees the handle after stop. */
+    fun isAvailable(): Boolean =
+        synchronized(lock) {
+            !stopped && handle != 0L && LinuxNativeBridge.nativeIsAvailable(handle)
+        }
+
     /** Publishes [state] as the one to show, creating the item on first use. */
     fun submit(state: State) {
         synchronized(lock) {

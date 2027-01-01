@@ -18,6 +18,7 @@
 
 #define WM_TRAY_CALLBACK  (WM_APP + 1)
 #define WM_TRAY_WAKE      (WM_APP + 2)
+#define WM_TRAY_CHECK     (WM_APP + 3)
 #define TRAY_CLASS_NAME   L"NucleusTrayWindow"
 #define TRAY_FIRST_CMD    1000
 
@@ -25,7 +26,6 @@ typedef struct TrayContext {
     HWND hwnd;
     HMENU hmenu;
     NOTIFYICONDATAW nid;
-    BOOL icon_added;
     BOOL menu_open;
     BOOL exiting;
     /* Command id -> item, rebuilt with the menu (ids are TRAY_FIRST_CMD + index). */
@@ -264,9 +264,29 @@ static void apply_icon_data(struct tray *tray, TrayContext *ctx)
     ctx->nid.uFlags = NIF_MESSAGE | NIF_TIP | (ctx->nid.hIcon ? NIF_ICON : 0);
 }
 
-static void add_icon(TrayContext *ctx)
+static void register_icon(struct tray *tray, TrayContext *ctx, BOOL update)
 {
-    ctx->icon_added = Shell_NotifyIconW(NIM_ADD, &ctx->nid);
+    BOOL accepted = FALSE;
+    if (ctx->nid.hIcon && !tray->closing && !ctx->exiting) {
+        if (update) accepted = Shell_NotifyIconW(NIM_MODIFY, &ctx->nid);
+        if (!accepted) accepted = Shell_NotifyIconW(NIM_ADD, &ctx->nid);
+    }
+    InterlockedExchange(&tray->available, accepted);
+}
+
+/* Check this HWND/uID even in the overflow area, without resending the image or tooltip.
+ * Explorer may have lost the icon without delivering TaskbarCreated. */
+static void check_icon(struct tray *tray, TrayContext *ctx)
+{
+    if (!ctx->nid.hIcon || tray->closing || ctx->exiting) return;
+    NOTIFYICONDATAW probe = {0};
+    probe.cbSize = sizeof(probe);
+    probe.hWnd = ctx->nid.hWnd;
+    probe.uID = ctx->nid.uID;
+    probe.uFlags = NIF_MESSAGE;
+    probe.uCallbackMessage = WM_TRAY_CALLBACK;
+    if (Shell_NotifyIconW(NIM_MODIFY, &probe)) InterlockedExchange(&tray->available, TRUE);
+    else register_icon(tray, ctx, FALSE);
 }
 
 static LRESULT CALLBACK tray_wnd_proc(HWND hwnd, UINT msg, WPARAM w, LPARAM l)
@@ -297,6 +317,11 @@ static LRESULT CALLBACK tray_wnd_proc(HWND hwnd, UINT msg, WPARAM w, LPARAM l)
         return 0;
     }
 
+    case WM_TRAY_CHECK:
+        check_icon(tray, ctx);
+        InterlockedExchange(&tray->check_pending, 0);
+        return 0;
+
     case WM_TRAY_WAKE:
         if (w && ctx->menu_open) EndMenu();
         return 0;
@@ -308,7 +333,7 @@ static LRESULT CALLBACK tray_wnd_proc(HWND hwnd, UINT msg, WPARAM w, LPARAM l)
         if (msg == g_wm_taskbarcreated && g_wm_taskbarcreated) {
             /* Explorer restarted (or the DPI changed): re-add at the current icon size. */
             apply_icon_data(tray, ctx);
-            add_icon(ctx);
+            register_icon(tray, ctx, TRUE);
             return 0;
         }
     }
@@ -368,7 +393,7 @@ int tray_init(struct tray *tray)
 
     ctx->hmenu = build_menu(ctx, tray->menu);
     apply_icon_data(tray, ctx);
-    add_icon(ctx);
+    register_icon(tray, ctx, FALSE);
     tray->wake_hwnd = ctx->hwnd;
     return 0;
 }
@@ -397,7 +422,7 @@ void tray_update(struct tray *tray)
     destroy_menu(ctx);
     ctx->hmenu = build_menu(ctx, tray->menu);
     apply_icon_data(tray, ctx);
-    if (!ctx->icon_added || !Shell_NotifyIconW(NIM_MODIFY, &ctx->nid)) add_icon(ctx);
+    register_icon(tray, ctx, TRUE);
 }
 
 void tray_exit(struct tray *tray)
@@ -406,6 +431,8 @@ void tray_exit(struct tray *tray)
     TrayContext *ctx = (TrayContext *)tray->impl;
     ctx->exiting = TRUE;
     tray->wake_hwnd = NULL;
+    InterlockedExchange(&tray->available, FALSE);
+    InterlockedExchange(&tray->check_pending, 0);
     Shell_NotifyIconW(NIM_DELETE, &ctx->nid);
     if (ctx->nid.hIcon) DestroyIcon(ctx->nid.hIcon);
     destroy_menu(ctx);
@@ -423,6 +450,17 @@ void tray_wake(struct tray *tray, int cancel_menu)
     if (cancel_menu) InterlockedExchange(&tray->closing, 1);
     HWND hwnd = (HWND)tray->wake_hwnd;
     if (hwnd) PostMessageW(hwnd, WM_TRAY_WAKE, (WPARAM)(cancel_menu != 0), 0);
+}
+
+int tray_is_available(struct tray *tray)
+{
+    if (!tray || tray->closing) return 0;
+    HWND hwnd = (HWND)tray->wake_hwnd;
+    if (!hwnd) return 0;
+    if (!InterlockedCompareExchange(&tray->check_pending, 1, 0)) {
+        if (!PostMessageW(hwnd, WM_TRAY_CHECK, 0, 0)) InterlockedExchange(&tray->check_pending, 0);
+    }
+    return InterlockedCompareExchange(&tray->available, 0, 0) != FALSE;
 }
 
 int tray_get_identity(struct tray *tray, void **out_hwnd, unsigned int *out_uid)

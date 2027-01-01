@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":darkmode-detector"))
     implementation(libs.compose.desktop.common)
     implementation(libs.compose.components.resources)
-    implementation(libs.coroutines.core)
+    api(libs.coroutines.core)
 
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.currentOs)

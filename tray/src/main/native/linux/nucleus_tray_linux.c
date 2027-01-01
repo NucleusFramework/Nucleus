@@ -70,6 +70,7 @@
 /* How long "no SNI host" must last before the XEmbed icon is shown: a watcher that starts before
  * its panel registers as host, or a panel restarting, does not flash an XEmbed icon. */
 #define XEMBED_GRACE_MS 250
+#define AVAILABILITY_INTERVAL_MS 250
 
 /* ========================================================================== */
 /*  JVM                                                                       */
@@ -300,11 +301,18 @@ typedef struct nt_tray {
     nt_state       *pending;
     int             closing;
     int             wake_fd;
+    atomic_int      observed;      /* set on the first availability read */
+    atomic_int      available;     /* snapshot published by the loop thread */
 
     /* Everything below belongs to the loop thread. */
     JNIEnv         *env;
     sd_bus         *bus;
     int             bus_dead;
+    int64_t         next_check_ms;
+    int             registered;   /* this item's entry in the current watcher */
+    sd_bus_slot    *registration;
+    sd_bus_slot    *host_query;
+    sd_bus_slot    *items_query;
     char            bus_name[96];
     char            registered_name[96]; /* what the watcher knows us by: bus_name, or our unique name */
     char           *item_id;
@@ -776,15 +784,64 @@ static const sd_bus_vtable menu_vtable[] = {
 /* ========================================================================== */
 
 static int registered_reply(sd_bus_message *m, void *userdata, sd_bus_error *error) {
-    (void)userdata; (void)error;
-    /* No watcher (yet) is normal: the item appears once a panel starts one (NameOwnerChanged). */
-    (void)m;
+    (void)m; (void)error;
+    nt_tray *t = userdata;
+    t->registration = sd_bus_slot_unref(t->registration);
     return 0;
 }
 
 static void register_with_watcher(nt_tray *t) {
-    sd_bus_call_method_async(t->bus, NULL, WATCHER_BUS, WATCHER_PATH, WATCHER_IFACE,
+    if (t->registration) return;
+    sd_bus_call_method_async(t->bus, &t->registration, WATCHER_BUS, WATCHER_PATH, WATCHER_IFACE,
                              "RegisterStatusNotifierItem", registered_reply, t, "s", t->registered_name);
+}
+
+/* Panels report a bus name alone, a bus name followed by the object path,
+ * or the same pair separated by '@'. Match the entire identity. */
+static int matches_item(const char *entry, const char *name) {
+    size_t len = strlen(name);
+    if (!len || strncmp(entry, name, len) != 0) return 0;
+    const char *path = entry + len;
+    if (*path == '@') path++;
+    return !entry[len] || strcmp(path, SNI_PATH) == 0;
+}
+
+static int items_reply(sd_bus_message *m, void *userdata, sd_bus_error *error) {
+    (void)error;
+    nt_tray *t = userdata;
+    t->items_query = sd_bus_slot_unref(t->items_query);
+    t->registered = 0;
+    if (sd_bus_message_is_method_error(m, NULL) ||
+        sd_bus_message_enter_container(m, 'v', "as") <= 0 ||
+        sd_bus_message_enter_container(m, 'a', "s") <= 0) return 0;
+
+    const char *unique = NULL;
+    if (sd_bus_get_unique_name(t->bus, &unique) < 0) return 0;
+    const char *entry;
+    int found = 0;
+    int r;
+    while ((r = sd_bus_message_read(m, "s", &entry)) > 0) {
+        if (matches_item(entry, t->registered_name) || (unique && matches_item(entry, unique))) found = 1;
+    }
+    if (r < 0 || sd_bus_message_exit_container(m) < 0 || sd_bus_message_exit_container(m) < 0) return 0;
+    t->registered = found;
+    if (!found) register_with_watcher(t);
+    return 0;
+}
+
+static void query_items(nt_tray *t) {
+    if (t->items_query || t->registration) return;
+    int r = sd_bus_call_method_async(t->bus, &t->items_query, WATCHER_BUS, WATCHER_PATH,
+                                    "org.freedesktop.DBus.Properties", "Get", items_reply, t,
+                                    "ss", WATCHER_IFACE, "RegisteredStatusNotifierItems");
+    if (r < 0) t->registered = 0;
+}
+
+static void cancel_watcher_calls(nt_tray *t) {
+    t->registration = sd_bus_slot_unref(t->registration);
+    t->host_query = sd_bus_slot_unref(t->host_query);
+    t->items_query = sd_bus_slot_unref(t->items_query);
+    t->registered = 0;
 }
 
 /* Whether something draws SNI items: a watcher alone (kded without plasmashell) shows nothing. */
@@ -801,6 +858,7 @@ static void set_host(nt_tray *t, int present) {
 static int host_reply(sd_bus_message *m, void *userdata, sd_bus_error *error) {
     (void)error;
     nt_tray *t = userdata;
+    t->host_query = sd_bus_slot_unref(t->host_query);
     int present = 0;
     /* An error is "no watcher" (ServiceUnknown) or a watcher without the property: no host. */
     if (!sd_bus_message_is_method_error(m, NULL) && sd_bus_message_read(m, "v", "b", &present) < 0) present = 0;
@@ -809,20 +867,28 @@ static int host_reply(sd_bus_message *m, void *userdata, sd_bus_error *error) {
 }
 
 static void query_host(nt_tray *t) {
-    sd_bus_call_method_async(t->bus, NULL, WATCHER_BUS, WATCHER_PATH, "org.freedesktop.DBus.Properties", "Get",
-                             host_reply, t, "ss", WATCHER_IFACE, "IsStatusNotifierHostRegistered");
+    if (t->host_query) return;
+    int r = sd_bus_call_method_async(t->bus, &t->host_query, WATCHER_BUS, WATCHER_PATH,
+                                    "org.freedesktop.DBus.Properties", "Get", host_reply, t,
+                                    "ss", WATCHER_IFACE, "IsStatusNotifierHostRegistered");
+    if (r < 0) set_host(t, 0);
 }
 
 static int host_registered(sd_bus_message *m, void *userdata, sd_bus_error *error) {
     (void)m; (void)error;
-    set_host(userdata, 1);
+    nt_tray *t = userdata;
+    t->host_query = sd_bus_slot_unref(t->host_query);
+    set_host(t, 1);
+    if (atomic_load(&t->observed)) query_items(t);
     return 0;
 }
 
 /* One host left; there may be others. */
 static int host_unregistered(sd_bus_message *m, void *userdata, sd_bus_error *error) {
     (void)m; (void)error;
-    query_host(userdata);
+    nt_tray *t = userdata;
+    t->host_query = sd_bus_slot_unref(t->host_query);
+    query_host(t);
     return 0;
 }
 
@@ -834,11 +900,11 @@ static int watcher_owner_changed(sd_bus_message *m, void *userdata, sd_bus_error
     const char *name, *old_owner, *new_owner;
     if (sd_bus_message_read(m, "sss", &name, &old_owner, &new_owner) < 0) return 0;
     if (strcmp(name, WATCHER_BUS) != 0) return 0;
+    cancel_watcher_calls(t);
+    set_host(t, 0);
     if (new_owner && *new_owner) {
         register_with_watcher(t);
         query_host(t);
-    } else {
-        set_host(t, 0);
     }
     return 0;
 }
@@ -1008,6 +1074,8 @@ static int open_bus(nt_tray *t) {
         set_host(t, 0);
         return r;
     }
+    /* Keep an unresponsive watcher from holding a stale result for the default D-Bus timeout. */
+    sd_bus_set_method_call_timeout(t->bus, 1000000);
     register_with_watcher(t);
     query_host(t);
     return 0;
@@ -1081,6 +1149,24 @@ static int min_timeout(int a, int b) {
     return a < b ? a : b;
 }
 
+/* Only trays with a reader poll. The ordinary event-driven path remains idle. */
+static int refresh_availability(nt_tray *t) {
+    if (!atomic_load(&t->observed)) return -1;
+    int64_t now = now_ms();
+    if (now >= t->next_check_ms) {
+        t->next_check_ms = now + AVAILABILITY_INTERVAL_MS;
+        if (t->bus && !t->bus_dead) {
+            query_host(t);
+            if (t->host == 1) query_items(t);
+        }
+        if (t->xembed) nt_xembed_check(t->xembed);
+        else t->xembed_failed = 0;
+    }
+    int visible = t->host == 1 ? t->registered : t->xembed && nt_xembed_available(t->xembed);
+    atomic_store(&t->available, t->current && t->current->icon.count > 0 && visible);
+    return (int)(t->next_check_ms - now);
+}
+
 static void *tray_loop(void *arg) {
     nt_tray *t = arg;
     char thread_name[32];
@@ -1110,6 +1196,7 @@ static void *tray_loop(void *arg) {
                 /* The session bus went away: no SNI host to show the icon any more. */
                 fprintf(stderr, "nucleus_tray: session bus lost (%s)\n", strerror(-r));
                 t->bus_dead = 1;
+                cancel_watcher_calls(t);
                 set_host(t, 0);
             }
         }
@@ -1119,7 +1206,7 @@ static void *tray_loop(void *arg) {
 
         struct pollfd fds[3] = {{t->wake_fd, POLLIN, 0}, {-1, 0, 0}, {-1, 0, 0}};
         nfds_t nfds = 1;
-        int timeout = xembed_due_ms(t);
+        int timeout = min_timeout(refresh_availability(t), xembed_due_ms(t));
         if (t->bus && !t->bus_dead) {
             fds[nfds].fd = sd_bus_get_fd(t->bus);
             int events = sd_bus_get_events(t->bus);
@@ -1142,6 +1229,7 @@ static void *tray_loop(void *arg) {
 
     /* Closing the connections drops the name and the icon window: the hosts remove them at once. */
     close_xembed(t);
+    cancel_watcher_calls(t);
     if (t->bus) sd_bus_flush_close_unref(t->bus);
     t->bus = NULL;
     free_state(t->env, t->current);
@@ -1165,6 +1253,8 @@ JNIEXPORT jlong JNICALL BRIDGE(nativeCreate)(JNIEnv *env, jclass clazz, jstring 
     if (!ensure_jni_cache(env)) return 0;
     nt_tray *t = calloc(1, sizeof(nt_tray));
     if (!t) return 0;
+    atomic_init(&t->observed, 0);
+    atomic_init(&t->available, 0);
     t->wake_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     if (t->wake_fd < 0) { free(t); return 0; }
     pthread_mutex_init(&t->lock, NULL);
@@ -1303,14 +1393,22 @@ JNIEXPORT void JNICALL BRIDGE(nativeSubmit)(
     wake(t);
 }
 
+JNIEXPORT jboolean JNICALL BRIDGE(nativeIsAvailable)(JNIEnv *env, jclass clazz, jlong handle) {
+    (void)env; (void)clazz;
+    nt_tray *t = (nt_tray *)(uintptr_t)handle;
+    if (!t) return JNI_FALSE;
+    if (!atomic_exchange(&t->observed, 1)) wake(t);
+    return atomic_load(&t->available) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL BRIDGE(nativeDispose)(JNIEnv *env, jclass clazz, jlong handle) {
     (void)env; (void)clazz;
     nt_tray *t = (nt_tray *)(uintptr_t)handle;
     if (!t) return;
     pthread_mutex_lock(&t->lock);
     t->closing = 1;
-    pthread_mutex_unlock(&t->lock);
     wake(t);
+    pthread_mutex_unlock(&t->lock);
 }
 
 JNIEXPORT jint JNICALL BRIDGE(nativeDebugLiveTrays)(JNIEnv *env, jclass clazz) {

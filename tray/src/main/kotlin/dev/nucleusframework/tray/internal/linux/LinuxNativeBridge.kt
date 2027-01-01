@@ -55,6 +55,9 @@ internal object LinuxNativeBridge {
         callbacks: Array<Runnable?>,
     )
 
+    /** Starts availability checks on first use and returns the last result without waiting. */
+    @JvmStatic external fun nativeIsAvailable(handle: Long): Boolean
+
     /** Removes the tray (the host drops it when its connection closes) and releases [handle]. Final. */
     @JvmStatic external fun nativeDispose(handle: Long)
 
