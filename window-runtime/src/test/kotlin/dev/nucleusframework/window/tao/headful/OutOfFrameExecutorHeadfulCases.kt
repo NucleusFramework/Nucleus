@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +38,13 @@ import kotlin.random.Random
  * `LazyRow` so deactivations nest (a drained block schedules more).
  *
  * Correctness oracle, checked after the walk has settled: every visible row
- * is live, no live row is far outside the viewport (a deferred deactivation
- * that never ran), and no row was disposed more often than it was entered.
+ * is live, no other row is (a deferred deactivation that never ran), and no
+ * row was disposed more often than it was entered. The list has no cache
+ * window: the default one keeps rows live outside the viewport on purpose, as
+ * many as the last scroll step was fast, which reads as a lost deactivation.
+ * `SubcomposeLayout` also gives a row up only in the measure pass after the one
+ * it left in, with or without an executor, so the walk ends on a pass that
+ * scrolls nothing ([remeasureInPlace]).
  *
  * Measurement: per frame, the time from the frame clock tick to the draw of
  * an overlay drawn after the list (`work`, the part of the frame the executor
@@ -168,7 +174,7 @@ internal object OutOfFrameExecutorHeadfulCases {
         }
         Box(Modifier.fillMaxSize()) {
             if (listShown.value) {
-                LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = state, modifier = Modifier.fillMaxSize(), cacheWindow = NoCacheWindow) {
                     items(count = ITEM_COUNT, key = { it }) { index ->
                         DisposableEffect(index) {
                             ledger.entered[index]++
@@ -279,10 +285,16 @@ internal object OutOfFrameExecutorHeadfulCases {
                 System.err.println(samples.report("$name executor=${executorMode()}"))
 
                 settle(SETTLE_AFTER_WALK_MILLIS)
+                state.remeasureInPlace()
+                settle(SETTLE_AFTER_WALK_MILLIS)
                 checkLedger(name, state, ledger)
             },
         )
     }
+
+    /** One more measure pass of the list, where it is. */
+    private fun LazyListState.remeasureInPlace() =
+        requestScrollToItem(firstVisibleItemIndex, firstVisibleItemScrollOffset)
 
     private fun checkLedger(
         name: String,
@@ -299,17 +311,17 @@ internal object OutOfFrameExecutorHeadfulCases {
         val live = ledger.liveIndices()
         val missing = visible.filterNot(ledger::live)
         check(missing.isEmpty()) { "$name: visible rows without a live effect: $missing" }
-        val low = visible.min() - PREFETCH_MARGIN
-        val high = visible.max() + PREFETCH_MARGIN
-        val stale = live.filter { it < low || it > high }
+        val stale = live - visible.toSet()
         check(stale.isEmpty()) {
-            "$name: rows still live far from the viewport $visible (deactivation never ran): $stale"
+            "$name: rows still live outside the viewport $visible (deactivation never ran): $stale"
         }
         System.err.println(
             "[ooofe-oracle] $name OK live=${live.size} visible=${visible.size} " +
                 "innerLive=${ledger.innerEntered - ledger.innerDisposed}",
         )
     }
+
+    private val NoCacheWindow = LazyLayoutCacheWindow(ahead = 0.dp, behind = 0.dp)
 
     private fun executorMode(): String = System.getProperty("nucleus.tao.outOfFrameExecutor") ?: "default"
 
@@ -328,7 +340,6 @@ internal object OutOfFrameExecutorHeadfulCases {
     private const val REVERSAL_MILLIS = 60L
     private const val DROP_ROUNDS = 25
     private const val DROP_MAX_FRAMES = 6L
-    private const val PREFETCH_MARGIN = 4
     private const val WARMUP_MILLIS = 800L
     private const val MEASURE_MILLIS = 6_000L
     private const val SETTLE_AFTER_WALK_MILLIS = 500L
