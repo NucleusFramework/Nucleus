@@ -277,11 +277,17 @@ static std::string jsonWithLong(const char *type, const char *field, long long v
 static const long long HNS_PER_MS = 10000LL;
 static const long long SEEK_STEP_MS = 10000LL; // 10 seconds for FF/RW
 
+// The registering thread may be a short-lived STA without a message pump.
+// Both handlers only forward values to the JVM and can run on any COM thread.
+template<typename Args>
+using MediaHandler = Implements<RuntimeClassFlags<ClassicCom>,
+                                ITypedEventHandler<SystemMediaTransportControls*, Args*>, FtmBase>;
+
 static HRESULT hookListeners() {
     if (!g_smtc) return E_FAIL;
 
     if (!g_buttonHooked) {
-        auto buttonHandler = Callback<ITypedEventHandler<SystemMediaTransportControls*, SystemMediaTransportControlsButtonPressedEventArgs*>>(
+        auto buttonHandler = Callback<MediaHandler<SystemMediaTransportControlsButtonPressedEventArgs>>(
             [](ISystemMediaTransportControls*, ISystemMediaTransportControlsButtonPressedEventArgs* args) -> HRESULT {
                 if (!args) return S_OK;
                 SystemMediaTransportControlsButton btn;
@@ -322,7 +328,7 @@ static HRESULT hookListeners() {
     if (!g_positionHooked) {
         ComPtr<ISystemMediaTransportControls2> smtc2;
         if (SUCCEEDED(g_smtc.As(&smtc2))) {
-            auto positionHandler = Callback<ITypedEventHandler<SystemMediaTransportControls*, PlaybackPositionChangeRequestedEventArgs*>>(
+            auto positionHandler = Callback<MediaHandler<PlaybackPositionChangeRequestedEventArgs>>(
                 [](ISystemMediaTransportControls*, IPlaybackPositionChangeRequestedEventArgs* args) -> HRESULT {
                     if (!args) return S_OK;
                     TimeSpan position{};
