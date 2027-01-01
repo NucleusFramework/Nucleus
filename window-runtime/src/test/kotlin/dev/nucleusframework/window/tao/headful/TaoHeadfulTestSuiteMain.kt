@@ -399,6 +399,7 @@ public object TaoHeadfulTestSuiteMain {
             OutOfFrameExecutorHeadfulCases.all() +
             MacWindowChromeStateHeadfulCases.all() +
             PopupScaleHeadfulCases.all() +
+            StandalonePopupReentrancyHeadfulCases.all() +
             NativePopupPlacementHeadfulCases.all() +
             NativePopupMarginInputHeadfulCases.all() +
             DialogAppearanceHeadfulCases.all() +

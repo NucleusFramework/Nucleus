@@ -106,8 +106,6 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             object : TaoSceneScrollRouter.Target {
                 override val scene: ComposeScene? get() = this@TaoStandalonePopupHostMac.scene
                 override val scale: Float get() = this@TaoStandalonePopupHostMac.scale
-
-                override fun guard(block: () -> Unit) = framePump.nonReentrant(block)
             },
         )
     private val replayInFlight = AtomicBoolean(false)
@@ -181,10 +179,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
     }
 
     override fun setContent(content: @Composable () -> Unit) {
-        // Initial composition dispatches coroutines (LaunchedEffects) into the
-        // scene dispatcher; rendering inline from those would race the apply
-        // pass still on the stack. Same guard as the input entry points below.
-        framePump.nonReentrant { scene?.setContent(content = content) }
+        scene?.setContent(content = content)
         scheduleRender()
     }
 
@@ -253,10 +248,8 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             // glyph shaping (potentially longer than the caller's enter
             // animation), so warming it up while the caller is still delaying
             // its animation start keeps the animation's early frames from
-            // being swallowed by the warm-up. Same guard as setContent: a state
-            // write during the measure pass flushes the scene dispatcher, and an
-            // inline frame from that dispatch would re-enter the recording scene.
-            framePump.nonReentrant { renderFrameBlocking() }
+            // being swallowed by the warm-up.
+            renderFrameBlocking()
             scheduleRender()
         } else {
             dragCursor.cancel()
@@ -422,10 +415,6 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
 
     // ── Input ─────────────────────────────────────────────────────────────
 
-    // Every scene dispatch below runs inside framePump.nonReentrant: a drag
-    // gesture can force a measure pass synchronously (scrollbar drag →
-    // LazyListState.onScroll → forceRemeasure), and a coroutine dispatched
-    // from within it must post the next frame instead of rendering inline.
     private inner class PanelEventCallback : PopupNativeBridge.EventCallback {
         override fun onPointerEvent(
             type: Int,
@@ -450,17 +439,14 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
                 dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
             }
-            framePump.nonReentrant {
-                // A click ends an open trackpad pan first — inside the pump,
-                // like every other scene dispatch here.
-                if (eventType == PointerEventType.Press) scrollRouter.finishPan()
-                sc.sendPointerEvent(
-                    eventType = eventType,
-                    position = Offset(x, y),
-                    type = PointerType.Mouse,
-                    button = pointerButton,
-                )
-            }
+            // A click ends an open trackpad pan first.
+            if (eventType == PointerEventType.Press) scrollRouter.finishPan()
+            sc.sendPointerEvent(
+                eventType = eventType,
+                position = Offset(x, y),
+                type = PointerType.Mouse,
+                button = pointerButton,
+            )
         }
 
         override fun onScroll(
@@ -471,9 +457,7 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             precise: Boolean,
             gesturePhase: Int,
         ) {
-            framePump.nonReentrant {
-                scrollRouter.onScroll(x, y, appKitWheelToAwtScrollEvent(dx, dy, precise, gesturePhase))
-            }
+            scrollRouter.onScroll(x, y, appKitWheelToAwtScrollEvent(dx, dy, precise, gesturePhase))
         }
 
         override fun onKeyEvent(
@@ -483,17 +467,15 @@ internal class TaoStandalonePopupHostMac : StandalonePopupHost {
             modifiers: Int,
             isRepeat: Boolean,
         ) {
-            framePump.nonReentrant {
-                scene?.dispatchNativeKeyEvent(
-                    type = type,
-                    vkCode = vkCode,
-                    codePoint = codePoint,
-                    modifiers = modifiers,
-                    isRepeat = isRepeat,
-                    onPreviewKeyEvent = onPreviewKeyEvent,
-                    onKeyEvent = onKeyEvent,
-                )
-            }
+            scene?.dispatchNativeKeyEvent(
+                type = type,
+                vkCode = vkCode,
+                codePoint = codePoint,
+                modifiers = modifiers,
+                isRepeat = isRepeat,
+                onPreviewKeyEvent = onPreviewKeyEvent,
+                onKeyEvent = onKeyEvent,
+            )
         }
     }
 
