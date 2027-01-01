@@ -168,6 +168,8 @@ jobs:
   # requests behave — the suite still skips the WM-owned-geometry cases there).
   # Gated on gradle so a compile/unit-test failure never burns three
   # display-stack runners for nothing. Full suite only (see ci-scope).
+  # xcode-27 is GitHub's macOS 27 image: direct touch (#892) does not exist on
+  # the macOS 26 of macos-latest, where those cases skip.
   tao-headful:
     needs: [ci-scope, natives-linux, natives-macos-windows, gradle]
     if: needs.ci-scope.outputs.full == 'true'
@@ -177,7 +179,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-latest, windows-latest]
+        os: [ubuntu-22.04, macos-latest, xcode-27, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout Repo
