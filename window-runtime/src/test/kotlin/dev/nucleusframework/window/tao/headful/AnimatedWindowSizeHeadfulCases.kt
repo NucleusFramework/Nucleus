@@ -118,10 +118,12 @@ internal object AnimatedWindowSizeHeadfulCases {
      * the final bounds — the trailing of the title-bar zoom before #678, one
      * path over. No Robot here, so the case takes that AppKit path
      * programmatically: `set_maximized_async` on a non-resizable window is a
-     * plain `setFrame:display:NO animate:YES`. Every `Resized` must be
-     * dispatched while the native frame is at its size — outer minus inner
-     * height is then the chrome, a constant; a step dispatched after the
-     * animation reads the final outer height against its own inner one.
+     * plain `setFrame:display:NO animate:YES`. The steps must be dispatched
+     * while it runs. Outer minus inner height is the chrome, a constant, when a
+     * `Resized` is dispatched at its own step; a machine slow to draw a step
+     * dispatches some of them a step or two later, which shows nothing since
+     * the frame is presented from `windowDidResize:` (#953). With the animator
+     * blocking, every one but the last reads the final outer height.
      */
     private fun appKitAnimatorDispatchesEveryStepInTime(): TaoWindowTestCase =
         TaoWindowTestCase(
@@ -145,11 +147,12 @@ internal object AnimatedWindowSizeHeadfulCases {
             awaitUntil("restored") { !window.isMaximized }
             settle(ZOOM_SETTLE_MILLIS)
             probe.assertNone()
-            val spread = (chromes.max() - chromes.min()).toInt()
-            System.err.println("[#576] outer-minus-inner height spread over ${chromes.size} resize events: ${spread}px")
-            check(spread <= PX_TOLERANCE) {
-                "resize events were dispatched with the native frame ${spread}px away from their size — " +
-                    "AppKit's animator ran to its end before tao delivered a step"
+            val chrome = chromes.last()
+            val late = chromes.count { abs(it - chrome) > PX_TOLERANCE }
+            System.err.println("[#576] $late of ${chromes.size} resize events dispatched after their step: $chromes")
+            check(late < chromes.size / 2) {
+                "$late of ${chromes.size} resize events were dispatched with the native frame away from their " +
+                    "size ($chromes) — AppKit's animator ran to its end before tao delivered the steps"
             }
         }
 
@@ -300,11 +303,14 @@ internal object AnimatedWindowSizeHeadfulCases {
     }
 
     /**
-     * Counts resize events whose frame was not on its way by the time the
-     * next one arrived. The host presents a resize's frame at the end of the
-     * same run-loop turn (`MainEventsCleared`), after every listener has run —
-     * so this listener, at event N, checks that event N-1 has been presented,
-     * and [assertNone] that the last one has. Without the same-turn present
+     * Counts resize events whose frame was not presented by the time the next
+     * one arrived. The host presents a step where the window takes its size —
+     * inside the resize dispatch, or in `windowDidResize:` on macOS (#953),
+     * ahead of the queued event — so this listener, at event N, checks that
+     * the size of event N-1 has been presented, in the order of the events,
+     * and [assertNone] that the last one has. Not that it is the *last* size
+     * presented: the event can arrive once later steps are on screen, and
+     * those were presented too. Without the same-turn present
      * the render loop trails by one to two steps and Core Animation shows the
      * previous drawable stretched over the new bounds — the tremble itself
      * (#576). The Metal and ANGLE hosts record presents; the gate covers
@@ -319,6 +325,19 @@ internal object AnimatedWindowSizeHeadfulCases {
         private val lagging = AtomicInteger(0)
         private val previous = AtomicReference<IntSize?>(null)
 
+        // Presents before the first event are not this animation's.
+        private val presentedBefore = TaoPresentDiagnostics.presentedSizesPx(window.handle).size
+        private var matched = presentedBefore
+
+        /** Whether [size] was presented, at or after the step matched before it. */
+        private fun wasPresented(size: IntSize): Boolean {
+            val sizes = TaoPresentDiagnostics.presentedSizesPx(window.handle)
+            val from = (matched - 1).coerceIn(0, sizes.size)
+            val at = sizes.subList(from, sizes.size).indexOf(size)
+            if (at >= 0) matched = from + at + 1
+            return at >= 0
+        }
+
         fun onResized(
             w: Int,
             h: Int,
@@ -331,11 +350,7 @@ internal object AnimatedWindowSizeHeadfulCases {
             if (previous.get() == size) return
             val prev = previous.getAndSet(size) ?: return
             checked.incrementAndGet()
-            // The host presents inside the resize dispatch, before this
-            // listener runs, so the last present is normally already this
-            // size; the previous one is the most that may still be pending.
-            val presented = TaoPresentDiagnostics.lastPresentedPx(window.handle)
-            if (presented != size && presented != prev) lagging.incrementAndGet()
+            if (!wasPresented(prev)) lagging.incrementAndGet()
         }
 
         fun assertNone() {
@@ -347,7 +362,8 @@ internal object AnimatedWindowSizeHeadfulCases {
             }
             check(lagging.get() == 0) {
                 "${lagging.get()} of ${checked.get()} resize events had no frame at their size presented before " +
-                    "the next one arrived — Core Animation stretches the previous drawable over the new bounds"
+                    "the next one arrived — Core Animation stretches the previous drawable over the new bounds; " +
+                    "presented ${TaoPresentDiagnostics.presentedSizesPx(window.handle).drop(presentedBefore)}"
             }
         }
     }
