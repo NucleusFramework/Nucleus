@@ -78,6 +78,15 @@ internal object NativeTaoEglBridge {
     ): Long
 
     @JvmStatic
+    external fun nativeCreateRelativePointer(gtkWindow: Long): Long
+
+    @JvmStatic
+    external fun nativeRelativePointerPosition(handle: Long): DoubleArray
+
+    @JvmStatic
+    external fun nativeDestroyRelativePointer(handle: Long)
+
+    @JvmStatic
     external fun nativeDetach(handle: Long)
 
     /**

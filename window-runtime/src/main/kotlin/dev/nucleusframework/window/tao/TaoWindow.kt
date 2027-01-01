@@ -14,6 +14,7 @@ import dev.nucleusframework.core.runtime.UpdateHandoff
 import dev.nucleusframework.window.tao.dispatch.TaoMainDispatcher
 import dev.nucleusframework.window.tao.event.TaoDirectManipulationEvent
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
+import dev.nucleusframework.window.tao.ffi.NativeTaoEglBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoLinuxTouchBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDecoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge
@@ -1056,6 +1057,27 @@ public class TaoWindow internal constructor(
      */
     public val isNativeWaylandSurface: Boolean
         get() = linuxSurfaceKind() == WAYLAND_HANDLE_KIND
+
+    /**
+     * Subscribes to the default seat's accelerated relative pointer motion on native Wayland.
+     * Use this for a gesture whose surface can move independently of the pointer.
+     * The subscription neither grabs the pointer nor changes its focus. It follows
+     * the seat, so the caller should sample only during its own gesture.
+     *
+     * Call on the Tao event-loop thread after the window is ready. Discovering
+     * `zwp_relative_pointer_manager_v1` requires a compositor round trip.
+     * Returns null on other platforms or when the window, seat, pointer or
+     * protocol is unavailable. Close the subscription at the end of the gesture.
+     */
+    public fun openRelativePointer(): TaoRelativePointer? {
+        if (Platform.Current != Platform.Linux) return null
+        check(Thread.currentThread() === TaoMainDispatcher.taoMainThread)
+        if (isDestroyed || !isNativeWaylandSurface || !NativeTaoEglBridge.isLoaded) return null
+        val gtkWindow = NativeTaoBridge.nativeLinuxGtkWindow(handle)
+        if (gtkWindow == 0L) return null
+        val pointer = NativeTaoEglBridge.nativeCreateRelativePointer(gtkWindow)
+        return if (pointer == 0L) null else TaoRelativePointer(this, pointer)
+    }
 
     /**
      * `true` when this window's position on screen is the client's to know and

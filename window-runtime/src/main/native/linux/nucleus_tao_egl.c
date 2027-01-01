@@ -2805,3 +2805,154 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeGetProcAddrFun
     if (!load_libs()) return 0;
     return (jlong) (uintptr_t) &nucleus_tao_egl_get_proc;
 }
+
+/* Relative motion is independent of a popup's asynchronously committed position.
+ * Keep the GDK pointer and its focus/grab; only subscribe to its relative stream.
+ * Creation, sampling, callbacks and destruction all run on the GTK thread. */
+typedef struct {
+    wl_proxy *pointer;
+    double x, y;
+} RelativePointer;
+
+/* The unstable relative-pointer-v1 wire ABI. As for core Wayland above,
+ * keep the client dynamically loaded and avoid new build dependencies. */
+#define RELATIVE_DESTROY 0
+#define RELATIVE_GET_POINTER 1
+static const struct wl_message relative_requests[] = {{"destroy", "", NULL}};
+static const struct wl_message relative_events[] = {{"relative_motion", "uuffff", NULL}};
+static const struct wl_interface relative_interface = {
+    "zwp_relative_pointer_v1", 1, 1, relative_requests, 1, relative_events
+};
+static const struct wl_interface *relative_manager_types[2];
+static const struct wl_message relative_manager_requests[] = {
+    {"destroy", "", NULL}, {"get_relative_pointer", "no", relative_manager_types}
+};
+static const struct wl_interface relative_manager_interface = {
+    "zwp_relative_pointer_manager_v1", 1, 2, relative_manager_requests, 0, NULL
+};
+
+static void relative_global(void *data, wl_proxy *registry, uint32_t name,
+                            const char *interface, uint32_t version) {
+    wl_proxy **manager = data;
+    if (!*manager && version >= 1 && strcmp(interface, relative_manager_interface.name) == 0) {
+        *manager = p_wl_proxy_marshal_flags(registry, WL_REGISTRY_BIND,
+            &relative_manager_interface, 1, 0, name, relative_manager_interface.name, 1, NULL);
+    }
+}
+static void relative_global_remove(void *data, wl_proxy *registry, uint32_t name) {
+    (void) data; (void) registry; (void) name;
+}
+static void relative_motion(void *data, wl_proxy *pointer, uint32_t hi, uint32_t lo,
+                            int32_t dx, int32_t dy, int32_t raw_dx, int32_t raw_dy) {
+    (void) pointer; (void) hi; (void) lo; (void) raw_dx; (void) raw_dy;
+    RelativePointer *state = data;
+    state->x += dx / 256.0;
+    state->y += dy / 256.0;
+}
+static void (*const relative_registry_listener[])(void) = {
+    (void (*)(void)) relative_global, (void (*)(void)) relative_global_remove
+};
+static void (*const relative_listener[])(void) = {(void (*)(void)) relative_motion};
+
+static RelativePointer *subscribe_relative_pointer(wl_display *wdpy, void *pointer) {
+    relative_manager_types[0] = &relative_interface;
+    relative_manager_types[1] = dlsym(g_libwlclient, "wl_pointer_interface");
+    if (!relative_manager_types[1]) return NULL;
+    wl_event_queue *queue = p_wl_display_create_queue(wdpy);
+    if (!queue) return NULL;
+    void *wrapper = p_wl_proxy_create_wrapper(wdpy);
+    if (!wrapper) {
+        p_wl_event_queue_destroy(queue);
+        return NULL;
+    }
+    p_wl_proxy_set_queue(wrapper, queue);
+    wl_proxy *registry = p_wl_proxy_marshal_flags(wrapper, WL_DISPLAY_GET_REGISTRY,
+        g_wl_registry_interface, p_wl_proxy_get_version(wrapper), 0, NULL);
+    p_wl_proxy_wrapper_destroy(wrapper);
+    if (!registry) {
+        p_wl_event_queue_destroy(queue);
+        return NULL;
+    }
+    wl_proxy *manager = NULL;
+    int result = p_wl_proxy_add_listener(registry, (void (**)(void)) relative_registry_listener, &manager);
+    if (result == 0) result = p_wl_display_roundtrip_queue(wdpy, queue);
+    p_wl_proxy_destroy(registry);
+    RelativePointer *state = NULL;
+    if (result >= 0 && manager) {
+        state = calloc(1, sizeof(*state));
+        if (state) {
+            /* The new proxy inherits this queue. GTK dispatches motion on
+             * its own thread after the private discovery queue is gone. */
+            p_wl_proxy_set_queue(manager, NULL);
+            state->pointer = p_wl_proxy_marshal_flags(manager, RELATIVE_GET_POINTER,
+                &relative_interface, 1, 0, NULL, pointer);
+            if (!state->pointer ||
+                p_wl_proxy_add_listener(state->pointer, (void (**)(void)) relative_listener, state) != 0) {
+                if (state->pointer) p_wl_proxy_marshal_flags(state->pointer, RELATIVE_DESTROY,
+                    NULL, 1, WL_MARSHAL_FLAG_DESTROY);
+                free(state);
+                state = NULL;
+            }
+        }
+    }
+    if (manager) p_wl_proxy_marshal_flags(manager, RELATIVE_DESTROY, NULL, 1, WL_MARSHAL_FLAG_DESTROY);
+    p_wl_event_queue_destroy(queue);
+    p_wl_display_flush(wdpy);
+    return state;
+}
+
+JNIEXPORT jlong JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeCreateRelativePointer(
+    JNIEnv *env, jclass clazz, jlong gtk_window) {
+    (void) env; (void) clazz;
+    if (!gtk_window || !load_libs() || !g_libwlclient || !g_wl_registry_interface ||
+        !p_wl_proxy_create_wrapper || !p_wl_proxy_wrapper_destroy ||
+        !p_wl_proxy_marshal_flags || !p_wl_proxy_add_listener || !p_wl_proxy_destroy ||
+        !p_wl_proxy_get_version || !p_wl_proxy_set_queue || !p_wl_display_create_queue ||
+        !p_wl_display_roundtrip_queue || !p_wl_event_queue_destroy || !p_wl_display_flush) return 0;
+    static void *gtk;
+    if (!gtk) gtk = dlopen("libgtk-3.so.0", RTLD_LAZY | RTLD_LOCAL);
+    if (!gtk) return 0;
+    void *(*widget_window)(void *) = dlsym(gtk, "gtk_widget_get_window");
+    void *(*window_display)(void *) = dlsym(gtk, "gdk_window_get_display");
+    void *(*default_seat)(void *) = dlsym(gtk, "gdk_display_get_default_seat");
+    void *(*seat_pointer)(void *) = dlsym(gtk, "gdk_seat_get_pointer");
+    void *(*wl_pointer_get)(void *) = dlsym(gtk, "gdk_wayland_device_get_wl_pointer");
+    void *(*wl_display_get)(void *) = dlsym(gtk, "gdk_wayland_display_get_wl_display");
+    if (!widget_window || !window_display || !default_seat || !seat_pointer ||
+        !wl_pointer_get || !wl_display_get) return 0;
+    void *window = widget_window((void *)(uintptr_t)gtk_window);
+    if (!window) return 0;
+    void *display = window_display(window);
+    if (!display) return 0;
+    void *seat = default_seat(display);
+    if (!seat) return 0;
+    void *device = seat_pointer(seat);
+    if (!device) return 0;
+    void *pointer = wl_pointer_get(device);
+    wl_display *wdpy = wl_display_get(display);
+    if (!pointer || !wdpy) return 0;
+    return (jlong) (uintptr_t) subscribe_relative_pointer(wdpy, pointer);
+}
+
+JNIEXPORT jdoubleArray JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeRelativePointerPosition(
+    JNIEnv *env, jclass clazz, jlong handle) {
+    (void) clazz;
+    RelativePointer *state = (RelativePointer *)(uintptr_t)handle;
+    if (!state) return NULL;
+    jdouble values[] = {state->x, state->y};
+    jdoubleArray result = (*env)->NewDoubleArray(env, 2);
+    if (result) (*env)->SetDoubleArrayRegion(env, result, 0, 2, values);
+    return result;
+}
+
+JNIEXPORT void JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDestroyRelativePointer(
+    JNIEnv *env, jclass clazz, jlong handle) {
+    (void) env; (void) clazz;
+    RelativePointer *state = (RelativePointer *)(uintptr_t)handle;
+    if (!state) return;
+    p_wl_proxy_marshal_flags(state->pointer, RELATIVE_DESTROY, NULL, 1, WL_MARSHAL_FLAG_DESTROY);
+    free(state);
+}
