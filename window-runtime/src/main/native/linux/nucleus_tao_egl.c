@@ -66,6 +66,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <dlfcn.h>
+#include <pthread.h>
 #include <sys/eventfd.h>
 
 #include "nucleus_tao_egl_internal.h"
@@ -888,7 +889,102 @@ typedef struct {
     /* The surface keeps its back buffer across swaps (EGL_BUFFER_PRESERVED):
      * the fallback for drivers whose buffer age stays 0 (NVIDIA on X11). */
     int        preserved;
+    void *frame_window;
+    void *frame_clock;
+    wl_proxy *gtk_frame_surface;
+    unsigned long after_paint_handler;
+    unsigned int frame_commit_source;
+    pthread_mutex_t present_mutex;
 } EglAttachment;
+
+/* Mutter can cull the parent when the content covers a maximized window.
+ * GDK then stops flushing motion events. Let the frame clock follow the
+ * visible child as well, via a wrapper on GDK's default queue. Only the GTK
+ * thread registers and removes this wrapper, after the swap thread joins. */
+static void (*frame_add)(void *, void *);
+static void (*frame_remove)(void *, void *);
+static void *(*frame_clock_get)(void *);
+static unsigned long (*frame_connect)(void *, const char *, void (*)(void *, void *), void *, void *, int);
+static void (*frame_disconnect)(void *, unsigned long);
+static unsigned int (*frame_timeout_add)(unsigned int, int (*)(void *), void *);
+static int (*frame_source_remove)(unsigned int);
+static void *(*frame_ref)(void *);
+static void (*frame_unref)(void *);
+
+static int commit_gtk_frame_surface(void *data) {
+    EglAttachment *att = data;
+    /* GTK must keep dispatching events while eglSwapBuffers is in flight.
+     * Defer the empty commit instead of blocking the event loop. */
+    if (pthread_mutex_trylock(&att->present_mutex) != 0) return 1;
+    p_wl_proxy_marshal_flags(att->gtk_frame_surface, WL_SURFACE_COMMIT, NULL,
+        p_wl_proxy_get_version(att->gtk_frame_surface), 0);
+    p_wl_display_flush(att->wl_display_conn);
+    pthread_mutex_unlock(&att->present_mutex);
+    att->frame_commit_source = 0;
+    return 0;
+}
+
+static void after_gtk_paint(void *clock, void *data) {
+    (void) clock;
+    EglAttachment *att = data;
+    if (att->frame_commit_source) return;
+    if (commit_gtk_frame_surface(att))
+        att->frame_commit_source = frame_timeout_add(16, commit_gtk_frame_surface, att);
+}
+
+static void detach_gtk_frame_surface(EglAttachment *att) {
+    if (!att->gtk_frame_surface) return;
+    if (att->frame_commit_source) frame_source_remove(att->frame_commit_source);
+    if (att->after_paint_handler) {
+        frame_disconnect(att->frame_clock, att->after_paint_handler);
+        frame_remove(att->frame_window, att->gtk_frame_surface);
+    }
+    p_wl_proxy_wrapper_destroy(att->gtk_frame_surface);
+    frame_unref(att->frame_clock);
+    frame_unref(att->frame_window);
+    pthread_mutex_destroy(&att->present_mutex);
+    att->gtk_frame_surface = NULL;
+}
+
+static void attach_gtk_frame_surface(EglAttachment *att, void *gtk_window) {
+    if (!gtk_window || !p_wl_proxy_create_wrapper || !p_wl_proxy_wrapper_destroy ||
+        !p_wl_proxy_set_queue || !p_wl_display_flush) return;
+    static void *gtk;
+    if (!gtk) gtk = dlopen("libgtk-3.so.0", RTLD_LAZY | RTLD_LOCAL);
+    if (!gtk) return;
+    frame_add = dlsym(gtk, "gdk_wayland_window_add_frame_callback_surface");
+    frame_remove = dlsym(gtk, "gdk_wayland_window_remove_frame_callback_surface");
+    frame_clock_get = dlsym(gtk, "gdk_window_get_frame_clock");
+    frame_connect = dlsym(gtk, "g_signal_connect_data");
+    frame_disconnect = dlsym(gtk, "g_signal_handler_disconnect");
+    frame_timeout_add = dlsym(gtk, "g_timeout_add");
+    frame_source_remove = dlsym(gtk, "g_source_remove");
+    frame_ref = dlsym(gtk, "g_object_ref");
+    frame_unref = dlsym(gtk, "g_object_unref");
+    void *(*widget_window)(void *) = dlsym(gtk, "gtk_widget_get_window");
+    void *(*get_surface)(void *) = dlsym(gtk, "gdk_wayland_window_get_wl_surface");
+    if (!frame_add || !frame_remove || !frame_clock_get || !frame_connect ||
+        !frame_disconnect || !frame_timeout_add || !frame_source_remove ||
+        !frame_ref || !frame_unref || !widget_window || !get_surface) return;
+    void *window = widget_window(gtk_window);
+    if (!window || get_surface(window) != att->wl_parent_surface) return;
+    void *clock = frame_clock_get(window);
+    if (!clock) return;
+    wl_proxy *wrapper = p_wl_proxy_create_wrapper(att->wl_child_surface);
+    if (!wrapper) return;
+    if (pthread_mutex_init(&att->present_mutex, NULL) != 0) {
+        p_wl_proxy_wrapper_destroy(wrapper);
+        return;
+    }
+    p_wl_proxy_set_queue(wrapper, NULL);
+    att->frame_window = frame_ref(window);
+    att->frame_clock = frame_ref(clock);
+    att->gtk_frame_surface = wrapper;
+    att->after_paint_handler = frame_connect(clock, "after-paint",
+        after_gtk_paint, att, NULL, 1 /* G_CONNECT_AFTER */);
+    if (att->after_paint_handler) frame_add(window, wrapper);
+    else detach_gtk_frame_surface(att);
+}
 
 /* ── Internal surface shared inside libnucleus_tao_egl.so ───────────────── */
 /* Implemented here because this TU owns the dlopen'd EGL entry points and the
@@ -1517,15 +1613,30 @@ static int wl_pace_present(EglAttachment *att) {
             return 1;
         }
     }
-    /* `wl_surface.frame` is double-buffered state: the commit inside the
-     * eglSwapBuffers that follows carries it. */
-    att->frame_cb = p_wl_proxy_marshal_flags(
-        att->frame_surface, WL_SURFACE_FRAME, g_wl_callback_interface,
-        p_wl_proxy_get_version(att->frame_surface), 0, NULL);
-    if (att->frame_cb) {
-        p_wl_proxy_add_listener(att->frame_cb, (void (**)(void)) wl_frame_listener, att);
-    }
     return 1;
+}
+
+/* Register the next frame callback and commit the buffer atomically with
+ * respect to GTK's after-paint commit (commit_gtk_frame_surface): a commit
+ * from the GTK thread in between would carry the `wl_surface.frame` request
+ * without a new buffer. The wait for the previous callback stays outside the
+ * lock (wl_pace_present), so the GTK main loop keeps pumping frame callbacks.
+ * A still pending callback is kept and no new one requested (#1126). */
+static void present_buffer(EglAttachment *att, EGLint *rects, jint count) {
+    if (att->gtk_frame_surface) pthread_mutex_lock(&att->present_mutex);
+    if (att->own_pacing && att->paced && !att->frame_cb) {
+        /* `wl_surface.frame` is double-buffered state: the commit inside the
+         * eglSwapBuffers that follows carries it. */
+        att->frame_cb = p_wl_proxy_marshal_flags(
+            att->frame_surface, WL_SURFACE_FRAME, g_wl_callback_interface,
+            p_wl_proxy_get_version(att->frame_surface), 0, NULL);
+        if (att->frame_cb) {
+            p_wl_proxy_add_listener(att->frame_cb, (void (**)(void)) wl_frame_listener, att);
+        }
+    }
+    if (rects) att->swap_with_damage(att->display, att->surface, rects, count);
+    else p_eglSwapBuffers(att->display, att->surface);
+    if (att->gtk_frame_surface) pthread_mutex_unlock(&att->present_mutex);
 }
 
 
@@ -1547,7 +1658,7 @@ JNIEXPORT jlong JNICALL
 Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
     JNIEnv *env, jclass clazz,
     jlong wlDisplayPtr, jlong wlSurfacePtr,
-    jint widthPx, jint heightPx, jint bufferScale, jint swapInterval)
+    jint widthPx, jint heightPx, jint bufferScale, jint swapInterval, jlong gtkWindow)
 {
     (void) env; (void) clazz;
     if (!wlDisplayPtr || !wlSurfacePtr) return 0;
@@ -1838,6 +1949,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
     att->widthPx          = phys_w;
     att->heightPx         = phys_h;
     att->scale            = (float) bscale;
+    attach_gtk_frame_surface(att, (void *) (uintptr_t) gtkWindow);
     /* Match GTK's integer surface scale so the `logical × scale` px buffer is
      * read as `logical` surface units (no oversize, input stays calibrated). */
     wl_set_buffer_scale(att, bscale);
@@ -1884,7 +1996,7 @@ fail_after_subsurface:
     p_wl_event_queue_destroy(queue);
     if (retry_on_software) {
         return Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
-            env, clazz, wlDisplayPtr, wlSurfacePtr, widthPx, heightPx, bufferScale, swapInterval);
+            env, clazz, wlDisplayPtr, wlSurfacePtr, widthPx, heightPx, bufferScale, swapInterval, gtkWindow);
     }
     return 0;
 }
@@ -1896,6 +2008,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDetach(
     (void) env; (void) clazz;
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
+    detach_gtk_frame_surface(att);
     if (att->display) {
         nucleus_tao_egl_flush_current();
         p_eglMakeCurrent(att->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -2164,7 +2277,7 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresent(
     EglAttachment *att = (EglAttachment *) (uintptr_t) handle;
     if (!att) return;
     if (!wl_pace_present(att)) return;
-    p_eglSwapBuffers(att->display, att->surface);
+    present_buffer(att, NULL, 0);
 }
 
 /**
@@ -2241,22 +2354,22 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativePresentWithDam
     if (!att) return;
     if (!wl_pace_present(att)) return;
     if (!att->swap_with_damage || count <= 0 || !rects) {
-        p_eglSwapBuffers(att->display, att->surface);
+        present_buffer(att, NULL, 0);
         return;
     }
     jsize len = (*env)->GetArrayLength(env, rects);
     if (len < count * 4) {
-        p_eglSwapBuffers(att->display, att->surface);
+        present_buffer(att, NULL, 0);
         return;
     }
     EGLint stack_buf[64];
     EGLint *buf = count * 4 <= 64 ? stack_buf : (EGLint *) malloc(sizeof(EGLint) * count * 4);
     if (!buf) {
-        p_eglSwapBuffers(att->display, att->surface);
+        present_buffer(att, NULL, 0);
         return;
     }
     (*env)->GetIntArrayRegion(env, rects, 0, count * 4, (jint *) buf);
-    att->swap_with_damage(att->display, att->surface, buf, count);
+    present_buffer(att, buf, count);
     if (buf != stack_buf) free(buf);
 }
 

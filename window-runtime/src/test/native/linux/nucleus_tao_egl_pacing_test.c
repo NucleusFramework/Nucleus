@@ -9,7 +9,7 @@
  *
  * Build & run from window-runtime (Linux, JAVA_HOME = a JDK):
  *   cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -I src/main/native/linux \
- *      src/test/native/linux/nucleus_tao_egl_pacing_test.c -ldl -o /tmp/egl_pacing_test \
+ *      src/test/native/linux/nucleus_tao_egl_pacing_test.c -pthread -ldl -o /tmp/egl_pacing_test \
  *   && /tmp/egl_pacing_test
  */
 
@@ -43,11 +43,21 @@ typedef struct {
 static FakeCallback callbacks[MAX_CALLBACKS];
 static int requested;    /* wl_surface.frame requests so far */
 static int swaps;
+static int gtk_commits;
+static int inside_swap;
+static int (*retry)(void *);
+static void *retry_data;
+static int retry_count;
 static int display_fd;   /* an eventfd, readable while `done` events wait */
 
 static wl_proxy *fake_marshal_flags(wl_proxy *proxy, uint32_t opcode, const struct wl_interface *interface,
                                     uint32_t version, uint32_t flags, ...) {
     (void) proxy; (void) interface; (void) version; (void) flags;
+    if (opcode == WL_SURFACE_COMMIT) {
+        gtk_commits++;
+        check(!inside_swap, "GTK cannot commit between the frame request and swap");
+        return NULL;
+    }
     if (opcode != WL_SURFACE_FRAME || requested == MAX_CALLBACKS) {
         fprintf(stderr, "unexpected request %u\n", opcode);
         exit(1);
@@ -90,8 +100,21 @@ static int fake_dispatch_pending(wl_display *d, wl_event_queue *q) {
     return n;
 }
 
+static unsigned int fake_timeout_add(unsigned int delay, int (*callback)(void *), void *data) {
+    check(delay > 0, "retry yields to the GTK event loop");
+    retry = callback;
+    retry_data = data;
+    return ++retry_count;
+}
+
 static EGLBoolean fake_swap_buffers(EGLDisplay d, EGLSurface s) {
     (void) d; (void) s;
+    if (retry_data) {
+        inside_swap = 1;
+        after_gtk_paint(NULL, retry_data);
+        after_gtk_paint(NULL, retry_data);
+        inside_swap = 0;
+    }
     swaps++;
     return EGL_TRUE;
 }
@@ -165,6 +188,21 @@ int main(void) {
     wl_pacing_destroy(&att);
     check(pending && pending->destroyed && !att.frame_cb, "teardown destroys the pending callback");
     check(att.wake_fd == -1 && fcntl(wake_fd, F_GETFD) == -1 && errno == EBADF, "teardown closes the wake fd");
+
+    /* A paint racing the swap must return to the event loop, not wait on it.
+     * Two paints share one retry, and the next frame can commit immediately. */
+    att.paced = 0;
+    att.gtk_frame_surface = (wl_proxy *) &att;
+    if (pthread_mutex_init(&att.present_mutex, NULL) != 0) return 1;
+    frame_timeout_add = fake_timeout_add;
+    retry_data = &att;
+    PRESENT();
+    check(gtk_commits == 0 && retry_count == 1, "busy swap defers and coalesces GTK commits");
+    check(retry && retry(retry_data) == 0 && gtk_commits == 1, "retry commits after the swap");
+    after_gtk_paint(NULL, &att);
+    check(gtk_commits == 2 && retry_count == 1, "idle surface commits inline");
+    pthread_mutex_destroy(&att.present_mutex);
+    close(display_fd);
 
     if (failures) {
         fprintf(stderr, "%d test(s) failed\n", failures);

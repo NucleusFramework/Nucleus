@@ -362,6 +362,7 @@ internal class TaoPopupSceneLayerLinux(
                         h,
                         bufferScale,
                         0,
+                        gtkWindow = 0L,
                     )
                 else -> 0L
             }
