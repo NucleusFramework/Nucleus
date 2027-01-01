@@ -242,6 +242,11 @@ jobs:
           sleep 1
           ./gradlew :tray-app:test --tests 'dev.nucleusframework.tray.linux.LinuxTrayAppE2ETest' -PtrayE2eRequired=true
 
+      - name: Show window contents while dragging (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/scripts/show-window-contents-while-dragging.ps1
+
       - name: Run headful suite
         if: runner.os != 'Linux'
         run: ./gradlew :window-runtime:taoHeadfulTest

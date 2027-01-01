@@ -79,6 +79,11 @@ jobs:
           "$BIN" headful
 
 
+      - name: Show window contents while dragging (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/scripts/show-window-contents-while-dragging.ps1
+
       - name: Run native test pyramid
         if: runner.os != 'Linux'
         shell: bash
