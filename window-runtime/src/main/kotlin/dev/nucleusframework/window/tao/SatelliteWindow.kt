@@ -443,14 +443,14 @@ private fun parentHasFrame(parent: TaoWindow?): Boolean {
         // applied *after* its window is mapped, so a parent asked for one
         // corner is reported at the platform's cascade position first. A
         // satellite anchored to that frame is placed beside a window that was
-        // never there — and the stale placement its own WindowState carries
-        // then lands after this one's correction. Two identical frames in a
-        // row is the only signal the platform gives that it is done placing.
+        // never there. A frame read while that move is still queued is not the
+        // parent's yet, however long it holds; past it, two identical frames in
+        // a row is the only signal the platform gives that it is done placing.
         var last: List<Long>? = null
         var stable = 0
         var attempt = 0
         while (!placed && attempt < PLACEMENT_SETTLE_ATTEMPTS) {
-            val frame = parent.outerBoundsPx()?.toList()?.takeIf { parent.hasRealFrame() }
+            val frame = parent.outerBoundsPx()?.toList()?.takeIf { parent.hasRealFrame() && !parent.isMoveQueued }
             stable = if (frame != null && frame == last) stable + 1 else 0
             last = frame
             if (stable >= PARENT_PLACEMENT_STABLE_POLLS) break
