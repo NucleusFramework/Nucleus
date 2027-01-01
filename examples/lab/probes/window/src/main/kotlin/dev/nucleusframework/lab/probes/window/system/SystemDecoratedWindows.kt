@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -24,6 +25,8 @@ import dev.nucleusframework.lab.designsystem.PrimaryAction
 import dev.nucleusframework.lab.designsystem.SecondaryAction
 import dev.nucleusframework.lab.designsystem.Text
 import dev.nucleusframework.window.TitleBar
+
+private val CaptionGreen = Color(0xFF2E7D32)
 
 /**
  * A `Window` (#841): the platform draws its title bar and frame. The top-left target
@@ -41,6 +44,7 @@ internal fun NucleusApplicationScope.SystemDecoratedWindow(
         onCloseRequest = close,
         state = vm.windowState,
         title = "Lab · system decorations",
+        captionColor = if (state.withCaptionColor) CaptionGreen else Color.Unspecified,
     ) {
         if (state.withTitleBar) {
             // Plain app content here: no window controls, no reserved room.

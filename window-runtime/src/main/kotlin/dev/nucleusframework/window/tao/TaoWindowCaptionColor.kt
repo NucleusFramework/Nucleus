@@ -14,9 +14,10 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoWindowsDecoBridge
  * colour when the user shows it on title bars.
  *
  * Windows 11 only: Windows 10 and the other platforms ignore the call. The
- * alpha channel is ignored, and a window with a system backdrop keeps its
- * caption. The text colour is not set here; Windows picks light or dark text
- * from the window's dark-mode flag, so choose a caption that suits it.
+ * alpha channel is ignored ([Color.Transparent] is a black caption), and the
+ * material shows instead while a system backdrop is active. Windows picks light
+ * or dark text and buttons from the caption colour itself, whatever the window's
+ * dark-mode flag.
  */
 public fun TaoWindow.setCaptionColor(color: Color) {
     if (Platform.Current != Platform.Windows || !hasSystemDecorations) return

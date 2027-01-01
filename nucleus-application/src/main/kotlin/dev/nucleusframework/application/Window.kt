@@ -64,9 +64,9 @@ import dev.nucleusframework.window.tao.v2.WindowState as NucleusWindowState
  * overloads already have `minSize` / `maxSize`).
  *
  * [captionColor] replaces the system's title bar colour on Windows 11, with
- * [Color.Unspecified] keeping the system's. Windows 10, macOS and Linux ignore it.
- * The title text stays light or dark with the window background, so pick a
- * caption colour that suits it.
+ * [Color.Unspecified] keeping the system's. Windows 10, macOS and Linux ignore it,
+ * and so does an [undecorated] window. Alpha is ignored: [Color.Transparent] is a
+ * black title bar. Windows picks a light or dark title and buttons to contrast with it.
  *
  * New parameters are appended right before [onPreviewKeyEvent] rather than
  * grouped with [resizable], so existing positional call sites keep their

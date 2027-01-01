@@ -53,6 +53,8 @@ class SystemDecorationsViewModel(
             is SystemDecorationsIntent.Close -> sessions.close(intent.surface.sessionName)
             is SystemDecorationsIntent.SetWithTitleBar ->
                 dispatch(SystemDecorationsEvent.WithTitleBarChanged(intent.enabled))
+            is SystemDecorationsIntent.SetWithCaptionColor ->
+                dispatch(SystemDecorationsEvent.WithCaptionColorChanged(intent.enabled))
             is SystemDecorationsIntent.TargetPressed ->
                 dispatch(SystemDecorationsEvent.TargetPressed("%.0f, %.0f dp".format(intent.x, intent.y)))
         }
