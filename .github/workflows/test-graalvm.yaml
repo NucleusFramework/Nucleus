@@ -61,6 +61,12 @@ jobs:
 
       - name: Run native test pyramid (Linux, under Xvfb + openbox)
         if: runner.os == 'Linux'
+        env:
+          # The #638 GPU-cache case reads RSS, which only drops if Mesa's freed texture storage
+          # is unmapped. glibc raises its mmap threshold as large blocks are freed, and then
+          # keeps them in the heap; fixing it stops that. taoHeadfulTest sets the same variable
+          # for the JVM run.
+          MALLOC_MMAP_THRESHOLD_: '131072'
         run: |
           # setup-nucleus (packaging-tools) already runs Xvfb and exports DISPLAY; a second
           # `Xvfb :99` here only failed with "Server is already active for display 99".
