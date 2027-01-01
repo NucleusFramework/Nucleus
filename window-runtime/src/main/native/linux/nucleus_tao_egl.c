@@ -895,6 +895,8 @@ typedef struct {
     unsigned long after_paint_handler;
     unsigned int frame_commit_source;
     pthread_mutex_t present_mutex;
+    int pending_buffer_scale;   /* requested by attach/resize, not yet sent */
+    int presented_buffer_scale; /* scale of the last successful swap */
 } EglAttachment;
 
 /* Mutter can cull the parent when the content covers a maximized window.
@@ -1427,9 +1429,9 @@ static void (*const wl_registry_listener[])(void) = {
  * (true fractional sharpness would need wp_viewporter + wp_fractional_scale_v1,
  * which is only clean once the renderer owns the toplevel — see file header).
  *
- * This only queues double-buffered surface state; it's applied atomically with
- * the new buffer at the next `eglSwapBuffers` commit, so no explicit
- * `wl_surface.commit` is issued here.
+ * Only present_buffer sends this double-buffered state. A GTK after-paint or
+ * input-region commit between resize and swap must not apply the new scale to
+ * the old buffer: its dimensions might not divide evenly by the new scale.
  */
 static void wl_set_buffer_scale(EglAttachment *att, int scale) {
     if (!att || !att->wl_child_surface || !p_wl_proxy_marshal_flags) return;
@@ -1634,8 +1636,19 @@ static void present_buffer(EglAttachment *att, EGLint *rects, jint count) {
             p_wl_proxy_add_listener(att->frame_cb, (void (**)(void)) wl_frame_listener, att);
         }
     }
-    if (rects) att->swap_with_damage(att->display, att->surface, rects, count);
-    else p_eglSwapBuffers(att->display, att->surface);
+    int scale = att->pending_buffer_scale;
+    if (scale) wl_set_buffer_scale(att, scale);
+    EGLBoolean swapped = rects
+        ? att->swap_with_damage(att->display, att->surface, rects, count)
+        : p_eglSwapBuffers(att->display, att->surface);
+    if (scale && swapped) {
+        att->presented_buffer_scale = scale;
+        att->pending_buffer_scale = 0;
+    } else if (scale) {
+        /* No new buffer: replace the pending Wayland state before GTK can
+         * commit the old one. Keep the requested scale for the next swap. */
+        wl_set_buffer_scale(att, att->presented_buffer_scale);
+    }
     if (att->gtk_frame_surface) pthread_mutex_unlock(&att->present_mutex);
 }
 
@@ -1952,7 +1965,8 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeAttachWayland(
     attach_gtk_frame_surface(att, (void *) (uintptr_t) gtkWindow);
     /* Match GTK's integer surface scale so the `logical × scale` px buffer is
      * read as `logical` surface units (no oversize, input stays calibrated). */
-    wl_set_buffer_scale(att, bscale);
+    att->presented_buffer_scale = 1; /* Wayland default until the first swap */
+    att->pending_buffer_scale = bscale;
 
     /* Vsync: the swap waits for the compositor's frame callback. That relies
      * on the JVM side presenting from a *dedicated* swap thread, not the GTK
@@ -2112,10 +2126,9 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeResize(
         att->heightPx = wl_align_to_buffer_scale(att->heightPx, bscale);
         p_wl_egl_window_resize(att->wl_window,
                                att->widthPx, att->heightPx, 0, 0);
-        /* Track DPI changes: re-assert the integer buffer scale so the new
-         * buffer is still read as `logical` surface units. Queued state, lands
-         * with the next eglSwapBuffers commit. */
-        wl_set_buffer_scale(att, bscale);
+        /* Stage locally until present_buffer can pair the scale and buffer.
+         * A second resize before that swap supersedes the first. */
+        att->pending_buffer_scale = bscale;
     }
 }
 
