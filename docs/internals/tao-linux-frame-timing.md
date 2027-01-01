@@ -16,6 +16,14 @@ GTK uses a try-lock and coalesces retries into one timeout, so it never waits
 on a swap that needs GTK to dispatch events. Teardown joins the swap thread,
 cancels the timeout and unregisters the surface before destroying it.
 
+When a window moves between monitors, the old buffer may still be attached
+when GTK commits the child after painting. A 101 × 61 buffer at scale 1, for
+example, cannot be committed at scale 2. Resize keeps the requested scale
+local until `present_buffer` sends it under the swap mutex. If the swap fails,
+the swap thread restores the previous scale before releasing the mutex and
+retries the requested scale with the next buffer. The EGL pacing test covers
+an intervening GTK commit, a failed swap and a retry with damage.
+
 To exercise the original symptom on Mutter, run a native Wayland
 `DecoratedWindow` containing a full-size `Box` with
 `Modifier.onPointerEvent(PointerEventType.Move) { println(it.changes.first().position) }`.
