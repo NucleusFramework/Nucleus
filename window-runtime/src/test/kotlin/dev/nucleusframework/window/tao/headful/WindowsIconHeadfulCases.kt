@@ -18,6 +18,7 @@ import dev.nucleusframework.window.tao.TaoWindow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Base64
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -68,9 +69,10 @@ internal object WindowsIconHeadfulCases {
             expectIcons("after the icon changed", target, scale, SECOND)
 
             // Injected where the event loop delivers a monitor change.
-            target.dispatch(TaoEventCode.SCALE_FACTOR_CHANGED, (OTHER_SCALE * MILLI).roundToInt(), 0)
+            val otherScale = scale + SCALE_STEP
+            target.dispatch(TaoEventCode.SCALE_FACTOR_CHANGED, (otherScale * MILLI).roundToInt(), 0)
             settle(SETTLE_MILLIS)
-            expectIcons("after a scale change", target, OTHER_SCALE, SECOND)
+            expectIcons("after a scale change", target, otherScale, SECOND)
 
             icon.value = null
             settle(SETTLE_MILLIS)
@@ -150,8 +152,11 @@ internal object WindowsIconHeadfulCases {
                 ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded)
                     .redirectErrorStream(true)
                     .start()
+            // Wait before reading: a blocking read would outlive the case's timeout.
+            val exited = process.waitFor(POWERSHELL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            if (!exited) process.destroyForcibly()
             val output = process.inputStream.bufferedReader().readText()
-            check(process.waitFor() == 0) { "powershell failed: $output" }
+            check(exited && process.exitValue() == 0) { "powershell failed (exited=$exited): $output" }
 
             fun icon(kind: String): IconPixels? {
                 val line = output.lines().firstOrNull { it.startsWith("$kind ") }
@@ -211,7 +216,7 @@ internal object WindowsIconHeadfulCases {
     private const val TRANSLUCENT = 0.5f
     private const val SMALL_DP = 16
     private const val BIG_DP = 24
-    private const val OTHER_SCALE = 1.5f
+    private const val SCALE_STEP = 0.5f
     private const val MILLI = 1000f
     private const val HEX = 16
 
@@ -222,5 +227,6 @@ internal object WindowsIconHeadfulCases {
     private const val WINDOW_W_DP = 360
     private const val WINDOW_H_DP = 240
     private const val SETTLE_MILLIS = 600L
+    private const val POWERSHELL_TIMEOUT_SECONDS = 15L
     private const val TIMEOUT_MILLIS = 60_000L
 }
