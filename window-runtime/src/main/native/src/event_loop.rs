@@ -11,7 +11,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::WindowBuilder;
 
 use crate::events::{
-    current_modifier_bits, dispatch, dispatch_ime_commit, dispatch_ime_preedit,
+    current_modifier_bits, dispatch, dispatch_ime_commit, dispatch_ime_delete_surrounding, dispatch_ime_preedit,
     dispatch_ime_replace_commit, dispatch_key, dispatch_scroll_gesture, dispatch_touch_input,
     handle_for, mouse_button_code, pack_modifiers, pointer_kind_code, touch_kind_code, UserEvent,
     AWT_LINE_TO_POINTS, CURSOR_FIXED_SCALE, EVENT_CLOSE_REQUESTED, EVENT_CURSOR_LEFT,
@@ -502,6 +502,9 @@ pub(crate) fn run_event_loop_blocking() {
                                     handle,
                                     window.gtk_window(),
                                 );
+                            }
+                            if popup_of == 0 && system_decorations {
+                                crate::platform::linux::phone_title_bar::watch(window.gtk_window());
                             }
                         }
 
@@ -1233,6 +1236,9 @@ pub(crate) fn run_event_loop_blocking() {
                     }
                     WindowEvent::ImeCommit(text) => {
                         dispatch_ime_commit(handle, &text);
+                    }
+                    WindowEvent::ImeDeleteSurrounding { before, after } => {
+                        dispatch_ime_delete_surrounding(handle, before, after);
                     }
                     WindowEvent::ImeReplaceCommit {
                         text,

@@ -236,9 +236,104 @@ impl ImeState {
   }
 }
 
+/// The host's text around the cursor, for the input method (nucleusframework#1133).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct SurroundingText {
+  text: String,
+  /// Byte offset of the cursor in `text`, always on a character boundary.
+  cursor: usize,
+}
+
+impl SurroundingText {
+  /// `cursor` counts UTF-16 units, as the host does. Out of range, or inside a
+  /// surrogate pair, it moves back to the nearest character boundary. NUL would
+  /// end the string for GTK while the cursor still points past it.
+  pub(crate) fn from_utf16(text: &[u16], cursor: usize) -> Self {
+    let mut cursor = cursor.min(text.len());
+    let splits_pair = cursor > 0
+      && cursor < text.len()
+      && (0xD800..0xDC00).contains(&text[cursor - 1])
+      && (0xDC00..0xE000).contains(&text[cursor]);
+    if splits_pair {
+      cursor -= 1;
+    }
+    let decode = |units: &[u16]| String::from_utf16_lossy(units).replace('\0', "\u{FFFD}");
+    let (before, after) = (decode(&text[..cursor]), decode(&text[cursor..]));
+    Self {
+      cursor: before.len(),
+      text: before + &after,
+    }
+  }
+
+  pub(crate) fn text(&self) -> &str {
+    &self.text
+  }
+
+  pub(crate) fn cursor(&self) -> i32 {
+    self.cursor as i32
+  }
+}
+
+/// The characters to delete before and after the cursor for an input method's
+/// `delete-surrounding` (`offset` and `n_chars` in characters, relative to the
+/// cursor). `None` for a range that does not touch the cursor.
+pub(crate) fn surrounding_delete_lengths(offset: i32, n_chars: i32) -> Option<(u32, u32)> {
+  if n_chars <= 0 || offset > 0 || offset.checked_add(n_chars)? < 0 {
+    return None;
+  }
+  let before = offset.unsigned_abs();
+  Some((before, n_chars as u32 - before))
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  fn surrounding(text: &str, cursor: usize) -> SurroundingText {
+    SurroundingText::from_utf16(&text.encode_utf16().collect::<Vec<_>>(), cursor)
+  }
+
+  #[test]
+  fn surrounding_cursor_is_converted_to_bytes() {
+    let ascii = surrounding("hello", 2);
+    assert_eq!((ascii.text(), ascii.cursor()), ("hello", 2));
+    // é is 2 bytes and 1 unit, 😀 is 4 bytes and 2 units.
+    let mixed = surrounding("é😀b", 3);
+    assert_eq!((mixed.text(), mixed.cursor()), ("é😀b", 6));
+    let hebrew = surrounding("שלום", 4);
+    assert_eq!((hebrew.text(), hebrew.cursor()), ("שלום", 8));
+  }
+
+  #[test]
+  fn surrounding_cursor_stays_on_a_character() {
+    assert_eq!(surrounding("a😀", 2).cursor(), 1);
+    assert_eq!(surrounding("ab", 9).cursor(), 2);
+    assert_eq!(surrounding("", 0), SurroundingText::default());
+  }
+
+  #[test]
+  fn surrounding_text_has_no_nul_and_no_lone_surrogate() {
+    let nul = surrounding("a\0b", 2);
+    assert_eq!((nul.text(), nul.cursor()), ("a\u{FFFD}b", 4));
+    let lone = SurroundingText::from_utf16(&[0xDC00, 0x61], 1);
+    assert_eq!((lone.text(), lone.cursor()), ("\u{FFFD}a", 3));
+  }
+
+  #[test]
+  fn delete_lengths_around_the_cursor() {
+    assert_eq!(surrounding_delete_lengths(-1, 1), Some((1, 0)));
+    assert_eq!(surrounding_delete_lengths(-4, 4), Some((4, 0)));
+    assert_eq!(surrounding_delete_lengths(0, 2), Some((0, 2)));
+    assert_eq!(surrounding_delete_lengths(-1, 3), Some((1, 2)));
+  }
+
+  #[test]
+  fn delete_away_from_the_cursor_is_refused() {
+    assert_eq!(surrounding_delete_lengths(1, 1), None);
+    assert_eq!(surrounding_delete_lengths(-3, 1), None);
+    assert_eq!(surrounding_delete_lengths(-1, 0), None);
+    assert_eq!(surrounding_delete_lengths(i32::MIN, 1), None);
+  }
 
   /// Keycodes are opaque here; these just have to be distinct.
   const KEY_A: u16 = 38;

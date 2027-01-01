@@ -80,6 +80,7 @@ is what was found in tao's issues, PRs and `dev` branch on 2026-11-17.
 | Force one window onto X11 in a Wayland session | 446c3237b | kept | no | |
 | Input method: `IMMulticontext`, preedit/commit events, filter-first key path, press/release pairing, `set_ime_position` | 3d58c5279, 7bc9ea602, 105b6c9e3 | kept | split | The `IMMulticontext` switch and `set_ime_position`: send (CJK input does not work in stock tao). Preedit/commit events: maybe, needs a cross-platform `Ime` event. WebKit runs its own input context, so offer it opt-in. |
 | A key that types a character is delivered before its text (#949, formerly `0020`): `ImeState` tells a press the input method consumed from one it merely typed; text committed while a press is filtered belongs to it and is sent after its `KeyboardInput` (`KeyPress::Delivered { typed }`); text committed before opening a composition goes out ahead of the preedit; a claimed release keeps its pairing only for the same event, matched by GDK's timestamp | 107be6513, aefc60a36, 3af42ad5a, 1e8d512ca | kept (merged from `nucleus-3.0` onto 0.37.3) | maybe | AWT orders `KEY_PRESSED` before `KEY_TYPED`; stock tao has no such contract. Unit-tested in `ime.rs`. |
+| Text input on Wayland (#1133): the input context answers `retrieve-surrounding` with the host's text (`set_ime_surrounding_text`), without which GTK's module crashes in `g_utf8_pointer_to_offset`; `delete-surrounding` becomes `ImeDeleteSurrounding`; `show_on_screen_keyboard` makes GTK send a second `enable` through a relay context. Why: `docs/internals/tao-linux-text-input.md` | #1133 | added on 0.37.3 | no | Follows from the `IMMulticontext` switch: stock tao's `IMContextSimple` never reaches text-input-v3. Unit-tested in `ime.rs`. |
 | GDK's placeholder frame extents never published (old `0007`) | 20d2c5fb4, 17ac39df8 | kept | send | Nothing upstream. |
 | Context menu as an `xdg_popup`, and its placement | 817f5e8ea | kept | no | |
 | Embedded native view keyboard and focus ownership | 342b080d4 | kept | no | |
@@ -87,7 +88,7 @@ is what was found in tao's issues, PRs and `dev` branch on 2026-11-17.
 | Key auto-repeat flag (old `0010`) | f582745db | kept | send | Stock tao always reports `repeat: false`. |
 | `key_without_modifiers` read from the active layout, not the first configured one | #1076 | added on 0.37.3 | send | Nothing upstream (searched 2026-12-10). Stock tao always looks the key up in group 0. |
 | Drain pending GTK events between loop steps (#814) | 794feaa98, 43936bdac | kept | maybe | Performance; the batch limit is a heuristic. |
-| Touchscreen crossing events kept out of mouse input | 81ad361ef | kept | maybe | |
+| Touchscreen crossing events and, on X11, the motion the server emulates for the first contact (#1110) kept out of mouse input | 81ad361ef, #1110 | kept; motion added on 0.37.3 | maybe | |
 | Input context focused only while a text field owns input (#842) | 57044dfec | kept | send, with the input method work | Without it the on-screen keyboard opens on every activation. |
 | Tablet pen device ids (old `0011`) | 04c0262fb | kept | maybe | New API on all three platforms. |
 | Size echo for a window sized while hidden (old `0015`) | 608347413 | kept | send | |

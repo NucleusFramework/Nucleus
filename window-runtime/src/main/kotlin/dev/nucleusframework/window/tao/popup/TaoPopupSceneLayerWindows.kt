@@ -337,7 +337,7 @@ internal class TaoPopupSceneLayerWindows(
                 modifiers = modifiers,
                 isRepeat = isRepeat,
                 onPreviewKeyEvent = onPreviewKeyEvent,
-                onKeyEvent = onKeyEvent,
+                onKeyEvent = { onKeyEvent?.invoke(it) == true || host.onUnhandledKeyEvent(it) },
             )
         }
     }

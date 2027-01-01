@@ -277,6 +277,26 @@ fn gdk_window_ptr_for_handle(handle: jlong) -> *mut gtk::gdk::ffi::GdkWindow {
     }
 }
 
+/// Whether the window has its `xdg_toplevel`. GDK creates it when the window is
+/// shown and destroys it when it is hidden, while the `GdkWindow` stays
+/// realized throughout; `gdk_wayland_window_export_handle` checks neither, and
+/// compositors answer the export of a surface without that role with a fatal
+/// protocol error (#1109). Call on the GTK thread.
+fn is_window_mapped(handle: jlong) -> bool {
+    use gtk::prelude::WidgetExt;
+    use tao::platform::unix::WindowExtUnix;
+
+    let Ok(guard) = WINDOWS.lock() else {
+        return false;
+    };
+    let Some(window) = guard.as_ref().and_then(|map| map.get(&(handle as u64))) else {
+        return false;
+    };
+    let gtk_window = window.gtk_window();
+    // GTK flags the widget mapped before it shows the GdkWindow: ask both.
+    gtk_window.is_mapped() && WidgetExt::window(gtk_window).is_some_and(|w| w.is_visible())
+}
+
 /// Starts `gdk_wayland_window_export_handle` on [gdk_ptr]. Returns whether GDK
 /// accepted the export request. On `false`, [user_data_ptr] is still owned by
 /// the caller and must be freed; on `true`, ownership moved to GDK (freed by
@@ -302,7 +322,7 @@ unsafe fn start_export(
 /// and from worker threads (`MainContext::invoke` + channel wait).
 ///
 /// Returns a JVM string with the **unprefixed** opaque handle, or null on
-/// failure / timeout / non-Wayland.
+/// failure / timeout / non-Wayland, and at once when the window is not mapped.
 #[no_mangle]
 pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeLinuxExportXdgForeignHandle(
     env: JNIEnv,
@@ -327,9 +347,9 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
             });
             let user_data_ptr = Box::into_raw(user_data);
             let gdk_ptr = gdk_window_ptr_for_handle(handle);
-            let ok = unsafe { start_export(gdk_ptr, user_data_ptr) };
+            let ok = is_window_mapped(handle) && unsafe { start_export(gdk_ptr, user_data_ptr) };
             if !ok {
-                // GDK rejected the export — reclaim user_data and unblock.
+                // Not mapped, or GDK rejected the export — reclaim user_data and unblock.
                 let data = unsafe { Box::from_raw(user_data_ptr) };
                 if let Ok(mut guard) = data.tx.lock() {
                     if let Some(tx) = guard.take() {

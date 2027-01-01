@@ -782,6 +782,15 @@ internal class TaoSceneTestScope(
         frame()
     }
 
+    /** Simulates the IME deleting around the caret, as the host's `window.imeDeleteSurrounding` wiring does. */
+    fun imeDeleteSurrounding(
+        before: Int,
+        after: Int,
+    ) {
+        exceptionHandler.catchExceptions { imeSession.deleteSurrounding(before, after) }
+        frame()
+    }
+
     /**
      * Simulates a replacement commit (macOS `insertText:` with a valid
      * `replacementRange`, outside a composition — the press-and-hold accent

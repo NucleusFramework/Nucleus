@@ -240,6 +240,18 @@ internal object NativeTaoBridge {
         }
 
         /**
+         * The input method deletes [before] and [after] code points around the
+         * caret, the composition not counted: GTK's `delete-surrounding`, on
+         * Linux under Wayland only. Default no-op. See issue #1133.
+         */
+        fun onImeDeleteSurrounding(
+            handle: Long,
+            before: Int,
+            after: Int,
+        ) {
+        }
+
+        /**
          * Windows `WM_QUERYENDSESSION` — logoff, restart, shutdown or a Restart
          * Manager close (#751). Runs the windows' close requests synchronously
          * and answers `TaoApplication.END_SESSION_*`; [flags] are
@@ -567,7 +579,7 @@ internal object NativeTaoBridge {
      * `FileKitDialogParent.wayland` / portal `wayland:<handle>`).
      *
      * Blocks until the compositor delivers the handle or [timeoutMs] elapses.
-     * Returns `null` on X11, when the window is not realized, or on failure.
+     * Returns `null` on X11, when the window is not mapped, or on failure.
      * Pair with [nativeLinuxUnexportXdgForeignHandle] when the portal dialogs
      * finish — FileKit borrows the handle and does not extend its lifetime.
      */
@@ -630,7 +642,10 @@ internal object NativeTaoBridge {
      * [phase] is a `GdkTouchpadGesturePhase` (`0=BEGIN`, `1=UPDATE`, `2=END`,
      * `3=CANCEL`), [scaleMicro] GDK's absolute scale × 1 000 000 (1 000 000 at
      * BEGIN), [angleDeltaMicro] the per-event angle in micro-radians.
-     * Coordinates are widget-local logical px.
+     * Coordinates are widget-local logical px, unless ([stripX], [stripY]) is
+     * non-zero: the event is then delivered on an input-only child GdkWindow
+     * at that position, with [x], [y] local to it, the way GTK delivers events
+     * on the border strips of its client-side shadow.
      *
      * Must run on the Tao / GTK main thread. Returns `false` when the handle
      * is unknown, the window is not realized, or [phase] is out of range.
@@ -643,6 +658,8 @@ internal object NativeTaoBridge {
         y: Int,
         scaleMicro: Int,
         angleDeltaMicro: Int,
+        stripX: Int,
+        stripY: Int,
     ): Boolean
 
     /**
@@ -997,7 +1014,14 @@ internal object NativeTaoBridge {
     )
 
     /**
-     * macOS only: pushes the focused field's committed text (a bounded
+     * Linux only (#1133): asks a Wayland compositor for its on-screen keyboard.
+     * Ignored unless the window is active and a text field owns the input.
+     */
+    @JvmStatic
+    external fun nativeShowOnScreenKeyboard(handle: Long)
+
+    /**
+     * macOS and Linux: pushes the focused field's committed text (a bounded
      * window), the window's document-absolute offset and the selection to
      * the native `NSTextInputClient` cache — all offsets in UTF-16 code
      * units. AppKit reads `selectedRange` / `attributedSubstringForProposedRange`
@@ -1006,6 +1030,9 @@ internal object NativeTaoBridge {
      * picker engage and commit through `insertText:replacementRange:`.
      *
      * A negative [selectionStart] invalidates the cache (no focused field).
+     *
+     * On Linux it is the surrounding text of the GTK input context, read under
+     * Wayland only (#1133); GTK takes a caret, which is [selectionEnd].
      */
     @JvmStatic
     external fun nativeSetImeDocument(

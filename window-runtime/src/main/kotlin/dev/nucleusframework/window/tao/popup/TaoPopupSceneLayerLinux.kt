@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
 import dev.nucleusframework.window.tao.TaoApplication
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoMouseButton
 import dev.nucleusframework.window.tao.TaoWindow
 import dev.nucleusframework.window.tao.event.dispatchAwtShapedScroll
 import dev.nucleusframework.window.tao.event.taoKeyboardModifiers
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoEglBridge
 import dev.nucleusframework.window.tao.releaseGlTextureImports
@@ -240,6 +240,8 @@ internal class TaoPopupSceneLayerLinux(
                 get() = if (scrimColorState.value != null) dialogContainerSize else sceneLayoutSize
         }
 
+    private val dragCursor = TaoDragCursor { code -> NativeTaoBridge.setCursorIcon(popupWindow.handle, code) }
+
     private val sceneBundle: TaoSceneBundle =
         canvasLayersSceneBundle(
             coroutineContext = host.sceneCoroutineContext,
@@ -261,10 +263,7 @@ internal class TaoPopupSceneLayerLinux(
 
                     override fun setPointerIcon(pointerIcon: PointerIcon) {
                         if (released) return
-                        NativeTaoBridge.setCursorIcon(
-                            popupWindow.handle,
-                            pointerIcon.toTaoCursorIconCode(),
-                        )
+                        dragCursor.setIcon(pointerIcon)
                     }
                 },
             requestFrame = { host.requestRedraw() },
@@ -772,6 +771,8 @@ internal class TaoPopupSceneLayerLinux(
         lastX = xPx
         lastY = yPx
         val position = scenePosition(xPx, yPx)
+        // Ahead of the margin check: a drag may well be released out there.
+        if (button == PointerButton.Primary && eventType == PointerEventType.Release) dragCursor.onPrimaryButton(false)
         // The window is inflated past the layout bounds (see [drawBounds]), and
         // that margin lands on this window rather than the parent — on Windows
         // and macOS the OS routes it to the parent, because those layers hand
@@ -784,6 +785,7 @@ internal class TaoPopupSceneLayerLinux(
             forwardToOwner(eventType, position, button)
             return@catchExceptions
         }
+        if (button == PointerButton.Primary && eventType == PointerEventType.Press) dragCursor.onPrimaryButton(true)
         innerScene.sendPointerEvent(
             eventType = eventType,
             position = position,

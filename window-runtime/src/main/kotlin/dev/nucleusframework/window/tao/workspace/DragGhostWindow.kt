@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposableOpenTarget
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.geometry.Rect
@@ -19,10 +20,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
+import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.window.tao.ApplicationScope
 import dev.nucleusframework.window.tao.DecoratedWindow
 import dev.nucleusframework.window.tao.TaoDecoratedWindowScope
 import dev.nucleusframework.window.tao.TaoWindow
+import dev.nucleusframework.window.tao.applyWindowOwnerRelationship
 import dev.nucleusframework.window.tao.clampOuterPosition
 
 /**
@@ -47,6 +50,9 @@ import dev.nucleusframework.window.tao.clampOuterPosition
  *   rather than a toplevel of its own — a `wl_subsurface` on native Wayland,
  *   the only window kind a client may position there, so the ghost can follow
  *   the pointer at all. `null` is a plain window, placed on screen.
+ * @param macOwner macOS: the window this ghost is dragged out of. A window of its own opens in its
+ *   own fullscreen Space when that one is fullscreen: the screen turns black around the ghost, and
+ *   the drag is lost. Owned, it stays over it, as a satellite does.
  * @param layoutDirection what [content] is laid out in: the direction of the
  *   strip or panel the ghost stands for, else the call site's. A scene of its
  *   own re-provides the global direction over the bridged locals, so the ghost
@@ -63,6 +69,7 @@ internal fun ApplicationScope.DragGhostWindow(
     title: String,
     compositionLocalContext: CompositionLocalContext?,
     popupFor: TaoWindow? = null,
+    macOwner: TaoWindow? = null,
     layoutDirection: LayoutDirection = LocalLayoutDirection.current,
     content: @Composable @UiComposable TaoDecoratedWindowScope.() -> Unit,
 ) {
@@ -93,6 +100,14 @@ internal fun ApplicationScope.DragGhostWindow(
     ) {
         val scope: TaoDecoratedWindowScope = this
         SideEffect { scope.window.closesOnQuit = false }
+        // Linked from the first composition: AppKit orders a child front as it is attached, so the
+        // ghost is never on screen without its owner.
+        DisposableEffect(scope.window, macOwner) {
+            if (Platform.Current == Platform.MacOS) {
+                applyWindowOwnerRelationship(scope.window, macOwner, autoCenter = false, destroyWithOwner = false)
+            }
+            onDispose {}
+        }
         CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) { scope.content() }
     }
 }

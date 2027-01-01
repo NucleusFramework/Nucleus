@@ -20,6 +20,7 @@ import dev.nucleusframework.desktop.application.internal.files.shipsSkikoBesideE
 import dev.nucleusframework.desktop.application.internal.files.skikoEntriesDroppedFromImage
 import dev.nucleusframework.desktop.application.tasks.AbstractAssembleSandboxedGraalvmMacAppTask
 import dev.nucleusframework.desktop.application.tasks.AbstractExtractNativeLibsTask
+import dev.nucleusframework.desktop.application.tasks.AbstractGenerateMacLaunchAgentsTask
 import dev.nucleusframework.desktop.application.tasks.AbstractStripNativeLibsFromJarsTask
 import dev.nucleusframework.desktop.application.tasks.AbstractElectronBuilderPackageTask
 import dev.nucleusframework.desktop.application.tasks.AbstractNotarizationTask
@@ -2074,6 +2075,25 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
             null
         }
 
+    // Launch agent plists: part of the signed content, so written before codesignBundle
+    val launchAgents = app.nativeDistributions.macOS.launchAgents.agents
+    val generateLaunchAgents =
+        if (launchAgents.isNotEmpty()) {
+            tasks.register<AbstractGenerateMacLaunchAgentsTask>(
+                taskNameAction = "generate",
+                taskNameObject = "graalvmLaunchAgents",
+            ) {
+                description = "Write the launch agent plists into the .app bundle"
+                dependsOn(cleanAppBundle)
+                doNotTrackState("Output directory is inside the bundle, deleted before every build")
+                agents.set(launchAgents)
+                executableName.set(imageName)
+                destinationDir.set(appBundleDir.map { it.dir("Library/LaunchAgents") })
+            }
+        } else {
+            null
+        }
+
     val copyAppResources =
         copyGraalvmAppResources(
             into = appBundleDir.map { it.dir("MacOS") },
@@ -2100,6 +2120,7 @@ private fun JvmApplicationContext.configureMacOsGraalvmPackaging(
                 copyIcon,
             )
             copyFileAssociationIcons?.let { dependsOn(it) }
+            generateLaunchAgents?.let { dependsOn(it) }
             val bundleDir = graalvmOutputDir.map { it.dir(appBundleName.get()) }
             commandLine("codesign", "--force", "--deep", "--sign", "-", bundleDir.get().asFile.absolutePath)
         }

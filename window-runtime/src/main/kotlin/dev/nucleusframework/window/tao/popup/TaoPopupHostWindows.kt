@@ -188,6 +188,13 @@ internal interface TaoPopupHostWindows {
     )
 
     fun unregisterKeyHandler(token: Any)
+
+    /**
+     * Hands the window a key event its popup received itself, as the key
+     * window, and left unconsumed: Escape goes back, which dismisses the popup.
+     * See `TaoArchitectureComponents.onUnhandledKeyEvent`.
+     */
+    fun onUnhandledKeyEvent(event: KeyEvent): Boolean
 }
 
 internal val LocalTaoPopupHostWindows: ProvidableCompositionLocal<TaoPopupHostWindows?> =

@@ -22,10 +22,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.event.appKitWheelToAwtScrollEvent
 import dev.nucleusframework.window.tao.event.dispatchNativeKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeMetalBridge
 import dev.nucleusframework.window.tao.ffi.PopupNativeBridge
 import dev.nucleusframework.window.tao.ffi.TaoNativeWireFormat
@@ -261,6 +259,8 @@ internal class TaoPopupSceneLayer(
                 get() = if (scrimColorState.value != null) dialogContainerSize else sceneLayoutSize
         }
 
+    private val dragCursor = host.newDragCursor()
+
     private val sceneBundle: TaoSceneBundle =
         canvasLayersSceneBundle(
             coroutineContext = host.sceneCoroutineContext,
@@ -280,7 +280,7 @@ internal class TaoPopupSceneLayer(
                     override val isWindowTransparent: Boolean get() = true
 
                     override fun setPointerIcon(pointerIcon: PointerIcon) {
-                        host.setCursor(pointerIcon.toTaoCursorIconCode())
+                        dragCursor.setIcon(pointerIcon)
                     }
                 },
             requestFrame = { host.requestRedraw() },
@@ -374,6 +374,9 @@ internal class TaoPopupSceneLayer(
                     TaoNativeWireFormat.PTR_UP -> PointerEventType.Release
                     else -> PointerEventType.Move
                 }
+            if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
+                dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
+            }
             if (eventType == PointerEventType.Press) scrollRouter.finishPan()
             innerScene.sendPointerEvent(
                 eventType = eventType,
@@ -408,7 +411,7 @@ internal class TaoPopupSceneLayer(
                 modifiers = modifiers,
                 isRepeat = isRepeat,
                 onPreviewKeyEvent = onPreviewKeyEvent,
-                onKeyEvent = onKeyEvent,
+                onKeyEvent = { onKeyEvent?.invoke(it) == true || host.onUnhandledKeyEvent(it) },
             )
         }
     }
@@ -603,7 +606,7 @@ internal class TaoPopupSceneLayer(
         PopupNativeBridge.nativeUninstallOutsideClickMonitor(panelHandle)
         PopupNativeBridge.nativeSetEventCallback(panelHandle, null)
         scrollRouter.cancel()
-        host.setCursor(TaoCursorIcon.DEFAULT)
+        dragCursor.close()
         sceneBundle.close()
         // Close the Skia context on its owning render thread. close() runs in
         // the host's main-thread record pass (Compose disposal), when the render

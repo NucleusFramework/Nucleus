@@ -26,7 +26,9 @@ use gtk::{
 
 #[cfg(feature = "x11")]
 use crate::platform_impl::platform::device;
-use crate::platform_impl::platform::ime::{Commit, ImeState, KeyPress};
+use crate::platform_impl::platform::ime::{
+  surrounding_delete_lengths, Commit, ImeState, KeyPress, SurroundingText,
+};
 use crate::{
   dpi::{LogicalPosition, LogicalSize, PhysicalPosition},
   error::ExternalError,
@@ -36,7 +38,7 @@ use crate::{
   event_loop::{ControlFlow, EventLoopClosed, EventLoopWindowTarget as RootELW},
   keyboard::ModifiersState,
   monitor::MonitorHandle as RootMonitorHandle,
-  platform_impl::platform::{pointer_device_id, DEVICE_ID},
+  platform_impl::platform::{is_touchscreen, pointer_device_id, DEVICE_ID},
   window::{
     CursorIcon, Fullscreen, ProgressBarState, ResizeDirection, Theme, WindowId as RootWindowId,
   },
@@ -72,6 +74,68 @@ fn embed_owns_keyboard(window: &gtk::Window) -> bool {
   // SAFETY: only the presence of the key is read; the pointer stored under it
   // (a non-null marker set by the widget bridge) is never dereferenced.
   unsafe { glib::prelude::ObjectExt::data::<()>(&focus, "nucleus_tao_input_box").is_none() }
+}
+
+/// Nucleus patch (nucleusframework#1133): what a window's input context needs on
+/// Wayland beyond the plain GTK contract.
+struct WaylandTextInput {
+  /// The host's text around the cursor. Answered even when empty: with no answer
+  /// GTK's Wayland module keeps a NULL text, and crashes in
+  /// `g_utf8_pointer_to_offset` when the compositor sends
+  /// `delete_surrounding_text`.
+  surrounding: Rc<RefCell<SurroundingText>>,
+  ime: gtk::IMMulticontext,
+  /// See [`Self::show_on_screen_keyboard`].
+  relay: gtk::IMMulticontext,
+}
+
+impl WaylandTextInput {
+  fn new(ime: &gtk::IMMulticontext) -> Self {
+    let surrounding = Rc::new(RefCell::new(SurroundingText::default()));
+    let relay = gtk::IMMulticontext::new();
+    for context in [ime, &relay] {
+      let surrounding = surrounding.clone();
+      context.connect_retrieve_surrounding(move |context| {
+        let surrounding = surrounding.borrow();
+        context.set_surrounding(surrounding.text(), surrounding.cursor());
+        true
+      });
+    }
+    Self {
+      surrounding,
+      ime: ime.clone(),
+      relay,
+    }
+  }
+
+  /// Whether GTK resolved its own text-input-v3 module, not the one
+  /// `GTK_IM_MODULE` names (ibus, fcitx), for which the calls below would drop
+  /// a composition and gain nothing.
+  fn is_text_input_module(&self) -> bool {
+    self.ime.context_id().as_deref() == Some("wayland")
+  }
+
+  /// GTK's module sends the text only along with another change. Its `reset`
+  /// asks for the text again and commits it; it leaves the composition alone,
+  /// and does nothing while the context is not focused.
+  fn set_surrounding(&self, text: SurroundingText) {
+    let changed = *self.surrounding.borrow() != text;
+    self.surrounding.replace(text);
+    if changed && self.is_text_input_module() {
+      self.ime.reset();
+    }
+  }
+
+  /// Compositors raise the on-screen keyboard on an `enable` sent while the
+  /// input is already enabled, the only way in version 1 of the protocol, the
+  /// one GTK 3 speaks. GTK sends it when a context takes the input from
+  /// another: the relay takes it, and the window's context takes it back.
+  fn show_on_screen_keyboard(&self) {
+    if self.is_text_input_module() {
+      self.relay.focus_in();
+      self.ime.focus_in();
+    }
+  }
 }
 
 #[derive(Clone)]
@@ -335,7 +399,16 @@ impl<T: 'static> EventLoop<T> {
     // needs no home on `EventLoopWindowTarget`. Each context travels with its
     // `SetImeAllowed` flag (nucleusframework#842).
     let ime_contexts: Rc<
-      RefCell<std::collections::HashMap<u32, (gtk::IMMulticontext, Rc<Cell<bool>>)>>,
+      RefCell<
+        std::collections::HashMap<
+          u32,
+          (
+            gtk::IMMulticontext,
+            Rc<Cell<bool>>,
+            Option<Rc<WaylandTextInput>>,
+          ),
+        >,
+      >,
     > = Rc::new(RefCell::new(std::collections::HashMap::new()));
     window_requests_rx.attach(Some(&context), move |(id, request)| {
       // Nucleus patch: popup overlay windows are plain gtk::Windows with
@@ -558,7 +631,7 @@ impl<T: 'static> EventLoop<T> {
                 }
               })
               .unwrap_or((0, 0));
-            if let Some((ime, _)) = ime_contexts.borrow().get(&id.0) {
+            if let Some((ime, ..)) = ime_contexts.borrow().get(&id.0) {
               ime.set_cursor_location(&gdk::Rectangle::new(x + dx, y + dy, w, h));
             }
           }
@@ -567,7 +640,7 @@ impl<T: 'static> EventLoop<T> {
           // the window is active, so the on-screen keyboard that Wayland
           // compositors raise on text-input `enable` stays down otherwise.
           WindowRequest::SetImeAllowed(allowed) => {
-            if let Some((ime, ime_allowed)) = ime_contexts.borrow().get(&id.0) {
+            if let Some((ime, ime_allowed, _)) = ime_contexts.borrow().get(&id.0) {
               if ime_allowed.replace(allowed) != allowed {
                 if !allowed {
                   // Drop any composition left open by the field going away.
@@ -576,6 +649,19 @@ impl<T: 'static> EventLoop<T> {
                 } else if window.is_active() {
                   ime.focus_in();
                 }
+              }
+            }
+          }
+          // Nucleus patch (nucleusframework#1133), Wayland only.
+          WindowRequest::SetImeSurroundingText(text) => {
+            if let Some((_, _, Some(input))) = ime_contexts.borrow().get(&id.0) {
+              input.set_surrounding(text);
+            }
+          }
+          WindowRequest::ShowOnScreenKeyboard => {
+            if let Some((_, ime_allowed, Some(input))) = ime_contexts.borrow().get(&id.0) {
+              if ime_allowed.get() && window.is_active() {
+                input.show_on_screen_keyboard();
               }
             }
           }
@@ -844,10 +930,7 @@ impl<T: 'static> EventLoop<T> {
               // GDK emits crossing events for the first touchscreen contact too.
               // Nucleus delivers that contact through its touch bridge; it is
               // not mouse hover and must not become a mouse-only CursorMoved.
-              if crossing
-                .source_device()
-                .is_some_and(|device| device.source() == gdk::InputSource::Touchscreen)
-              {
+              if is_touchscreen(crossing.source_device()) {
                 return glib::Propagation::Proceed;
               }
               if let Err(e) = tx_clone.send(Event::WindowEvent {
@@ -895,7 +978,12 @@ impl<T: 'static> EventLoop<T> {
 
             let tx_clone = event_tx.clone();
             window.connect_motion_notify_event(move |window, motion| {
-              if cursor_moved {
+              // PATCH(nucleus): the X server also sends the first touchscreen
+              // contact as an emulated motion, just before its TouchBegin (not
+              // flagged as emulated, only the source device tells). The touch
+              // bridge delivers that contact; a mouse-only CursorMoved on top
+              // makes Compose release the finger, then press it again (#1110).
+              if cursor_moved && !is_touchscreen(motion.source_device()) {
                 // Nucleus patch: report the event's own coordinates instead of
                 // `Device::window_at_position()`. The latter resolves the window
                 // currently UNDER the pointer, so the moment a button-held drag
@@ -939,10 +1027,7 @@ impl<T: 'static> EventLoop<T> {
 
             let tx_clone = event_tx.clone();
             window.connect_leave_notify_event(move |_, crossing| {
-              if crossing
-                .source_device()
-                .is_some_and(|device| device.source() == gdk::InputSource::Touchscreen)
-              {
+              if is_touchscreen(crossing.source_device()) {
                 return glib::Propagation::Proceed;
               }
               if let Err(e) = tx_clone.send(Event::WindowEvent {
@@ -1205,6 +1290,29 @@ impl<T: 'static> EventLoop<T> {
               });
             }
 
+            // Nucleus patch (nucleusframework#1133): the text around the cursor
+            // and the deletions in it. Only the host can edit its text field.
+            let wayland_input = (window.display().type_().name() == "GdkWaylandDisplay")
+              .then(|| Rc::new(WaylandTextInput::new(&ime)));
+            if wayland_input.is_some() {
+              let tx_clone = event_tx.clone();
+              ime.connect_delete_surrounding(move |_, offset, n_chars| {
+                let Some((before, after)) = surrounding_delete_lengths(offset, n_chars) else {
+                  return false;
+                };
+                if let Err(e) = tx_clone.send(Event::WindowEvent {
+                  window_id: RootWindowId(id),
+                  event: WindowEvent::ImeDeleteSurrounding { before, after },
+                }) {
+                  log::warn!(
+                    "Failed to send IME delete surrounding event to event channel: {}",
+                    e
+                  );
+                }
+                true
+              });
+            }
+
             // Follow the window's focus instead of latching `focus_in` once at
             // construction: an input context that still believes it is focused
             // keeps receiving key events meant for another window.
@@ -1247,7 +1355,7 @@ impl<T: 'static> EventLoop<T> {
             }
             ime_contexts
               .borrow_mut()
-              .insert(id.0, (ime.clone(), ime_allowed));
+              .insert(id.0, (ime.clone(), ime_allowed, wayland_input));
 
             let handler = keyboard_handler.clone();
             let ime_ = ime.clone();

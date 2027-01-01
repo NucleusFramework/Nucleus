@@ -584,13 +584,21 @@ private fun TrayAppImplPanel(
 
     val isDark = isMenuBarInDarkMode()
     val contentHash = ComposableIconUtils.calculateContentHash(iconRenderProperties, iconContent) + isDark.hashCode()
-    val pngIconPath =
+    val iconPath =
         remember(contentHash) {
-            ComposableIconUtils.renderComposableToPngFile(iconRenderProperties, iconContent)
+            if (Platform.Current == Platform.MacOS) {
+                ComposableIconUtils.renderComposableToMacStatusItemFile(iconRenderProperties, iconContent)
+            } else {
+                ComposableIconUtils.renderComposableToPngFile(iconRenderProperties, iconContent)
+            }
         }
     val windowsIconPath =
         remember(contentHash) {
-            ComposableIconUtils.renderComposableToIcoFile(iconRenderProperties, iconContent)
+            if (Platform.Current == Platform.Windows) {
+                ComposableIconUtils.renderComposableToIcoFile(iconRenderProperties, iconContent)
+            } else {
+                iconPath
+            }
         }
     val menuHash = MenuContentHash.calculateMenuHash(menu)
 
@@ -783,8 +791,8 @@ private fun TrayAppImplPanel(
     // A fresh lambda per recomposition (every show / hide) must not rebuild the native tray.
     val latestPrimaryAction = rememberUpdatedState(internalPrimaryAction)
     val stablePrimaryAction = remember { { latestPrimaryAction.value() } }
-    LaunchedEffect(pngIconPath, windowsIconPath, tooltip, menu, contentHash, menuHash) {
-        tray.update(pngIconPath, windowsIconPath, tooltip, stablePrimaryAction, menu)
+    LaunchedEffect(iconPath, windowsIconPath, tooltip, menu, contentHash, menuHash) {
+        tray.update(iconPath, windowsIconPath, tooltip, stablePrimaryAction, menu)
     }
 
     DisposableEffect(Unit) { onDispose { tray.dispose() } }

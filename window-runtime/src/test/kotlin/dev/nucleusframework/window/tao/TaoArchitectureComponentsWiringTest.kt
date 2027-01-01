@@ -70,6 +70,7 @@ class TaoArchitectureComponentsWiringTest {
                 "architectureComponents.onAttached(",
                 "architectureComponents.onFocusChanged(",
                 "architectureComponents.onMinimizedChanged(",
+                "architectureComponents.onUnhandledKeyEvent(composeEvent)",
                 "architectureComponents.onDetaching()",
                 "architectureComponents.onDetached()",
             )

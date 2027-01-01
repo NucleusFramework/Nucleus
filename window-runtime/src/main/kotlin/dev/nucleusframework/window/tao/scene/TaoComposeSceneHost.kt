@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeScenePointer
+import androidx.compose.ui.scene.hasInvalidations
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
@@ -26,6 +27,7 @@ import androidx.compose.ui.window.WindowExceptionHandler
 import dev.nucleusframework.window.WindowTransparencyMode
 import dev.nucleusframework.window.tao.GlobalLayoutDirection
 import dev.nucleusframework.window.tao.MacOSStyle
+import dev.nucleusframework.window.tao.TaoDragCursor
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoFatalCoroutineExceptionHandler
 import dev.nucleusframework.window.tao.TaoKeyLocation
@@ -47,7 +49,6 @@ import dev.nucleusframework.window.tao.event.dispatchTrackpadScale
 import dev.nucleusframework.window.tao.event.taoKeyEvent
 import dev.nucleusframework.window.tao.event.taoKeyboardModifiers
 import dev.nucleusframework.window.tao.event.taoTypedKeyEvent
-import dev.nucleusframework.window.tao.event.toTaoCursorIconCode
 import dev.nucleusframework.window.tao.ffi.NativeMetalBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
 import dev.nucleusframework.window.tao.ffi.NativeTaoMacOsDecoBridge
@@ -198,6 +199,9 @@ internal class TaoComposeSceneHost(
     // collapses the available area to zero and consistently places itself
     // above the click → the "inverted" feel reported by users.
     private val windowInfo = TaoWindowInfo()
+
+    /** Holds a splitter's resize cursor for the whole primary-button drag (see [TaoDragCursor]). */
+    private val dragCursor = TaoDragCursor { code -> NativeTaoBridge.setCursorIcon(window.handle, code) }
 
     /** This window's view-model store, lifecycle and saved state; see [TaoArchitectureComponents]. */
     private val architectureComponents = TaoArchitectureComponents()
@@ -518,6 +522,7 @@ internal class TaoComposeSceneHost(
         val taoPlatformContext =
             TaoPlatformContext(
                 windowHandle = window.handle,
+                dragCursor = dragCursor,
                 // The custom title bar is drawn inside the same Compose scene as
                 // the rest of the content, so it shares the (0, 0) origin with
                 // everything else. We must NOT report it as a `PlatformInsets.top`:
@@ -866,7 +871,8 @@ internal class TaoComposeSceneHost(
         // one stale size per turn, and the scene replayed the whole
         // animation once it had ended.
         val presented = renderFrameBlocking(pumpDispatcher = false, inWindowTransaction = inWindowTransaction)
-        if (presented) presentedInDispatch = true else window.requestRedraw()
+        presentedInDispatch = presented
+        if (!presented) window.requestRedraw()
         purgeResizeScratchIfDue()
     }
 
@@ -919,7 +925,9 @@ internal class TaoComposeSceneHost(
      * next same-turn present would sit behind it in `nextDrawable`, turning a
      * ~3 ms present into a ~15 ms one. The frame still records (the frame
      * clock tick Compose animations run on) and paces, so the loop keeps
-     * waking the Tao loop. Read on the render thread, hence volatile.
+     * waking the Tao loop. What it records can be newer than the same-turn
+     * frame: [TaoSceneBundle.visualDirty] tells, and another frame then
+     * presents it (#1135). Read on the render thread, hence volatile.
      */
     @Volatile
     private var presentedInDispatch: Boolean = false
@@ -1064,6 +1072,7 @@ internal class TaoComposeSceneHost(
     }
 
     fun onFocusChanged(focused: Boolean) {
+        if (!focused) dragCursor.cancel()
         windowInfo.isWindowFocused = focused
         architectureComponents.onFocusChanged(focused)
         if (!focused) interruptRotation()
@@ -1459,13 +1468,14 @@ internal class TaoComposeSceneHost(
                 popupKeyHandlers[token] = handler
             }
 
+            override fun onUnhandledKeyEvent(event: KeyEvent): Boolean =
+                architectureComponents.onUnhandledKeyEvent(event)
+
             override fun unregisterKeyHandler(token: Any) {
                 popupKeyHandlers.remove(token)
             }
 
-            override fun setCursor(iconCode: Int) {
-                NativeTaoBridge.setCursorIcon(outer.window.handle, iconCode)
-            }
+            override fun newDragCursor(): TaoDragCursor = outer.dragCursor.newSharing()
         }
     }
 
@@ -1590,6 +1600,7 @@ internal class TaoComposeSceneHost(
             // interaction so Compose hit-tests this Press fresh. Release the
             // button that is actually stuck, not the one this event carries.
             // See the comment on `isPressed` for the rationale.
+            if (pressedButtonCode == TaoMouseButton.LEFT) dragCursor.onPrimaryButton(false)
             scene?.sendPointerEvent(
                 eventType = PointerEventType.Release,
                 position = Offset(pointerDeadband.x, pointerDeadband.y),
@@ -1603,6 +1614,8 @@ internal class TaoComposeSceneHost(
         }
         isPressed = pressed
         if (pressed) pressedButtonCode = code
+        // After the Ctrl+click remap: a Ctrl+click is a secondary press and holds nothing.
+        if (code == TaoMouseButton.LEFT) dragCursor.onPrimaryButton(pressed)
         if (pressed) nativePointerDispatchedThisEvent = false
         scene?.sendPointerEvent(
             eventType = if (pressed) PointerEventType.Press else PointerEventType.Release,
@@ -2025,8 +2038,9 @@ internal class TaoComposeSceneHost(
         ) {
             return true
         }
-        if (sc.sendKeyEvent(composeEvent)) return true
-        return keyHandler?.invoke(composeEvent) == true
+        return sc.sendKeyEvent(composeEvent) ||
+            keyHandler?.invoke(composeEvent) == true ||
+            architectureComponents.onUnhandledKeyEvent(composeEvent)
     }
 
     private companion object {
@@ -2222,6 +2236,7 @@ internal class TaoComposeSceneHost(
         var mainPresented = false
         val skipMain = presentedInDispatch
         presentedInDispatch = false
+        val skippedChanges = skipMain && bundle.visualDirty.get()
         withContext(renderDispatcher) {
             try {
                 mainPresented =
@@ -2256,6 +2271,24 @@ internal class TaoComposeSceneHost(
                 NativeMetalBridge.nativeStopDisplayLink(handle)
             }
         if (mainPresented) TaoPresentDiagnostics.record(window.handle, IntSize(frameW, frameH))
+        repaintIfOutdated(frameW, frameH, skippedChanges)
+
+        // ── interop skip-drain (main) ──
+        // If the main frame was skipped before its present lambda fired
+        // (nativeBeginFrame returned null), the queued AppKit mutations would
+        // otherwise leak until the next successful frame. Apply best-effort.
+        if (needsTransaction && !mainPresented && tx.actions.isNotEmpty()) {
+            tx.performTransaction()
+            if (!tx.isInteropActive) rendererIsInteropActive = false
+        }
+    }
+
+    /** End of a render-loop frame: asks for another when the screen may not show the latest content. */
+    private fun repaintIfOutdated(
+        frameW: Int,
+        frameH: Int,
+        skippedChanges: Boolean,
+    ) {
         // The window was resized while this frame was in flight (#817): its
         // timed present of the old size can reach the screen *after* the
         // same-turn present [onResized] made at the new one, and the
@@ -2265,15 +2298,10 @@ internal class TaoComposeSceneHost(
         if (frameW != widthPx || frameH != heightPx) {
             presentedInDispatch = false
             requestFrame()
-        }
-
-        // ── interop skip-drain (main) ──
-        // If the main frame was skipped before its present lambda fired
-        // (nativeBeginFrame returned null), the queued AppKit mutations would
-        // otherwise leak until the next successful frame. Apply best-effort.
-        if (needsTransaction && !mainPresented && tx.actions.isNotEmpty()) {
-            tx.performTransaction()
-            if (!tx.isInteropActive) rendererIsInteropActive = false
+        } else if (skippedChanges) {
+            // This frame changed the content but was not presented, and its
+            // record consumed the invalidation: nothing else would repaint (#1135).
+            requestFrame()
         }
     }
 
@@ -2489,6 +2517,8 @@ internal class TaoComposeSceneHost(
         val frameW = widthPx
         val frameH = heightPx
         val mainPicture = recordSceneToPicture(bundle, frameW, frameH)
+        // From here on, dirty means newer than this frame; see [presentedInDispatch].
+        bundle.visualDirty.set(bundle.scene.hasInvalidations())
         val popupSurfaces = recordPopupSurfaces()
         if (pumpDispatcher) TaoMainDispatcher.pump()
         val handle = attachmentHandle
@@ -2654,6 +2684,7 @@ internal class TaoComposeSceneHost(
 @OptIn(InternalComposeUiApi::class)
 private class TaoPlatformContext(
     private val windowHandle: Long,
+    private val dragCursor: TaoDragCursor,
     private val topInsetPx: () -> Int,
     /** Live px-per-dp factor of the owning scene — see [TaoPlatformContextBase.sceneScale]. */
     private val scaleProvider: () -> Float,
@@ -2686,7 +2717,7 @@ private class TaoPlatformContext(
         }
 
     override fun setPointerIcon(pointerIcon: androidx.compose.ui.input.pointer.PointerIcon) {
-        NativeTaoBridge.setCursorIcon(windowHandle, mapPointerIcon(pointerIcon))
+        dragCursor.setIcon(pointerIcon)
     }
 
     /**
@@ -2779,8 +2810,6 @@ private class TaoPlatformContext(
             selMax.toLong(),
         )
     }
-
-    private fun mapPointerIcon(icon: androidx.compose.ui.input.pointer.PointerIcon): Int = icon.toTaoCursorIconCode()
 }
 
 /**
