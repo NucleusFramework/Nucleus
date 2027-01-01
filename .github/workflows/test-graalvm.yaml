@@ -6,8 +6,7 @@ on:
   workflow_call:
 
 jobs:
-  # One job per OS: builds and RUNS the tao-native-test image (battery + headful), then builds
-  # the Lab's native image, which is what every release publishes.
+  # One job per OS: builds and RUNS the tao-native-test image (battery + headful).
   # fail-fast cancels the other OSes when one is broken (typical: shared plugin
   # / reachability / Kotlin regression), so we don't burn three runners for the
   # same root cause.
@@ -42,7 +41,7 @@ jobs:
           graalvm: 'true'
           setup-gradle: 'true'
 
-      # ── Stage 1: build + run the Tao native test pyramid ────────────────
+      # ── Build + run the Tao native test pyramid ────────────────
       # Compiles examples/tao-native-test, then executes the packaged binary
       # twice — `battery` (stage-1 offscreen, headless) and `headful` (stage-2
       # real windows). This is the only place produced native binaries are
@@ -97,7 +96,41 @@ jobs:
           "$BIN" battery
           "$BIN" headful
 
-      # ── Stage 2: the Lab's native image (what every release ships), only once the test image ran ──
+  # The Lab's native image (what every release ships), only once the test images ran. A job of its
+  # own: an image takes 30 min and more on the hosted macOS runner, and two of them plus the suite
+  # do not fit in one job's 90 min there.
+  graalvm-lab:
+    name: GraalVM Lab - ${{ matrix.name }}
+    needs: graalvm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-22.04
+          - name: macOS ARM64
+            os: macos-latest
+          - name: Windows x64
+            os: windows-latest
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Download native artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: 'natives-*'
+          merge-multiple: true
+
+      - name: Setup Nucleus (GraalVM)
+        uses: ./.github/actions/setup-nucleus
+        with:
+          graalvm: 'true'
+          setup-gradle: 'true'
+
       - name: Build GraalVM native image (Nucleus Lab)
         shell: bash
         # GraalVM CE is resolved through the GitHub releases API. Hosted runners share an IP,
