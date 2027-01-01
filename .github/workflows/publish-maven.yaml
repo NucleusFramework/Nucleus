@@ -343,7 +343,11 @@ jobs:
   # GitHub release: a pre-release, never marked latest, created once Central has the version.
   github-prerelease:
     needs: [validate-release-ref, publish]
-    if: needs.validate-release-ref.outputs.is-dev == 'true'
+    # `!cancelled()` replaces the implicit `success()`, which also covers indirect needs: dev tags
+    # skip `pre-merge`, a need of `publish`, and that skipped this job too.
+    if: >-
+      ${{ !cancelled() && needs.publish.result == 'success' &&
+      needs.validate-release-ref.outputs.is-dev == 'true' }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write

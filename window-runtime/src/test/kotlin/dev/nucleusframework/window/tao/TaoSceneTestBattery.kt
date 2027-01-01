@@ -285,20 +285,14 @@ public object TaoSceneTestBattery {
         run("MacOsWheelDeltaTest: gesturePhaseRidesAlongWhateverThePrecisionFlag") {
             MacOsWheelDeltaTest().gesturePhaseRidesAlongWhateverThePrecisionFlag()
         }
-        run("StandaloneFramePumpTest: scheduleOnMainRunsInline") {
-            StandaloneFramePumpTest().scheduleOnMainRunsInline()
+        run("StandaloneFramePumpTest: scheduleNeverRunsInline") {
+            StandaloneFramePumpTest().scheduleNeverRunsInline()
         }
         run("StandaloneFramePumpTest: nestedScheduleFromRenderDoesNotReenter") {
             StandaloneFramePumpTest().nestedScheduleFromRenderDoesNotReenter()
         }
-        run("StandaloneFramePumpTest: extraSchedulesWhileRenderingCoalesce") {
-            StandaloneFramePumpTest().extraSchedulesWhileRenderingCoalesce()
-        }
-        run("StandaloneFramePumpTest: scheduleInsideNonReentrantBlockIsPosted") {
-            StandaloneFramePumpTest().scheduleInsideNonReentrantBlockIsPosted()
-        }
-        run("StandaloneFramePumpTest: inlineRenderResumesAfterNonReentrantBlock") {
-            StandaloneFramePumpTest().inlineRenderResumesAfterNonReentrantBlock()
+        run("StandaloneFramePumpTest: schedulesCoalesce") {
+            StandaloneFramePumpTest().schedulesCoalesce()
         }
         run("StandaloneFramePumpTest: scheduleAfterDisposeIsNoOp") {
             StandaloneFramePumpTest().scheduleAfterDisposeIsNoOp()
@@ -307,18 +301,18 @@ public object TaoSceneTestBattery {
             StandaloneFramePumpTest().disposedPostedFrameIsDropped()
         }
         run(
-            "StandalonePopupRenderReentryTest: guarded scrollbar drag posts the frame " +
+            "StandalonePopupRenderReentryTest: scrollbar drag posts the frame " +
                 "instead of re-entering the render pass",
         ) {
             StandalonePopupRenderReentryTest()
-                .`guarded scrollbar drag posts the frame instead of re-entering the render pass`()
+                .`scrollbar drag posts the frame instead of re-entering the render pass`()
         }
         run(
-            "StandalonePopupRenderReentryTest: unguarded scene dispatch re-enters the render pass " +
-                "- the failure mode the guard exists for",
+            "StandalonePopupRenderReentryTest: state writes in another scene's layout do not render " +
+                "the popup nor apply the snapshot inside it",
         ) {
             StandalonePopupRenderReentryTest()
-                .`unguarded scene dispatch re-enters the render pass - the failure mode the guard exists for`()
+                .`state writes in another scene's layout do not render the popup nor apply the snapshot inside it`()
         }
         run("TaoWheelPinchZoomTest: fullWheelDeltaProducesModerateZoomStep") {
             TaoWheelPinchZoomTest().fullWheelDeltaProducesModerateZoomStep()

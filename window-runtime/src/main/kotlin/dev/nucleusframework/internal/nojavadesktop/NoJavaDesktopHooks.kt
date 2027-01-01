@@ -3,7 +3,8 @@ package dev.nucleusframework.internal.nojavadesktop
 import androidx.compose.ui.input.pointer.PointerIcon
 import dev.nucleusframework.window.tao.TaoCursorIcon
 import dev.nucleusframework.window.tao.TaoPointerIcon
-import dev.nucleusframework.window.tao.dnd.TaoDropCarrier
+import dev.nucleusframework.window.tao.dnd.TaoDropTransferable
+import dev.nucleusframework.window.tao.dnd.TaoInboundDragEvent
 import dev.nucleusframework.window.tao.event.TaoKeyEventCarrier
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
@@ -182,11 +183,11 @@ public object NoJavaDesktopHooks {
 
     /**
      * Replaces Compose's `DragAndDropEvent.awtTransferable` body when java.desktop is absent: the
-     * inbound drag's native event is then a [TaoDropCarrier], not a `java.awt.dnd` event.
+     * inbound drag's native event is then a plain [TaoInboundDragEvent], not a `java.awt.dnd` event.
      */
     @JvmStatic
     public fun dropTransferable(nativeEvent: Any?): Transferable =
-        (nativeEvent as? TaoDropCarrier)?.transferable
+        (nativeEvent as? TaoInboundDragEvent)?.let { TaoDropTransferable(it.payload) }
             ?: throw IllegalStateException("Not a Tao drag and drop event: $nativeEvent")
 
     /**

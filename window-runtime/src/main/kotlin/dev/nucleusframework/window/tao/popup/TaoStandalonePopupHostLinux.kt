@@ -220,10 +220,7 @@ internal class TaoStandalonePopupHostLinux :
     }
 
     override fun setContent(content: @Composable () -> Unit) {
-        // Initial composition dispatches coroutines (LaunchedEffects) into the
-        // scene dispatcher; rendering inline from those would race the apply
-        // pass still on the stack. Same guard as the input entry points below.
-        framePump.nonReentrant { scene?.setContent(content = content) }
+        scene?.setContent(content = content)
         scheduleRender()
     }
 
@@ -503,11 +500,7 @@ internal class TaoStandalonePopupHostLinux :
 
     /**
      * Arrives on the panel's X event thread; every scene interaction hops
-     * to the Tao main thread (the scene is not thread-safe). Once there, the
-     * scene dispatch runs inside `framePump.nonReentrant`: a drag gesture can
-     * force a measure pass synchronously (scrollbar drag →
-     * `LazyListState.onScroll` → `forceRemeasure`), and a coroutine dispatched
-     * from within it must post the next frame instead of rendering inline.
+     * to the Tao main thread (the scene is not thread-safe).
      */
     private inner class PanelEventCallback : PopupNativeBridgeLinux.EventCallback {
         @NativeImageAccess(jni = true)
@@ -536,14 +529,12 @@ internal class TaoStandalonePopupHostLinux :
                 if (pointerButton == PointerButton.Primary && eventType != PointerEventType.Move) {
                     dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
                 }
-                framePump.nonReentrant {
-                    sc.sendPointerEvent(
-                        eventType = eventType,
-                        position = Offset(x, y),
-                        type = PointerType.Mouse,
-                        button = pointerButton,
-                    )
-                }
+                sc.sendPointerEvent(
+                    eventType = eventType,
+                    position = Offset(x, y),
+                    type = PointerType.Mouse,
+                    button = pointerButton,
+                )
             }
         }
 
@@ -556,9 +547,7 @@ internal class TaoStandalonePopupHostLinux :
         ) {
             TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
                 if (disposed) return@dispatch
-                framePump.nonReentrant {
-                    scene?.dispatchAwtShapedScroll(x, y, linuxWheelToAwtScrollEvent(dx, dy))
-                }
+                scene?.dispatchAwtShapedScroll(x, y, linuxWheelToAwtScrollEvent(dx, dy))
             }
         }
 
@@ -572,17 +561,15 @@ internal class TaoStandalonePopupHostLinux :
         ) {
             TaoMainDispatcher.dispatch(EmptyCoroutineContext) {
                 if (disposed) return@dispatch
-                framePump.nonReentrant {
-                    scene?.dispatchNativeKeyEvent(
-                        type = type,
-                        vkCode = vkCode,
-                        codePoint = codePoint,
-                        modifiers = modifiers,
-                        isRepeat = isRepeat,
-                        onPreviewKeyEvent = onPreviewKeyEvent,
-                        onKeyEvent = onKeyEvent,
-                    )
-                }
+                scene?.dispatchNativeKeyEvent(
+                    type = type,
+                    vkCode = vkCode,
+                    codePoint = codePoint,
+                    modifiers = modifiers,
+                    isRepeat = isRepeat,
+                    onPreviewKeyEvent = onPreviewKeyEvent,
+                    onKeyEvent = onKeyEvent,
+                )
             }
         }
     }

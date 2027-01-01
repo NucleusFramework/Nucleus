@@ -1562,7 +1562,7 @@ private fun ApplicationScope.openDecoratedWindowWindows(
     if (alwaysOnTop) window.setAlwaysOnTop(true)
     if (!focusable) window.setFocusable(false)
     minimumSize?.let { window.setMinimumSize(it.width.value.toDouble(), it.height.value.toDouble()) }
-    icon?.toRgbaIcon()?.let { (w, h, px) -> window.setIcon(w, h, px) }
+    icon?.let { window.setWindowsIcons(it) }
 
     return window
 }

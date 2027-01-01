@@ -894,9 +894,22 @@ internal object NativeTaoBridge {
         height: Double,
     )
 
-    /** [pixels] is row-major premultiplied RGBA. Empty array clears the icon. */
+    /** [pixels] is row-major RGBA: straight alpha on Windows, premultiplied elsewhere. Empty array clears. */
     @JvmStatic
     external fun nativeSetWindowIcon(
+        handle: Long,
+        width: Int,
+        height: Int,
+        pixels: ByteArray,
+    )
+
+    /**
+     * Windows only: the big icon (`ICON_BIG`), which the taskbar and Alt+Tab draw.
+     * [nativeSetWindowIcon] sets the small one. [pixels] is row-major straight-alpha RGBA.
+     * Empty array clears. No-op elsewhere.
+     */
+    @JvmStatic
+    external fun nativeSetTaskbarIcon(
         handle: Long,
         width: Int,
         height: Int,

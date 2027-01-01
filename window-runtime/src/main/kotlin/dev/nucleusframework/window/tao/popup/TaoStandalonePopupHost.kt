@@ -198,10 +198,7 @@ internal class TaoStandalonePopupHost :
     }
 
     override fun setContent(content: @Composable () -> Unit) {
-        // Initial composition dispatches coroutines (LaunchedEffects) into the
-        // scene dispatcher; rendering inline from those would race the apply
-        // pass still on the stack. Same guard as the input entry points below.
-        framePump.nonReentrant { scene?.setContent(content = content) }
+        scene?.setContent(content = content)
         scheduleRender()
     }
 
@@ -493,10 +490,6 @@ internal class TaoStandalonePopupHost :
         NativeTaoWindowsNativeViewBridge.isLoaded &&
             NativeTaoWindowsNativeViewBridge.nativeQueryPointerButtons() and PRIMARY_BUTTON_BIT != 0
 
-    // Every scene dispatch below runs inside framePump.nonReentrant: a drag
-    // gesture can force a measure pass synchronously (scrollbar drag →
-    // LazyListState.onScroll → forceRemeasure), and a coroutine dispatched
-    // from within it must post the next frame instead of rendering inline.
     private inner class PanelEventCallback : PopupNativeBridgeWindows.EventCallback {
         @NativeImageAccess(jni = true)
         override fun onPointerEvent(
@@ -524,14 +517,12 @@ internal class TaoStandalonePopupHost :
             } else if (pointerButton == PointerButton.Primary) {
                 dragCursor.onPrimaryButton(eventType == PointerEventType.Press)
             }
-            framePump.nonReentrant {
-                sc.sendPointerEvent(
-                    eventType = eventType,
-                    position = Offset(x, y),
-                    type = PointerType.Mouse,
-                    button = pointerButton,
-                )
-            }
+            sc.sendPointerEvent(
+                eventType = eventType,
+                position = Offset(x, y),
+                type = PointerType.Mouse,
+                button = pointerButton,
+            )
         }
 
         @NativeImageAccess(jni = true)
@@ -541,9 +532,7 @@ internal class TaoStandalonePopupHost :
             dx: Float,
             dy: Float,
         ) {
-            framePump.nonReentrant {
-                scene?.dispatchAwtShapedScroll(x, y, win32WheelToAwtScrollEvent(dx, dy))
-            }
+            scene?.dispatchAwtShapedScroll(x, y, win32WheelToAwtScrollEvent(dx, dy))
         }
 
         @NativeImageAccess(jni = true)
@@ -554,17 +543,15 @@ internal class TaoStandalonePopupHost :
             modifiers: Int,
             isRepeat: Boolean,
         ) {
-            framePump.nonReentrant {
-                scene?.dispatchNativeKeyEvent(
-                    type = type,
-                    vkCode = vkCode,
-                    codePoint = codePoint,
-                    modifiers = modifiers,
-                    isRepeat = isRepeat,
-                    onPreviewKeyEvent = onPreviewKeyEvent,
-                    onKeyEvent = onKeyEvent,
-                )
-            }
+            scene?.dispatchNativeKeyEvent(
+                type = type,
+                vkCode = vkCode,
+                codePoint = codePoint,
+                modifiers = modifiers,
+                isRepeat = isRepeat,
+                onPreviewKeyEvent = onPreviewKeyEvent,
+                onKeyEvent = onKeyEvent,
+            )
         }
     }
 

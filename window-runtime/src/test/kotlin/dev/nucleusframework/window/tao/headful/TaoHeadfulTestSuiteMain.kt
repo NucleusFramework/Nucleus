@@ -394,11 +394,13 @@ public object TaoHeadfulTestSuiteMain {
             SystemDecorationsHeadfulCases.all() +
             WindowsCaptionColorHeadfulCases.all() +
             DisplayScaleHeadfulCases.all() +
+            WindowsIconHeadfulCases.all() +
             FramePacingHeadfulCases.all() +
             ModalLoopFramePacingHeadfulCases.all() +
             OutOfFrameExecutorHeadfulCases.all() +
             MacWindowChromeStateHeadfulCases.all() +
             PopupScaleHeadfulCases.all() +
+            StandalonePopupReentrancyHeadfulCases.all() +
             NativePopupPlacementHeadfulCases.all() +
             NativePopupMarginInputHeadfulCases.all() +
             DialogAppearanceHeadfulCases.all() +

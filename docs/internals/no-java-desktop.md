@@ -63,9 +63,10 @@ ran).
 - Synthetic key events: `taoKeyEvent` / `taoTypedKeyEvent` hand Compose a `TaoKeyEventCarrier`
   (id, modifiers, key code, char, location, repeat) instead of a `java.awt.event.KeyEvent` when
   the module is absent; `KeyEvent.isRepeat` reads it.
-- Inbound drag and drop: `TaoSceneDnD` builds a `TaoDropCarrier` (transferable + payload) instead
-  of the `DropTargetDragEvent` / `DropTargetDropEvent` pair, which moved to a private
-  `AwtDropEvents` object; `taoPayload` checks the carrier first.
+- Inbound drag and drop: `TaoInboundDragEvents` builds a `TaoPlainDragEvent` (payload + position)
+  instead of the `DropTargetDragEvent` / `DropTargetDropEvent` pair, which stays behind
+  `TaoAwtDragEvents`; the same event serves a headless AWT (see
+  [tao-linux-dnd.md](tao-linux-dnd.md)).
 - Clipboard: `ClipboardPayload.from` skips `DataFlavor.imageFlavor` (null without AWT, see the
   pitfalls) and keeps the PNG stream, its AWT image work moved to `AwtClipboardImages`; the Linux /
   macOS / Windows transferables only offer
@@ -96,7 +97,7 @@ scripts clicks, right-clicks, hovers, drags, typing, keys and screenshots.
   probes, the standard one for cmp-demo. The release run caught the ProGuard frame pitfall below.
 - Not exercised: an inbound drop. Mutter's RemoteDesktop pointer never completes a drop into
   the same window, with or without `java.desktop` (same "cancelled" result on the full runtime),
-  so rule 10 and `TaoDropCarrier` are untested end to end.
+  so rule 10 is untested end to end. `TaoHeadlessDndTest` covers the events and the hook.
 
 ## Measured
 
@@ -345,7 +346,7 @@ pointer input, inbound drops, release (ProGuard) builds, the Lab's native image.
   `DropTargetDragEvent` is expected, makes the verifier load the AWT superclass while verifying
   the *whole enclosing class*: the class fails even if that path never runs. A top-level `val`
   failed, then `by lazy` still failed; the AWT code must live in a class of its own (the nested
-  `TaoAwtKeyEvent.Source`, `AwtDropEvents`, `AwtCalls`).
+  `TaoAwtKeyEvent.Source`, `TaoAwtDragEvents`, `AwtCalls`).
 - **ProGuard recomputes the stack map frames**, and a guard is not enough: in the release Lab,
   `ClipboardPayload.from` had `if (absent) null else (imageFlavor as? Image)?.toBufferedImage() ?:
   decodeImage(png)`; ProGuard's frame at the `?:` merges `java.awt.Image` and `BufferedImage`, the
