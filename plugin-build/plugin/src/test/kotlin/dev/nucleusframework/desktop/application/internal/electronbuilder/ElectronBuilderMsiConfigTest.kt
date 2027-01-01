@@ -7,6 +7,7 @@ import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * The MSI target only forwarded `upgradeCode` and `perMachine` to electron-builder, so every other
@@ -21,6 +22,7 @@ class ElectronBuilderMsiConfigTest {
     private fun renderWindows(
         distributions: JvmApplicationDistributions,
         targetFormat: TargetFormat = TargetFormat.Msi,
+        msiProjectHook: File? = null,
     ): String {
         val yaml = StringBuilder()
         ElectronBuilderConfigGenerator().generateWindowsConfig(
@@ -31,6 +33,7 @@ class ElectronBuilderMsiConfigTest {
             windowsIconOverride = null,
             executableName = "nucleusdemo",
             nsisInclude = null,
+            msiProjectHook = msiProjectHook,
         )
         return yaml.toString()
     }
@@ -46,6 +49,17 @@ class ElectronBuilderMsiConfigTest {
         assertTrue(yaml, yaml.contains("createStartMenuShortcut: true"))
         assertFalse(yaml, yaml.contains("menuCategory"))
         assertFalse(yaml, yaml.contains("shortcutName"))
+        assertFalse(yaml, yaml.contains("msiProjectCreated"))
+    }
+
+    @Test
+    fun `the project hook is a top level setting`() {
+        val hook = File("hook.cjs").absoluteFile
+
+        val yaml = renderWindows(distributions(), msiProjectHook = hook)
+
+        val path = hook.path.replace("\\", "\\\\")
+        assertTrue(yaml, yaml.contains("\nmsiProjectCreated: \"$path\"\n"))
     }
 
     @Test

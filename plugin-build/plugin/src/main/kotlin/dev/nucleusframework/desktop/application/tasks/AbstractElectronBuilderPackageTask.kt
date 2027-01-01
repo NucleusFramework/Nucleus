@@ -711,6 +711,7 @@ abstract class AbstractElectronBuilderPackageTask
                     dmgBackgroundOverride = dmgBackgroundOverride,
                     dmgWindowOverride = dmgWindowOverride,
                     nsisInclude = nsisInclude,
+                    msiProjectHook = generateMsiProjectHook(appDir, outputDir),
                     macBundleName = macBundleName.orNull,
                     appxManifest = appxManifest,
                 )
@@ -815,6 +816,19 @@ abstract class AbstractElectronBuilderPackageTask
             nshFile.writeText("﻿$script", Charsets.UTF_8)
             logger.info("Generated NSIS include script at ${nshFile.absolutePath}")
             return nshFile
+        }
+
+        /** Generates the hook pinning the JARs' timestamps in the MSI, or null without an AOT cache. */
+        private fun generateMsiProjectHook(
+            appDir: File,
+            outputDir: File,
+        ): File? {
+            if (currentOS != OS.Windows || targetFormat != TargetFormat.Msi) return null
+            val aotJarDir = aotJarDirOrNull(appDir) ?: return null
+            return File(outputDir, "nucleus-msi-project.cjs").apply {
+                parentFile.mkdirs()
+                writeText(AotJarTimestamps.msiProjectHook(aotJarDir))
+            }
         }
 
         /**
