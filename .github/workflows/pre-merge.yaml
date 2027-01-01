@@ -246,6 +246,15 @@ jobs:
         if: runner.os != 'Linux'
         run: ./gradlew :window-runtime:taoHeadfulTest
 
+      # A crash in native code leaves only a frame name in the log.
+      - name: Upload JVM crash report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hs-err-${{ matrix.os }}
+          path: '**/hs_err_pid*.log'
+          if-no-files-found: ignore
+
       - name: Smoke standalone NSPanel chain (macOS)
         if: runner.os == 'macOS'
         # Ownerless NSPanel + Metal pipeline + reposition/orderFront/orderOut
