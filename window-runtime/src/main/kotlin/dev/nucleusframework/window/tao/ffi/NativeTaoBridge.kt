@@ -614,7 +614,9 @@ internal object NativeTaoBridge {
      * [direction] is a `GdkScrollDirection` (`0=UP`, `1=DOWN`, `2=LEFT`,
      * `3=RIGHT`, `4=SMOOTH`). Discrete directions force `delta_x`/`delta_y`
      * to zero (GTK 3's mouse-wheel payload). SMOOTH uses [deltaXMilli] /
-     * [deltaYMilli] as thousandths.
+     * [deltaYMilli] as thousandths. [emulated] marks the event as
+     * pointer-emulated, as GDK does on Wayland for the first of the two events
+     * of a wheel notch.
      *
      * Coordinates are widget-local logical px. The caller should first
      * dispatch `CURSOR_MOVED` so Compose's last pointer sits over the
@@ -629,6 +631,7 @@ internal object NativeTaoBridge {
         direction: Int,
         deltaXMilli: Int,
         deltaYMilli: Int,
+        emulated: Boolean,
         x: Int,
         y: Int,
     ): Boolean

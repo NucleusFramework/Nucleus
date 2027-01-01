@@ -2,6 +2,7 @@ package dev.nucleusframework.window.tao.headful
 
 import dev.nucleusframework.window.tao.TaoEventCode
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 
 /**
  * #533 — a discrete GTK mouse-wheel event (`direction` set, delta `(0, 0)`)
@@ -15,6 +16,8 @@ internal object LinuxDiscreteScrollHeadfulCases {
         listOf(
             discreteWheelDownScrollsColumn(),
             smoothScrollStillWorks(),
+            waylandNotchScrollsOnce(),
+            firstX11NotchScrolls(),
         )
 
     private fun discreteWheelDownScrollsColumn(): TaoWindowTestCase {
@@ -74,6 +77,74 @@ internal object LinuxDiscreteScrollHeadfulCases {
             }
         }
     }
+
+    /**
+     * On Wayland GDK sends a wheel notch as an emulated direction, then as the SMOOTH event with the real
+     * delta (`flush_scroll_event`). The pair has to scroll as far as its SMOOTH event alone.
+     */
+    private fun waylandNotchScrollsOnce() =
+        emulatedScrollCase("a Wayland wheel notch (emulated direction + GDK_SCROLL_SMOOTH) scrolls once") { scrollPx ->
+            inject(LinuxGdkScrollProbe.SMOOTH)
+            awaitUntil("scroll offset advanced after GDK_SCROLL_SMOOTH") { scrollPx.get() > 0 }
+            settle()
+            val once = scrollPx.get()
+
+            inject(LinuxGdkScrollProbe.DOWN, emulated = true)
+            inject(LinuxGdkScrollProbe.SMOOTH)
+            awaitUntil("scroll offset advanced after the pair") { scrollPx.get() > once }
+            settle()
+            val pair = scrollPx.get() - once
+            // The offset is rounded to whole pixels.
+            check(abs(pair - once) <= 1) { "a notch scrolled $pair px, its SMOOTH event alone $once px" }
+        }
+
+    /**
+     * On X11 the SMOOTH event comes first, and has no delta for the first notch after the pointer enters the
+     * window: GDK has no earlier axis value to compare with. The emulated direction is all there is.
+     */
+    private fun firstX11NotchScrolls() =
+        emulatedScrollCase(
+            "the first X11 wheel notch (empty GDK_SCROLL_SMOOTH + emulated direction) scrolls",
+        ) { scrollPx ->
+            inject(LinuxGdkScrollProbe.SMOOTH, deltaYMilli = 0)
+            inject(LinuxGdkScrollProbe.DOWN, emulated = true)
+            awaitUntil("scroll offset advanced after the pair") { scrollPx.get() > 0 }
+        }
+
+    private fun emulatedScrollCase(
+        name: String,
+        body: suspend TaoWindowTestScope.(scrollPx: AtomicInteger) -> Unit,
+    ): TaoWindowTestCase {
+        val scrollPx = AtomicInteger(0)
+        val scrollMax = AtomicInteger(0)
+        return TaoWindowTestCase(
+            name = name,
+            skip = { linuxOnly() },
+            paintDefaultBackground = false,
+            content = { ScrollableColumn(scrollPx, scrollMax) },
+        ) {
+            awaitUntil("window mapped") { bounds() != null }
+            awaitUntil("scrollable has overflow") { scrollMax.get() > 0 }
+            settle()
+            movePointerOverContent()
+            body(scrollPx)
+        }
+    }
+
+    private fun TaoWindowTestScope.inject(
+        direction: Int,
+        deltaYMilli: Int = SMOOTH_DELTA_Y_MILLI,
+        emulated: Boolean = false,
+    ) = check(
+        LinuxGdkScrollProbe.inject(
+            handle = window.handle,
+            direction = direction,
+            deltaYMilli = deltaYMilli,
+            emulated = emulated,
+            x = TARGET_X,
+            y = TARGET_Y,
+        ),
+    ) { "nativeLinuxInjectGdkScroll returned false (window not realized, or the emulated flag did not take)" }
 
     /**
      * Place Compose's last pointer over the scrollable, through the same

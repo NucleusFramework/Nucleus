@@ -699,6 +699,7 @@ impl<T: 'static> EventLoop<T> {
             fullscreen,
             cursor_moved,
           } => {
+            // PATCH(nucleus): SMOOTH_SCROLL_MASK, see `connect_scroll_event` below.
             window.add_events(
               EventMask::POINTER_MOTION_MASK
                 | EventMask::BUTTON1_MOTION_MASK
@@ -706,7 +707,8 @@ impl<T: 'static> EventLoop<T> {
                 | EventMask::TOUCH_MASK
                 | EventMask::STRUCTURE_MASK
                 | EventMask::FOCUS_CHANGE_MASK
-                | EventMask::SCROLL_MASK,
+                | EventMask::SCROLL_MASK
+                | EventMask::SMOOTH_SCROLL_MASK,
             );
 
             let fullscreen = Rc::new(AtomicBool::new(fullscreen));
@@ -1108,7 +1110,24 @@ impl<T: 'static> EventLoop<T> {
             });
 
             let tx_clone = event_tx.clone();
+            let empty_smooth_time = Cell::new(None);
             window.connect_scroll_event(move |_, event| {
+              // PATCH(nucleus): GDK makes two events of a wheel notch, a bare
+              // direction marked as emulated and a SMOOTH one with the real
+              // delta. Forwarding both made a notch count twice. The mark only
+              // reaches a window that asked for SMOOTH_SCROLL_MASK: for another
+              // one, GDK copies the direction event and loses it.
+              // On X11 the SMOOTH event comes first, and is empty for the first
+              // notch after the pointer enters the window: that notch only has
+              // its direction.
+              if event.direction() == ScrollDirection::Smooth {
+                let empty = event.delta() == (0.0, 0.0);
+                empty_smooth_time.set(empty.then(|| event.time()));
+              } else if event.is_pointer_emulated()
+                && empty_smooth_time.get() != Some(event.time())
+              {
+                return glib::Propagation::Proceed;
+              }
               // GDK only fills `delta_x`/`delta_y` for GDK_SCROLL_SMOOTH
               // (trackpads). A discrete mouse wheel arrives with
               // `direction = UP/DOWN/LEFT/RIGHT` and a zero delta, so the

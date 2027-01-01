@@ -26,6 +26,7 @@ internal object LinuxGdkScrollProbe {
         direction: Int,
         deltaXMilli: Int = 0,
         deltaYMilli: Int = 0,
+        emulated: Boolean = false,
         x: Int,
         y: Int,
     ): Boolean =
@@ -34,6 +35,7 @@ internal object LinuxGdkScrollProbe {
             direction,
             deltaXMilli,
             deltaYMilli,
+            emulated,
             x,
             y,
         )
