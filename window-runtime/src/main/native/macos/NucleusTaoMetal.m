@@ -342,12 +342,6 @@ typedef struct {
     CVDisplayLinkRef displayLink;     // NULL until started — main-thread lifecycle only
     dispatch_semaphore_t vsyncSem;    // signaled by the CV callback when armed
     atomic_bool vsyncWaiting;         // a waiter is parked in nativeVSyncWait
-    // Mach host-time of the display refresh this frame targets, captured by the
-    // display-link callback and consumed by nativePresent to pace the present
-    // (presentDrawable:atTime:). It's the predicted *next* vsync, so normally
-    // accurate; if render + present overruns a refresh it ends up in the past
-    // and Metal presents immediately (graceful — not a hard 1:1 vsync).
-    _Atomic uint64_t next_present_host_time;
 
     // View size in points just before entering fullscreen. AppKit restores
     // this frame on the way out, so it is the *final* layout for the exit
@@ -374,16 +368,6 @@ typedef struct {
 
 #define HANDLE_OF(ptr) ((NucleusTaoMetalAttachment *)(uintptr_t)(ptr))
 
-// Converts a CVTimeStamp mach host-time to the CACurrentMediaTime() seconds base
-// expected by -[MTLCommandBuffer presentDrawable:atTime:].
-static double hostTimeToSeconds(uint64_t hostTime) {
-    static mach_timebase_info_data_t tb;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ mach_timebase_info(&tb); });
-    if (hostTime == 0 || tb.denom == 0) return 0.0;
-    return (double) hostTime * (double) tb.numer / (double) tb.denom / 1.0e9;
-}
-
 static CVReturn taoDisplayLinkCallback(
         CVDisplayLinkRef displayLink,
         const CVTimeStamp *now,
@@ -391,12 +375,9 @@ static CVReturn taoDisplayLinkCallback(
         CVOptionFlags flagsIn,
         CVOptionFlags *flagsOut,
         void *context) {
-    (void) displayLink; (void) now; (void) flagsIn; (void) flagsOut;
+    (void) displayLink; (void) now; (void) outputTime; (void) flagsIn; (void) flagsOut;
     NucleusTaoMetalAttachment *att = (NucleusTaoMetalAttachment *) context;
     if (att == NULL) return kCVReturnSuccess;
-    if (outputTime != NULL && (outputTime->flags & kCVTimeStampHostTimeValid)) {
-        atomic_store(&att->next_present_host_time, outputTime->hostTime);
-    }
     // Wake a parked waitForVSync, if any. Disarm first so we signal at most once
     // per arm (waitForVSync re-arms on its next call).
     if (atomic_exchange(&att->vsyncWaiting, false)) {
@@ -2532,15 +2513,12 @@ Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativePresent(
         (void *)(uintptr_t) drawablePtr;
 
     id<MTLCommandBuffer> commandBuffer = [att->queue commandBuffer];
-    // Pace the present to the upcoming vsync recorded by the display-link
-    // callback so exactly one present lands per refresh. Falls back to an
-    // untimed present if the display link isn't running yet (first frame / resize).
-    double presentTime = hostTimeToSeconds(atomic_load(&att->next_present_host_time));
-    if (presentTime > 0.0) {
-        [commandBuffer presentDrawable:drawable atTime:presentTime];
-    } else {
-        [commandBuffer presentDrawable:drawable];
-    }
+    // Not `atTime:`. The layer is synced to the display and the render loop
+    // waits for a refresh between two frames (nativeVSyncWait), so the next
+    // refresh is where the frame lands anyway; asking for the display link's
+    // output time instead lost frames on macOS 26.7.3 and 27.0 virtual
+    // machines: presented, never shown, until something else repainted.
+    [commandBuffer presentDrawable:drawable];
     [commandBuffer commit];
 }
 
