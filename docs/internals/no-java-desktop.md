@@ -46,13 +46,18 @@ classes (Jewel typography, Compose's AWT event plumbing, cursors) for ~170 ms of
 | 5 | Jewel `computeLineHeightPx(Font)` callers | AWT `Font` + `FontMetrics` (Jewel typography) | `lineHeightPx(anchor, ".ttf", size)` from Skia metrics |
 | 6 | `<clinit>` static fields of AWT type | Jewel's `TypographyKt.image` `BufferedImage` | `if (absent) F = null else <original>` (straight-line initializers only) |
 | 7 | `GraphicsEnvironment.isHeadless()` | Jewel's text context menu | `isHeadless()` hook; `KeyEvent.getKeyText(int)` (Compose `Key.toString()`) → `keyText()` |
-| 8 | Jewel `StandaloneShortcutProvider`, `ContextMenuKt.composeKeyEventToSwingKeyStroke` | Swing `KeyStroke` | `if (absent) return null` (no menu accelerators; the menu still handles arrows, Enter, Escape) |
+| 8 | every Jewel class naming Swing's `KeyStroke` (`MenuController`, `MenuItemShortcutProvider`…) | the shortcuts of an open menu (Ctrl+A, Ctrl+C) | the type becomes `MenuKeyStroke` (`window-runtime`), signatures included: an app must not call these members with a `KeyStroke` |
 | 9 | Jewel `StandaloneMenuItemShortcutHintProvider.getShortcutHint` | `KeyStroke` + `KeyEvent` texts | `jewelShortcutHint` ("Ctrl+C", "⌘C") |
 | 10 | Compose `DragAndDropEvent.awtTransferable` | `instanceof DropTarget*Event` | `dropTransferable(nativeEvent)` reads the Tao drop carrier |
 | 14 | indy lambdas whose impl ignores an AWT parameter (Jewel popups' `onMove`) | native image only: the lambda's functional type names `MouseEvent` | that parameter becomes `Object` in the impl, `bsmArgs[1]` and `[2]` |
 | 15 | FileKit `XdgFilePickerPortal.resolveXdgPortalParent`, `WindowsFilePicker.resolveWindowsDialogHandle` | native image only: JNA `Native::getWindowID` / `getWindowPointer` as the converter | `if (absent) noAwtWindowResolver() else <original>` |
 | 16 | any class of a patched JAR | native image only: generic signatures naming AWT (`Function1<MouseEvent, Unit>` on Jewel's `OnMoveNode`) | the `Signature` attribute is dropped |
 | 17 | JNA `com.sun.jna.Native` | native image only: its reflection entry makes `getWindowID(Window)` & co. queryable | the five AWT handle methods are removed |
+| 18 | any class of a patched JAR: Compose resources' `getSystemEnvironment()` | `Toolkit.getDefaultToolkit().getScreenResolution()`, behind every `getString(Res.string…)` outside a composition (a view model): the coroutine dies, the window stays | `screenResolution()`: 160 (`mdpi`), what the library takes itself when AWT is headless |
+
+Rule 4 needs a constant cursor type: the default splitter of `components-splitpane` chooses its own with a
+branch (`Cursor(if (isHorizontal) E_RESIZE else S_RESIZE)`) and still fails; give the split pane a
+`splitter { }` of the app's.
 
 The pre-filter only opens classes whose constant pool names `java/awt/` or `javax/swing/`
 (the second one was missing at first: `StandaloneShortcutProvider` names only Swing, so rule 8 never

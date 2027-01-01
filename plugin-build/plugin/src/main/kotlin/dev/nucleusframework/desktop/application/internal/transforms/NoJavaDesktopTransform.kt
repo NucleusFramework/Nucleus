@@ -19,6 +19,8 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.SimpleRemapper
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldInsnNode
@@ -63,7 +65,8 @@ import java.util.zip.ZipEntry
  *
  * Rules 6 to 17 are described where they are applied; 14 (an AWT argument a lambda ignores
  * becomes `Object`), 15 (FileKit's AWT window converter), 16 (generic signatures naming AWT) and
- * 17 (JNA's AWT handle methods) only matter to native images.
+ * 17 (JNA's AWT handle methods) only matter to native images. 18 (`Toolkit.getScreenResolution()`)
+ * is what Compose resources' `getString(Res.string...)` asks outside a composition.
  */
 @CacheableTransform
 internal abstract class NoJavaDesktopTransform : TransformAction<TransformParameters.None> {
@@ -107,7 +110,17 @@ internal abstract class NoJavaDesktopTransform : TransformAction<TransformParame
 }
 
 private val PATCHED_JAR_PREFIXES =
-    listOf("ui-desktop-", "ui-text-desktop-", "foundation-desktop-", "jewel-", "skiko-awt-", "filekit-dialogs-jvm-", "jna-")
+    listOf(
+        "ui-desktop-",
+        "ui-text-desktop-",
+        "foundation-desktop-",
+        // components-resources-desktop and components-splitpane-desktop both publish this file name.
+        "library-desktop-",
+        "jewel-",
+        "skiko-awt-",
+        "filekit-dialogs-jvm-",
+        "jna-",
+    )
 
 private val AWT_NO_JAVA_DESKTOP_PATCHED: Attribute<Boolean> =
     Attribute.of("dev.nucleusframework.no-java-desktop", Boolean::class.javaObjectType)
@@ -153,6 +166,7 @@ internal object NoJavaDesktopPatcher {
     private const val POINTER_ICON_KT = "androidx/compose/ui/input/pointer/PointerIcon_desktopKt"
     private const val AWT_CURSOR_COMPOSE = "androidx/compose/ui/input/pointer/AwtCursor"
     private const val AWT_CURSOR = "java/awt/Cursor"
+    private const val AWT_TOOLKIT = "java/awt/Toolkit"
     private const val AWT_EVENTS = "androidx/compose/ui/awt/AwtEvents_desktopKt"
     private const val DRAG_AND_DROP_KT = "androidx/compose/ui/draganddrop/DragAndDrop_desktopKt"
     private const val DRAG_AND_DROP_EVENT = "androidx/compose/ui/draganddrop/DragAndDropEvent"
@@ -160,6 +174,8 @@ internal object NoJavaDesktopPatcher {
     private const val KEY_EVENT_KT = "androidx/compose/ui/input/key/KeyEvent_desktopKt"
     private const val INTERNAL_KEY_EVENT = "androidx/compose/ui/input/key/InternalKeyEvent"
     private const val JEWEL_TYPOGRAPHY_KT = "org/jetbrains/jewel/ui/component/TypographyKt"
+    private const val JEWEL = "org/jetbrains/jewel/"
+    private const val KEY_STROKE = "javax/swing/KeyStroke"
     private const val JEWEL_SHORTCUTS = "org/jetbrains/jewel/intui/standalone/menuShortcut/"
     private const val JEWEL_MENU_ACTION = "org/jetbrains/jewel/ui/component/ContextMenuItemOptionAction"
     private const val FILEKIT_XDG = "io/github/vinceglb/filekit/dialogs/platform/xdg/XdgFilePickerPortal"
@@ -169,21 +185,21 @@ internal object NoJavaDesktopPatcher {
     private const val FUNCTION1 = "kotlin/jvm/functions/Function1"
     private const val LAMBDA_METAFACTORY = "java/lang/invoke/LambdaMetafactory"
 
-    /** Methods returning a Swing / AWT value that may be `null` (no shortcut): `null` without java.desktop. */
+    /** Methods returning a Swing / AWT value that may be `null`: `null` without java.desktop. */
     private val NULL_WHEN_ABSENT =
         setOf(
-            "${JEWEL_SHORTCUTS}StandaloneShortcutProvider.getShortcutKeyStroke",
-            "${JEWEL_SHORTCUTS}StandaloneShortcutProviderKt.actionTypeToKeyStroke",
-            // A context menu turns every key press into a Swing KeyStroke to match its shortcuts;
-            // with none registered (above), a null stroke matches nothing and the menu keeps
-            // handling the key itself (arrows, Enter, Escape).
-            "org/jetbrains/jewel/ui/component/ContextMenuKt.composeKeyEventToSwingKeyStroke-ZmokQxo",
             // Skiko's Library.load() -> Setup.init(): Swing's system look and feel, which starts
             // the AWT toolkit; reachable from every native image (a no-op without Swing).
             "org/jetbrains/skiko/Actuals_awtKt.setSystemLookAndFeel",
             // Compose's default system clipboard (AWT Toolkit's); Tao installs its own.
             "androidx/compose/ui/platform/PlatformClipboard_desktopKt.systemClipboard_delegate\$lambda\$0",
         )
+
+    // Rule 8. Jewel's menus keep their shortcuts ("Ctrl+A" with the menu open) as Swing KeyStrokes,
+    // only built and compared: window-runtime's MenuKeyStroke takes their place in every Jewel class,
+    // signatures included (`MenuController`, `MenuItemShortcutProvider`).
+    private val MENU_KEY_STROKES =
+        SimpleRemapper(Opcodes.ASM9, mapOf(KEY_STROKE to "dev/nucleusframework/internal/nojavadesktop/MenuKeyStroke"))
 
     /** AWT exception types caught by library code, and the JDK superclass caught instead. */
     private val CATCH_TYPES =
@@ -200,8 +216,11 @@ internal object NoJavaDesktopPatcher {
         applied: MutableList<String>,
     ): ByteArray? {
         val node = ClassNode()
-        ClassReader(bytes).accept(node, ClassReader.EXPAND_FRAMES)
-        var changed = patchClassShape(node, applied)
+        val reader = ClassReader(bytes)
+        val isStroke = reader.className.startsWith(JEWEL) && contains(bytes, KEY_STROKE.toByteArray())
+        reader.accept(if (isStroke) ClassRemapper(node, MENU_KEY_STROKES) else node, ClassReader.EXPAND_FRAMES)
+        var changed = patchClassShape(node, applied) || isStroke
+        if (isStroke) applied += "menu key strokes in ${node.name}"
         for (method in node.methods) {
             val where = "${node.name}.${method.name}"
             if (rewriteCatchTypes(method)) {
@@ -214,6 +233,10 @@ internal object NoJavaDesktopPatcher {
             }
             if (rewriteIsHeadless(method)) {
                 applied += "static AWT calls in $where"
+                changed = true
+            }
+            if (rewriteScreenResolution(method)) {
+                applied += "screen resolution in $where"
                 changed = true
             }
             if ("${node.name}.${method.name}" in NULL_WHEN_ABSENT) {
@@ -445,7 +468,25 @@ internal object NoJavaDesktopPatcher {
             listOf("java/awt/event/KeyEvent", "getKeyText", "(I)Ljava/lang/String;") to "keyText",
         )
 
-    // Rule 8. Jewel's menu shortcut hint ("Ctrl+C") is built from a Swing KeyStroke and AWT's
+    // Rule 18. Compose resources' `getSystemEnvironment()`, behind every `getString(Res.string...)`
+    // called outside a composition, reads the screen's density from the AWT toolkit:
+    //   INVOKESTATIC Toolkit.getDefaultToolkit(), INVOKEVIRTUAL Toolkit.getScreenResolution()
+    // becomes INVOKESTATIC NoJavaDesktopHooks.screenResolution().
+    private fun rewriteScreenResolution(method: MethodNode): Boolean {
+        val insns = method.instructions.toArray().filter { it.opcode >= 0 }
+        val calls =
+            insns.zipWithNext().filter { (toolkit, resolution) ->
+                toolkit.isCall(Opcodes.INVOKESTATIC, AWT_TOOLKIT, "getDefaultToolkit", "()L$AWT_TOOLKIT;") &&
+                    resolution.isCall(Opcodes.INVOKEVIRTUAL, AWT_TOOLKIT, "getScreenResolution", "()I")
+            }
+        for ((toolkit, resolution) in calls) {
+            method.instructions.remove(toolkit)
+            method.instructions.set(resolution, MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "screenResolution", "()I", false))
+        }
+        return calls.isNotEmpty()
+    }
+
+    // Rule 9. Jewel's menu shortcut hint ("Ctrl+C") is built from a Swing KeyStroke and AWT's
     // KeyEvent texts. Without java.desktop:
     //   return NoJavaDesktopHooks.jewelShortcutHint(action, Copy.class, Paste.class, Cut.class, SelectAll.class);
     // The classes are constants, so ProGuard renames them consistently.
