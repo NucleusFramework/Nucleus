@@ -244,6 +244,18 @@ public object TaoSceneTestBattery {
             TaoWheelPinchZoomTest().fractionalDeltasAccumulateLikeOneFullDelta()
         }
         run("TaoWheelPinchZoomTest: zoomOutIsInverseOfZoomIn") { TaoWheelPinchZoomTest().zoomOutIsInverseOfZoomIn() }
+        run("TaoWakeRetryTest: a lost wake is retried until a pump drains the queue") {
+            TaoWakeRetryTest().`a lost wake is retried until a pump drains the queue`()
+        }
+        run("TaoWakeRetryTest: a busy pump keeps its throttle and resets the stall count") {
+            TaoWakeRetryTest().`a busy pump keeps its throttle and resets the stall count`()
+        }
+        run("TaoWakeRetryTest: work arriving while the timer disarms still gets a retry") {
+            TaoWakeRetryTest().`work arriving while the timer disarms still gets a retry`()
+        }
+        run("TaoWakeRetryTest: stopping the loop cancels retries and restarting allows new ones") {
+            TaoWakeRetryTest().`stopping the loop cancels retries and restarting allows new ones`()
+        }
         run("TaoWindowScrollTest: lineScrollKeepsWheelRotationSeparateFromScrollAmount") {
             TaoWindowScrollTest().lineScrollKeepsWheelRotationSeparateFromScrollAmount()
         }
