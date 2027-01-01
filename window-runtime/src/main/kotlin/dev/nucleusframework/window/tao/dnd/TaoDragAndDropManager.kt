@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.PlatformDragAndDropManager
 import androidx.compose.ui.platform.PlatformDragAndDropSource
 import androidx.compose.ui.scene.ComposeSceneDragAndDropNode
 import dev.nucleusframework.window.tao.TaoDnDDiagnostics
+import dev.nucleusframework.window.tao.TaoFileDragTransferable
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.io.File
@@ -120,14 +121,19 @@ internal class TaoDragAndDropManager(
                             return false
                         }
 
+                    val nativeFiles = transferData.transferable as? TaoFileDragTransferable
                     val awt =
-                        transferData.awtTransferable() ?: run {
-                            TaoDnDDiagnostics.log("startDragAndDropTransfer skipped — non-AWT transferable")
-                            return false
+                        if (nativeFiles != null) {
+                            null
+                        } else {
+                            transferData.awtTransferable() ?: run {
+                                TaoDnDDiagnostics.log("startDragAndDropTransfer skipped — non-AWT transferable")
+                                return false
+                            }
                         }
-                    val files = awt.extractFiles()
-                    val text = awt.extractText()
-                    val privateData = TaoPrivateTransfer.tokenOf(awt)?.takeIf { acceptsPrivateData }
+                    val files = nativeFiles?.files?.map(::File) ?: awt?.extractFiles().orEmpty()
+                    val text = awt?.extractText()
+                    val privateData = awt?.let(TaoPrivateTransfer::tokenOf)?.takeIf { acceptsPrivateData }
                     if (files.isEmpty() && text == null && privateData == null) {
                         TaoDnDDiagnostics.log("startDragAndDropTransfer skipped — no exportable data")
                         return false

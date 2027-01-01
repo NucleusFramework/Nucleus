@@ -107,6 +107,7 @@ internal object TaoHeadlessDndProbe {
         check(!TaoInboundDragEvents.awtBacked) { "this JVM can build AWT drop events: the probe proves nothing" }
         events()
         outbound()
+        TaoOutboundFilesTest().`native paths reach the launcher unchanged and complete once`()
         if (args.single() == MODE_SCENE) dropOnScene()
         exitProcess(0)
     }
