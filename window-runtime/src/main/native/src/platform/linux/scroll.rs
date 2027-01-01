@@ -51,6 +51,7 @@ fn event_mut_ptr(event: &mut gdk::Event) -> *mut gdk::ffi::GdkEvent {
 unsafe fn write_scroll_fields(
     event: &mut gdk::Event,
     gdk_window: &gdk::Window,
+    time: u32,
     x: f64,
     y: f64,
     direction: i32,
@@ -60,6 +61,7 @@ unsafe fn write_scroll_fields(
     let ptr = event_mut_ptr(event) as *mut gdk::ffi::GdkEventScroll;
     (*ptr).window = gdk_window.to_glib_full();
     (*ptr).send_event = 1;
+    (*ptr).time = time;
     (*ptr).x = x;
     (*ptr).y = y;
     (*ptr).x_root = x;
@@ -91,7 +93,7 @@ fn mark_pointer_emulated(event: &mut gdk::Event) -> bool {
 /// payload (`flush_discrete_scroll_event`). SMOOTH uses
 /// [delta_x_milli]/[delta_y_milli] as thousandths.
 ///
-/// [emulated] marks the event as pointer-emulated.
+/// [emulated] marks the event as pointer-emulated, [time_ms] is its timestamp.
 ///
 /// Coordinates are widget-local. Compose's last pointer is positioned by
 /// the caller (CURSOR_MOVED) so this function only has to deliver the
@@ -106,6 +108,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     delta_x_milli: jint,
     delta_y_milli: jint,
     emulated: jboolean,
+    time_ms: jint,
     x: jint,
     y: jint,
 ) -> jboolean {
@@ -130,7 +133,16 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
 
     let mut scroll = gdk::Event::new(gdk::EventType::Scroll);
     unsafe {
-        write_scroll_fields(&mut scroll, &gdk_window, x, y, direction, delta_x, delta_y);
+        write_scroll_fields(
+            &mut scroll,
+            &gdk_window,
+            time_ms as u32,
+            x,
+            y,
+            direction,
+            delta_x,
+            delta_y,
+        );
     }
     attach_pointer_device(&mut scroll, &gdk_window);
     if emulated != 0 && !mark_pointer_emulated(&mut scroll) {

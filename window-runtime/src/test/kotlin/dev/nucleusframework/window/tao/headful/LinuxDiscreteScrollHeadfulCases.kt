@@ -18,6 +18,7 @@ internal object LinuxDiscreteScrollHeadfulCases {
             smoothScrollStillWorks(),
             waylandNotchScrollsOnce(),
             firstX11NotchScrolls(),
+            emptySmoothOnlyKeepsItsOwnDirection(),
         )
 
     private fun discreteWheelDownScrollsColumn(): TaoWindowTestCase {
@@ -106,9 +107,29 @@ internal object LinuxDiscreteScrollHeadfulCases {
         emulatedScrollCase(
             "the first X11 wheel notch (empty GDK_SCROLL_SMOOTH + emulated direction) scrolls",
         ) { scrollPx ->
-            inject(LinuxGdkScrollProbe.SMOOTH, deltaYMilli = 0)
-            inject(LinuxGdkScrollProbe.DOWN, emulated = true)
+            inject(LinuxGdkScrollProbe.SMOOTH, deltaYMilli = 0, timeMs = NOTCH_TIME_MS)
+            inject(LinuxGdkScrollProbe.DOWN, emulated = true, timeMs = NOTCH_TIME_MS)
             awaitUntil("scroll offset advanced after the pair") { scrollPx.get() > 0 }
+        }
+
+    /**
+     * An empty SMOOTH event also ends a touchpad scroll, so it only vouches for the direction sent at the same
+     * time. The direction of a later notch is skipped, and so is one whose SMOOTH event has a delta.
+     */
+    private fun emptySmoothOnlyKeepsItsOwnDirection() =
+        emulatedScrollCase("an empty GDK_SCROLL_SMOOTH keeps no emulated direction but its own") { scrollPx ->
+            inject(LinuxGdkScrollProbe.SMOOTH, deltaYMilli = 0, timeMs = NOTCH_TIME_MS)
+            inject(LinuxGdkScrollProbe.DOWN, emulated = true, timeMs = NOTCH_TIME_MS + 1)
+            settle()
+            check(scrollPx.get() == 0) { "the direction of another notch scrolled ${scrollPx.get()} px" }
+
+            inject(LinuxGdkScrollProbe.SMOOTH, timeMs = NOTCH_TIME_MS)
+            awaitUntil("scroll offset advanced after GDK_SCROLL_SMOOTH") { scrollPx.get() > 0 }
+            settle()
+            val once = scrollPx.get()
+            inject(LinuxGdkScrollProbe.DOWN, emulated = true, timeMs = NOTCH_TIME_MS)
+            settle()
+            check(scrollPx.get() == once) { "the notch scrolled again, from $once to ${scrollPx.get()} px" }
         }
 
     private fun emulatedScrollCase(
@@ -135,12 +156,14 @@ internal object LinuxDiscreteScrollHeadfulCases {
         direction: Int,
         deltaYMilli: Int = SMOOTH_DELTA_Y_MILLI,
         emulated: Boolean = false,
+        timeMs: Int = 0,
     ) = check(
         LinuxGdkScrollProbe.inject(
             handle = window.handle,
             direction = direction,
             deltaYMilli = deltaYMilli,
             emulated = emulated,
+            timeMs = timeMs,
             x = TARGET_X,
             y = TARGET_Y,
         ),
@@ -175,5 +198,6 @@ internal object LinuxDiscreteScrollHeadfulCases {
     private const val CURSOR_FIXED_SCALE = 1024f
 
     /** Thousandths: 1.0 in GDK's smooth-delta convention (positive Y = down). */
+    private const val NOTCH_TIME_MS = 1_000
     private const val SMOOTH_DELTA_Y_MILLI = 1000
 }
