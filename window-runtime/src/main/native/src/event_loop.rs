@@ -320,6 +320,9 @@ pub(crate) fn run_event_loop_blocking() {
     // processed, served at `MainEventsCleared`. See UserEvent::RequestRedraw.
     #[cfg(target_os = "windows")]
     let mut pending_redraws: Vec<u64> = Vec::new();
+    let keypad_nav_codes = keymap::keypad_nav_codes(
+        std::env::var("NUCLEUS_TAO_KEYPAD_NAVIGATION").ok().as_deref(),
+    );
     let mut held_keys = keymap::HeldKeys::default();
     event_loop.run_return(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -1282,7 +1285,7 @@ pub(crate) fn run_event_loop_blocking() {
                             ke.physical_key,
                             &ke.logical_key,
                             &ke.key_without_modifiers(),
-                            keymap::HOST_KEYPAD_NAV_CODES,
+                            keypad_nav_codes,
                         );
                         let (vk, location) = if type_code == EVENT_KEY_DOWN {
                             held_keys.press(ke.physical_key, ke.repeat, mapped)
