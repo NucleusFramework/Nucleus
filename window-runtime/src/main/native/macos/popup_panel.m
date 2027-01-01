@@ -113,9 +113,24 @@ static const char kRegionDataKey     = 4; // NSData with float[count*4] (x, y, w
 static const char kRegionCountKey    = 5; // NSNumber<int>
 static const char kCursorKey         = 6; // NSCursor — set via nativeSetPanelCursor
 
-// Forward declaration: the panel class is defined further down but the
-// content view's `maybeBecomeKey:` needs to refer to it.
-@class NucleusTaoPopupPanel;
+// Declared ahead of the content view, whose `claimKeyboard:` reads it.
+@interface NucleusTaoPopupPanel : NSPanel
+@property (nonatomic, weak) NSWindow *parentHostWindow;
+@property (nonatomic) BOOL canKey;
+// YES for an ownerless (standalone) panel: no parent window, screen-coord
+// positioning, global outside-click monitor, and makeKeyWindow on focusable.
+@property (nonatomic) BOOL isStandalone;
+@property (nonatomic, strong) id outsideMonitor;           // local NSEvent monitor token
+@property (nonatomic, strong) id outsideGlobalMonitor;       // global NSEvent monitor token (standalone only)
+@property (nonatomic, strong) id outsideTouchObserver;       // NSNotificationCenter token (direct touch, #892)
+@property (nonatomic, strong) NSValue *outsideListenerVal;  // jobject global ref boxed
+// Buttons whose press this panel handed to its parent and whose release has
+// not followed. AppKit keeps the whole gesture on the window that took the
+// mouseDown — this panel — so the parent cannot see the end of a gesture we
+// started for it unless we pass it on, and cannot see it at all once the panel
+// is ordered out. See `nucleusCloseForwardedGestures`.
+@property (nonatomic) NSUInteger forwardedButtons;
+@end
 
 @interface NucleusTaoPopupContent : NSView
 - (BOOL)nucleusRegionHitForWindowPoint:(NSPoint)windowPoint;
@@ -258,31 +273,34 @@ static const char kCursorKey         = 6; // NSCursor — set via nativeSetPanel
     nucleus_jni_clear_exception(env);
 }
 
-/* On mouseDown inside a focusable panel, escalate the panel to key
- * window before dispatching the event. With `becomesKeyOnlyIfNeeded =
- * YES`, AppKit can't tell that a Compose `BasicTextField` (which is
- * just pixels in our CAMetalLayer, not an NSTextView) wants the
- * keyboard, so we have to opt-in explicitly. Without this, key events
- * never reach the popup's inner ComposeScene. */
-- (void)maybeBecomeKey:(NSEvent *)event {
-    NSWindow *win = self.window;
-    // Polymorphic dispatch — `canBecomeKeyWindow` is overridden in
-    // `NucleusTaoPopupPanel` to return the `canKey` flag, so this picks
-    // up the focusable state set by `nativeSetFocusable`.
-    if (win != nil && win.canBecomeKeyWindow && !win.isKeyWindow) {
-        [win makeKeyWindow];
+/* On mouseDown inside a focusable panel, make sure its keys have a way in
+ * before dispatching the event. With `becomesKeyOnlyIfNeeded = YES`, AppKit
+ * can't tell that a Compose `BasicTextField` (which is just pixels in our
+ * CAMetalLayer, not an NSTextView) wants the keyboard.
+ *
+ * A standalone panel becomes key itself. An owned one leaves the key status
+ * with its owner, which forwards keys to the popup's scene: taking it would
+ * deactivate the owner window on the press, and a menu that closes when its
+ * window loses the focus is gone before the release (#1047). */
+- (void)claimKeyboard:(NSEvent *)event {
+    (void)event;
+    NucleusTaoPopupPanel *panel = (NucleusTaoPopupPanel *)self.window;
+    if (panel == nil || !panel.canKey) return;
+    NSWindow *target = panel.isStandalone ? panel : panel.parentHostWindow;
+    if (target != nil && target.canBecomeKeyWindow && !target.isKeyWindow) {
+        [target makeKeyWindow];
     }
 }
 
 - (void)mouseDown:(NSEvent *)event {
-    [self maybeBecomeKey:event];
+    [self claimKeyboard:event];
     _controlClick = (event.modifierFlags & NSEventModifierFlagControl) != 0;
     [self dispatchPointer:event type:EVT_PTR_DOWN button:_controlClick ? 2 : 1];
 }
 - (void)mouseUp:(NSEvent *)event         { [self dispatchPointer:event type:EVT_PTR_UP   button:_controlClick ? 2 : 1]; }
 - (void)mouseMoved:(NSEvent *)event      { [self dispatchPointer:event type:EVT_PTR_MOVE button:0]; }
 - (void)mouseDragged:(NSEvent *)event    { [self dispatchPointer:event type:EVT_PTR_MOVE button:_controlClick ? 2 : 1]; }
-- (void)rightMouseDown:(NSEvent *)event  { [self maybeBecomeKey:event]; [self dispatchPointer:event type:EVT_PTR_DOWN button:2]; }
+- (void)rightMouseDown:(NSEvent *)event  { [self claimKeyboard:event]; [self dispatchPointer:event type:EVT_PTR_DOWN button:2]; }
 - (void)rightMouseUp:(NSEvent *)event    { [self dispatchPointer:event type:EVT_PTR_UP   button:2]; }
 
 /* Trackpad gesture phase wire codes: one copy of the vendored tao's
@@ -354,26 +372,9 @@ static jint scrollGesturePhase(NSEvent *event) {
 
 // ── NSPanel subclass — controls key-window participation dynamically ────
 
-@interface NucleusTaoPopupPanel : NSPanel
-@property (nonatomic, weak) NSWindow *parentHostWindow;
-@property (nonatomic) BOOL canKey;
-// YES for an ownerless (standalone) panel: no parent window, screen-coord
-// positioning, global outside-click monitor, and makeKeyWindow on focusable.
-@property (nonatomic) BOOL isStandalone;
-@property (nonatomic, strong) id outsideMonitor;           // local NSEvent monitor token
-@property (nonatomic, strong) id outsideGlobalMonitor;       // global NSEvent monitor token (standalone only)
-@property (nonatomic, strong) id outsideTouchObserver;       // NSNotificationCenter token (direct touch, #892)
-@property (nonatomic, strong) NSValue *outsideListenerVal;  // jobject global ref boxed
-// Buttons whose press this panel handed to its parent and whose release has
-// not followed. AppKit keeps the whole gesture on the window that took the
-// mouseDown — this panel — so the parent cannot see the end of a gesture we
-// started for it unless we pass it on, and cannot see it at all once the panel
-// is ordered out. See `nucleusCloseForwardedGestures`.
-@property (nonatomic) NSUInteger forwardedButtons;
-@end
-
 @implementation NucleusTaoPopupPanel
-- (BOOL)canBecomeKeyWindow  { return self.canKey; }
+// An owned panel never takes the key status from its owner, see `claimKeyboard:`.
+- (BOOL)canBecomeKeyWindow  { return self.canKey && self.isStandalone; }
 - (BOOL)canBecomeMainWindow { return NO; }
 
 - (BOOL)nucleusIsMouseEvent:(NSEvent *)event {
@@ -649,10 +650,8 @@ Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeCreatePanel(
     panel.animationBehavior = NSWindowAnimationBehaviorNone;
     panel.movableByWindowBackground = NO;
     panel.releasedWhenClosed = NO;
-    // Non-activating panels become key only when they actually need
-    // keyboard focus (e.g. there's a text field as first responder).
-    // Combined with `canKey` this gives us the typical "popup steals
-    // focus only on demand" semantics.
+    // Never key: the owner keeps the keyboard and forwards it, see
+    // `claimKeyboard:` and `canBecomeKeyWindow`.
     [panel setBecomesKeyOnlyIfNeeded:YES];
 
     // Phase 4 content view: forwards mouse / scroll / key events through
@@ -737,17 +736,12 @@ Java_dev_nucleusframework_window_tao_ffi_PopupNativeBridge_nativeSetFocusable(
     // Standalone (ownerless) tray popups have no host window whose "active"
     // appearance could be disrupted, so it's safe — and necessary — to take
     // key focus immediately when the panel becomes focusable: an ownerless
-    // non-activating panel otherwise never receives keyDown events. The owner
-    // -based path keeps the original "only on demand" behaviour.
+    // non-activating panel otherwise never receives keyDown events.
     if (panel.isStandalone && focusable && !panel.isKeyWindow) {
         [panel makeKeyWindow];
     }
-    // Deliberately NOT calling `[panel makeKeyWindow]` here. With
-    // `becomesKeyOnlyIfNeeded = YES` (set in nativeCreatePanel), AppKit
-    // grants the panel key status only when the user clicks on a
-    // control that actually needs keyboard focus (e.g. an `NSTextField`,
-    // or here a Compose `BasicTextField` rendered inside the popup).
-    // Forcing key status preemptively makes the host NSWindow lose its
+    // An owned panel is never made key, here or on a click: its owner
+    // forwards the keys. Key status makes the host NSWindow lose its
     // "active" appearance the moment a context menu / DropdownMenu
     // opens — visually disruptive and not how native AppKit menus
     // behave.
