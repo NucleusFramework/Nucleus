@@ -393,6 +393,7 @@ public object TaoHeadfulTestSuiteMain {
             ChromeCoverageHeadfulCases.all() +
             SystemDecorationsHeadfulCases.all() +
             DisplayScaleHeadfulCases.all() +
+            WindowsIconHeadfulCases.all() +
             FramePacingHeadfulCases.all() +
             ModalLoopFramePacingHeadfulCases.all() +
             OutOfFrameExecutorHeadfulCases.all() +
