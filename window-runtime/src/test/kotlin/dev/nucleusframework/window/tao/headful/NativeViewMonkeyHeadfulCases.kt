@@ -87,6 +87,11 @@ import kotlin.random.Random
  *  - **no leak, no wedge** — every probe an unmount disposed is disposed,
  *    and the main dispatcher keeps answering ([MainLoopWatchdog]).
  *
+ * On X11 the embed is a window of its own above the Compose surface, so the
+ * button drawn over it is covered and a real click there is the embed's
+ * (docs/internals/tao-linux-native-view-x11.md). The robot cases assert that
+ * instead — see [overlayIsCovered].
+ *
  * Every case runs twice: with the [SyntheticPointerDriver] (everywhere, native
  * Wayland included) and with the [RobotPointerDriver] (a real X server or a
  * real desktop), which is the only one that reaches the platform half.
@@ -262,15 +267,19 @@ internal object NativeViewMonkeyHeadfulCases {
                 }
                 settle(SETTLE_AFTER_MAP_MILLIS)
 
-                // Every click must have landed: a lost one is the report.
+                // Every click must have landed: a lost one is the report. One on
+                // a covered button must never have reached it.
+                val overlayClicksExpected = if (fixture.overlayIsCovered(driver)) 0 else STORM_ROUNDS
                 awaitUntil(
                     "every header click of the storm was counted",
                     detail = { "counted ${fixture.headerClicks - headerBefore} of $STORM_ROUNDS; ${robotAim()}" },
                 ) { fixture.headerClicks - headerBefore == STORM_ROUNDS }
                 awaitUntil(
                     "every overlay click of the storm was counted",
-                    detail = { "counted ${fixture.overlayClicks - overlayBefore} of $STORM_ROUNDS; ${robotAim()}" },
-                ) { fixture.overlayClicks - overlayBefore == STORM_ROUNDS }
+                    detail = {
+                        "counted ${fixture.overlayClicks - overlayBefore} of $overlayClicksExpected; ${robotAim()}"
+                    },
+                ) { fixture.overlayClicks - overlayBefore == overlayClicksExpected }
                 probe.expectResponsive("after the storm")
                 probe.expectKeyboardAgrees("after the storm")
                 driver.exit()
@@ -599,8 +608,14 @@ private class ResponsivenessProbe(
         if (fixture.nativeMounted) {
             val overlay = fixture.overlayClicks
             driver.click(fixture.center(Region.OverlayButton))
-            converge("$moment: a click on the button over the native view is counted") {
-                fixture.overlayClicks == overlay + 1
+            if (fixture.overlayIsCovered(driver)) {
+                converge("$moment: a click on the button the embed covers goes to the embed") {
+                    fixture.probe?.hasNativeFocus() == true && fixture.overlayClicks == overlay
+                }
+            } else {
+                converge("$moment: a click on the button over the native view is counted") {
+                    fixture.overlayClicks == overlay + 1
+                }
             }
         }
 
@@ -774,6 +789,14 @@ private class EmbedGeometryProbe(
         return (System.nanoTime() - start) / NANOS_PER_MILLI
     }
 }
+
+/**
+ * Whether the platform stacks the embed above the button drawn over it, for a
+ * click by [driver]: X11, where the embed is a window of its own. The synthetic
+ * driver enters past the X server and reaches Compose either way.
+ */
+private fun NativeViewFixture.overlayIsCovered(driver: PointerDriver): Boolean =
+    Platform.Current == Platform.Linux && driver is RobotPointerDriver && window?.canPlaceOnScreen == true
 
 private fun NativeViewFixture.describeGeometry(): String =
     "slot=${rect(Region.Native)} frame=${probe?.framePx()?.toList()} scene=$sceneSize " +
