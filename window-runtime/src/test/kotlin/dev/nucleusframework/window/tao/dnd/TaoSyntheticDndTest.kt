@@ -14,11 +14,13 @@ import androidx.compose.ui.geometry.Offset
 import dev.nucleusframework.window.tao.TaoDragAndDropPayload
 import dev.nucleusframework.window.tao.scene.runTaoSceneTest
 import dev.nucleusframework.window.tao.taoPayload
+import dev.nucleusframework.window.tao.workspace.positionInWindowPx
 import org.junit.Assume.assumeFalse
 import java.awt.GraphicsEnvironment
 import java.awt.Point
 import java.awt.datatransfer.DataFlavor
 import java.awt.dnd.DnDConstants
+import java.awt.dnd.DropTargetDragEvent
 import java.awt.dnd.DropTargetDropEvent
 import java.io.File
 import kotlin.test.BeforeTest
@@ -26,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -42,8 +45,8 @@ import kotlin.test.assertTrue
  * an AWT `Component`/`DropTarget` pair, which the no-AWT native image
  * deliberately never initialises outside a real drag. For the same reason
  * the tests skip under a headless AWT (headless CI runners): constructing an
- * AWT `DropTarget` requires a real toolkit peer. In production these events
- * are only ever built while a real drag is in flight, i.e. with a display.
+ * AWT `DropTarget` throws `HeadlessException` there. Production builds a
+ * non-AWT event in that case, which [TaoHeadlessDndTest] covers.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class TaoSyntheticDndTest {
@@ -111,6 +114,24 @@ class TaoSyntheticDndTest {
         val native = event.nativeEvent as TaoSyntheticDropEvent
         assertEquals(files.map { it.absolutePath }, native.payload.files)
         assertEquals(Point(10, 20), (native as DropTargetDropEvent).location)
+    }
+
+    @Test
+    fun `the hosts build AWT drop events wherever AWT can (#912)`() {
+        // The headless and java.desktop-less fallback (TaoHeadlessDndTest) must not
+        // leak here: with a display, nativeEvent stays what awtTransferable reads.
+        val file = File("report.pdf").absoluteFile
+        val payload = TaoSceneDnD.inboundPayload(files = arrayOf(file.path))
+
+        val drag = TaoSceneDnD.makeEvent(xPx = 10, yPx = 20, data = payload, drop = false)
+        assertTrue(drag.nativeEvent is DropTargetDragEvent)
+        assertEquals(listOf(file), drag.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor))
+
+        val drop = TaoSceneDnD.makeEvent(xPx = 10, yPx = 20, data = payload, drop = true)
+        assertTrue(drop.nativeEvent is DropTargetDropEvent)
+        assertEquals(listOf(file), drop.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor))
+        assertSame(payload, drop.taoPayload)
+        assertEquals(Offset(10f, 20f), drop.positionInWindowPx())
     }
 
     @Test

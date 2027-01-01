@@ -13,7 +13,24 @@
 
 `scripts/linux-inbound-dnd-e2e.sh` (Linux, needs `gnome-shell`, `dbus-run-session`, `gdbus`, `python3-gi`, JDK 25): a private headless GNOME Shell per scenario, `LinuxInboundDndProbeMain` (window-runtime test sources) as the target, `scripts/linux-inbound-dnd-source.py` (GTK 3, one offered type) as the source, three drags each, carried by the shell's Clutter virtual pointer. Scenarios: `unreadable` (every session must end on the source, Compose never started), `text` (three drops), `refuse-first` (Compose refuses the first session only; the next two must be asked again and drop). `WAYLAND_DEBUG=1` on either client shows the protocol (`wl_data_offer.accept` / `set_actions` / `finish` / `destroy`).
 
-The target needs the shell's XWayland `DISPLAY`: `TaoSyntheticDropContext` is an AWT `DropTargetContext`, and with no display AWT is headless and every drag event throws `HeadlessException` (the JNI upcall clears it and answers "no drop"). A real Wayland session has `DISPLAY`. Without it the harness shows a refusal that has nothing to do with `dnd.rs`.
+The target is given the shell's XWayland `DISPLAY` so that it runs like an app in a real Wayland session, with AWT drop events (see below).
+
+## The event Compose receives
+
+`TaoSceneDnD` hands Compose a `DragAndDropEvent` whose `nativeEvent` is built by `TaoInboundDragEvents` (all three desktop hosts, not only Linux):
+
+- **A synthetic AWT `DropTargetDragEvent` / `DropTargetDropEvent`** wherever AWT can build one. Compose's `event.awtTransferable` only recognises those two classes (#912). They need a `DropTargetContext`, which only a `java.awt.dnd.DropTarget` can create (`TaoSyntheticDropContext`).
+- **A `TaoPlainDragEvent`** where it cannot: AWT is headless (`-Djava.awt.headless=true`, or Linux with no `DISPLAY`, where the JDK decides so by itself: a Wayland session without XWayland), since every `DropTarget` constructor then throws `HeadlessException`, which used to refuse every drag (the JNI upcall cleared the exception and answered "no drop"). Here `event.awtTransferable` throws and the application reads `event.taoPayload`. The same event is built when the runtime has no `java.desktop` module, where `java.awt.Component` does not load.
+
+Without `java.desktop`, only the drag path is covered: stock Compose (1.13) references `java.awt.HeadlessException` when `RootNodeOwner` sets a scene up, so a whole app does not start there, whatever this code does.
+
+Rules:
+
+- The choice is made once per process, from `ModuleLayer.boot()` and `GraphicsEnvironment.isHeadless()`, never by catching the failure. A native image is not asked for its modules: it contains the classes it references.
+- Every class of `java.desktop` on the drag path stays in `TaoSyntheticAwtDnd.kt`, behind `TaoAwtDragEvents`. Code reading an inbound event (`taoPayload`, `positionInWindowPx`) tests for the `TaoInboundDragEvent` interface: an `is` against an AWT class, or against a class extending one, throws `NoClassDefFoundError` without `java.desktop`.
+- The data types of the outbound path (`Transferable`, `DataFlavor`, Compose's `DragAndDropTransferable`) are in `java.datatransfer` and need nothing else.
+
+`TaoHeadlessDndTest` runs both cases in JVMs of their own: `-Djava.awt.headless=true` with a real scene, `--limit-modules java.base,java.datatransfer` for the events and the transferables only (no scene, for the reason above).
 
 ## History
 

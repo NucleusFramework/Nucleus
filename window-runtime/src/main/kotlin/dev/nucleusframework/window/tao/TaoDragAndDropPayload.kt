@@ -2,8 +2,7 @@ package dev.nucleusframework.window.tao
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draganddrop.DragAndDropEvent
-import dev.nucleusframework.window.tao.dnd.TaoSyntheticDragEvent
-import dev.nucleusframework.window.tao.dnd.TaoSyntheticDropEvent
+import dev.nucleusframework.window.tao.dnd.TaoInboundDragEvent
 
 /**
  * Backend-specific payload of an inbound drag-and-drop on the Tao backend.
@@ -29,6 +28,11 @@ import dev.nucleusframework.window.tao.dnd.TaoSyntheticDropEvent
  * `DropTargetDragEvent` (so Compose's `event.awtTransferable` keeps working),
  * never this class — do not cast it directly.
  *
+ * AWT cannot build those events when it is headless (`-Djava.awt.headless=true`, or
+ * Linux with no `DISPLAY`, such as a Wayland session without XWayland). Drags are
+ * still delivered there, with a `nativeEvent` that is not an AWT event:
+ * `event.awtTransferable` throws, so code that must run there reads [taoPayload].
+ *
  * Hover events carry what the platform could read before the drop; the drop event
  * always carries the full payload.
  */
@@ -49,12 +53,9 @@ public class TaoDragAndDropPayload internal constructor(
 /**
  * The [TaoDragAndDropPayload] carried by this event when it was produced by the
  * Tao backend, or `null` for events coming from any other backend.
+ *
+ * Also works when AWT is headless, where `event.awtTransferable` does not.
  */
 public val DragAndDropEvent.taoPayload: TaoDragAndDropPayload?
     @OptIn(ExperimentalComposeUiApi::class)
-    get() =
-        when (val native = nativeEvent) {
-            is TaoSyntheticDropEvent -> native.payload
-            is TaoSyntheticDragEvent -> native.payload
-            else -> null
-        }
+    get() = (nativeEvent as? TaoInboundDragEvent)?.payload

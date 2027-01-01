@@ -46,9 +46,8 @@ import androidx.compose.ui.unit.sp
 import dev.nucleusframework.window.ExperimentalNucleusApi
 import dev.nucleusframework.window.styling.LocalTitleBarStyle
 import dev.nucleusframework.window.tao.TaoWindow
+import dev.nucleusframework.window.tao.dnd.TaoInboundDragEvents
 import dev.nucleusframework.window.tao.dnd.TaoPrivateTransfer
-import java.awt.dnd.DropTargetDragEvent
-import java.awt.dnd.DropTargetDropEvent
 import kotlin.math.roundToInt
 
 /**
@@ -456,19 +455,15 @@ private const val GHOST_TITLE_SP = 13
 
 /**
  * Where an inbound drag-and-drop event is, in the receiving window's content
- * coordinates (physical px) — the space the Tao hosts build their synthetic
- * AWT events in (see `TaoSceneDnD`). Compose keeps its own `positionInRoot`
- * internal, so the position is read back off the native event; `Unspecified`
- * for an event that is not one of the hosts', which no zone then contains.
+ * coordinates (physical px) — the space the Tao hosts build their events in
+ * (see `TaoSceneDnD`). Compose keeps its own `positionInRoot` internal, so the
+ * position is read back off the native event, whether it is an AWT drop event
+ * or the one the hosts build when AWT is headless; `Unspecified` for any other
+ * event, which no zone then contains.
  *
  * What a [TransferDrag] target resolves its drop zones against: the source
  * cannot tell where the pointer is, so the window under it decides.
  */
 @ExperimentalNucleusApi
 @OptIn(ExperimentalComposeUiApi::class)
-public fun DragAndDropEvent.positionInWindowPx(): Offset =
-    when (val native = nativeEvent) {
-        is DropTargetDragEvent -> Offset(native.location.x.toFloat(), native.location.y.toFloat())
-        is DropTargetDropEvent -> Offset(native.location.x.toFloat(), native.location.y.toFloat())
-        else -> Offset.Unspecified
-    }
+public fun DragAndDropEvent.positionInWindowPx(): Offset = TaoInboundDragEvents.positionOf(nativeEvent)

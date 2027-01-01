@@ -12,8 +12,6 @@ import androidx.compose.ui.scene.ComposeSceneDragAndDropNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.nucleusframework.window.tao.TaoDragAndDropPayload
-import java.awt.Point
-import java.awt.dnd.DnDConstants
 
 /**
  * Platform-agnostic drag-and-drop scene wiring, shared by the macOS, Windows and
@@ -132,37 +130,29 @@ internal object TaoSceneDnD {
         data: TaoDragAndDropPayload?,
     ): DragAndDropEvent = makeEvent(xPx, yPx, data, drop = true)
 
-    private fun makeEvent(
+    /**
+     * The Compose event of an inbound drag at ([xPx], [yPx]) in the window's
+     * physical pixels. Its `nativeEvent` comes from [TaoInboundDragEvents]: an
+     * AWT drop event where AWT can build one, a [TaoPlainDragEvent] otherwise
+     * (headless AWT, no `java.desktop`), always a [TaoInboundDragEvent].
+     */
+    fun makeEvent(
         xPx: Int,
         yPx: Int,
         data: TaoDragAndDropPayload?,
         drop: Boolean,
-    ): DragAndDropEvent {
-        val payload = data ?: EMPTY_PAYLOAD
-        val transferable = TaoDropTransferable(payload)
-        val cursor = Point(xPx, yPx)
-        val native =
-            if (drop) {
-                TaoSyntheticDropEvent(
-                    cursorLocn = cursor,
-                    dropAction = DnDConstants.ACTION_COPY,
-                    backingTransferable = transferable,
-                    payload = payload,
-                )
-            } else {
-                TaoSyntheticDragEvent(
-                    cursorLocn = cursor,
-                    dropAction = DnDConstants.ACTION_COPY,
-                    backingTransferable = transferable,
-                    payload = payload,
-                )
-            }
-        return DragAndDropEvent(
+    ): DragAndDropEvent =
+        DragAndDropEvent(
             action = DragAndDropTransferAction.Copy,
-            nativeEvent = native,
+            nativeEvent =
+                TaoInboundDragEvents.create(
+                    xPx = xPx,
+                    yPx = yPx,
+                    payload = data ?: EMPTY_PAYLOAD,
+                    drop = drop,
+                ),
             positionInRootImpl = Offset(xPx.toFloat(), yPx.toFloat()),
         )
-    }
 
     /**
      * @return true if the drag was accepted (host maps to DROP_EFFECT_COPY, else
