@@ -405,6 +405,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
 /* nativeSetResizable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetResizable(JNIEnv *, jclass, jlong, jboolean);
 
+/* nativeSetTaskbarIcon(JII[B)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetTaskbarIcon(JNIEnv *, jclass, jlong, jint, jint, jbyteArray);
+
 /* nativeSetTitle(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetTitle(JNIEnv *, jclass, jlong, jstring);
 
