@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
@@ -46,6 +49,7 @@ internal object NativePopupKeyboardHeadfulCases {
     @Suppress("LongMethod")
     private fun focusablePopupReceivesTheKeyboard(): TaoWindowTestCase {
         val ownerKeys = AtomicInteger()
+        val ownerClicks = AtomicInteger()
         val popupKeys = AtomicInteger()
         val scene = SceneSize()
         val popupShown = mutableStateOf(false)
@@ -66,6 +70,7 @@ internal object NativePopupKeyboardHeadfulCases {
                         .focusRequester(ownerFocus)
                         .onFocusChanged { ownerFocused.value = it.isFocused }
                         .focusable()
+                        .countReleases(ownerClicks)
                         .onPreviewKeyEvent {
                             if (it.type == KeyEventType.KeyDown) ownerKeys.incrementAndGet()
                             false
@@ -106,9 +111,15 @@ internal object NativePopupKeyboardHeadfulCases {
             window.focus()
             settle()
             driver.click(Offset(CLICK_INSET_PX, CLICK_INSET_PX))
+            // The click itself: the window can be focused before it lands, and
+            // a key typed then goes to whatever app still has the foreground.
+            awaitUntil("the click reached the owner window") { ownerClicks.get() == 1 }
             awaitUntil("owner window focused") { window.isFocused && ownerFocused.value }
             driver.type('a')
-            awaitUntil("the owner field takes keys with no popup open") { ownerKeys.get() == 1 }
+            awaitUntil(
+                "the owner field takes keys with no popup open",
+                detail = { "ownerKeys=${ownerKeys.get()} window=${window.isFocused} field=${ownerFocused.value}" },
+            ) { ownerKeys.get() == 1 }
 
             popupShown.value = true
             try {
@@ -202,6 +213,16 @@ internal object NativePopupKeyboardHeadfulCases {
             }
         }
     }
+
+    private fun Modifier.countReleases(count: AtomicInteger): Modifier =
+        pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.type == PointerEventType.Release) count.incrementAndGet()
+                }
+            }
+        }
 
     private class SceneSize {
         @Volatile
