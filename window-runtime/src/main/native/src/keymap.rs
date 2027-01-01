@@ -48,7 +48,7 @@ const VK_KP_LEFT: i32 = 0xE2;
 const VK_KP_RIGHT: i32 = 0xE3;
 const VK_BEGIN: i32 = 0xFF58;
 
-/// Which AWT toolkit's keypad-navigation codes to produce. AWT disagrees with
+/// Which keypad-navigation codes to produce. AWT disagrees with
 /// itself across platforms for the keypad arrows and the keypad 5 with Num Lock
 /// off, and Compose Desktop inherits whatever the host toolkit delivers:
 ///
@@ -61,6 +61,8 @@ const VK_BEGIN: i32 = 0xFF58;
 pub enum KeypadNavCodes {
     X11,
     Win32,
+    /// Use the same key identity as the dedicated navigation keys.
+    Standard,
 }
 
 /// The flavor matching what Compose Desktop on a JVM gets on this OS.
@@ -70,6 +72,13 @@ pub const HOST_KEYPAD_NAV_CODES: KeypadNavCodes =
     } else {
         KeypadNavCodes::X11
     };
+
+pub fn keypad_nav_codes(setting: Option<&str>) -> KeypadNavCodes {
+    match setting {
+        Some("standard") => KeypadNavCodes::Standard,
+        _ => HOST_KEYPAD_NAV_CODES,
+    }
+}
 
 /// Maps a key event to `(vk_code, key_location)`, honoring Num Lock on the
 /// keypad: with Num Lock off the keypad digit keys produce navigation keys
@@ -89,7 +98,11 @@ pub fn map_event(
 ) -> (i32, i32) {
     if is_keypad_digit_key(physical) {
         if let Some(vk) = keypad_navigation_vk(logical, flavor) {
-            return (vk, LOC_NUMPAD);
+            let location = match flavor {
+                KeypadNavCodes::Standard => LOC_STANDARD,
+                _ => LOC_NUMPAD,
+            };
+            return (vk, location);
         }
     }
     let (vk, location) = map(physical);
@@ -177,7 +190,7 @@ fn is_keypad_digit_key(code: KeyCode) -> bool {
 }
 
 fn keypad_navigation_vk(logical: &Key<'_>, flavor: KeypadNavCodes) -> Option<i32> {
-    use KeypadNavCodes::{Win32, X11};
+    use KeypadNavCodes::{Standard, Win32, X11};
     Some(match (logical, flavor) {
         (Key::Home, _) => VK_HOME,
         (Key::End, _) => VK_END,
@@ -189,13 +202,13 @@ fn keypad_navigation_vk(logical: &Key<'_>, flavor: KeypadNavCodes) -> Option<i32
         (Key::ArrowDown, X11) => VK_KP_DOWN,
         (Key::ArrowLeft, X11) => VK_KP_LEFT,
         (Key::ArrowRight, X11) => VK_KP_RIGHT,
-        (Key::ArrowUp, Win32) => VK_UP,
-        (Key::ArrowDown, Win32) => VK_DOWN,
-        (Key::ArrowLeft, Win32) => VK_LEFT,
-        (Key::ArrowRight, Win32) => VK_RIGHT,
+        (Key::ArrowUp, Win32 | Standard) => VK_UP,
+        (Key::ArrowDown, Win32 | Standard) => VK_DOWN,
+        (Key::ArrowLeft, Win32 | Standard) => VK_LEFT,
+        (Key::ArrowRight, Win32 | Standard) => VK_RIGHT,
         // Tao reports both XK_KP_Begin (Linux) and VK_CLEAR (Windows) as Clear.
         (Key::Clear, X11) => VK_BEGIN,
-        (Key::Clear, Win32) => VK_CLEAR,
+        (Key::Clear, Win32 | Standard) => VK_CLEAR,
         _ => return None,
     })
 }
@@ -360,7 +373,7 @@ mod tests {
 
     #[test]
     fn num_lock_on_keypad_digits_stay_digits() {
-        for flavor in [KeypadNavCodes::X11, KeypadNavCodes::Win32] {
+        for flavor in [KeypadNavCodes::X11, KeypadNavCodes::Win32, KeypadNavCodes::Standard] {
             assert_eq!(map_event(KeyCode::Numpad7, &ch("7"), &ch("7"), flavor), (103, LOC_NUMPAD));
             assert_eq!(map_event(KeyCode::Numpad9, &ch("9"), &ch("9"), flavor), (105, LOC_NUMPAD));
             assert_eq!(map_event(KeyCode::Numpad5, &ch("5"), &ch("5"), flavor), (101, LOC_NUMPAD));
@@ -414,6 +427,45 @@ mod tests {
     }
 
     #[test]
+    fn standard_keypad_navigation_is_opt_in() {
+        assert_eq!(keypad_nav_codes(None), HOST_KEYPAD_NAV_CODES);
+        assert_eq!(keypad_nav_codes(Some("unknown")), HOST_KEYPAD_NAV_CODES);
+        let mode = keypad_nav_codes(Some("standard"));
+        for (physical, logical, vk) in [
+            (KeyCode::Numpad0, Key::Insert, VK_INSERT),
+            (KeyCode::Numpad1, Key::End, VK_END),
+            (KeyCode::Numpad2, Key::ArrowDown, VK_DOWN),
+            (KeyCode::Numpad3, Key::PageDown, VK_PAGE_DOWN),
+            (KeyCode::Numpad4, Key::ArrowLeft, VK_LEFT),
+            (KeyCode::Numpad5, Key::Clear, VK_CLEAR),
+            (KeyCode::Numpad6, Key::ArrowRight, VK_RIGHT),
+            (KeyCode::Numpad7, Key::Home, VK_HOME),
+            (KeyCode::Numpad8, Key::ArrowUp, VK_UP),
+            (KeyCode::Numpad9, Key::PageUp, VK_PAGE_UP),
+            (KeyCode::NumpadDecimal, Key::Delete, VK_DELETE),
+        ] {
+            assert_eq!(
+                map_event(physical, &logical, &logical, mode),
+                (vk, LOC_STANDARD),
+                "{physical:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn standard_keypad_navigation_survives_num_lock_change_until_release() {
+        let mode = KeypadNavCodes::Standard;
+        let key = KeyCode::Numpad8;
+        let up = map_event(key, &Key::ArrowUp, &Key::ArrowUp, mode);
+        let digit = map_event(key, &ch("8"), &ch("8"), mode);
+        let mut held = HeldKeys::default();
+        assert_eq!(held.press(key, false, up), (VK_UP, LOC_STANDARD));
+        assert_eq!(held.press(key, true, digit), up);
+        assert_eq!(held.release(key, digit), up);
+        assert_eq!(held.press(key, false, digit), (104, LOC_NUMPAD));
+    }
+
+    #[test]
     fn dedicated_navigation_keys_keep_standard_location() {
         let f = HOST_KEYPAD_NAV_CODES;
         assert_eq!(map_event(KeyCode::Home, &Key::Home, &Key::Home, f), (VK_HOME, LOC_STANDARD));
@@ -424,10 +476,11 @@ mod tests {
 
     #[test]
     fn other_keypad_keys_are_positional() {
-        let f = HOST_KEYPAD_NAV_CODES;
-        assert_eq!(map_event(KeyCode::NumpadEnter, &Key::Enter, &Key::Enter, f), (10, LOC_NUMPAD));
-        assert_eq!(map_event(KeyCode::NumpadAdd, &ch("+"), &ch("+"), f), (107, LOC_NUMPAD));
-        assert_eq!(map_event(KeyCode::NumLock, &Key::NumLock, &Key::NumLock, f), (144, LOC_NUMPAD));
+        for f in [HOST_KEYPAD_NAV_CODES, KeypadNavCodes::Standard] {
+            assert_eq!(map_event(KeyCode::NumpadEnter, &Key::Enter, &Key::Enter, f), (10, LOC_NUMPAD));
+            assert_eq!(map_event(KeyCode::NumpadAdd, &ch("+"), &ch("+"), f), (107, LOC_NUMPAD));
+            assert_eq!(map_event(KeyCode::NumLock, &Key::NumLock, &Key::NumLock, f), (144, LOC_NUMPAD));
+        }
     }
 
     /// A key on a layout, as tao reports it with Ctrl held: no usable logical key.
