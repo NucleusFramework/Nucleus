@@ -706,8 +706,9 @@ private const val WINDOWS_SMALL_ICON_DP = 16
 private const val WINDOWS_TASKBAR_ICON_DP = 24
 
 /**
- * Windows draws the title-bar icon at 16 dp and the taskbar / Alt+Tab icon at 24 dp, so each is
- * rasterized at exactly that many pixels at [scale] (straight alpha) rather than resampled by the shell.
+ * Windows draws the title-bar icon at 16 dp and the taskbar icon at 24 dp, so each is rasterized at
+ * exactly that many pixels at [scale] (straight alpha) rather than resampled by the shell. Alt+Tab
+ * takes the taskbar icon too and scales it down to 16 dp: one `ICON_BIG` cannot be exact for both.
  */
 internal fun TaoWindow.setWindowsIcons(
     icon: Painter,
