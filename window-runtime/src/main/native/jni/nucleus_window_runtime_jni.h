@@ -49,6 +49,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridg
 /* nativeDevicePtr(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDevicePtr(JNIEnv *, jclass, jlong);
 
+/* nativeDiagDirectTouchSupported()Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagDirectTouchSupported(JNIEnv *, jclass);
+
 /* nativeDiagInjectDirectTouch(J[I[F[F[I)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagInjectDirectTouch(JNIEnv *, jclass, jlong, jintArray, jfloatArray, jfloatArray, jintArray);
 
@@ -249,6 +252,9 @@ JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBri
 /* nativeIsMaximized(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsMaximized(JNIEnv *, jclass, jlong);
 
+/* nativeIsOuterPositionQueued(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsOuterPositionQueued(JNIEnv *, jclass, jlong);
+
 /* nativeIsTiled(J)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsTiled(JNIEnv *, jclass, jlong);
 
@@ -405,6 +411,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
 /* nativeSetResizable(JZ)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetResizable(JNIEnv *, jclass, jlong, jboolean);
 
+/* nativeSetTaskbarIcon(JII[B)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetTaskbarIcon(JNIEnv *, jclass, jlong, jint, jint, jbyteArray);
+
 /* nativeSetTitle(JLjava/lang/String;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSetTitle(JNIEnv *, jclass, jlong, jstring);
 
@@ -422,6 +431,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
 
 /* nativeShowOnScreenKeyboard(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeShowOnScreenKeyboard(JNIEnv *, jclass, jlong);
+
+/* nativeSupersedeOuterPosition(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSupersedeOuterPosition(JNIEnv *, jclass, jlong);
 
 /* nativeTakeMouseReleaseScreenPosition()J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeTakeMouseReleaseScreenPosition(JNIEnv *, jclass);
