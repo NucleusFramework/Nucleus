@@ -222,19 +222,17 @@ public fun ApplicationScope.DecoratedDialog(
     LaunchedEffect(windowState.size) {
         if (state.size != windowState.size) state.size = windowState.size
     }
-    CenterOnParentEffects(parent, windowState, state, autoCenterRequested, ownerApplied.value)
+    val centring = remember { DialogCentring(windowState, state) }
+    CenterOnParentEffects(parent, windowState, centring, autoCenterRequested, ownerApplied.value)
     LaunchedEffect(windowState.position) {
         val p = windowState.position
-        if (p is WindowPosition.Absolute && p != state.position) state.position = p
+        if (p is WindowPosition.Absolute) centring.reportMove(p)
     }
     LaunchedEffect(state.size) {
         if (state.size != windowState.size) windowState.size = state.size
     }
     LaunchedEffect(state.position) {
-        val p = state.position
-        if (p is WindowPosition.Absolute && p != windowState.position) {
-            windowState.position = p
-        }
+        centring.applyAppRequest()
     }
 }
 
@@ -244,7 +242,7 @@ public fun ApplicationScope.DecoratedDialog(
  * macOS centres natively, see [applyWindowOwnerRelationship]).
  *
  * Wrap-content dialogs (#532) don't know their height yet — a centre computed
- * against `Dp.Unspecified` is wrong. With a parent, [recenterOnParent] centres
+ * against `Dp.Unspecified` is wrong. With a parent, [DialogCentring] centres
  * once the measured size lands, so the window gets `PlatformDefault` rather
  * than an alignment it would resolve against the *screen* (#546). Without one
  * the screen is the reference, as AWT's `setLocationRelativeTo(null)`: the
@@ -288,7 +286,7 @@ private fun initialDialogPosition(
 private fun CenterOnParentEffects(
     parent: TaoWindow?,
     windowState: WindowState,
-    state: DialogState,
+    centring: DialogCentring,
     autoCenterRequested: Boolean,
     ownerApplied: Boolean,
 ) {
@@ -299,7 +297,7 @@ private fun CenterOnParentEffects(
         }
     LaunchedEffect(windowState.size, ownerApplied) {
         if (pending.value && ownerApplied) {
-            pending.value = !recenterOnParent(parent, windowState, state)
+            pending.value = !centring.centreOn(parent)
         }
     }
     LaunchedEffect(pending.value, ownerApplied) {
@@ -307,9 +305,11 @@ private fun CenterOnParentEffects(
         if (parent == null || !parent.canPlaceOnScreen) return@LaunchedEffect
         var parentFrame: List<Long>? = null
         repeat(PARENT_PLACEMENT_POLLS) {
+            centring.applyAppRequest()
+            if (centring.superseded) return@LaunchedEffect
             val frame = parent.outerBoundsPx()?.toList()?.takeIf { parent.hasRealFrame() }
             if (frame != null && frame != parentFrame) {
-                recenterOnParent(parent, windowState, state)
+                centring.centreOn(parent)
                 parentFrame = frame
             }
             delay(PARENT_PLACEMENT_POLL_MS)
@@ -322,22 +322,55 @@ private const val PARENT_PLACEMENT_POLLS = 60
 private const val PARENT_PLACEMENT_POLL_MS = 25L
 
 /**
- * Centres a wrap-content dialog on [parent] once [windowState] carries its
- * measured size (#546). `true` once done — the caller retries until then.
+ * Every write this file makes to the position of a dialog's [state], so that one
+ * the app makes stands out: [state] also receives the moves the platform
+ * reports, through [windowState].
  */
-private fun recenterOnParent(
-    parent: TaoWindow?,
-    windowState: WindowState,
-    state: DialogState,
-): Boolean {
-    val size = windowState.size
-    if (!size.width.isSpecified || !size.height.isSpecified) return false
-    val centered = centerOnParent(parent, size.width.value, size.height.value)
-    if (centered != null) {
-        windowState.position = centered
-        state.position = centered
+private class DialogCentring(
+    private val windowState: WindowState,
+    private val state: DialogState,
+) {
+    private var published: WindowPosition = state.position
+
+    /** Whether the app has positioned the dialog itself: it is not centred any more. */
+    var superseded = false
+        private set
+
+    private fun appRequest(): WindowPosition.Absolute? =
+        (state.position as? WindowPosition.Absolute)?.takeIf { it != published && it != windowState.position }
+
+    /** Publishes a move of the window, unless the app has asked for a position since. */
+    fun reportMove(position: WindowPosition.Absolute) {
+        if (appRequest() == null) publish(position)
     }
-    return true
+
+    /** Hands the window a position the app wrote to [state]. */
+    fun applyAppRequest() {
+        val position = appRequest() ?: return
+        superseded = true
+        published = position
+        windowState.position = position
+    }
+
+    /**
+     * Centres the dialog on [parent] once [windowState] carries its measured
+     * size (#546). `true` once done — the caller retries until then.
+     */
+    fun centreOn(parent: TaoWindow?): Boolean {
+        val size = windowState.size
+        if (!size.width.isSpecified || !size.height.isSpecified) return false
+        val centered = centerOnParent(parent, size.width.value, size.height.value)
+        if (centered != null) {
+            windowState.position = centered
+            publish(centered)
+        }
+        return true
+    }
+
+    private fun publish(position: WindowPosition) {
+        published = position
+        if (state.position != position) state.position = position
+    }
 }
 
 /**

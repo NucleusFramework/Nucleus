@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,6 +18,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogState
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import dev.nucleusframework.window.DialogTitleBar
@@ -49,6 +51,8 @@ internal object UnspecifiedSizeHeadfulCases {
             windowWrapContentCentred(),
             dialogWrapContentCentredOnScreen(),
             dialogWrapContentCentredOnParent(),
+            windowPositionedWhileOpeningStays(),
+            dialogPositionedWhileOpeningStays(),
             windowWrapContentWidthTitleBarSpans(),
             windowWrapContentMapsAtMeasuredSize(),
             dialogWrapContentMapsAtMeasuredSize(),
@@ -174,6 +178,53 @@ internal object UnspecifiedSizeHeadfulCases {
                 d.wrapsContent(dialog) && centresMatch(d, p, CENTRE_TOLERANCE_DP * dialog.scaleFactor)
             }
         }
+
+    /** The alignment X11 gets again once the window is mapped must not undo a position asked for meanwhile. */
+    private fun windowPositionedWhileOpeningStays(): TaoWindowTestCase {
+        val state =
+            WindowState(
+                size = DpSize(WRAP_WIDTH_DP.dp, WRAP_HEIGHT_DP.dp),
+                position = WindowPosition.Aligned(Alignment.Center),
+            )
+        return TaoWindowTestCase(
+            name = "#546 window positioned by the app while it opens stays there",
+            skip = { if (isNativeWayland) "xdg-shell ignores client positions" else null },
+            windowState = state,
+            content = { LaunchedEffect(Unit) { state.position = APP_POSITION } },
+        ) {
+            assertStaysAtAppPosition(window)
+        }
+    }
+
+    /** Nor may a dialog follow its parent once the app has positioned it. */
+    private fun dialogPositionedWhileOpeningStays(): TaoWindowTestCase {
+        val state = DialogState(size = DpSize(WRAP_WIDTH_DP.dp, WRAP_HEIGHT_DP.dp))
+        return TaoWindowTestCase(
+            name = "#546 dialog positioned by the app while it opens stays there",
+            skip = { if (isNativeWayland) "xdg-shell ignores client positions" else null },
+            dialogParentedToWindow = true,
+            dialogState = state,
+            dialogContent = { LaunchedEffect(Unit) { state.position = APP_POSITION } },
+        ) {
+            assertStaysAtAppPosition(checkNotNull(dialogWindow) { "dialog window never published" })
+        }
+    }
+
+    private suspend fun TaoWindowTestScope.assertStaysAtAppPosition(target: TaoWindow) {
+        fun isThere(): Boolean {
+            val b = target.outerBoundsPx() ?: return false
+            val tolerance = CENTRE_TOLERANCE_DP * target.scaleFactor
+            return b[2] > 1 &&
+                abs(b[0] - APP_POSITION.x.value * target.scaleFactor) <= tolerance &&
+                abs(b[1] - APP_POSITION.y.value * target.scaleFactor) <= tolerance
+        }
+        awaitUntil("window at the app's position", detail = { "bounds=${target.outerBoundsPx()?.toList()}" }) {
+            isThere()
+        }
+        // Past the time the library may still be placing the window.
+        delay(PLACEMENT_HOLD_MILLIS)
+        check(isThere()) { "moved away from the app's position, to ${target.outerBoundsPx()?.toList()}" }
+    }
 
     /**
      * #546 (follow-up): under an unspecified width the scene's wrap modifier
@@ -377,6 +428,8 @@ internal object UnspecifiedSizeHeadfulCases {
     private const val WRAP_HEIGHT_DP = 300f
     private const val CONTENT_HEIGHT_DP = 137f
     private const val STABILITY_HOLD_MILLIS = 1_000L
+    private const val PLACEMENT_HOLD_MILLIS = 2_000L
+    private val APP_POSITION = WindowPosition.Absolute(120.dp, 140.dp)
     private const val ISSUE_890_WIDTH_DP = 650f
 
     // Well under the 1 s wrap fallback the #890 dialog waited for.
