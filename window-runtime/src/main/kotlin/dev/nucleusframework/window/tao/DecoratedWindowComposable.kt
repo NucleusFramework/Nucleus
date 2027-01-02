@@ -504,6 +504,20 @@ public fun ApplicationScope.DecoratedWindow(
         applied.initialAligned?.let { alignWithRetries(window, it, resolved) }
         sizePolicy.showReady.value = true
     }
+    // X11: align the window again once it is mapped, for the reason the
+    // `Absolute` path below re-applies its own move: one issued before the map
+    // can be lost to the window manager's placement. An effect of its own: the
+    // `Moved` that reports that placement restarts the position effect.
+    LaunchedEffect(window, sizePolicy.showReady.value) {
+        val aligned = applied.initialAligned
+        if (Platform.Current != Platform.Linux || aligned == null || !sizePolicy.showReady.value) return@LaunchedEffect
+        if (!window.canPlaceOnScreen) return@LaunchedEffect
+        awaitMappedOnX11(window)
+        // Neither the request nor the echo of a `Moved`: the app asked for another position meanwhile.
+        val superseded = latestState.position != aligned && latestState.position != applied.position
+        if (superseded || latestState.placement != WindowPlacement.Floating) return@LaunchedEffect
+        applyAlignedPosition(window, aligned, effectiveAlignedSize(latestState.size, minimumSize))
+    }
     // A safety net for a scene that never lays out its content at all: show it
     // at the fallback rather than never.
     LaunchedEffect(window) {
