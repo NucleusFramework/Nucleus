@@ -267,6 +267,7 @@ static CGFloat nt_icon_height(void)
     NTState *_latest; /* last state published, base of an appearance-icons change */
     BOOL _scheduled;
     BOOL _disposed;
+    BOOL _available;
     BOOL _hasGeometry;
     NSRect _rect;
     NSRect _screenFrame;
@@ -303,6 +304,15 @@ static CGFloat nt_icon_height(void)
     BOOL disposed = _disposed;
     os_unfair_lock_unlock(&_lock);
     return disposed;
+}
+
+/* Any thread. Disposal takes effect before the main thread tears down the item. */
+- (BOOL)isAvailable
+{
+    os_unfair_lock_lock(&_lock);
+    BOOL available = !_disposed && _available;
+    os_unfair_lock_unlock(&_lock);
+    return available;
 }
 
 /* Any thread. */
@@ -395,6 +405,7 @@ static CGFloat nt_icon_height(void)
     button.target = self;
     button.action = @selector(statusItemClicked:);
     [button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
+    [_item addObserver:self forKeyPath:@"visible" options:NSKeyValueObservingOptionNew context:NULL];
     [button addObserver:self
              forKeyPath:@"effectiveAppearance"
                 options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew
@@ -424,6 +435,7 @@ static CGFloat nt_icon_height(void)
         [self closeOpenMenu];
     }
     if (_item) {
+        if (_observing) [_item removeObserver:self forKeyPath:@"visible"];
         if (_observing) [_item.button removeObserver:self forKeyPath:@"effectiveAppearance"];
         _observing = NO;
         _item.button.target = nil;
@@ -476,6 +488,15 @@ static CGFloat nt_icon_height(void)
     return menu;
 }
 
+/* Main thread only. Querying the snapshot from JNI never waits for AppKit. */
+- (void)refreshAvailability
+{
+    BOOL available = _item.isVisible && _item.button.image != nil;
+    os_unfair_lock_lock(&_lock);
+    _available = available;
+    os_unfair_lock_unlock(&_lock);
+}
+
 - (void)refreshImage
 {
     NSImage *image = _icon;
@@ -484,6 +505,7 @@ static CGFloat nt_icon_height(void)
         image = (dark ? _dark : _light) ?: _icon;
     }
     _item.button.image = image;
+    [self refreshAvailability];
 }
 
 /* Main thread: caches the laid-out rect for queries from any thread. */
@@ -630,6 +652,10 @@ static CGFloat nt_icon_height(void)
                         change:(NSDictionary *)change
                        context:(void *)context
 {
+    if (_item && object == _item) {
+        [self refreshAvailability];
+        return;
+    }
     if (!_item || object != _item.button) return;
     [self refreshImage];
     nt_notify_theme(nt_is_dark(_item.button.effectiveAppearance));
@@ -890,6 +916,12 @@ JNIEXPORT void JNICALL BRIDGE(nativeDispose)(JNIEnv *env, jclass clazz, jlong ha
         NTTray *tray = (__bridge_transfer NTTray *)(void *)(uintptr_t)handle;
         [tray dispose];
     }
+}
+
+JNIEXPORT jboolean JNICALL BRIDGE(nativeIsAvailable)(JNIEnv *env, jclass clazz, jlong handle)
+{
+    (void)env; (void)clazz;
+    return [nt_tray(handle) isAvailable] ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jint JNICALL BRIDGE(nativeGetStatusItemPosition)(JNIEnv *env, jclass clazz, jlong handle, jintArray outXY)

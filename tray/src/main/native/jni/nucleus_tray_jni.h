@@ -22,6 +22,9 @@ JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNative
 /* nativeDispose(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeDispose(JNIEnv *, jclass, jlong);
 
+/* nativeIsAvailable(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeIsAvailable(JNIEnv *, jclass, jlong);
+
 /* nativeSubmit(JLjava/lang/String;Ljava/lang/String;Ldev/nucleusframework/tray/internal/linux/LinuxNativeBridge$ClickCallback;Ljava/lang/Runnable;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;[I[I[I[Ljava/lang/Runnable;)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_tray_internal_linux_LinuxNativeBridge_nativeSubmit(JNIEnv *, jclass, jlong, jstring, jstring, jobject, jobject, jobjectArray, jobjectArray, jobjectArray, jintArray, jintArray, jintArray, jobjectArray);
 
@@ -56,6 +59,9 @@ JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBr
 
 /* nativeGetStatusItemRegion(J)Ljava/lang/String; */
 JNIEXPORT jstring JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeGetStatusItemRegion(JNIEnv *, jclass, jlong);
+
+/* nativeIsAvailable(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeIsAvailable(JNIEnv *, jclass, jlong);
 
 /* nativeIsMenuDark()I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_macos_MacNativeBridge_nativeIsMenuDark(JNIEnv *, jclass);
@@ -94,6 +100,9 @@ JNIEXPORT jstring JNICALL Java_dev_nucleusframework_tray_internal_windows_Window
 
 /* nativeInitTray(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeInitTray(JNIEnv *, jclass, jlong);
+
+/* nativeIsAvailable(J)Z */
+JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativeIsAvailable(JNIEnv *, jclass, jlong);
 
 /* nativePumpTray(JZ)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_tray_internal_windows_WindowsNativeBridge_nativePumpTray(JNIEnv *, jclass, jlong, jboolean);

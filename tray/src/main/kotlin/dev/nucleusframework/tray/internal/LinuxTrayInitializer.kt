@@ -13,6 +13,9 @@ internal object LinuxTrayInitializer {
 
     private fun manager(id: String): LinuxTrayManager? = synchronized(this) { trayManagers[id] }
 
+    /** Whether a host has accepted the current icon for [id]. */
+    fun isAvailable(id: String): Boolean = manager(id)?.isAvailable() == true
+
     /** Creates tray [id], or updates it when it exists. Returns at once. */
     fun initialize(
         id: String,

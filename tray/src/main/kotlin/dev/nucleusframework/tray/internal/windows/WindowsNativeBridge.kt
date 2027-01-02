@@ -60,6 +60,9 @@ internal object WindowsNativeBridge {
     /** Rebuilds the menu and pushes icon + tooltip to the shell. */
     @JvmStatic external fun nativeUpdateTray(handle: Long)
 
+    /** Any thread: returns the cached Shell registration and requests an asynchronous refresh. */
+    @JvmStatic external fun nativeIsAvailable(handle: Long): Boolean
+
     /** Any thread: wakes [nativePumpTray]; [cancelMenu] also closes an open popup menu. */
     @JvmStatic external fun nativeWakeTray(
         handle: Long,

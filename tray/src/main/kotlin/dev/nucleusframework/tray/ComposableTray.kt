@@ -13,7 +13,6 @@ import dev.nucleusframework.tray.menu.internal.asTrayMenuBuilderBlock
 import dev.nucleusframework.tray.menu.internal.structuralFingerprint
 import dev.nucleusframework.tray.utils.IconRenderProperties
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 
 /**
  * Records the user's `@Composable` menu lambda into a flat [TrayMenuBuilder] block, stable across
@@ -22,7 +21,7 @@ import org.jetbrains.compose.resources.painterResource
  * overloads.
  */
 @Composable
-private fun rememberRecordedMenuContent(
+internal fun rememberRecordedMenuContent(
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ): (TrayMenuBuilder.() -> Unit)? {
     if (menuContent == null) return null
@@ -50,8 +49,31 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ) {
+    Tray(
+        state = null,
+        icon = icon,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
+}
+
+/** As [Tray], reporting this icon's registration to [state] when supplied. */
+@Composable
+public fun Tray(
+    state: TrayState?,
+    icon: Painter,
+    iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
+    tooltip: String,
+    primaryAction: (() -> Unit)? = null,
+    onMenuOpened: (() -> Unit)? = null,
+    menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
+) {
     val recorded = rememberRecordedMenuContent(menuContent)
     Tray(
+        state = state,
         icon = icon,
         iconRenderProperties = iconRenderProperties,
         tooltip = tooltip,
@@ -83,8 +105,33 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ) {
+    Tray(
+        state = null,
+        icon = icon,
+        tint = tint,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
+}
+
+/** As [Tray], reporting this icon's registration to [state] when supplied. */
+@Composable
+public fun Tray(
+    state: TrayState?,
+    icon: ImageVector,
+    tint: Color? = null,
+    iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
+    tooltip: String,
+    primaryAction: (() -> Unit)? = null,
+    onMenuOpened: (() -> Unit)? = null,
+    menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
+) {
     val recorded = rememberRecordedMenuContent(menuContent)
     Tray(
+        state = state,
         icon = icon,
         tint = tint,
         iconRenderProperties = iconRenderProperties,
@@ -115,15 +162,14 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ) {
-    val painter = painterResource(icon)
-    val recorded = rememberRecordedMenuContent(menuContent)
     Tray(
-        icon = painter,
+        state = null,
+        icon = icon,
         iconRenderProperties = iconRenderProperties,
         tooltip = tooltip,
         primaryAction = primaryAction,
         onMenuOpened = onMenuOpened,
-        menuContent = recorded,
+        menuContent = menuContent,
     )
 }
 
@@ -147,8 +193,31 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ) {
+    Tray(
+        state = null,
+        iconContent = iconContent,
+        iconRenderProperties = iconRenderProperties,
+        tooltip = tooltip,
+        primaryAction = primaryAction,
+        onMenuOpened = onMenuOpened,
+        menuContent = menuContent,
+    )
+}
+
+/** As [Tray], reporting this icon's registration to [state] when supplied. */
+@Composable
+public fun Tray(
+    state: TrayState?,
+    iconContent: @Composable () -> Unit,
+    iconRenderProperties: IconRenderProperties = IconRenderProperties.forCurrentOperatingSystem(),
+    tooltip: String,
+    primaryAction: (() -> Unit)? = null,
+    onMenuOpened: (() -> Unit)? = null,
+    menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
+) {
     val recorded = rememberRecordedMenuContent(menuContent)
     Tray(
+        state = state,
         iconContent = iconContent,
         iconRenderProperties = iconRenderProperties,
         tooltip = tooltip,
@@ -172,8 +241,8 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ) {
-    val recorded = rememberRecordedMenuContent(menuContent)
     Tray(
+        state = null,
         windowsIcon = windowsIcon,
         macLinuxIcon = macLinuxIcon,
         tint = tint,
@@ -181,7 +250,7 @@ public fun Tray(
         tooltip = tooltip,
         primaryAction = primaryAction,
         onMenuOpened = onMenuOpened,
-        menuContent = recorded,
+        menuContent = menuContent,
     )
 }
 
@@ -210,8 +279,8 @@ public fun Tray(
     onMenuOpened: (() -> Unit)? = null,
     menuContent: (@Composable ComposableTrayMenuScope.() -> Unit)?,
 ) {
-    val recorded = rememberRecordedMenuContent(menuContent)
     Tray(
+        state = null,
         windowsIcon = windowsIcon,
         macLinuxIcon = macLinuxIcon,
         tint = tint,
@@ -219,6 +288,6 @@ public fun Tray(
         tooltip = tooltip,
         primaryAction = primaryAction,
         onMenuOpened = onMenuOpened,
-        menuContent = recorded,
+        menuContent = menuContent,
     )
 }

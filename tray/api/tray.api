@@ -1,8 +1,11 @@
 public final class dev/nucleusframework/tray/ComposableTrayKt {
 	public static final fun Tray (Landroidx/compose/ui/graphics/painter/Painter;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray (Ldev/nucleusframework/tray/TrayState;Landroidx/compose/ui/graphics/painter/Painter;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray (Ldev/nucleusframework/tray/TrayState;Lkotlin/jvm/functions/Function2;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray (Lkotlin/jvm/functions/Function2;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray (Lorg/jetbrains/compose/resources/DrawableResource;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray-NZt02no (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray-NZt02no (Ldev/nucleusframework/tray/TrayState;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray-NZt02no (Lorg/jetbrains/compose/resources/DrawableResource;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray-zQL3uoY (Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
@@ -21,12 +24,45 @@ public final class dev/nucleusframework/tray/NativeTray {
 
 public final class dev/nucleusframework/tray/NativeTrayKt {
 	public static final fun Tray (Landroidx/compose/ui/graphics/painter/Painter;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray (Ldev/nucleusframework/tray/TrayState;Landroidx/compose/ui/graphics/painter/Painter;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray (Ldev/nucleusframework/tray/TrayState;Lkotlin/jvm/functions/Function2;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray (Lkotlin/jvm/functions/Function2;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray (Lorg/jetbrains/compose/resources/DrawableResource;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray-NZt02no (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray-NZt02no (Ldev/nucleusframework/tray/TrayState;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray-NZt02no (Lorg/jetbrains/compose/resources/DrawableResource;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tray-zQL3uoY (Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/tray/TrayAvailability : java/lang/Enum {
+	public static final field Available Ldev/nucleusframework/tray/TrayAvailability;
+	public static final field Disposed Ldev/nucleusframework/tray/TrayAvailability;
+	public static final field Initializing Ldev/nucleusframework/tray/TrayAvailability;
+	public static final field Unavailable Ldev/nucleusframework/tray/TrayAvailability;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/nucleusframework/tray/TrayAvailability;
+	public static fun values ()[Ldev/nucleusframework/tray/TrayAvailability;
+}
+
+public final class dev/nucleusframework/tray/TrayResourceOverloadsKt {
+	public static final fun Tray (Ldev/nucleusframework/tray/TrayState;Lorg/jetbrains/compose/resources/DrawableResource;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray (Ldev/nucleusframework/tray/TrayState;Lorg/jetbrains/compose/resources/DrawableResource;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray-_6dBP3U (Ldev/nucleusframework/tray/TrayState;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray-_6dBP3U (Ldev/nucleusframework/tray/TrayState;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray-_6dBP3U (Ldev/nucleusframework/tray/TrayState;Lorg/jetbrains/compose/resources/DrawableResource;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Tray-_6dBP3U (Ldev/nucleusframework/tray/TrayState;Lorg/jetbrains/compose/resources/DrawableResource;Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/graphics/Color;Ldev/nucleusframework/tray/utils/IconRenderProperties;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/nucleusframework/tray/TrayState {
+	public static final field $stable I
+	public static final field POLL_INTERVAL_MS J
+	public fun <init> ()V
+	public final fun getAvailability ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/nucleusframework/tray/TrayStateKt {
+	public static final fun rememberTrayState (Landroidx/compose/runtime/Composer;I)Ldev/nucleusframework/tray/TrayState;
 }
 
 public final class dev/nucleusframework/tray/internal/MacTrayInitializer {

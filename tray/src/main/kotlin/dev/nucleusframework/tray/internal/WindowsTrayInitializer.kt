@@ -62,6 +62,9 @@ public object WindowsTrayInitializer {
         synchronized(this) { trayManagers[id] }?.refreshPosition()
     }
 
+    /** Latest Shell registration for [id]. The tray thread checks again asynchronously. */
+    internal fun isAvailable(id: String): Boolean = synchronized(this) { trayManagers[id] }?.isAvailable() == true
+
     /** Hidden window and Shell icon id of tray [id], for diagnostics and tests. */
     internal fun nativeIdentity(id: String): Pair<Long, Int>? =
         synchronized(this) { trayManagers[id] }?.nativeIdentity()

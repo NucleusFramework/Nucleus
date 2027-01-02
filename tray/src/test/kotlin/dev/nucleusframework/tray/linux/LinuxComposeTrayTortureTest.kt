@@ -13,9 +13,12 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.nucleusframework.tray.Tray
+import dev.nucleusframework.tray.TrayAvailability
+import dev.nucleusframework.tray.TrayState
 import dev.nucleusframework.tray.internal.LinuxTrayInitializer
 import dev.nucleusframework.tray.menu.ComposableTrayMenuScope
 import dev.nucleusframework.tray.menu.TrayMenuBuilder
+import dev.nucleusframework.tray.rememberTrayState
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -76,6 +79,30 @@ class LinuxComposeTrayTortureTest : LinuxTrayTestBase() {
     }
 
     private val icon: @Composable () -> Unit = { Box(Modifier.fillMaxSize().background(Color(0xFF1565C0))) }
+
+    @Test
+    fun `registration follows the panel and ends on removal`() =
+        linuxOnly {
+            var shown by mutableStateOf(true)
+            lateinit var state: TrayState
+            compose {
+                if (shown) {
+                    state = rememberTrayState()
+                    Tray(state = state, iconContent = icon, tooltip = "registration") { Item("Open") {} }
+                }
+            }
+            await("registered") { state.availability.value == TrayAvailability.Available }
+            panel.setHostRegistered(false)
+            try {
+                await("host gone") { state.availability.value == TrayAvailability.Unavailable }
+            } finally {
+                panel.setHostRegistered(true)
+            }
+            await("host back") { state.availability.value == TrayAvailability.Available }
+            shown = false
+            frame()
+            assertEquals(TrayAvailability.Disposed, state.availability.value)
+        }
 
     @Test
     fun `menu labels follow state through recompositions`() =

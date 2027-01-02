@@ -96,6 +96,8 @@ internal class MacTrayManager(
         callbackScope.cancel()
     }
 
+    fun isAvailable(): Boolean = withHandle { MacNativeBridge.nativeIsAvailable(it) } == true
+
     /** Status item position (points, top-left origin); false until it is laid out. */
     fun position(outXY: IntArray): Boolean =
         withHandle { MacNativeBridge.nativeGetStatusItemPosition(it, outXY) != 0 } ?: false

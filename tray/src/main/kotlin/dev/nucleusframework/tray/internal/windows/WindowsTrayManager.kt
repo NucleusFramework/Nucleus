@@ -122,6 +122,13 @@ internal class WindowsTrayManager(
         synchronized(handleLock) { recordPosition(trayHandle) }
     }
 
+    /** Reads the last registration result and schedules a check on the window thread. */
+    fun isAvailable(): Boolean =
+        synchronized(handleLock) {
+            val handle = trayHandle
+            running && handle != 0L && WindowsNativeBridge.nativeIsAvailable(handle)
+        }
+
     /** Hidden window and Shell icon id of this tray, or null before init / after exit. */
     fun nativeIdentity(): Pair<Long, Int>? =
         synchronized(handleLock) {

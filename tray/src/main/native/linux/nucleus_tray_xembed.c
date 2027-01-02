@@ -75,6 +75,7 @@ static struct {
     int (*XCloseDisplay)(Display *);
     Atom (*XInternAtom)(Display *, const char *, Bool);
     Window (*XGetSelectionOwner)(Display *, Atom);
+    Status (*XGetWindowAttributes)(Display *, Window, XWindowAttributes *);
     int (*XSelectInput)(Display *, Window, long);
     Window (*XCreateWindow)(Display *, Window, int, int, unsigned, unsigned, unsigned, int, unsigned,
                             Visual *, unsigned long, XSetWindowAttributes *);
@@ -148,6 +149,7 @@ static void load_x(void) {
     ok &= LOAD(x11, XCloseDisplay) != NULL;
     ok &= LOAD(x11, XInternAtom) != NULL;
     ok &= LOAD(x11, XGetSelectionOwner) != NULL;
+    ok &= LOAD(x11, XGetWindowAttributes) != NULL;
     ok &= LOAD(x11, XSelectInput) != NULL;
     ok &= LOAD(x11, XCreateWindow) != NULL;
     ok &= LOAD(x11, XDestroyWindow) != NULL;
@@ -257,6 +259,8 @@ struct nt_xembed {
     /* icon */
     Window    manager;
     Window    icon;
+    int       embedded;
+    int       visible;
     int       argb;
     Visual   *icon_visual;
     Colormap  icon_cmap;
@@ -917,6 +921,7 @@ static void icon_destroy(nt_xembed *x, int window_alive) {
     if (x->icon_gc) X.XFreeGC(x->dpy, x->icon_gc);
     if (x->icon_cmap) X.XFreeColormap(x->dpy, x->icon_cmap);
     x->icon = None;
+    x->embedded = x->visible = 0;
     x->icon_gc = NULL;
     x->icon_cmap = None;
     x->pointer_in = 0;
@@ -1140,7 +1145,13 @@ static void handle(nt_xembed *x, XEvent *e) {
         else if (e->xdestroywindow.window == x->manager) x->manager = None;
         break;
     case ReparentNotify:
-        if (e->xreparent.window == x->icon && e->xreparent.parent == x->root) icon_lost(x, 1);
+        if (e->xreparent.window == x->icon) {
+            if (e->xreparent.parent == x->root) icon_lost(x, 1);
+            else x->embedded = 1;
+        }
+        break;
+    case UnmapNotify:
+        if (e->xunmap.window == x->icon) x->visible = 0;
         break;
     case ConfigureNotify:
         if (e->xconfigure.window == x->icon && (e->xconfigure.width != x->iw || e->xconfigure.height != x->ih)) {
@@ -1311,6 +1322,29 @@ int nt_xembed_timeout_ms(nt_xembed *x) {
     if (!x->tip_at) return -1;
     int64_t left = x->tip_at - mono_ms();
     return left <= 0 ? 0 : (int)left;
+}
+
+/* A dock request alone is not an embedded icon. Also notice selection
+ * changes without MANAGER and a panel hiding the icon's ancestor. */
+void nt_xembed_check(nt_xembed *x) {
+    if (x->broken) return;
+    Window owner = X.XGetSelectionOwner(x->dpy, x->a_sel);
+    if (x->broken) return;
+    if (owner != x->manager) {
+        icon_destroy(x, 1);
+        x->manager = None;
+    }
+    if (!x->icon) {
+        if (owner != None) try_dock(x);
+        return;
+    }
+    XWindowAttributes attrs;
+    x->visible = x->embedded && X.XGetWindowAttributes(x->dpy, x->icon, &attrs) &&
+                 attrs.map_state == IsViewable;
+}
+
+int nt_xembed_available(nt_xembed *x) {
+    return !x->broken && x->manager && x->icon && x->embedded && x->visible;
 }
 
 int nt_xembed_broken(nt_xembed *x) {
