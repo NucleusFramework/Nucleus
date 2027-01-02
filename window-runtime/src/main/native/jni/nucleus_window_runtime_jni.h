@@ -458,8 +458,14 @@ JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBrid
 /* nativeContextLossStatus(J)I */
 JNIEXPORT jint JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeContextLossStatus(JNIEnv *, jclass, jlong);
 
+/* nativeCreateRelativePointer(J)J */
+JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeCreateRelativePointer(JNIEnv *, jclass, jlong);
+
 /* nativeDebugInjectContextLoss(JI)Z */
 JNIEXPORT jboolean JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDebugInjectContextLoss(JNIEnv *, jclass, jlong, jint);
+
+/* nativeDestroyRelativePointer(J)V */
+JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDestroyRelativePointer(JNIEnv *, jclass, jlong);
 
 /* nativeDetach(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeDetach(JNIEnv *, jclass, jlong);
@@ -484,6 +490,9 @@ JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBrid
 
 /* nativeQueryDrawableSize(J)J */
 JNIEXPORT jlong JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeQueryDrawableSize(JNIEnv *, jclass, jlong);
+
+/* nativeRelativePointerPosition(J)[D */
+JNIEXPORT jdoubleArray JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeRelativePointerPosition(JNIEnv *, jclass, jlong);
 
 /* nativeReleaseCurrent(J)V */
 JNIEXPORT void JNICALL Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeReleaseCurrent(JNIEnv *, jclass, jlong);

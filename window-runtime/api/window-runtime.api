@@ -1367,6 +1367,12 @@ public final class dev/nucleusframework/window/tao/TaoPointerIcons {
 	public final fun getWait ()Landroidx/compose/ui/input/pointer/PointerIcon;
 }
 
+public final class dev/nucleusframework/window/tao/TaoRelativePointer : java/lang/AutoCloseable {
+	public static final field $stable I
+	public fun close ()V
+	public final fun position ()[D
+}
+
 public final class dev/nucleusframework/window/tao/TaoRenderBackend : java/lang/Enum {
 	public static final field METAL Ldev/nucleusframework/window/tao/TaoRenderBackend;
 	public static final field OPENGL Ldev/nucleusframework/window/tao/TaoRenderBackend;
@@ -1475,6 +1481,7 @@ public final class dev/nucleusframework/window/tao/TaoWindow {
 	public final fun onTrackpadGesture (Ldev/nucleusframework/window/tao/TaoWindow$TrackpadGestureListener;)V
 	public final fun onWillHide (Lkotlin/jvm/functions/Function0;)V
 	public final fun onWindowReady (Lkotlin/jvm/functions/Function2;)V
+	public final fun openRelativePointer ()Ldev/nucleusframework/window/tao/TaoRelativePointer;
 	public final fun outerBoundsPx ()[J
 	public final fun requestClose ()V
 	public final fun requestRedraw ()V
