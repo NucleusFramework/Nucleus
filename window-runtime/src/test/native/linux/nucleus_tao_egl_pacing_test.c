@@ -9,13 +9,14 @@
  *
  * Build & run from window-runtime (Linux, JAVA_HOME = a JDK):
  *   cc -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -I src/main/native/linux \
- *      src/test/native/linux/nucleus_tao_egl_pacing_test.c -ldl -o /tmp/egl_pacing_test \
+ *      src/test/native/linux/nucleus_tao_egl_pacing_test.c -pthread -ldl -o /tmp/egl_pacing_test \
  *   && /tmp/egl_pacing_test
  */
 
 #include "nucleus_tao_egl.c"
 
 #include <fcntl.h>
+#include <stdarg.h>
 
 #define MAX_CALLBACKS 16
 #define HIDDEN_PRESENTS 5
@@ -43,11 +44,41 @@ typedef struct {
 static FakeCallback callbacks[MAX_CALLBACKS];
 static int requested;    /* wl_surface.frame requests so far */
 static int swaps;
+static int gtk_commits;
+static int inside_swap;
+static int scale_requests;
+static int queued_scale;
+static int buffer_scale = 1;
+static int buffer_width = 101, buffer_height = 61;
+static int next_width, next_height;
+static int fail_swap;
+static int (*retry)(void *);
+static void *retry_data;
+static int retry_count;
 static int display_fd;   /* an eventfd, readable while `done` events wait */
 
 static wl_proxy *fake_marshal_flags(wl_proxy *proxy, uint32_t opcode, const struct wl_interface *interface,
                                     uint32_t version, uint32_t flags, ...) {
     (void) proxy; (void) interface; (void) version; (void) flags;
+    if (opcode == WL_SURFACE_SET_BUFFER_SCALE) {
+        va_list args;
+        va_start(args, flags);
+        queued_scale = va_arg(args, int);
+        va_end(args);
+        scale_requests++;
+        return NULL;
+    }
+    if (opcode == WL_SURFACE_COMMIT) {
+        if (queued_scale) {
+            check(buffer_width % queued_scale == 0 && buffer_height % queued_scale == 0,
+                  "GTK commit is valid for the attached buffer");
+            buffer_scale = queued_scale;
+            queued_scale = 0;
+        }
+        gtk_commits++;
+        check(!inside_swap, "GTK cannot commit between the frame request and swap");
+        return NULL;
+    }
     if (opcode != WL_SURFACE_FRAME || requested == MAX_CALLBACKS) {
         fprintf(stderr, "unexpected request %u\n", opcode);
         exit(1);
@@ -90,10 +121,43 @@ static int fake_dispatch_pending(wl_display *d, wl_event_queue *q) {
     return n;
 }
 
+static unsigned int fake_timeout_add(unsigned int delay, int (*callback)(void *), void *data) {
+    check(delay > 0, "retry yields to the GTK event loop");
+    retry = callback;
+    retry_data = data;
+    return ++retry_count;
+}
+
+static void fake_resize(wl_egl_window *window, int width, int height, int dx, int dy) {
+    (void) window; (void) dx; (void) dy;
+    next_width = width;
+    next_height = height;
+}
+
 static EGLBoolean fake_swap_buffers(EGLDisplay d, EGLSurface s) {
     (void) d; (void) s;
+    if (retry_data) {
+        inside_swap = 1;
+        after_gtk_paint(NULL, retry_data);
+        after_gtk_paint(NULL, retry_data);
+        inside_swap = 0;
+    }
     swaps++;
+    if (fail_swap) return EGL_FALSE;
+    if (queued_scale) {
+        buffer_scale = queued_scale;
+        queued_scale = 0;
+    }
+    if (next_width) {
+        buffer_width = next_width;
+        buffer_height = next_height;
+    }
     return EGL_TRUE;
+}
+
+static EGLBoolean fake_swap_with_damage(EGLDisplay d, EGLSurface s, const EGLint *rects, EGLint count) {
+    (void) rects; (void) count;
+    return fake_swap_buffers(d, s);
 }
 
 /** The surface is shown: the compositor answers every callback it still holds. */
@@ -165,6 +229,50 @@ int main(void) {
     wl_pacing_destroy(&att);
     check(pending && pending->destroyed && !att.frame_cb, "teardown destroys the pending callback");
     check(att.wake_fd == -1 && fcntl(wake_fd, F_GETFD) == -1 && errno == EBADF, "teardown closes the wake fd");
+
+    /* A paint racing the swap must return to the event loop, not wait on it.
+     * Two paints share one retry, and the next frame can commit immediately. */
+    att.paced = 0;
+    att.gtk_frame_surface = (wl_proxy *) &att;
+    if (pthread_mutex_init(&att.present_mutex, NULL) != 0) return 1;
+    frame_timeout_add = fake_timeout_add;
+    retry_data = &att;
+    PRESENT();
+    check(gtk_commits == 0 && retry_count == 1, "busy swap defers and coalesces GTK commits");
+    check(retry && retry(retry_data) == 0 && gtk_commits == 1, "retry commits after the swap");
+    after_gtk_paint(NULL, &att);
+    check(gtk_commits == 2 && retry_count == 1, "idle surface commits inline");
+    /* The old 101×61 buffer cannot be committed at scale 2. A GTK paint
+     * after nativeResize must leave its scale alone until EGL swaps 102×62. */
+    retry_data = NULL;
+    att.wl_window = (wl_egl_window *) &att;
+    att.wl_child_surface = (wl_proxy *) &att;
+    p_wl_egl_window_resize = fake_resize;
+    Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeResize(
+        NULL, NULL, handle, 101, 61, 2.0f);
+    check(next_width == 102 && next_height == 62, "resize aligns the new buffer");
+    after_gtk_paint(NULL, &att);
+    check(scale_requests == 0 && buffer_scale == 1, "paint before swap keeps the old scale");
+    PRESENT();
+    check(buffer_scale == 2 && buffer_width == 102 && buffer_height == 62,
+          "ordinary swap applies the scale to the new buffer");
+
+    /* A failed swap leaves the previous buffer attached. Its scale must
+     * survive the next GTK commit and the resize must be retried. */
+    Java_dev_nucleusframework_window_tao_ffi_NativeTaoEglBridge_nativeResize(
+        NULL, NULL, handle, 99, 60, 3.0f);
+    fail_swap = 1;
+    PRESENT();
+    after_gtk_paint(NULL, &att);
+    check(buffer_scale == 2 && buffer_width == 102, "failed swap preserves the old buffer scale");
+    fail_swap = 0;
+    EGLint rects[] = {0, 0, 99, 60};
+    att.swap_with_damage = fake_swap_with_damage;
+    present_buffer(&att, rects, 1);
+    check(buffer_scale == 3 && buffer_width == 99 && buffer_height == 60,
+          "damage swap retries the pending scale");
+    pthread_mutex_destroy(&att.present_mutex);
+    close(display_fd);
 
     if (failures) {
         fprintf(stderr, "%d test(s) failed\n", failures);

@@ -62,6 +62,9 @@ internal object NativeTaoEglBridge {
      * next `set_timestamp` raises a fatal "Commit already has timestamp"
      * protocol error (see [TaoWindow.isPopup]).
      *
+     * [gtkWindow] is the borrowed GtkWindow pointer for a toplevel, or zero for
+     * a popup. The toplevel's frame clock also follows its EGL child surface.
+     *
      * Returns 0 if libwayland-egl isn't available on the system; the caller
      * should fall back to the X11 path or surface a clear error.
      */
@@ -73,6 +76,7 @@ internal object NativeTaoEglBridge {
         heightPx: Int,
         bufferScale: Int,
         swapInterval: Int,
+        gtkWindow: Long,
     ): Long
 
     @JvmStatic

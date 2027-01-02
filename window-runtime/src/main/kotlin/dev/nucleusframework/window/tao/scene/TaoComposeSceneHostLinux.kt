@@ -875,6 +875,7 @@ internal class TaoComposeSceneHostLinux(
                             physH,
                             bufferScale,
                             swapInterval,
+                            if (window.isPopup) 0L else NativeTaoBridge.nativeLinuxGtkWindow(window.handle),
                         )
                     require(h != 0L) {
                         "Failed to create EGL context for wl_surface=$nativeWin — libwayland-egl missing?"
