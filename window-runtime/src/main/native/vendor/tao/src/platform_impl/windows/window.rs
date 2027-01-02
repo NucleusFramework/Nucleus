@@ -19,7 +19,7 @@ use crossbeam_channel as channel;
 use windows::{
   core::PCWSTR,
   Win32::{
-    Foundation::{self as win32f, HINSTANCE, HWND, LPARAM, POINT, POINTS, RECT, WPARAM},
+    Foundation::{self as win32f, HINSTANCE, HWND, LPARAM, POINT, RECT, WPARAM},
     Graphics::{
       Dwm::{DwmEnableBlurBehindWindow, DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND},
       Gdi::*,
@@ -506,10 +506,9 @@ impl Window {
         let _ = unsafe { GetCursorPos(&mut pos) };
         pos
       };
-      let points = POINTS {
-        x: points.x as i16,
-        y: points.y as i16,
-      };
+      // PATCH(nucleus): the message carries the point itself, packed. Upstream
+      // posts the address of a local, so Windows read a position out of it.
+      let position = (points.y as u16 as u32) << 16 | points.x as u16 as u32;
 
       // ReleaseCapture needs to execute on the main thread
       let _ = unsafe { ReleaseCapture() };
@@ -519,7 +518,7 @@ impl Window {
           Some(window.hwnd()),
           WM_NCLBUTTONDOWN,
           wparam,
-          LPARAM(&points as *const _ as _),
+          LPARAM(position as i32 as isize),
         )
       };
     });
