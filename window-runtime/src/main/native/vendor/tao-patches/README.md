@@ -76,6 +76,7 @@ is what was found in tao's issues, PRs and `dev` branch on 2026-11-17.
 | Real X server timestamp for focus and restore (old `0005`) | 1b582e9e9 | kept | send | Related: tauri#6310, tauri#5974. Mutter ignores the requests without it. |
 | Native GTK CSD shadow on undecorated Wayland windows (hidden title bar) | de5e20ff9 | kept | maybe | Tauri users ask for a native shadow; needs API design. |
 | Discrete wheel scroll gives a unit delta | f81fca49e | kept | send | The bug is in stock 0.37.3 (no `SMOOTH_SCROLL_MASK` handling). |
+| `SMOOTH_SCROLL_MASK`, and emulated scroll events ignored: GDK makes two events of a wheel notch | this change | new | maybe | Stock tao forwards the direction event with a zero delta, so a notch counts once there. Needed by the row above. |
 | Empty, reversible click-through input region (old `0006`) | d1aa1d3a9 | kept | send | Open upstream work: #1409, #1204, #1425. Offer the empty-region part. |
 | Force one window onto X11 in a Wayland session | 446c3237b | kept | no | |
 | Input method: `IMMulticontext`, preedit/commit events, filter-first key path, press/release pairing, `set_ime_position` | 3d58c5279, 7bc9ea602, 105b6c9e3 | kept | split | The `IMMulticontext` switch and `set_ime_position`: send (CJK input does not work in stock tao). Preedit/commit events: maybe, needs a cross-platform `Ime` event. WebKit runs its own input context, so offer it opt-in. |

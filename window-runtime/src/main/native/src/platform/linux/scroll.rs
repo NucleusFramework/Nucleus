@@ -51,6 +51,7 @@ fn event_mut_ptr(event: &mut gdk::Event) -> *mut gdk::ffi::GdkEvent {
 unsafe fn write_scroll_fields(
     event: &mut gdk::Event,
     gdk_window: &gdk::Window,
+    time: u32,
     x: f64,
     y: f64,
     direction: i32,
@@ -60,6 +61,7 @@ unsafe fn write_scroll_fields(
     let ptr = event_mut_ptr(event) as *mut gdk::ffi::GdkEventScroll;
     (*ptr).window = gdk_window.to_glib_full();
     (*ptr).send_event = 1;
+    (*ptr).time = time;
     (*ptr).x = x;
     (*ptr).y = y;
     (*ptr).x_root = x;
@@ -67,6 +69,19 @@ unsafe fn write_scroll_fields(
     (*ptr).direction = direction;
     (*ptr).delta_x = delta_x;
     (*ptr).delta_y = delta_y;
+}
+
+/// Marks [event] as emulated, the way GDK marks the first of the two events it
+/// sends for a wheel notch on Wayland. GDK exports the getter only: the flag is
+/// the first field of `GdkEventPrivate`, right behind the public `GdkEvent`.
+/// Returns whether GDK reads it back.
+fn mark_pointer_emulated(event: &mut gdk::Event) -> bool {
+    const GDK_EVENT_POINTER_EMULATED: u32 = 1 << 1;
+    unsafe {
+        let flags = event_mut_ptr(event).add(1) as *mut u32;
+        *flags |= GDK_EVENT_POINTER_EMULATED;
+    }
+    event.is_pointer_emulated()
 }
 
 /// Linux only, headful e2e: deliver a synthetic `GDK_SCROLL` to the GtkWindow
@@ -77,6 +92,8 @@ unsafe fn write_scroll_fields(
 /// directions force `delta_x`/`delta_y` to 0, which is the GTK 3 mouse-wheel
 /// payload (`flush_discrete_scroll_event`). SMOOTH uses
 /// [delta_x_milli]/[delta_y_milli] as thousandths.
+///
+/// [emulated] marks the event as pointer-emulated, [time_ms] is its timestamp.
 ///
 /// Coordinates are widget-local. Compose's last pointer is positioned by
 /// the caller (CURSOR_MOVED) so this function only has to deliver the
@@ -90,6 +107,8 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     direction: jint,
     delta_x_milli: jint,
     delta_y_milli: jint,
+    emulated: jboolean,
+    time_ms: jint,
     x: jint,
     y: jint,
 ) -> jboolean {
@@ -114,15 +133,37 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
 
     let mut scroll = gdk::Event::new(gdk::EventType::Scroll);
     unsafe {
-        write_scroll_fields(&mut scroll, &gdk_window, x, y, direction, delta_x, delta_y);
+        write_scroll_fields(
+            &mut scroll,
+            &gdk_window,
+            time_ms as u32,
+            x,
+            y,
+            direction,
+            delta_x,
+            delta_y,
+        );
     }
     attach_pointer_device(&mut scroll, &gdk_window);
+    if emulated != 0 && !mark_pointer_emulated(&mut scroll) {
+        return jboolean::from(false);
+    }
 
     // Emit the same `scroll-event` signal `connect_scroll_event` is wired
     // to. `gtk_widget_event` / `gtk_main_do_event` can drop a send_event on
     // Wayland (no device grab, missing SMOOTH_SCROLL_MASK); the signal is
     // the exact handler the bug lives in.
-    let _handled: bool = glib::prelude::ObjectExt::emit_by_name(&gtk_window, "scroll-event", &[&scroll]);
+    // Emitted through the C call, as GTK does: gtk-rs puts the event in a
+    // `Value`, and the copy GDK makes for it loses the emulated flag.
+    let mut handled = glib::ffi::GFALSE;
+    unsafe {
+        glib::gobject_ffi::g_signal_emit_by_name(
+            gtk_window.as_ptr() as *mut glib::gobject_ffi::GObject,
+            c"scroll-event".as_ptr(),
+            event_mut_ptr(&mut scroll),
+            &mut handled as *mut glib::ffi::gboolean,
+        );
+    }
 
     jboolean::from(true)
 }
