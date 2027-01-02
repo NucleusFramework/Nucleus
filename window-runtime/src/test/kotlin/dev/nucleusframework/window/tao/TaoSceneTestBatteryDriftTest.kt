@@ -3,6 +3,7 @@ package dev.nucleusframework.window.tao
 import dev.nucleusframework.window.TitleBarHitTestTest
 import dev.nucleusframework.window.tao.a11y.TaoA11yProjectionTest
 import dev.nucleusframework.window.tao.deco.FullscreenOverlayVisibilityTest
+import dev.nucleusframework.window.tao.deco.ResizeFrameDecorationTest
 import dev.nucleusframework.window.tao.dnd.TaoDropTransferableTest
 import dev.nucleusframework.window.tao.dnd.TaoHeadlessDndTest
 import dev.nucleusframework.window.tao.dnd.TaoSyntheticDndTest
@@ -188,6 +189,7 @@ class TaoSceneTestBatteryDriftTest {
                 "owner plumbing guard; viewModel { } comes from test-only lifecycle-viewmodel-compose",
             dev.nucleusframework.window.tao.workspace.RelocatedViewModelStoreTest::class.java to
                 "viewModel { } comes from test-only lifecycle-viewmodel-compose",
+            ResizeFrameDecorationTest::class.java to "pure-function resize hit test; no ComposeScene",
             EventLoopHangDetectorTest::class.java to
                 "pure-function hang state machine (#643); no ComposeScene",
             TaoEventLoopWatchdogMonkeyTest::class.java to

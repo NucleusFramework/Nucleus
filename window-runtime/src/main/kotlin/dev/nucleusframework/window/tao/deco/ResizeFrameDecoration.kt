@@ -18,6 +18,11 @@ import dev.nucleusframework.window.tao.ffi.NativeTaoBridge
  * (`FrameDecoration.DEFAULT_RESIZE_EDGE_THICKNESS = 5`), with corner detection
  * emerging naturally from the intersection of two edges (no separate, wider
  * corner zone — same precedence as JBR's `getResizeEdges` bitmask).
+ *
+ * The band ([hitTest]) is for frames with nothing to grab outside the content:
+ * X11, a compositor that hides the shadow, touch. Where GTK's client-side
+ * shadow leaves a ring around the content, a mouse resizes from that ring
+ * ([hitTestRing]) and the content keeps its edge pixels.
  */
 internal class ResizeFrameDecoration(
     private val windowHandle: Long,
@@ -61,43 +66,94 @@ internal class ResizeFrameDecoration(
      * in the edge band of a frame sized [widthLogical] × [heightLogical].
      * Returns `null` if outside the band — caller forwards the event normally.
      *
-     * [outerBandLogical] extends the hit zone *outside* the frame — used when
-     * the window carries an invisible CSD shadow margin, whose area doubles as
-     * the resize grip exactly like native GTK client-side decorations (the
-     * window input shape clips it to GTK's 12 px resize ring).
-     *
      * Corner zones win over edge zones (a click at (4, 4) on a 200×200 window
      * is `NorthWest`, not `North`). This matches the JBR + Tao precedence.
      */
-    @Suppress("LongParameterList")
     fun hitTest(
         x: Float,
         y: Float,
         widthLogical: Int,
         heightLogical: Int,
         forTouch: Boolean = false,
-        outerBandLogical: Int = 0,
     ): Direction? {
-        if (!isInsideFrame(x, y, widthLogical, heightLogical, outerBandLogical)) return null
+        if (!isInsideFrame(x, y, widthLogical, heightLogical)) return null
         val edge = if (forTouch) touchEdgeThicknessLogical else edgeThicknessLogical
-        val nearLeft = x < edge
-        val nearRight = x >= widthLogical - edge
-        val nearTop = y < edge
-        val nearBottom = y >= heightLogical - edge
+        return directionOf(
+            left = x < edge,
+            right = x >= widthLogical - edge,
+            top = y < edge,
+            bottom = y >= heightLogical - edge,
+        )
+    }
 
-        // Corner = intersection of two edges, exactly like JBR's
-        // `getResizeEdges` bitmask precedence.
-        return when {
-            nearLeft && nearTop -> Direction.NorthWest
-            nearRight && nearTop -> Direction.NorthEast
-            nearLeft && nearBottom -> Direction.SouthWest
-            nearRight && nearBottom -> Direction.SouthEast
-            nearLeft -> Direction.West
-            nearRight -> Direction.East
-            nearTop -> Direction.North
-            nearBottom -> Direction.South
+    /**
+     * Returns the resize direction for a mouse at [x], [y] (logical px,
+     * content-local) on a frame whose resize ring, up to [ringLogical] wide,
+     * lies *outside* the content: GTK's client-side decoration margin. Returns
+     * `null` over the content, up to its last pixel, and beyond the ring.
+     *
+     * Within [CORNER_REACH_LOGICAL] of a corner the ring resizes diagonally,
+     * as GTK 3 does. So does the sliver that rounding the content by
+     * [cornerRadiusLogical] cuts off: it lies inside the content rectangle but
+     * Compose clips it, so a press there would reach nobody.
+     */
+    @Suppress("LongParameterList")
+    fun hitTestRing(
+        x: Float,
+        y: Float,
+        widthLogical: Int,
+        heightLogical: Int,
+        ringLogical: Float,
+        cornerRadiusLogical: Float,
+    ): Direction? {
+        val overContent =
+            isInsideFrame(x, y, widthLogical, heightLogical) &&
+                !isCutByCorner(x, y, widthLogical, heightLogical, cornerRadiusLogical)
+        if (overContent || !isInsideFrame(x, y, widthLogical, heightLogical, ringLogical)) return null
+        val reachX = minOf(CORNER_REACH_LOGICAL, widthLogical / 2)
+        val reachY = minOf(CORNER_REACH_LOGICAL, heightLogical / 2)
+        val nearLeft = x < reachX
+        val nearRight = x >= widthLogical - reachX
+        val nearTop = y < reachY
+        val nearBottom = y >= heightLogical - reachY
+        val nearCorner = (nearLeft || nearRight) && (nearTop || nearBottom)
+        return if (nearCorner) {
+            directionOf(nearLeft, nearRight, nearTop, nearBottom)
+        } else {
+            directionOf(left = x < 0f, right = x >= widthLogical, top = y < 0f, bottom = y >= heightLogical)
+        }
+    }
+
+    /** Corner = two edges at once, exactly like JBR's `getResizeEdges` bitmask precedence. */
+    private fun directionOf(
+        left: Boolean,
+        right: Boolean,
+        top: Boolean,
+        bottom: Boolean,
+    ): Direction? =
+        when {
+            left && top -> Direction.NorthWest
+            right && top -> Direction.NorthEast
+            left && bottom -> Direction.SouthWest
+            right && bottom -> Direction.SouthEast
+            left -> Direction.West
+            right -> Direction.East
+            top -> Direction.North
+            bottom -> Direction.South
             else -> null
         }
+
+    /** Whether ([x], [y]), inside the frame, lies outside its outline rounded by [radius]. */
+    private fun isCutByCorner(
+        x: Float,
+        y: Float,
+        widthLogical: Int,
+        heightLogical: Int,
+        radius: Float,
+    ): Boolean {
+        val dx = maxOf(radius - x, x - (widthLogical - radius), 0f)
+        val dy = maxOf(radius - y, y - (heightLogical - radius), 0f)
+        return dx * dx + dy * dy > radius * radius
     }
 
     /**
@@ -111,7 +167,7 @@ internal class ResizeFrameDecoration(
         y: Float,
         widthLogical: Int,
         heightLogical: Int,
-        outerBandLogical: Int = 0,
+        outerBandLogical: Float = 0f,
     ): Boolean =
         widthLogical > 0 &&
             heightLogical > 0 &&
@@ -154,5 +210,10 @@ internal class ResizeFrameDecoration(
         if (direction == null) return false
         NativeTaoBridge.nativeBeginResizeDrag(windowHandle, direction.code)
         return true
+    }
+
+    private companion object {
+        /** How far along an edge a corner of the ring reaches: GTK 3's `decoration-resize-handle` default. */
+        const val CORNER_REACH_LOGICAL = 20
     }
 }

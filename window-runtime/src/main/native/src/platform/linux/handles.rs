@@ -145,10 +145,17 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     ((x as i64) << 32) | ((y as i64) & 0xffff_ffff)
 }
 
+/// Width of the resize ring GTK keeps outside the content. GTK's input shape
+/// leaves only the decoration node's margin grabbable, not the whole shadow.
+/// Pinned, at Adwaita's and Yaru's own value, because with a theme that has no
+/// margin the ring the embedder resizes from would not exist.
+const CSD_GRIP_MARGIN: i32 = 10;
+
 /// Styles the GTK-drawn client-side decorations to match the embedder's
 /// chrome: rounds the decoration node (shadow frame outline) and the window
 /// background to `radius` px on all four corners, so the native frame and the
-/// Compose-carved content corners coincide exactly. Same mechanism
+/// Compose-carved content corners coincide exactly, and pins the resize ring to
+/// [`CSD_GRIP_MARGIN`]. Same mechanism
 /// yaru_window_linux uses for `setBackground` (a `GtkCssProvider` on the
 /// window's style context). No-op if the CSS fails to parse.
 #[no_mangle]
@@ -167,7 +174,7 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
                 let r = radius.max(0);
                 let provider = gtk::CssProvider::new();
                 let css = format!(
-                    "decoration {{ border-radius: {r}px; }} window.csd {{ border-radius: {r}px; }}",
+                    "decoration {{ border-radius: {r}px; margin: {CSD_GRIP_MARGIN}px; }} window.csd {{ border-radius: {r}px; }}",
                 );
                 if provider.load_from_data(css.as_bytes()).is_ok() {
                     window
