@@ -168,6 +168,8 @@ jobs:
   # requests behave — the suite still skips the WM-owned-geometry cases there).
   # Gated on gradle so a compile/unit-test failure never burns three
   # display-stack runners for nothing. Full suite only (see ci-scope).
+  # xcode-27 is GitHub's macOS 27 image. It runs only what macos-latest, a
+  # macOS 26, cannot: direct touch (#892), whose cases skip there.
   tao-headful:
     needs: [ci-scope, natives-linux, natives-macos-windows, gradle]
     if: needs.ci-scope.outputs.full == 'true'
@@ -178,6 +180,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, macos-latest, windows-latest]
+        include:
+          - os: xcode-27
+            filter: '#892'
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout Repo
@@ -249,10 +254,13 @@ jobs:
 
       - name: Run headful suite
         if: runner.os != 'Linux'
-        run: ./gradlew :window-runtime:taoHeadfulTest
+        shell: bash
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: ./gradlew :window-runtime:taoHeadfulTest "-Dnucleus.tao.headful.filter=$FILTER"
 
       - name: Smoke standalone NSPanel chain (macOS)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && !matrix.filter
         # Ownerless NSPanel + Metal pipeline + reposition/orderFront/orderOut
         # cycle — the standalone-popup native chain has no other CI coverage.
         run: ./gradlew :window-runtime:smokeStandalonePanelMac

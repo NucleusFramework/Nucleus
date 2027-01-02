@@ -3429,6 +3429,17 @@ static void deliverDirectTouchEvent(NSEvent *event) {
     CFRunLoopWakeUp(mainLoop);
 }
 
+/* macOS only, headful e2e (#892): whether this macOS delivers direct touch at all. Before 27
+ * AppKit has no routing from a direct touch to gesture recognizers, so an injected contact
+ * reaches nothing, as a finger would. */
+JNIEXPORT jboolean JNICALL
+Java_dev_nucleusframework_window_tao_ffi_NativeMetalBridge_nativeDiagDirectTouchSupported(
+        JNIEnv *env, jclass clazz) {
+    (void)env; (void)clazz;
+    NSOperatingSystemVersion v = (NSOperatingSystemVersion){27, 0, 0};
+    return [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:v] ? JNI_TRUE : JNI_FALSE;
+}
+
 /* macOS only, headful e2e (#892): delivers one frame of direct touch contacts
  * asynchronously (see deliverDirectTouchEvent).
  * `fingers[i]` is the contact's identity (stable while it is down), (xs[i],
