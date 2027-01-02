@@ -274,6 +274,9 @@ public fun ApplicationScope.DecoratedWindow(
                 /** The `Aligned` request a wrap-content window resolves once its real size is known (#546). */
                 val initialAligned: WindowPosition.Aligned? = state.position as? WindowPosition.Aligned
 
+                /** The last position asked for through the state that the position effect has seen. */
+                var requestedPosition: WindowPosition = state.position
+
                 /** Physical px of the last programmatic [TaoWindow.setInnerSize]; null = user/OS resize. */
                 var pendingProgrammaticPx: IntSize? = null
             }
@@ -414,8 +417,13 @@ public fun ApplicationScope.DecoratedWindow(
                 val scale = (NativeTaoBridge.nativeScaleFactor(w.handle).coerceAtLeast(1)) / 1000f
                 val newPos = WindowPosition((xPx / scale).dp, (yPx / scale).dp)
                 if (newPos != applied.position) {
+                    // A position written to the state since, which the position
+                    // effect has yet to see, outlives this report of an older
+                    // one: overwritten here, it was never applied at all.
+                    val current = latestState.position
+                    val unseenRequest = current != applied.position && current != applied.requestedPosition
                     applied.position = newPos
-                    latestState.position = newPos
+                    if (!unseenRequest) latestState.position = newPos
                 }
             }
             // OS-driven minimize/restore. Set `applied` before `state` so the
@@ -504,6 +512,29 @@ public fun ApplicationScope.DecoratedWindow(
         applied.initialAligned?.let { alignWithRetries(window, it, resolved) }
         sizePolicy.showReady.value = true
     }
+    // X11: place an aligned window again once it is mapped, for the reason the
+    // `Absolute` path below re-applies its own move: one issued before the map
+    // can be lost to the window manager's placement. An effect of its own: the
+    // `Moved` that reports that placement restarts the position effect, which
+    // also drops the re-apply of an `Absolute` the app asked for meanwhile.
+    LaunchedEffect(window, sizePolicy.showReady.value) {
+        if (Platform.Current != Platform.Linux || !window.canPlaceOnScreen) return@LaunchedEffect
+        if (applied.initialAligned == null || !sizePolicy.showReady.value) return@LaunchedEffect
+        awaitMappedOnX11(window)
+        val requested = applied.requestedPosition
+        // Neither that request nor a `Moved`: a newer one, which the position effect has yet to apply.
+        val superseded = latestState.position != requested && latestState.position != applied.position
+        if (superseded || latestState.placement != WindowPlacement.Floating) return@LaunchedEffect
+        when (requested) {
+            is WindowPosition.Aligned ->
+                applyAlignedPosition(window, requested, effectiveAlignedSize(latestState.size, minimumSize))
+            is WindowPosition.Absolute -> {
+                val (xDp, yDp) = absolutePositionForPopup(window, requested)
+                window.setOuterPosition(xDp, yDp)
+            }
+            else -> Unit
+        }
+    }
     // A safety net for a scene that never lays out its content at all: show it
     // at the fallback rather than never.
     LaunchedEffect(window) {
@@ -540,8 +571,10 @@ public fun ApplicationScope.DecoratedWindow(
         // the maximized window away from the work area's origin (Win32
         // happily moves a WS_MAXIMIZE window) — visible as a maximized
         // window offset diagonally from the screen corner.
-        if (state.placement != WindowPlacement.Floating) return@LaunchedEffect
         val pos = state.position
+        // Not a `Moved`, which stamps `applied` first. Noted whatever the placement.
+        if (pos != applied.position) applied.requestedPosition = pos
+        if (state.placement != WindowPlacement.Floating) return@LaunchedEffect
         if (pos == applied.position) return@LaunchedEffect
         when (pos) {
             is WindowPosition.Absolute -> {

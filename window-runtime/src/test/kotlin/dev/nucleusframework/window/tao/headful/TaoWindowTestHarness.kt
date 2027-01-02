@@ -5,6 +5,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.window.DialogState
 import androidx.compose.ui.window.WindowState
 import dev.nucleusframework.window.tao.ApplicationScope
 import dev.nucleusframework.window.tao.SatelliteWindowState
@@ -88,6 +89,8 @@ internal class TaoWindowTestCase(
      * is its [androidx.compose.ui.window.DialogState.size].
      */
     val dialogSize: DpSize? = null,
+    /** When non-null, replaces a fresh state of [dialogSize]: lets a case drive the dialog as an app does. */
+    val dialogState: DialogState? = null,
     val dialogContent: (@Composable TaoDecoratedDialogScope.() -> Unit)? = null,
     /**
      * When true, the dialog is composed under this case's window as

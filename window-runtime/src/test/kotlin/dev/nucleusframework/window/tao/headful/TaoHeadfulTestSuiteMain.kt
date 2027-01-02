@@ -814,9 +814,10 @@ private fun ApplicationScope.CaseWindow(
             DecoratedDialog(
                 onCloseRequest = { /* cases drive their own lifecycle */ },
                 state =
-                    rememberDialogState(
-                        size = case.dialogSize ?: DpSize(400.dp, 300.dp),
-                    ),
+                    case.dialogState
+                        ?: rememberDialogState(
+                            size = case.dialogSize ?: DpSize(400.dp, 300.dp),
+                        ),
                 title = "tao-headful-dialog: ${case.name}",
                 systemDecorations = case.systemDecorations,
             ) {

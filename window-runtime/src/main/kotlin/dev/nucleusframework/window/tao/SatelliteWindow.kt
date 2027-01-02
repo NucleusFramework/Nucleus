@@ -465,7 +465,7 @@ private fun parentHasFrame(parent: TaoWindow?): Boolean {
 }
 
 /** `true` once the platform reports a frame with a real size for this window. */
-private fun TaoWindow.hasRealFrame(): Boolean {
+internal fun TaoWindow.hasRealFrame(): Boolean {
     val rect = outerBoundsPx() ?: return false
     return rect[2] > 1L && rect[3] > 1L
 }
