@@ -85,8 +85,9 @@ public object NoJavaDesktopHooks {
     }
 
     /**
-     * The `PointerIcon.Default` / `Crosshair` / `Text` / `Hand` singletons, built in
-     * `PointerIcon_desktopKt.<clinit>` from an AWT cursor type.
+     * An AWT cursor type as a pointer icon: the `PointerIcon.Default` / `Crosshair` / `Text` /
+     * `Hand` singletons, built in `PointerIcon_desktopKt.<clinit>`, and the resize cursors of
+     * Jewel's `SplitLayout`.
      */
     @JvmStatic
     public fun pointerIcon(awtCursorType: Int): PointerIcon =
@@ -96,6 +97,12 @@ public object NoJavaDesktopHooks {
                     AWT_CROSSHAIR_CURSOR -> TaoCursorIcon.CROSSHAIR
                     AWT_TEXT_CURSOR -> TaoCursorIcon.TEXT
                     AWT_HAND_CURSOR -> TaoCursorIcon.HAND
+                    AWT_WAIT_CURSOR -> TaoCursorIcon.WAIT
+                    AWT_MOVE_CURSOR -> TaoCursorIcon.MOVE
+                    AWT_E_RESIZE_CURSOR, AWT_W_RESIZE_CURSOR -> TaoCursorIcon.EW_RESIZE
+                    AWT_N_RESIZE_CURSOR, AWT_S_RESIZE_CURSOR -> TaoCursorIcon.NS_RESIZE
+                    AWT_NE_RESIZE_CURSOR, AWT_SW_RESIZE_CURSOR -> TaoCursorIcon.NESW_RESIZE
+                    AWT_NW_RESIZE_CURSOR, AWT_SE_RESIZE_CURSOR -> TaoCursorIcon.NWSE_RESIZE
                     else -> TaoCursorIcon.DEFAULT
                 },
             )
@@ -137,6 +144,14 @@ public object NoJavaDesktopHooks {
     /** `java.awt.GraphicsEnvironment.isHeadless()`; `false` without java.desktop (a Tao app has a display). */
     @JvmStatic
     public fun isHeadless(): Boolean = !isAbsent && AwtCalls.isHeadless()
+
+    /**
+     * `java.awt.Toolkit.getDefaultToolkit().getScreenResolution()`, which Compose resources read
+     * outside a composition (`getString(Res.string...)`). Without java.desktop: what they take
+     * themselves when AWT is headless, 160 (`mdpi`). Only density-qualified drawables depend on it.
+     */
+    @JvmStatic
+    public fun screenResolution(): Int = if (isAbsent) MDPI else AwtCalls.screenResolution()
 
     /**
      * `java.awt.event.KeyEvent.getKeyText(keyCode)` (Compose's `Key.toString()`). Without
@@ -219,7 +234,18 @@ public object NoJavaDesktopHooks {
     private const val ROUNDING_UP = 0.9498f
     private const val AWT_CROSSHAIR_CURSOR = 1
     private const val AWT_TEXT_CURSOR = 2
+    private const val AWT_WAIT_CURSOR = 3
+    private const val AWT_SW_RESIZE_CURSOR = 4
+    private const val AWT_SE_RESIZE_CURSOR = 5
+    private const val AWT_NW_RESIZE_CURSOR = 6
+    private const val AWT_NE_RESIZE_CURSOR = 7
+    private const val AWT_N_RESIZE_CURSOR = 8
+    private const val AWT_S_RESIZE_CURSOR = 9
+    private const val AWT_W_RESIZE_CURSOR = 10
+    private const val AWT_E_RESIZE_CURSOR = 11
     private const val AWT_HAND_CURSOR = 12
+    private const val AWT_MOVE_CURSOR = 13
+    private const val MDPI = 160
 }
 
 /** Kept apart so that [NoJavaDesktopHooks] never links an AWT class when java.desktop is absent. */
@@ -227,6 +253,11 @@ private object AwtCalls {
     fun of(type: Int): PointerIcon = PointerIcon(java.awt.Cursor(type))
 
     fun isHeadless(): Boolean = java.awt.GraphicsEnvironment.isHeadless()
+
+    fun screenResolution(): Int =
+        java.awt.Toolkit
+            .getDefaultToolkit()
+            .screenResolution
 
     fun keyText(keyCode: Int): String =
         java.awt.event.KeyEvent

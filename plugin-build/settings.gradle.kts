@@ -9,6 +9,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Jewel, for the plugin's tests
+        maven("https://www.jetbrains.com/intellij-repository/releases") {
+            content { includeGroup("org.jetbrains.jewel") }
+        }
+        maven("https://www.jetbrains.com/intellij-repository/snapshots") {
+            content { includeGroup("org.jetbrains.jewel") }
+        }
     }
 
     versionCatalogs {

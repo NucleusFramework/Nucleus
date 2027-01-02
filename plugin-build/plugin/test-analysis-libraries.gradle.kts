@@ -176,6 +176,24 @@ dependencies {
     testAwtToolkitFreeLibraries("io.github.vinceglb:filekit-dialogs-jvm:0.17.1")
 }
 
+// Real components-resources and Jewel jars for NoJavaDesktopTransformTest, at the consumers' versions.
+val testNoJavaDesktopLibraries: Configuration = configurations.create("testNoJavaDesktopLibraries") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+dependencies {
+    testNoJavaDesktopLibraries("org.jetbrains.compose.components:components-resources-desktop:$lcdConsumerComposeVersion")
+    val jewelVersion =
+        rootDir
+            .resolve("../gradle/libs.versions.toml")
+            .readLines()
+            .firstNotNullOf { Regex("""^jewel\s*=\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }
+    testNoJavaDesktopLibraries("org.jetbrains.jewel:jewel-ui:$jewelVersion")
+    testNoJavaDesktopLibraries("org.jetbrains.jewel:jewel-int-ui-standalone:$jewelVersion")
+}
+
 val testOracleRepo: Configuration = configurations.create("testOracleRepo") {
     isCanBeResolved = true
     isCanBeConsumed = false
@@ -207,6 +225,7 @@ tasks.withType<Test> {
             "test.layerdamage.classpath.plugin" to testLayerDamageLibraries.asPath,
             "test.layerdamage.classpath.consumer" to testLayerDamageLibrariesConsumer.asPath,
             "test.awtfree.classpath" to testAwtToolkitFreeLibraries.asPath,
+            "test.nojavadesktop.jars" to testNoJavaDesktopLibraries.asPath,
             "test.oracle.repo.zip" to testOracleRepo.singleFile.absolutePath,
             "test.zayit.libraries" to testZayitLibraries.asPath,
             "test.zayit.metadata.dir" to zayitMetadataDir.get(),
