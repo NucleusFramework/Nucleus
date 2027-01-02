@@ -305,7 +305,6 @@ private fun CenterOnParentEffects(
         if (parent == null || !parent.canPlaceOnScreen) return@LaunchedEffect
         var parentFrame: List<Long>? = null
         repeat(PARENT_PLACEMENT_POLLS) {
-            centring.applyAppRequest()
             if (centring.superseded) return@LaunchedEffect
             val frame = parent.outerBoundsPx()?.toList()?.takeIf { parent.hasRealFrame() }
             if (frame != null && frame != parentFrame) {
@@ -354,9 +353,12 @@ private class DialogCentring(
 
     /**
      * Centres the dialog on [parent] once [windowState] carries its measured
-     * size (#546). `true` once done — the caller retries until then.
+     * size (#546). `true` once done, or once the app has positioned the dialog
+     * instead — the caller retries until then.
      */
     fun centreOn(parent: TaoWindow?): Boolean {
+        applyAppRequest()
+        if (superseded) return true
         val size = windowState.size
         if (!size.width.isSpecified || !size.height.isSpecified) return false
         val centered = centerOnParent(parent, size.width.value, size.height.value)

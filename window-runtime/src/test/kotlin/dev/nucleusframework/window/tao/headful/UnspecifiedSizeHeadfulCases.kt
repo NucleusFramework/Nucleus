@@ -52,7 +52,8 @@ internal object UnspecifiedSizeHeadfulCases {
             dialogWrapContentCentredOnScreen(),
             dialogWrapContentCentredOnParent(),
             windowPositionedWhileOpeningStays(),
-            dialogPositionedWhileOpeningStays(),
+            dialogPositionedWhileOpeningStays("dialog", DpSize(WRAP_WIDTH_DP.dp, WRAP_HEIGHT_DP.dp)),
+            dialogPositionedWhileOpeningStays("wrap-content dialog", DpSize(WRAP_WIDTH_DP.dp, Dp.Unspecified)),
             windowWrapContentWidthTitleBarSpans(),
             windowWrapContentMapsAtMeasuredSize(),
             dialogWrapContentMapsAtMeasuredSize(),
@@ -197,14 +198,20 @@ internal object UnspecifiedSizeHeadfulCases {
     }
 
     /** Nor may a dialog follow its parent once the app has positioned it. */
-    private fun dialogPositionedWhileOpeningStays(): TaoWindowTestCase {
-        val state = DialogState(size = DpSize(WRAP_WIDTH_DP.dp, WRAP_HEIGHT_DP.dp))
+    private fun dialogPositionedWhileOpeningStays(
+        dialog: String,
+        size: DpSize,
+    ): TaoWindowTestCase {
+        val state = DialogState(size = size)
         return TaoWindowTestCase(
-            name = "#546 dialog positioned by the app while it opens stays there",
+            name = "#546 $dialog positioned by the app while it opens stays there",
             skip = { if (isNativeWayland) "xdg-shell ignores client positions" else null },
             dialogParentedToWindow = true,
             dialogState = state,
-            dialogContent = { LaunchedEffect(Unit) { state.position = APP_POSITION } },
+            dialogContent = {
+                LaunchedEffect(Unit) { state.position = APP_POSITION }
+                RedBox()
+            },
         ) {
             assertStaysAtAppPosition(checkNotNull(dialogWindow) { "dialog window never published" })
         }
