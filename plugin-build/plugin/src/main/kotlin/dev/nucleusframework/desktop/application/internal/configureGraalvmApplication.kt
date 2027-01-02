@@ -2633,22 +2633,6 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
 
     val copyNucleusNatives = copyGraalvmNucleusNatives(unpackNucleusNatives, into = outputDir, doNotTrack = true)
 
-    val fixSoRpath =
-        tasks.register<Exec>(
-            taskNameAction = "fix",
-            taskNameObject = "graalvmSoRpath",
-        ) {
-            description = "Set RPATH to \$ORIGIN on companion .so libs so inter-library deps resolve"
-            dependsOn(copyAwtSoLibs, copyJvmSo, copyNucleusNatives)
-            val dir = outputDir.get().asFile.absolutePath
-            // The output directory is shared and never cleaned: a build without noJavaDesktop
-            // leaves its AWT libraries there, and the next package would ship them again.
-            if (app.optNoJavaDesktop) {
-                doFirst { LINUX_AWT_COMPANION_LIBS.forEach { lib -> File(dir, lib).delete() } }
-            }
-            commandLine("bash", "-c", "for f in '$dir'/*.so; do patchelf --set-rpath '\$ORIGIN' \"\$f\"; done")
-        }
-
     val copyAppResources = copyGraalvmAppResources(into = outputDir)
 
     // strip(1) writes a temporary file next to its target and renames it over it. A tracked Copy
@@ -2663,9 +2647,29 @@ private fun JvmApplicationContext.configureLinuxGraalvmPackaging(
             taskNameObject = "graalvmSoLibs",
         ) {
             description = "Strip debug symbols from .so libs"
-            dependsOn(copyAwtSoLibs, copyJvmSo, copyNucleusNatives, fixSoRpath)
+            dependsOn(copyAwtSoLibs, copyJvmSo, copyNucleusNatives)
             mustRunAfter(writesOutputDir)
             commandLine("bash", "-c", "strip --strip-debug '${outputDir.get().asFile.absolutePath}'/*.so")
+        }
+
+    // After the strip, never before: patchelf moves the dynamic section of a small library into a
+    // new segment, and the strip of older binutils (2.38, Ubuntu 22.04) then lays the file out
+    // misaligned. native-image's libjava / libjvm shims are that small, and every AWT library
+    // links them: none could be loaded ("ELF load command address/offset not page-aligned").
+    val fixSoRpath =
+        tasks.register<Exec>(
+            taskNameAction = "fix",
+            taskNameObject = "graalvmSoRpath",
+        ) {
+            description = "Set RPATH to \$ORIGIN on companion .so libs so inter-library deps resolve"
+            dependsOn(copyAwtSoLibs, copyJvmSo, copyNucleusNatives, stripSoLibs)
+            val dir = outputDir.get().asFile.absolutePath
+            // The output directory is shared and never cleaned: a build without noJavaDesktop
+            // leaves its AWT libraries there, and the next package would ship them again.
+            if (app.optNoJavaDesktop) {
+                doFirst { LINUX_AWT_COMPANION_LIBS.forEach { lib -> File(dir, lib).delete() } }
+            }
+            commandLine("bash", "-c", "for f in '$dir'/*.so; do patchelf --set-rpath '\$ORIGIN' \"\$f\"; done")
         }
 
     // Strip the main native-image executable. Unlike the companion .so libs, the ELF binary
