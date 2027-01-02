@@ -19,12 +19,15 @@ import java.util.concurrent.ConcurrentHashMap
 internal object TaoPresentDiagnostics {
     private val last = ConcurrentHashMap<Long, IntSize>()
     private val counts = ConcurrentHashMap<Long, Int>()
+    private val resizes = ConcurrentHashMap<Long, List<IntSize>>()
 
     fun record(
         windowHandle: Long,
         sizePx: IntSize,
     ) {
-        last[windowHandle] = sizePx
+        if (last.put(windowHandle, sizePx) != sizePx) {
+            resizes.merge(windowHandle, listOf(sizePx)) { sizes, new -> (sizes + new).takeLast(MAX_RESIZES) }
+        }
         counts.merge(windowHandle, 1, Int::plus)
     }
 
@@ -33,6 +36,15 @@ internal object TaoPresentDiagnostics {
 
     /** Physical size of the last frame presented for [windowHandle], `null` before the first. */
     fun lastPresentedPx(windowHandle: Long): IntSize? = last[windowHandle]
+
+    /**
+     * The sizes [windowHandle]'s frames went through, oldest first, the last
+     * [MAX_RESIZES] of them: whether a resize step got a frame stays readable
+     * once a later step has been presented.
+     */
+    fun presentedSizesPx(windowHandle: Long): List<IntSize> = resizes[windowHandle].orEmpty()
+
+    private const val MAX_RESIZES = 128
 
     private val mirrored = ConcurrentHashMap<Long, Boolean>()
 
