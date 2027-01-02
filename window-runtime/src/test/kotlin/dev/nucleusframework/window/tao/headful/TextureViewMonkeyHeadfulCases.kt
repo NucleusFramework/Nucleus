@@ -332,7 +332,6 @@ private class TextureViewFixture {
                         errors += t
                         throw t
                     } ?: continue
-                frame?.let(renderer::retire)
                 frame = next
                 sharedFrames.incrementAndGet()
                 tick++
@@ -383,12 +382,19 @@ private class TextureViewFixture {
             }
 }
 
-/** The GPU-context demo's renderer: see `GpuContextSection` in the tao demo. */
+/**
+ * The GPU-context demo's renderer: see `GpuContextSection` in the tao demo.
+ *
+ * Owns every snapshot it hands out, the one on screen included, and closes them
+ * in a GPU scope. One left to the garbage collector is freed on Skiko's cleaner
+ * thread, and Skia aborts the process when that happens while the scene's thread
+ * uses the context.
+ */
 private class SceneContextRenderer(
     private val context: TaoGpuRenderContext,
 ) : AutoCloseable {
     private var surface: Surface? = null
-    private val retired = ArrayDeque<Image>()
+    private val snapshots = ArrayDeque<Image>()
     private val paint = Paint()
 
     private fun <T> withGpuAccess(action: () -> T): T? =
@@ -414,18 +420,14 @@ private class SceneContextRenderer(
                 paint,
             )
             target.flushAndSubmit()
-            val snapshot = target.makeImageSnapshot()
-            while (retired.size > RETIRED_KEPT) retired.removeFirst().close()
+            val snapshot = target.makeImageSnapshot().also(snapshots::addLast)
+            while (snapshots.size > SNAPSHOTS_KEPT) snapshots.removeFirst().close()
             snapshot
         }
 
-    fun retire(image: Image) {
-        retired.addLast(image)
-    }
-
     override fun close() {
         withGpuAccess {
-            while (retired.isNotEmpty()) retired.removeFirst().close()
+            while (snapshots.isNotEmpty()) snapshots.removeFirst().close()
             surface?.close()
             surface = null
         }
@@ -441,7 +443,7 @@ private class SceneContextRenderer(
         const val WHITE_ARGB = 0xFFFFFFFF.toInt()
         const val TICKS_PER_RADIAN = 30.0
         const val DOT_RADIUS = 20f
-        const val RETIRED_KEPT = 2
+        const val SNAPSHOTS_KEPT = 4
     }
 }
 
