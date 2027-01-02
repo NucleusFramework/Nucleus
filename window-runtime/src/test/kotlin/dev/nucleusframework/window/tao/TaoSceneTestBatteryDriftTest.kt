@@ -92,6 +92,7 @@ class TaoSceneTestBatteryDriftTest {
             StandaloneFramePumpTest::class.java,
             StandalonePopupRenderReentryTest::class.java,
             TaoWheelPinchZoomTest::class.java,
+            TaoWakeRetryTest::class.java,
             TaoWindowScrollTest::class.java,
             TaoWindowResizableTest::class.java,
             WindowWrapContentTest::class.java,

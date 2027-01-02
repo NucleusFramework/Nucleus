@@ -131,6 +131,7 @@ public object TaoApplication {
         try {
             NativeTaoBridge.nativeRunBlocking(EventDispatcher)
         } finally {
+            TaoMainDispatcher.onNativeLoopStopped()
             TaoEventLoopWatchdog.stop()
         }
         // The loop has exited (reportFatal posted the exit) and every tao

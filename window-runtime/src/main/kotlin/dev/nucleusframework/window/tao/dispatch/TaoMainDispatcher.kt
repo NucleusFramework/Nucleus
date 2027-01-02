@@ -15,6 +15,7 @@ import java.util.logging.Logger
 import kotlin.coroutines.CoroutineContext
 
 private const val FALLBACK_QUIESCE_TIMEOUT_SECONDS = 2L
+private const val WAKE_RETRY_INTERVAL_MS = 100L
 private const val FALLBACK_THREAD_NAME = "Nucleus-Tao-Main-Fallback"
 
 /**
@@ -102,6 +103,8 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
      * fallback left behind are handed to [pump] via [wakeNativeForLeftovers].
      */
     internal fun onNativeLoopStarting() {
+        wakePending.set(false)
+        wakeRetry.start()
         loopRunning = true
         val executor = synchronized(fallbackLock) { fallbackExecutor.also { fallbackExecutor = null } }
         if (executor != null) {
@@ -118,6 +121,10 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
         wakeNativeForLeftovers()
     }
 
+    internal fun onNativeLoopStopped() {
+        wakeRetry.stop()
+    }
+
     /**
      * Wakes the native loop when it is the active drainer and [pending] still
      * holds blocks the fallback did not drain (or that arrived during the
@@ -125,13 +132,14 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
      * unrelated OS event happened to fire `MAIN_EVENTS_CLEARED`.
      */
     private fun wakeNativeForLeftovers() {
-        if (loopRunning &&
-            !pending.isEmpty() &&
-            NativeTaoBridge.isLoaded &&
-            wakePending.compareAndSet(false, true)
-        ) {
-            NativeTaoBridge.nativeWake()
-        }
+        if (loopRunning && !pending.isEmpty()) requestWake()
+    }
+
+    private fun requestWake() {
+        if (!NativeTaoBridge.isLoaded) return
+        if (wakePending.compareAndSet(false, true)) NativeTaoBridge.nativeWake()
+        // drain() can empty the queue without opening the wake gate.
+        wakeRetry.arm()
     }
 
     /**
@@ -181,6 +189,14 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
         }
     }
 
+    private val wakeRetry =
+        TaoWakeRetry(
+            schedule = { pumpScheduler.schedule(it, WAKE_RETRY_INTERVAL_MS, TimeUnit.MILLISECONDS) },
+            hasWork = { loopRunning && NativeTaoBridge.isLoaded && !pending.isEmpty() },
+            wake = { NativeTaoBridge.nativeWake() },
+            warn = { logger.warning("Tao main dispatcher still waiting for a pump after $it wake retries") },
+        )
+
     override fun dispatch(
         context: CoroutineContext,
         block: Runnable,
@@ -191,9 +207,7 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
             // would otherwise sleep until an OS event arrives, leaving this
             // block undrained whenever no window is currently driving the loop
             // (e.g. before the first frame, or after the last window closes).
-            if (NativeTaoBridge.isLoaded && wakePending.compareAndSet(false, true)) {
-                NativeTaoBridge.nativeWake()
-            }
+            requestWake()
         } else {
             // The native loop is not running yet (or never will — e.g. a bare
             // `runBlocking(Dispatchers.Main) { … }` with no `nucleusApplication`).
@@ -273,6 +287,7 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
     /** Drains everything currently pending. New blocks dispatched while
      *  draining run on the next pump (no recursion). */
     fun pump() {
+        wakeRetry.onPump()
         drainPending()
         val pumpEndNs = System.nanoTime()
         // Open the gate so the next dispatch can re-arm. Order matters:
@@ -293,6 +308,7 @@ internal object TaoMainDispatcher : CoroutineDispatcher() {
             NativeTaoBridge.isLoaded &&
             wakePending.compareAndSet(false, true)
         ) {
+            wakeRetry.arm()
             if (sinceLast < PUMP_RE_ARM_INTERVAL_NS) {
                 val delayNs = PUMP_RE_ARM_INTERVAL_NS - sinceLast
                 pumpScheduler.schedule(
