@@ -455,6 +455,8 @@ pub(crate) enum UserEvent {
         handle: u64,
         x: f64,
         y: f64,
+        /// Its rank among the window's moves, see `outer_moves`.
+        number: u64,
     },
     /// Linux: anchor a popup overlay at a logical point of its parent so GDK
     /// maps it as a compositor-positioned `xdg_popup` (see `popup_anchor`).

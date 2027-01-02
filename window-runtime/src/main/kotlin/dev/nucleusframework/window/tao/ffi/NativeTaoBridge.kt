@@ -910,13 +910,25 @@ internal object NativeTaoBridge {
         height: Double,
     )
 
-    /** Logical pixels. */
+    /** Logical pixels. Queued on the event loop, see [nativeIsOuterPositionQueued]. */
     @JvmStatic
     external fun nativeSetOuterPosition(
         handle: Long,
         x: Double,
         y: Double,
     )
+
+    /**
+     * Drops the [nativeSetOuterPosition] calls not applied yet, for a caller
+     * about to move the window itself: the last request must win, and a move
+     * still queued would land after it.
+     */
+    @JvmStatic
+    external fun nativeSupersedeOuterPosition(handle: Long)
+
+    /** Whether a [nativeSetOuterPosition] is still to be applied. */
+    @JvmStatic
+    external fun nativeIsOuterPositionQueued(handle: Long): Boolean
 
     /**
      * Linux only: anchors a popup overlay (`popupOf`) at a logical point of

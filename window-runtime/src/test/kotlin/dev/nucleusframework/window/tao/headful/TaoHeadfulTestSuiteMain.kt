@@ -410,6 +410,7 @@ public object TaoHeadfulTestSuiteMain {
             ResizeFrameNativeCallsHeadfulCases.all() +
             Issue444HeadfulCases.all() +
             AlwaysOnTopHeadfulCases.all() +
+            OuterPositionOrderHeadfulCases.all() +
             SatelliteWindowHeadfulCases.all() +
             SatelliteRestorePaintHeadfulCases.all() +
             SatelliteWorkspaceHeadfulCases.all() +
