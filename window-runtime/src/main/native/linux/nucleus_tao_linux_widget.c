@@ -145,6 +145,7 @@ typedef void      *(*PFN_gdk_x11_display_get_xdisplay)(void *display);
 typedef int        (*PFN_XRaiseWindow)(void *xdisplay, unsigned long xid);
 typedef int        (*PFN_XReparentWindow)(void *xdisplay, unsigned long xid, unsigned long parent, int x, int y);
 typedef int        (*PFN_XSetInputFocus)(void *xdisplay, unsigned long xid, int revert_to, unsigned long time);
+typedef int        (*PFN_XGetInputFocus)(void *xdisplay, unsigned long *xid, int *revert_to);
 typedef int        (*PFN_XFlush)(void *xdisplay);
 typedef int        (*PFN_XSync)(void *xdisplay, int discard);
 typedef void      *(*PFN_gdk_display_open)(const char *name);
@@ -217,6 +218,7 @@ static struct {
     PFN_XRaiseWindow              XRaiseWindow;
     PFN_XReparentWindow           XReparentWindow;
     PFN_XSetInputFocus            XSetInputFocus;
+    PFN_XGetInputFocus            XGetInputFocus;
     PFN_XFlush                    XFlush;
     PFN_XSync                     XSync;
     PFN_gdk_display_open          gdk_display_open;
@@ -311,6 +313,7 @@ static int ensure_gtk_loaded(void) {
             g.XRaiseWindow        = (PFN_XRaiseWindow)                dlsym(libx11, "XRaiseWindow");
             g.XReparentWindow     = (PFN_XReparentWindow)             dlsym(libx11, "XReparentWindow");
             g.XSetInputFocus      = (PFN_XSetInputFocus)              dlsym(libx11, "XSetInputFocus");
+            g.XGetInputFocus      = (PFN_XGetInputFocus)              dlsym(libx11, "XGetInputFocus");
             g.XFlush              = (PFN_XFlush)                      dlsym(libx11, "XFlush");
             g.XSync               = (PFN_XSync)                       dlsym(libx11, "XSync");
         }
@@ -674,7 +677,7 @@ static int x11_embedding_available(void) {
            g.gdk_x11_window_get_xid != NULL && g.gdk_x11_display_get_xdisplay != NULL &&
            g.gdk_x11_window_set_frame_sync_enabled != NULL &&
            g.XRaiseWindow != NULL && g.XReparentWindow != NULL && g.XSetInputFocus != NULL &&
-           g.XFlush != NULL && g.XSync != NULL && g.gdk_display_open != NULL && g.gdk_display_get_name != NULL &&
+           g.XGetInputFocus != NULL && g.XFlush != NULL && g.XSync != NULL && g.gdk_display_open != NULL && g.gdk_display_get_name != NULL &&
            g.gdk_display_get_default_screen != NULL && g.gtk_window_set_screen != NULL &&
            g.gtk_widget_get_window != NULL && g.gdk_window_get_display != NULL;
 }
@@ -712,17 +715,43 @@ static void place_x11_popup(GtkWidget *holder, void *allocation, void *data) {
     g.gtk_window_resize((GtkWindow *) popup, r->w > 0 ? r->w : 1, r->h > 0 ? r->h : 1);
 }
 
+/* The embed can be mounted before its host is shown: the holder is then allocated but not
+ * realized, place_x11_popup cannot translate its origin, and no later allocation comes to
+ * retry with. Once the holder is mapped it can. */
+static void on_x11_holder_map(GtkWidget *holder, void *data) {
+    place_x11_popup(holder, NULL, data);
+}
+
+/* Tells the host that [overlay]'s Compose content lost the keyboard to an embed, through an
+ * input box: the same report as when one of them loses GTK focus to an embed on Wayland. */
+static void report_keyboard_left_compose(GtkWidget *overlay) {
+    if (overlay == NULL || g.gtk_container_get_children == NULL || g.g_list_free == NULL) return;
+    GtkWidget *box = NULL;
+    GList *children = g.gtk_container_get_children((GtkContainer *) overlay);
+    for (GList *it = children; it != NULL && box == NULL; it = it->next) {
+        if (is_nucleus_input_box((GtkWidget *) it->data)) box = (GtkWidget *) it->data;
+    }
+    if (children != NULL) g.g_list_free(children);
+    if (box != NULL) invoke_callback(box, EVT_OVERLAY_FOCUS_OUT, 0, 0, 0);
+}
+
 /*
  * A press on an embed gives its window the keyboard, inside the app: the host stays active.
  * Connected on the embed itself, which runs before its own handler: WebKit takes the press, so
- * it never reaches the popup.
+ * it never reaches the popup. X delivers it past the host, which has to be told: a focused
+ * Compose text field would keep its caret beside the embed's.
  */
 static gboolean on_x11_embed_press(GtkWidget *embed, void *event, void *data) {
     (void) event; (void) data;
     GtkWidget *popup = (GtkWidget *) g.g_object_get_data(embed, NUCLEUS_X11_POPUP_KEY);
     if (popup == NULL || g.gtk_widget_get_window(popup) == NULL) return GTK_FALSE;
-    void *display = g.gdk_window_get_display(g.gtk_widget_get_window(popup));
-    g.XSetInputFocus(g.gdk_x11_display_get_xdisplay(display), xid_of(popup), X11_REVERT_TO_PARENT, X11_CURRENT_TIME);
+    void *xdisplay = g.gdk_x11_display_get_xdisplay(g.gdk_window_get_display(g.gtk_widget_get_window(popup)));
+    unsigned long focused = 0;
+    int revert_to = 0;
+    g.XGetInputFocus(xdisplay, &focused, &revert_to);
+    if (focused == xid_of(popup)) return GTK_FALSE;
+    g.XSetInputFocus(xdisplay, xid_of(popup), X11_REVERT_TO_PARENT, X11_CURRENT_TIME);
+    report_keyboard_left_compose(embed_overlay(embed));
     return GTK_FALSE;
 }
 
@@ -808,6 +837,7 @@ static void mount_x11(GtkWidget *overlay, GtkWidget *widget, void *display) {
     }
 
     g.g_signal_connect_data(holder, "size-allocate", (void (*)(void)) place_x11_popup, NULL, NULL, 1 /* AFTER */);
+    g.g_signal_connect_data(holder, "map", (void (*)(void)) on_x11_holder_map, NULL, NULL, 1 /* AFTER */);
     g.gtk_overlay_add_overlay((GtkOverlay *) overlay, holder);
     g.gtk_widget_show(holder);
     relayout_overlay_now(overlay);
@@ -1685,6 +1715,13 @@ typedef gboolean    (*PFN_gtk_widget_has_focus)(GtkWidget *widget);
 typedef void       *(*PFN_g_object_ref_sink)(void *object);
 typedef void        (*PFN_gtk_widget_get_allocation)(GtkWidget *widget, GdkRectangle *allocation);
 typedef gboolean    (*PFN_gtk_widget_get_mapped)(GtkWidget *widget);
+typedef int         (*PFN_gtk_widget_get_scale_factor)(GtkWidget *widget);
+typedef int         (*PFN_XGetGeometry)(
+    void *xdisplay, unsigned long drawable, unsigned long *root, int *x, int *y,
+    unsigned int *width, unsigned int *height, unsigned int *border, unsigned int *depth);
+typedef int         (*PFN_XTranslateCoordinates)(
+    void *xdisplay, unsigned long src, unsigned long dest, int src_x, int src_y,
+    int *dest_x, int *dest_y, unsigned long *child);
 
 static struct {
     int resolved;
@@ -1695,6 +1732,9 @@ static struct {
     PFN_g_object_ref_sink    g_object_ref_sink;
     PFN_gtk_widget_get_allocation gtk_widget_get_allocation;
     PFN_gtk_widget_get_mapped gtk_widget_get_mapped;
+    PFN_gtk_widget_get_scale_factor gtk_widget_get_scale_factor;
+    PFN_XGetGeometry         XGetGeometry;
+    PFN_XTranslateCoordinates XTranslateCoordinates;
 } diag;
 
 static int ensure_diag_loaded(void) {
@@ -1710,6 +1750,14 @@ static int ensure_diag_loaded(void) {
     diag.gtk_widget_has_focus = (PFN_gtk_widget_has_focus) dlsym(libgtk, "gtk_widget_has_focus");
     diag.gtk_widget_get_allocation = (PFN_gtk_widget_get_allocation) dlsym(libgtk, "gtk_widget_get_allocation");
     diag.gtk_widget_get_mapped = (PFN_gtk_widget_get_mapped) dlsym(libgtk, "gtk_widget_get_mapped");
+    diag.gtk_widget_get_scale_factor =
+        (PFN_gtk_widget_get_scale_factor) dlsym(libgtk, "gtk_widget_get_scale_factor");
+    const char *x11_libs[] = { "libX11.so.6", "libX11.so", NULL };
+    void *libx11 = load_first(x11_libs);
+    if (libx11 != NULL) {
+        diag.XGetGeometry = (PFN_XGetGeometry) dlsym(libx11, "XGetGeometry");
+        diag.XTranslateCoordinates = (PFN_XTranslateCoordinates) dlsym(libx11, "XTranslateCoordinates");
+    }
     const char *gobj_libs[] = { "libgobject-2.0.so.0", "libgobject-2.0.so", NULL };
     void *libgobj = load_first(gobj_libs);
     if (libgobj != NULL) diag.g_object_ref_sink = (PFN_g_object_ref_sink) dlsym(libgobj, "g_object_ref_sink");
@@ -1791,6 +1839,35 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagEn
     return text != NULL ? (*env)->NewStringUTF(env, text) : NULL;
 }
 
+/* The frame of an embed that lives in an X window of its own (mount_x11), in the
+ * coordinates of [content]. The embed shares no toplevel with the content box, so
+ * GTK cannot translate between them; asked of the X server, which also says where
+ * the window really is rather than where GDK last asked for it to be. */
+static int x11_embed_frame(GtkWidget *content, GtkWidget *popup, jint out[4]) {
+    if (diag.XGetGeometry == NULL || diag.XTranslateCoordinates == NULL ||
+        diag.gtk_widget_get_scale_factor == NULL) {
+        return 0;
+    }
+    GtkWidget *host = g.gtk_widget_get_toplevel(content);
+    unsigned long popup_xid = xid_of(popup);
+    unsigned long host_xid = xid_of(host);
+    if (popup_xid == 0 || host_xid == 0) return 0;
+    void *xdisplay = g.gdk_x11_display_get_xdisplay(g.gdk_window_get_display(g.gtk_widget_get_window(popup)));
+    unsigned long root = 0, child = 0;
+    int x = 0, y = 0, content_x = 0, content_y = 0;
+    unsigned int width = 0, height = 0, border = 0, depth = 0;
+    if (!diag.XGetGeometry(xdisplay, popup_xid, &root, &x, &y, &width, &height, &border, &depth)) return 0;
+    if (!diag.XTranslateCoordinates(xdisplay, popup_xid, host_xid, 0, 0, &x, &y, &child)) return 0;
+    if (!g.gtk_widget_translate_coordinates(content, host, 0, 0, &content_x, &content_y)) return 0;
+    int scale = diag.gtk_widget_get_scale_factor(content);
+    if (scale < 1) scale = 1;
+    out[0] = x / scale - content_x;
+    out[1] = y / scale - content_y;
+    out[2] = (jint) width / scale;
+    out[3] = (jint) height / scale;
+    return 1;
+}
+
 /* Where the probe actually sits: its allocation translated into the
  * coordinates of Tao's content box (the widget Compose's origin maps to),
  * in logical pixels, as `[x, y, w, h]` — or null while it is not mapped.
@@ -1810,11 +1887,20 @@ Java_dev_nucleusframework_window_tao_ffi_NativeTaoLinuxWidgetBridge_nativeDiagWi
     if (!diag.gtk_widget_get_mapped(widget)) return NULL;
     GtkWidget *content = g.gtk_bin_get_child((GtkWidget *) (uintptr_t) gtk_window_ptr);
     if (content == NULL) return NULL;
-    GdkRectangle allocation;
-    diag.gtk_widget_get_allocation(widget, &allocation);
-    int x = 0, y = 0;
-    if (!g.gtk_widget_translate_coordinates(widget, content, 0, 0, &x, &y)) return NULL;
-    jint out[4] = { x, y, allocation.width, allocation.height };
+    jint out[4];
+    GtkWidget *popup = (GtkWidget *) g.g_object_get_data(widget, NUCLEUS_X11_POPUP_KEY);
+    if (popup != NULL) {
+        if (!x11_embed_frame(content, popup, out)) return NULL;
+    } else {
+        GdkRectangle allocation;
+        diag.gtk_widget_get_allocation(widget, &allocation);
+        int x = 0, y = 0;
+        if (!g.gtk_widget_translate_coordinates(widget, content, 0, 0, &x, &y)) return NULL;
+        out[0] = x;
+        out[1] = y;
+        out[2] = allocation.width;
+        out[3] = allocation.height;
+    }
     jintArray result = (*env)->NewIntArray(env, 4);
     if (result == NULL) return NULL;
     (*env)->SetIntArrayRegion(env, result, 0, 4, out);

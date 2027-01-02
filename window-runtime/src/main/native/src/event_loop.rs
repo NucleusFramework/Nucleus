@@ -642,6 +642,7 @@ pub(crate) fn run_event_loop_blocking() {
                         // because no sibling context exists, which is why a relaunch
                         // (onboarding already done) doesn't crash.
                         dispatch(handle, EVENT_DESTROYED, 0, 0);
+                        crate::outer_moves::forget(handle);
                         let mut guard = WINDOWS.lock().unwrap();
                         if let Some(map) = guard.as_mut() {
                             if let Some(window) = map.remove(&handle) {
@@ -939,9 +940,11 @@ pub(crate) fn run_event_loop_blocking() {
                     #[cfg(not(target_os = "linux"))]
                     let _ = mapped;
                 }
-                UserEvent::SetOuterPosition { handle, x, y } => {
-                    if let Some(w) = window_for(handle) {
-                        w.set_outer_position(tao::dpi::LogicalPosition::new(x, y));
+                UserEvent::SetOuterPosition { handle, x, y, number } => {
+                    if crate::outer_moves::take(handle, number) {
+                        if let Some(w) = window_for(handle) {
+                            w.set_outer_position(tao::dpi::LogicalPosition::new(x, y));
+                        }
                     }
                 }
                 UserEvent::PopupAnchor {

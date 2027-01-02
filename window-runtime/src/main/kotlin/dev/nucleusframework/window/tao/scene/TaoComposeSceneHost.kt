@@ -2302,7 +2302,7 @@ internal class TaoComposeSceneHost(
         skippedChanges: Boolean,
     ) {
         // The window was resized while this frame was in flight (#817): its
-        // timed present of the old size can reach the screen *after* the
+        // present of the old size, on the next vsync, can reach the screen *after* the
         // same-turn present [onResized] made at the new one, and the
         // [presentedInDispatch] it set would then skip the next frame — with
         // static content nothing else would ever repaint, leaving the stale

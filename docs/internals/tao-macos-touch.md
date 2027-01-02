@@ -48,6 +48,8 @@ macOS 27 delivers touchscreen input (the MacBook Pro with PROLED XDR Display, an
 - a wheel while a finger is down, which cancels without tapping;
 - a finger on each of two windows at once.
 
+They need macOS 27: before it AppKit routes no direct touch, and the cases skip (`nativeDiagDirectTouchSupported`). CI runs them on the `xcode-27` runner, a macOS 27 image; `macos-latest` is macOS 26.
+
 Run with `-Dnucleus.tao.directTouch=false`, the battery instead runs the emulation case: a tap is a mouse click.
 
 ## Answers to the issue's open questions (from injection, macOS 27.0)

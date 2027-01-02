@@ -186,6 +186,7 @@ Taken: #1173 (`RwLock` fields), #1351 (null display checks), #1228 (JIS keys),
 | Session end through cancelable close requests (#751, old `0016`) | 8f086e49b, 87cff7274 | kept; with the hooks installed, the thread target returns before upstream's `process::exit` (#1157) | maybe | Open upstream issue #1115, blocked on `ExitRequested`. Comment there with the design. |
 | A mouse drag ends at the OS release point (#837) | ffbb628db, b69e1307c | kept | split | `WM_LBUTTONUP` posted with lparam 0 on `WM_EXITSIZEMOVE`: send (`GetCursorPos`). The release slot: no. |
 | `drag_window` / `drag_resize_window` always post, without #1400's early return while `dragging` is set | this PR | new on 0.37.3 | send | #1400 relies on `WM_EXITSIZEMOVE` to clear the flag; a drag whose move loop never starts (button already up, `SC_MOVE` refused) leaves it set and every later drag does nothing. |
+| `drag_window` / `drag_resize_window` post the cursor position, not the address of a local | this PR | new on 0.37.3 | send | `WM_NCLBUTTONDOWN` takes the point packed in `lParam`; upstream passes `&points`. |
 | Pen device ids and `WM_POINTERLEAVE` (old `0013`) | 8a41e4cf3 | kept | maybe | |
 | Mouse messages dropped while the window carries the `NucleusTaoPointerReplay` property: a `NativeView` without an HWND replays unconsumed pointer events onto the Tao window, and the runner buffered that echo into an endless replay loop | this PR | new | no | Embedder contract only; see `docs/internals/tao-windows-native-view-input.md`. |
 

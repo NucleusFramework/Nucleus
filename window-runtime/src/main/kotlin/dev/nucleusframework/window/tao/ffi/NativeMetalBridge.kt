@@ -726,6 +726,10 @@ internal object NativeMetalBridge {
         y: Float,
     ): Boolean
 
+    /** E2E (#892): whether this macOS delivers direct touch to an app at all (macOS 27 and later). */
+    @JvmStatic
+    external fun nativeDiagDirectTouchSupported(): Boolean
+
     /**
      * Headful e2e only (#892): queues one frame of direct touch (touchscreen,
      * Sidecar) contacts on `NSApp` (`postEvent`, delivered after the current

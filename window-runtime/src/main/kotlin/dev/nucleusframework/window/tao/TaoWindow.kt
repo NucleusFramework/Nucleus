@@ -1313,6 +1313,9 @@ public class TaoWindow internal constructor(
         if (Platform.Current == Platform.Windows && NativeTaoWindowsDecoBridge.isLoaded) {
             val hwnd = NativeTaoBridge.nativeHwndHandle(handle)
             if (hwnd != 0L) {
+                // Applied at once, ahead of the event-loop queue: an older
+                // setOuterPosition still in it must not land after this one.
+                NativeTaoBridge.nativeSupersedeOuterPosition(handle)
                 NativeTaoWindowsDecoBridge.nativeSetWindowOuterPositionPx(hwnd, xPx, yPx)
                 return
             }
@@ -1320,6 +1323,10 @@ public class TaoWindow internal constructor(
         val scale = scaleFactor.takeIf { it > 0f } ?: 1f
         setOuterPosition(xPx / scale.toDouble(), yPx / scale.toDouble())
     }
+
+    /** Whether a [setOuterPosition] is still to be applied: [outerBoundsPx] is about to change. */
+    internal val isMoveQueued: Boolean
+        get() = NativeTaoBridge.isLoaded && NativeTaoBridge.nativeIsOuterPositionQueued(handle)
 
     /** `true` when the popup parent is a native Wayland surface (kind == 2). */
     internal fun parentIsNativeWayland(): Boolean {

@@ -442,11 +442,9 @@ internal class TaoPopupSceneLayer(
         PopupNativeBridge.nativeSetRegionHitTestEnabled(panelHandle, true)
         host.registerRenderer(rendererToken) { recordSurface() }
         host.popupScrims.register(rendererToken) { scrimColorState.value }
-        // The owner window keeps the key status while the popup is open (the
-        // panel only becomes key when clicked, see `maybeBecomeKey:`), so its
-        // keys reach this layer through the host's forwarding chain — see
-        // [dispatchForwardedKey]. Once the panel is key, AppKit delivers keys
-        // to [PopupEventCallback.onKeyEvent] instead and the owner sees none.
+        // The owner window keeps the key status while the popup is open, clicks
+        // in it included (#1047, see `claimKeyboard:`), so its keys reach this
+        // layer through the host's forwarding chain — see [dispatchForwardedKey].
         host.registerKeyHandler(keyHandlerToken) { dispatchForwardedKey(it) }
     }
 

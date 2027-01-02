@@ -35,6 +35,7 @@ mod dialog;
 mod event_loop;
 mod events;
 mod keymap;
+mod outer_moves;
 mod platform;
 mod state;
 mod window_jni;

@@ -9,6 +9,7 @@ use jni::sys::{jboolean, jdouble, jint, jlong, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 
 use crate::events::UserEvent;
+use crate::outer_moves;
 use crate::state::{clear_event_loop_proxy, send_user_event, with_window, JAVA_VM};
 
 #[no_mangle]
@@ -586,11 +587,37 @@ pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_
     x: jdouble,
     y: jdouble,
 ) {
+    let handle = handle as u64;
     send_user_event(UserEvent::SetOuterPosition {
-        handle: handle as u64,
+        handle,
         x,
         y,
+        number: outer_moves::queue(handle),
     });
+}
+
+/// Drops the moves still queued for the window: the caller moves it at once.
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeSupersedeOuterPosition(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    outer_moves::supersede(handle as u64);
+}
+
+/// Whether a `nativeSetOuterPosition` has not been applied yet.
+#[no_mangle]
+pub extern "system" fn Java_dev_nucleusframework_window_tao_ffi_NativeTaoBridge_nativeIsOuterPositionQueued(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) -> jboolean {
+    if outer_moves::is_queued(handle as u64) {
+        JNI_TRUE
+    } else {
+        JNI_FALSE
+    }
 }
 
 /// Linux only: see `UserEvent::PopupAnchor`. Logical parent-window pixels.
